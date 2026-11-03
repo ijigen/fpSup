@@ -3,7 +3,7 @@
 
     python3 -B build_precap_sup.py --out DIR
 
-Produces DIR/PreCap_v0.1.3.BIN.  The row unit (precap_row.c) is compiled and
+Produces DIR/PreCap_v0.1.4.BIN.  The row unit (precap_row.c) is compiled and
 .incbin'd into precap.S, so the sup is one flat .text with no data section.
 
 Checks before writing:
@@ -14,6 +14,7 @@ Checks before writing:
 """
 import argparse
 import pathlib
+import re
 import struct
 import subprocess
 import sys
@@ -125,8 +126,34 @@ def _bl_target(code, addr):
     return addr + 8 + disp
 
 
+def check_state_layout():
+    """No two state fields may share an offset.
+
+    v0.1.2 put P_SWALLOW at 0x54, which is P_T0 — the half-press timestamp.  A
+    timestamp is never zero, so the frame hook swallowed the first frame of
+    every half press and cleared the timestamp with it.  The camera took one
+    photo and stopped.  This is a build-time property; check it here.
+    """
+    fields = re.findall(r'^\.equ\s+(P_\w+),\s+(0x[0-9A-Fa-f]+)\b',
+                        SRC.read_text(), re.M)
+    seen = {}
+    for name, off in fields:
+        if name == 'P_STATE_N':
+            continue
+        off = int(off, 16)
+        for other in range(off, off + 4, 4):
+            if other in seen:
+                raise SystemExit(f'state overlap: {name} and {seen[other]} '
+                                 f'both at {other:#x}')
+            seen[other] = name
+    limit = next(int(o, 16) for n, o in fields if n == 'P_STATE_N')
+    if max(seen) + 4 > limit:
+        raise SystemExit(f'state fields exceed P_STATE_N ({limit:#x})')
+
+
 def build():
     check_sites()
+    check_state_layout()
     code, fn = row_unit()
     if len(code) % 4:
         code += b'\0' * (-len(code) % 4)
@@ -188,7 +215,7 @@ def main():
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     sup, info = build()
-    path = out / 'PreCap_v0.1.3.BIN'
+    path = out / 'PreCap_v0.1.4.BIN'
     path.write_bytes(sup)
     print(f'{path}  {len(sup)} B')
     for k, v in info.items():

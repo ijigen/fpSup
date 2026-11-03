@@ -81,8 +81,6 @@
 .equ P_RING_N,    0x4C
 .equ P_PRE,       0x50
 .equ P_T0,        0x54
-.equ P_SWALLOW,   0x54              @ the next frame is the firmware's own
-                                    @ photo from a half-press release
 .equ P_TMO,       0x58
 .equ P_INJ,       0x5C
 .equ P_S1C,       0x60
@@ -101,7 +99,9 @@
 .equ P_MUTED,     0x94
 .equ P_PLAYED,    0x98
 .equ P_ON,        0x9C
-.equ P_STATE_N,   0xA0
+.equ P_SWALLOW,   0xA0              @ the next frame is the firmware's own
+                                    @ photo from a half-press release
+.equ P_STATE_N,   0xA4
 .equ PC_ROW_OFF,  0xA0
 
 .macro LDA reg, value

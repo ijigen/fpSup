@@ -40,7 +40,24 @@ collides today.
    ±32 MB, so `svc->cave_alloc` is the only workable landing pad. This is why
    the sup asks for 32 bytes of cave.
 
-## What v0.1.3 changed (the three on-camera reports)
+## What v0.1.4 changed (the release blocker)
+
+**v0.1.3 must not be distributed.**  `P_SWALLOW` was placed at `0x54`, which is
+`P_T0` — the half-press timestamp.  A timestamp is never zero, so the frame
+hook swallowed the first frame of every half press and cleared the timestamp
+along with it.  The camera took one photo and stopped; the ring never filled.
+
+`P_SWALLOW` now lives at `0xA0`, and `P_STATE_N` grew to `0xA4`.
+
+`check_state_layout()` in the builder rejects any two state fields sharing an
+offset, so this class of bug fails at build time instead of on the camera.  It
+was verified against the broken source before the fix:
+
+    state overlap: P_SWALLOW and P_T0 both at 0x54
+
+## What v0.1.3 changed (superseded — do not ship)
+
+
 
 v0.1.1 and v0.1.2 are withdrawn.  Both froze the camera: a stack imbalance in
 `stale_check`, and a `commit_ring`/`abandon_ring` loop that spun on an empty
