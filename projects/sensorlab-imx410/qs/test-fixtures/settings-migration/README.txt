@@ -66,3 +66,7 @@ unchanged; offline fixture only, not live-tested).
 2026-11-17: added SensorLab-IMX410_v0.0.10test.BIN e249e93bfb2fba6c20b9556381782a12f75ab4aa7745d4e17b7847f65b09334b (default build: 0.0.9test + the LV frame-rate text box as high as the donor font, menu/slm_lv_page.py). 0.0.9test retained.
 
 2026-11-19: added SensorLab-IMX410_v0.0.12test.BIN 01a239940761579ce14ef39ccca2346add3607e7d2267497e1bf93a27f62ddcd (default build from validation/20261119-af/default-build; the 3:2 LV box snap; offline fixture only).
+
+2026-11-19: added SensorLab-IMX410_v0.0.13test.BIN 9e24353309ec5611a61e9753e8670e9a5175118fdeeb949c16c7c35cbd95e2ff (default build from validation/20261119-af/default-build-0013; the AF-frame hook for pillarbox LV boxes; offline fixture only).
+
+2026-11-19: added SensorLab-IMX410_v0.0.14test.BIN 105422c3707135816721872cf5a5d0388e40d78f620f9220fe757bae81194ddf (default build from validation/20261119-af/default-build-0014; the AF-frame hook in the display's own units, D = 1024x682 measured -- 0.0.13test's guard never fired; offline fixture only). 0.0.13test retained.

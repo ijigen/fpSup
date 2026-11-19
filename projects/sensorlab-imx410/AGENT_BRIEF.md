@@ -75,6 +75,15 @@ A separate sup, **QS container** (`../qs-container`), owns the native QS/editor 
 - **Freeze lessons**: OSD is triple-buffered (draw only in the presenting group 2/3). A menu change event must not rebuild lists.
 
 ## Current state (update when it changes)
+- **H_AFBOX (11-19, 0.0.14test; on the camera 11-19: square window y0 4 -> 309, Bei: square standby AF right)**: hook 51 (K_MID) at `C0686ACC` in the AF-frame
+  conversion FUN_c0686800. When the firmware's imgH for our LV pair is >= D_h + 2 (a pillarbox on the display: its
+  letterbox term wraps and pins the AF window to the top), imgH = D_h and imgW = (box_w * D_h + box_h / 2) / box_h.
+  The pair (LV buffer, up to 1620x1080) and D (display units, **1024x682 measured** on the LCD) are different spaces:
+  0.0.13test compared them and its hook never fired (`validation/20261119-af/LOG.md`). Letterboxes, the 3:2 box, an
+  inactive Sensor Lab, 16:9 slots and playback stay stock. 51 apply hooks + clock = 52 apply claims (LOAD.LOG 0x38),
+  408 B of the loader's hook cave. Tests `apply/test_af_box.py` 12 (ROM FUN_c0686800 under unicorn vs
+  `apply/af_model.py`, which reproduces 11 measured windows) + 24 mutants in test_apply's list. Not tested: the function's callers / the writer FUN_c06862b0, the window's centre (the firmware places the
+  frame's corner by the display but sizes it by the image), recording, AF-C, face detection, HDMI's D, 0xC022E7F4.
 - **BLK-SNAP TEST build (11-16, offline; not deployed)**: 12-bit records ~1.1 DN12 below true 14-bit (same `BlackLevel`
   tag) when the video clamp is on (`core.c` `d.hd`, sensor aspect 1.7–2.0) and the take is 1:1 → dark-green shadows
   (Bei's SSD A001_003 vs A001_002). `build_slqs.py --blk-snap-test --out out-blk-snap-test`: the BlackLevel hook

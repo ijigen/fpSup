@@ -167,6 +167,7 @@ __attribute__((noinline, used)) uint32_t ap_sizes_t(uint32_t i)
 #ifdef AP_FF_WORDS
            i == 19 ? (uint32_t)__builtin_offsetof(struct ap, ff) :
 #endif
+           i == 20 ? (uint32_t)__builtin_offsetof(struct ap_slot, is169) :   /* test_af_box: is169, box_w, box_h follow */
            0;
 }
 '''

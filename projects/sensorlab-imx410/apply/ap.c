@@ -17,6 +17,7 @@
  *     BASE_ID) and the canvas hook writes the formula's words over it, +0x30 = the carrier's engine fps.
  *   - recrate (DNG FrameRate), binfilt (CRCT selector + both kernel writers), LV out descriptor / aspect / ratio,
  *     the gain dispatch (gs) and the six standby profiles' visible size follow the live slot.
+ *   - 2026-11-19: the AF-frame conversion (FUN_c0686800) gets the mirror fit for a pillarbox picture (H_AFBOX).
  * Every hook is one generic ARM veneer (ap_veneer below) calling ap_hook(A, frame, id) with an 8-aligned stack. */
 #include <stdint.h>
 #include "ap.h"
@@ -144,7 +145,7 @@ enum { K_ENTRY = 0, K_MID = 1, K_BL = 2, K_TADD = 3 }; /* K_TADD: Thumb BLX; han
 enum { H_LK0 = 0, H_LK_R10 = 7, H_AC38, H_ACD8, H_ZG, H_V32, H_PICK, H_VPRO, H_CANVAS, H_GS, H_RECRATE,
        H_BINPATH, H_BINK1, H_BINK2, H_OUT, H_ASP1, H_ASP2, H_RATIO, H_FRMAX, H_FRCLASS, H_BLK6, H_BLK,
        H_PBTAG, H_PBNAME, H_DSCALE, H_PBW, H_PBH, H_PBRES, H_PBPREP1, H_PBPREP2, H_FIT, H_YUV32, H_YUV_FALLBACK, H_PBHEADER,
-       H_PBRING, H_PBRAW14, H_PBOWN, H_DEFC, H_FFARM, H_FFFIX, H_FFDONE, H_RESYNC, H_RESYNC2, H_BLV,
+       H_PBRING, H_PBRAW14, H_PBOWN, H_DEFC, H_FFARM, H_FFFIX, H_FFDONE, H_RESYNC, H_RESYNC2, H_BLV, H_AFBOX,
 #ifdef AP_REC_DELAY_TEST
        H_RECDLY,
 #endif
@@ -234,6 +235,28 @@ static const struct ap_site AP_SITES[AP_NHOOK] = {
      * the CRCT pedestal (0x300F0318) by -3..0 DN14 by then, and a 1:1 12-bit record truncates 14 -> 12 bits (-0.375).
      * Our recipes only: num += (pedestal - 1024) DN14, and -0.375 DN12 for a 12-bit 1:1 record. */
     {0xC02CA2A0u, 0xEB0B6A46u, K_BL},      /* blv: bl FUN_c05a4bc0(hdr, tagkind, 0xC61A, 5, 4, rationals) */
+    /* H_AFBOX, 2026-11-19 (0.0.14test): the AF-frame conversion FUN_c0686800 (AF frame -> the AF evaluation window;
+     * its writer FUN_c06862b0 puts the result in 0x30050010 / 18) when the picture is a pillarbox on the display.
+     * Purpose: the function takes the picture to fill the display's width -- imgW = D_w, imgH = (pair_h * D_w +
+     *   pair_w / 2) / pair_w.  For a pair narrower than the display's shape imgH > D_h, the unsigned letterbox term
+     *   `(D_h - imgH + 1) >> 1` wraps and the window is pinned to the top of the frame (square: y0 = 4 instead of ~305);
+     *   x is squeezed toward the centre.  The hook gives it the mirror fit: imgH = D_h, imgW = (pair_w * D_h + pair_h / 2)
+     *   / pair_h, so its own offX / offY and scale terms are right on both axes.
+     * Two coordinate spaces: the PAIR is the LV buffer box (up to 1620 x 1080; FUN_c0436f28(LV manager, 0) +4 / +8),
+     *   D is the display object's own size (+0xC0 / +0xC4).  Nothing here assumes either: the firmware's values on the
+     *   stack are used, and only the pair's shape.
+     * Site: the instruction after imgH is stored.  Frame at the site (entry push {r4-r9, sl, fp, lr}; sub sp, #0xbc):
+     *   [sp+0x14] D_w  [sp+0x28] D_h   [sp+0x44] max(1, pair_h)   fp max(1, pair_w)   [sp+0x9C] imgW = max(1, D_w)
+     *   [sp+0xA0] imgH.  From here to its exit the function only re-loads imgW / imgH from those two words (words 6 / 7
+     *   of the result it copies out, sp+0x84..), so two stores are the whole change.  `cmp r5, #0` is replayed by the
+     *   veneer after the frame is popped: the flags the following beq reads are its own.
+     * Basis: validation/20261119-af/LOG.md -- D measured 1024 x 682 on the camera 2026-11-19 (0.0.13test assumed
+     *   1620 x 1080, compared the box with D, and its guard never fired); eleven measured windows that
+     *   apply/af_model.py reproduces; the disassembly of out/MAIN_c0000000.bin C0686800..C0686D30 (test_af_box runs it);
+     *   Bei 2026-11-19: "AF must support every aspect we offer", the displayed picture must not change (the LV box is
+     *   not touched here).
+     * Not covered: the inlined copy of this arithmetic at 0xC022E7F4 (not hooked); the function's three callers. */
+    {0xC0686ACCu, 0xE3550000u, K_MID},     /* afbox: cmp r5, #0 (r5 = the AF frame, 0 = none), after str imgH */
 #ifdef AP_REC_DELAY_TEST
     /* 0.0.2test TEST build only (validation/20261107-rec-delay): FUN_c0378a50 (CinemaDNG REC start) calls FUN_c030cf98
      * (desc copy -> ContSet_Adr1: mode switch, VD waits, BUFA1 arm / start) here; sleep N ms first */
@@ -1332,6 +1355,25 @@ static u32 ap_hook(struct ap *A, u32 *f, u32 id)
         for (u32 i = 0; i < 8u; i += 2u) v[i] = (u32)((s32)v[i] + d);
         A->blv_n++; A->blv_last = d;
         return 0;                                                    /* down: FUN_c05a4bc0 writes the corrected tag */
+    }
+    case H_AFBOX: {                  /* 2026-11-19: the AF-frame conversion, a pillarbox on the display (AP_SITES) */
+        /* The interrupted function's [sp + N] is f[14 + N / 4] (f[0..12] = r0..r12, f[13] = lr):
+         * f[19] D_w, f[24] D_h, f[31] pair_h, f[11] fp = pair_w, f[53] imgW, f[54] imgH.
+         * Every rule below: Bei 2026-11-19 (a letterbox, a 3:2 box, an inactive Sensor Lab and playback stay bit-for-bit
+         * stock) on the firmware facts in AP_SITES; the playback / 16:9 conditions are H_OUT's own (the hook that hands
+         * the box out), so the pair is only believed where it was really given to the firmware. */
+        struct ap_slot *s = ap_live(A);
+        u32 dw = f[19], dh = f[24];
+        if (!s || s->is169 || A->pb.active || A->pb.pbc) return 0;   /* no live slot / stock 16:9 / playback: stock */
+        if (f[11] != s->box_w || f[31] != s->box_h) return 0;        /* the LV pair is not our box: not our picture */
+        if (!dw || !dh || f[53] != dw) return 0;                     /* no display; the slot is not the imgW we expect */
+        /* AFBOX wrap rule (firmware fact, C0686B9C..: `(D_h - imgH + 1) >> 1` is right up to imgH = D_h + 1 and wraps
+         * from D_h + 2): below that the ROM's own words stay (1620 x 1080 on 1024 x 682 gives 683: stock) */
+        if (f[54] < dh + 2u) return 0;
+        /* the mirror of the firmware's imgH formula (round to nearest); box_h >= 1 here (= f[31] = max(1, pair_h)) */
+        u32 w = (u32)apc_div((u64)s->box_w * dh + (s->box_h >> 1), s->box_h);
+        f[53] = w ? w : 1u; f[54] = dh;                              /* imgW x imgH = the picture on the display */
+        return 0;                                                    /* replay cmp r5, #0: the next beq needs it */
     }
     case H_PBHEADER: {
         struct ap_pb *P = &A->pb;

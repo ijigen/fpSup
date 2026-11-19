@@ -1,8 +1,8 @@
 {
   "info": {
-    "version": "0.0.12test",
+    "version": "0.0.14test",
     "core_fingerprint": "e1daba5073060dc49cea8ba3b109f6314e80fe6ae8a8d4f575dab142a49555fe",
-    "fingerprint": "1ad0bba3cab5a1a4b9fde1ad97fbf3386d7fc82c82bdf60a588905602e312f30",
+    "fingerprint": "f8f9514257e49e86055eab5294f9176c9f2ca3b21298c555937586f805fb4cf4",
     "qr_url": "https://ijigen.github.io/fpSup/sensor_lab_imx410/#",
     "offline": true
   },

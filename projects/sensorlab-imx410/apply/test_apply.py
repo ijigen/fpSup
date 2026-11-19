@@ -398,8 +398,11 @@ class SourceTests(unittest.TestCase):
     def test_sites_are_the_images_words_and_kinds_fit(self):
         src = (HERE / 'ap.c').read_text()
         sites = re.findall(r'\{0x([0-9A-F]{8})u, 0x([0-9A-F]{8})u, (K_\w+)\}', src)
-        self.assertEqual(len(sites), 51)                              # 0.0.2test: + the TEST build's recdly (ifdef)
+        self.assertEqual(len(sites), 52)                              # 0.0.2test: + the TEST build's recdly (ifdef)
                                                                       # 11-16: + blv (the BlackLevel value)
+                                                                      # 11-19: + afbox (the AF-frame conversion)
+        self.assertEqual(sites[-1][0], '{:08X}'.format(RD_SITE), 'the TEST build\'s entry stays last (AP_SITES = H_* order)')
+        self.assertEqual(sites[-2], ('C0686ACC', 'E3550000', 'K_MID'))
         for a, w, kind in sites:
             a, w = int(a, 16), int(w, 16)
             self.assertEqual(iw(a), w, f'{a:#x}')
@@ -408,7 +411,8 @@ class SourceTests(unittest.TestCase):
                                            0xC05BDFE8, 0xC05BDC9C, 0xC05C2DE8, DEFC_SITE, FF_ARM, FF_FIX, RS_SITE, RS_SITE2,
                                            0xC0379180, 0xC02CA2A0), f'{a:#x}')
             if kind == 'K_MID':
-                self.assertIn(w, (0xE3A00002, 0xE3A00003, 0xE1A01004, 0xE1A00001, 0xE300EE04, 0xE28D102C))
+                self.assertIn(w, (0xE3A00002, 0xE3A00003, 0xE1A01004, 0xE1A00001, 0xE300EE04, 0xE28D102C,
+                                  0xE3550000))                 # 11-19: afbox's cmp r5, #0 (sets flags: replayed last)
 
     def test_link_flat_is_the_sup_builders_copy(self):
         """build_apply.link_flat must stay the logic of qs/build_slqs.py's (read, not imported)."""
@@ -3151,6 +3155,13 @@ class ResyncTests(unittest.TestCase):
 
 
 # ---- mutation: each must make the named test class fail ----
+AFBOX = 'test_af_box.AfBoxTests'
+AFBOX_G1 = 'if (!s || s->is169 || A->pb.active || A->pb.pbc) return 0;'
+AFBOX_G2 = 'if (f[11] != s->box_w || f[31] != s->box_h) return 0;'
+AFBOX_G3 = 'if (!dw || !dh || f[53] != dw) return 0;'
+AFBOX_WRAP = 'if (f[54] < dh + 2u) return 0;'
+AFBOX_FIT = 'u32 w = (u32)apc_div((u64)s->box_w * dh + (s->box_h >> 1), s->box_h);'
+AFBOX_W = 'f[53] = w ? w : 1u; f[54] = dh;'
 # Not listed (equivalent on every reachable input): the fast threshold 99.0 -> 100.0 (engines are <= 60 stock or the
 # real rate > 119.88), the busy() guard inside ap_commit that ap_run's callers also cover only through it (kept).
 MUTANTS = [
@@ -3321,6 +3332,36 @@ MUTANTS = [
     ('ap.c', '                         if (!q->arm_us) { q->arm_us', '                         if (0) { q->arm_us', 'RecDelayTests'),
     ('ap.c', '.ff = intact ? 1u : 2u;', '.ff = 1u;', 'RecDelayTests'),
     ('ap.c', '#ifdef AP_REC_DELAY_TEST\n       H_RECDLY,\n#endif\n', '       H_RECDLY,\n', 'RecDelayTests'),   # the product would hook it
+    # 2026-11-19: H_AFBOX, the AF-frame conversion for a pillarbox picture (class in test_af_box.py: 'module.Class').
+    # 0.0.14test: every guard dropped, the +2 off by one each way, w / h swapped, one word only, D_w where D_h belongs,
+    # the rounding, the floor of 1, the site moved, the replay skipped.  Not listed (equivalent): `!dw` (imgW =
+    # max(1, D_w) is never 0, so `f[53] != dw` already returns for D_w = 0).
+    ('ap.c', AFBOX_G1, AFBOX_G1.replace('!s || s->is169', '!s'), AFBOX),
+    ('ap.c', AFBOX_G1, AFBOX_G1.replace(' || A->pb.active', ''), AFBOX),
+    ('ap.c', AFBOX_G1, AFBOX_G1.replace(' || A->pb.pbc', ''), AFBOX),
+    ('ap.c', 'struct ap_slot *s = ap_live(A);\n        u32 dw = f[19], dh = f[24];',   # the slot without `active`
+     'struct ap_slot *s = &A->slot[A->cur & 1u];\n        u32 dw = f[19], dh = f[24];', AFBOX),
+    ('ap.c', AFBOX_G2, 'if (f[31] != s->box_h) return 0;', AFBOX),
+    ('ap.c', AFBOX_G2, 'if (f[11] != s->box_w) return 0;', AFBOX),
+    ('ap.c', AFBOX_G3, 'if (!dw || f[53] != dw) return 0;', AFBOX),
+    ('ap.c', AFBOX_G3, 'if (!dw || !dh) return 0;', AFBOX),
+    ('ap.c', AFBOX_WRAP, 'if (s->box_w >= dw || s->box_h != dh) return 0;', AFBOX),   # 0.0.13test's guard (never fired)
+    ('ap.c', AFBOX_WRAP, '', AFBOX),
+    ('ap.c', AFBOX_WRAP, 'if (f[54] < dh + 1u) return 0;', AFBOX),
+    ('ap.c', AFBOX_WRAP, 'if (f[54] < dh + 3u) return 0;', AFBOX),
+    ('ap.c', AFBOX_WRAP, 'if (f[54] < dw + 2u) return 0;', AFBOX),
+    ('ap.c', AFBOX_FIT, 'u32 w = (u32)apc_div((u64)s->box_h * dh + (s->box_w >> 1), s->box_w);', AFBOX),
+    ('ap.c', AFBOX_FIT, 'u32 w = (u32)apc_div((u64)s->box_w * dw + (s->box_h >> 1), s->box_h);', AFBOX),
+    ('ap.c', AFBOX_FIT, 'u32 w = (u32)apc_div((u64)s->box_w * dh, s->box_h);', AFBOX),
+    ('ap.c', AFBOX_W, 'f[53] = dh; f[54] = w ? w : 1u;', AFBOX),
+    ('ap.c', AFBOX_W, 'f[53] = w ? w : 1u; (void)dh;', AFBOX),
+    ('ap.c', AFBOX_W, '(void)w; f[54] = dh;', AFBOX),
+    ('ap.c', AFBOX_W, 'f[53] = w ? w : 1u; f[54] = dw;', AFBOX),
+    ('ap.c', AFBOX_W, 'f[53] = w; f[54] = dh;', AFBOX),
+    ('ap.c', AFBOX_W, 'f[53] = s->box_w; f[54] = s->box_h; (void)w;', AFBOX),        # 0.0.13test's words (LV pixels)
+    ('ap.c', 'return 0;                                                    /* replay cmp r5, #0',
+     'return 1;                                                    /* mutation: skip cmp r5, #0', AFBOX),
+    ('ap.c', '{0xC0686ACCu, 0xE3550000u, K_MID},', '{0xC0686A94u, 0xE59DC014u, K_MID},', AFBOX),   # before imgW / imgH exist
 ]
 
 
@@ -3332,7 +3373,8 @@ def mutate():
         if only and i not in only:
             continue
         t = pathlib.Path(tempfile.mkdtemp(prefix='slap-mut-'))
-        for f in ('ap.c', 'ap_calc.c', 'ap.h', 'pb_glyph.h', 'pb_glyph.py', 'build_apply.py', 'test_apply.py'):
+        for f in ('ap.c', 'ap_calc.c', 'ap.h', 'pb_glyph.h', 'pb_glyph.py', 'build_apply.py', 'test_apply.py',
+                  'test_af_box.py', 'af_model.py'):
             shutil.copy(HERE / f, t / f)
         src = (t / fname).read_text()
         old_m = old
@@ -3348,8 +3390,14 @@ def mutate():
             bad.append((i, 'does not compile'))
             continue
         t0 = time.time()
-        r = subprocess.run([sys.executable, '-B', str(t / 'test_apply.py'), cls], cwd=t, capture_output=True,
-                           text=True, env=env)
+        # a class of another test file is named 'module.Class' (2026-11-19, test_af_box): it runs from the copy too
+        cmd = ['-m', 'unittest', cls] if '.' in cls else [str(t / 'test_apply.py'), cls]
+        r = subprocess.run([sys.executable, '-B'] + cmd, cwd=t, capture_output=True, text=True, env=env)
+        ran = re.search(r'Ran (\d+) tests?', r.stdout + r.stderr)
+        if '.' in cls and (not ran or not int(ran.group(1))):   # an import / load error is not a kill
+            print(f'mutant {i:2d} {cls}: no test ran', (r.stdout + r.stderr)[-300:])
+            bad.append((i, 'no test ran'))
+            continue
         ok = r.returncode != 0
         print(f'mutant {i:2d} {cls:17s} {"caught" if ok else "SURVIVED"} ({time.time() - t0:.0f} s)')
         if not ok:

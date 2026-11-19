@@ -50,6 +50,69 @@ and Sensor Lab's record canvas words (preview bins, zoom, the x3 rule), not chec
 - The window after an LV restart on 0.0.12test (visible 1334) was not read back; 304 is computed.
 - D, the picker pair and the AF frame coordinates were not read on the camera.
 
+## 2026-11-19 H_AFBOX (offline only; not on the camera, version not bumped)
+For boxes really narrower than 1620 (square, 4:3, 5:4, tall): a K_MID hook at C0686ACC (after FUN_c0686800 stores
+imgH) writes the box into imgW / imgH ([sp+0x9C] / [sp+0xA0]) when the LV pair is the live slot's box, box_w < D_w and
+box_h = D_h; not for 16:9 slots, playback, an inactive Sensor Lab. Design and basis beside the site in `apply/ap.c`.
+`apply/test_af_box.py` runs the ROM's FUN_c0686800 (8 callees stubbed, listed in the file) hooked and unhooked against
+`apply/af_model.py` (the model above, copied into the project): pillarbox windows land within 1 count of the true
+position on both axes (square centre: stock y0 3 -> 305, true 305); letterbox / 1620-wide results are the ROM's bit
+for bit. NOT tested: the camera; the callers (C06861B8, C0686364, C0686500) and the writer FUN_c06862b0 (the window is
+the Python model's); S, D, the pair and the snapshot are test inputs; recording, AF-C, face detection, the magnifier,
+HDMI; the inlined copy at 0xC022E7F4.
+
+## 2026-11-19 0.0.13test on the camera: the hook was armed and did nothing
+Deployed 0.0.13test (the section above). Square stayed pinned: SQ 2016x2016 12b 1x1, standby, window y0 = 4.
+Read back: the pair (0xC375D85C / 60) = 1072 x 1080 as expected, but D = [[0xC3075230] + 0xC0] / + 0xC4 = **1024 x 682**,
+not 1620 x 1080. The model's D had been inferred; it fitted the first three rows only because 1024 / 682 = 1.5015.
+The handler's guard `box_w >= D_w || box_h != D_h` compared LV-buffer pixels with display units, so it always returned.
+`base13.sweep.json` / `s1.sweep.json`: eight more unhooked rows (pair, D, raster 2016x1344, visible 1992x1328 read back
+in each): OG 3584x2394 304, OG 3024x2020 1x2 304, HD 1920x1080 299, SQ 4032 / 2016 / 1344 4, S16 2096x412 230,
+OG 6048x1346 243 (cw = ch = 60, x0 = 473 in all).
+
+## 2026-11-19 0.0.14test (offline only): the hook in the display's own units
+Rule (apply/ap.c, basis beside it): live slot, not 16:9, not playback, the pair is our box, [sp+0x9C] = D_w, D_h != 0,
+and the firmware's own imgH >= D_h + 2 (its `(D_h - imgH + 1) >> 1` is right up to D_h + 1) -> imgH = D_h,
+imgW = max(1, (box_w * D_h + box_h / 2) / box_h), the mirror of the firmware's imgH formula. Neither D nor the box's
+pixel size is assumed. 1620x1080 on 1024x682 gives imgH 683: stock, bit for bit; 1616x1080 gives 684: corrected.
+`apply/af_model.py`: D = 1024x682; ONE AF frame (945, 608) 124x124 on the 2016x1344 grid reproduces all eleven
+measured rows (the three earlier ones and the eight above); nothing was varied per row. The frame is still fitted
+(y 608 / 609 and sizes 122..125 fit equally), as are nx = ny = 0 and the divisor 2.
+Predicted for the camera (standby, mode 8, raster 2016x1344, visible 1992x1328, D 1024x682), (cw, ch, y0, x0):
+SQ 4032 / 2016 / 1344 (pair 1072x1080): unhooked (60, 60, 4, 473) -> hooked **(62, 60, 305, 456)**;
+OG 3584x2394 (1620x1080): (60, 60, 304, 473) unchanged; HD 1920x1080 (1620x911): (60, 60, 299, 473) unchanged.
+`apply/test_af_box.py` (12 tests): the ROM's FUN_c0686800 at D = 1024x682, 1620x1080 and 1920x1080 for eight boxes;
+corrected windows land within 1 count of the frame's true corner; the rest is the ROM's; the eleven measured rows
+through the unhooked ROM; `test_0_0_13_regression_...` fails on 0.0.13test's guard (mutant in test_apply's list).
+Known and NOT fixed: the firmware places the frame's top-left by the display but sizes it by the image, so with a
+narrower picture the window is not centred on the frame -- hooked SQ: one 124-px cell centred at x = 974 of 2016
+instead of 1008 (-1.7 % of the width). Stock letterboxes have the same trait vertically (HD measured 299, not 304;
+S16 230). Not tested: this build on the camera; the callers and the writer FUN_c06862b0; recording; AF-C; face
+detection; the magnifier; D on HDMI; the inlined copy at 0xC022E7F4.
+
 ## Incidents during this work
 - Shell stopped after `key MENU` over USB in OG 3.5K 12b 1x1 (camera normal; Bei power-cycled). Not reproduced, cause unknown.
 - 2026-11-18: `\fpSup` held 33 BINs, Loader v4 takes 32, USB-Shell was dropped (see 20261118-og4k-play/LOG.md).
+
+## 0.0.14test on the camera (2026-11-19)
+Deployed (sha256 5124c087..., Bei's settings record), LOAD.LOG 0x38 claims, armed. Hook cave before 0.0.13test:
+bump 0xC072E480 (2868 B free); after a boot with 0.0.13test 0xC072EB30 (1156 B free) -- the 1.7 KB difference
+between two boots is not explained (not this hook's 8 B).
+Standby window read with af_sweep.py (recipe set over USB, no half-press; canvas visible 2000x1125 on this boot):
+
+| recipe | pair | window (ch, cw, y0, x0) 0.0.13test (hook inert) | 0.0.14test |
+|---|---|---|---|
+| SQ 4032 / 2016 / 1344 12b 1x1 | 1072x1080 | 60, 60, 4, 473 (visible 1992x1328) | 52, 62, **309**, 456 |
+| OG 3584x2394 12b 1x1 | 1620x1080 | 60, 60, 304, 473 | 52, 60, 309, 473 |
+| OG 3024x2020 12b 1x2 | 1620x1074 | 60, 60, 304, 473 | 52, 60, 309, 473 |
+| HD 1920x1080 12b 1x1 | 1620x911 | 60, 60, 299, 473 | 52, 60, 304, 473 |
+| S16 2096x412 12b 1x1 | 1620x316 | 60, 60, 230, 473 | 50, 60, 246, 473 |
+
+(The two columns were read on boots with different standby visible sizes, 1992x1328 and 2000x1125; within a column the
+controls keep their relation: HD 5 below OG.)  The copy at 0xC37CF974 is {cell h, cell w, y0, x0}.
+Bei, by hand: square standby AF right ("正方形對焦是ok的").
+
+NOT tested: the AF frame drawn on the LCD beyond Bei's use; an AF point moved to an edge; AF while recording; AF-C;
+face detection; HDMI (another D); 4:3-like and tall custom DC on the camera (model and ROM emulation only); the
+inlined copy at 0xC022E7F4 (flag byte 0xC3207200 read 0 in standby).  Known: a corrected pillarbox window is
+~1.7 % of the width left of centre (the firmware places by the display and sizes by the picture).
