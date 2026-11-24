@@ -100,7 +100,7 @@
 #define JFT_PAY_M1    12544u              /* the payload's m1 (9 x i16 + 2 pad, v5), after the v4 payload (jfit.c JF_PAY_M1) */
 #define JFT_PAY_KN    12564u              /* the payload's CKNEE block (v6, jfit.c JF_PAY_KN): u32 on (0 / 1), then the 12 bytes
                                            * of the PQ table record's +4 .. +15 (lvb_knee) */
-#define JFT_JFIT      7u                  /* jft.JFIT_VERSION, header +40: the fit that made the file (2026-11-07: v2 =
+#define JFT_JFIT      8u                  /* jft.JFIT_VERSION, header +40: the fit that made the file (2026-11-07: v2 =
                                            * jfit.c jf_fit_direct "direct10+144", v3 = "xlm10+144": jf_fit 2 x 20, then
                                            * jf_fit_direct 10 from the cheaper; 11-10: v4 = v3 + the CEQ hue order --
                                            * a v3 file may hold a decreasing hue pair, magenta in greens on camera;
@@ -227,18 +227,69 @@ static i64 lvb_divq(i64 n, i64 d, u32 frac) {
     return neg ? -(i64)q : (i64)q;
 }
 
-/* camera RGB (Q20) -> XYZ D65 (Q20): rv_color.cam_to_709() then 709 -> XYZ (lv_fit.C2R, M709) */
-static void lvb_xyz(const i32 *c, i32 *out) {
+/* camera RGB (Q20) -> XYZ D65 (Q20), by the entry's Color matrix (2026-11-24: until then always Standard's, whatever
+ * the setting -- so a cube made on OFF material, which Resolve decodes with the OFF matrices the DNG carries, came out
+ * about a fifth more saturated on the camera; projects/lut-sup/validation/20261124-resolve-ref).
+ *   Standard  rv_color.cam_to_709() then 709 -> XYZ (lv_fit.C2R, M709): the non-OFF base matrix at D65
+ *   OFF       709 -> XYZ alone: the OFF base matrix at D65 is the Rec.709 primaries (camera RGB = linear Rec.709)
+ *   Custom    the author's D65 matrix (XYZ -> camera, e->cm[1]) the same way: (cm . M709) with each row summing to 1,
+ *             inverted, then 709 -> XYZ (lv_fit.camera_to_709)
+ * One matrix per conversion: Resolve moves between the A and D65 matrices with the white balance, this does not. */
+/* (no constant tables in this file: the block is position-independent and has no data relocations -- values are set in code) */
+static void lvb_c2x_std(i32 *m) {
+    m[0] = 570889; m[1] = 124374; m[2] = 301362; m[3] = 238996; m[4] = 755001; m[5] = 54578; m[6] = 76447; m[7] = -296584; m[8] = 1362098;
+}
+static void lvb_c2x_off(i32 *m) {                       /* linear 709 -> XYZ D65, Q20 */
+    m[0] = 432423; m[1] = 374954; m[2] = 189248; m[3] = 222968; m[4] = 749909; m[5] = 75699; m[6] = 20270; m[7] = 124985; m[8] = 996705;
+}
+static int lvb_c2x_custom(const i32 *cm, i32 *out) {
+    i32 q[9]; float X[9], a[9], v[9];
+    lvb_c2x_off(q);
+    for (u32 k = 0; k < 9u; k++) X[k] = (float)q[k] * 9.5367431640625e-07f;
+    for (u32 r = 0; r < 3u; r++) {
+        float sum = 0;
+        for (u32 c = 0; c < 3u; c++) {
+            float x = 0;
+            for (u32 k = 0; k < 3u; k++) x += (float)cm[3u * r + k] * 9.5367431640625e-07f * X[3u * k + c];
+            a[3u * r + c] = x; sum += x;
+        }
+        if (sum > -1e-4f && sum < 1e-4f) return 0;
+        for (u32 c = 0; c < 3u; c++) a[3u * r + c] /= sum;
+    }
+    float d = a[0] * (a[4] * a[8] - a[5] * a[7]) - a[1] * (a[3] * a[8] - a[5] * a[6]) + a[2] * (a[3] * a[7] - a[4] * a[6]);
+    if (d > -1e-4f && d < 1e-4f) return 0;
+    v[0] = (a[4] * a[8] - a[5] * a[7]) / d; v[1] = (a[2] * a[7] - a[1] * a[8]) / d; v[2] = (a[1] * a[5] - a[2] * a[4]) / d;
+    v[3] = (a[5] * a[6] - a[3] * a[8]) / d; v[4] = (a[0] * a[8] - a[2] * a[6]) / d; v[5] = (a[2] * a[3] - a[0] * a[5]) / d;
+    v[6] = (a[3] * a[7] - a[4] * a[6]) / d; v[7] = (a[1] * a[6] - a[0] * a[7]) / d; v[8] = (a[0] * a[4] - a[1] * a[3]) / d;
+    for (u32 r = 0; r < 3u; r++) for (u32 c = 0; c < 3u; c++) {
+        float x = 0;
+        for (u32 k = 0; k < 3u; k++) x += X[3u * r + k] * v[3u * k + c];
+        if (x > 15.9f || x < -15.9f) return 0;
+        out[3u * r + c] = (i32)(x < 0 ? x * 1048576.0f - 0.5f : x * 1048576.0f + 0.5f);
+    }
+    return 1;
+}
+/* before a render: the matrix of the entry whose cube was loaded (conv_start, lvb_refresh_sets).  A Custom whose
+ * matrix does not invert renders as Standard (library4.c keeps such an entry from being ready at all). */
+static void lvb_c2x(struct lut4_state *s, const struct lib_entry *e) {
+    if (e->color == 2u) lvb_c2x_std(s->lvb.c2x);       /* Blackmagic Design: Resolve takes the sensor RGB with no colour
+                                                        * matrix, whatever the DNG's; that gamut is this matrix's inverse
+                                                        * (color.py FP_SENSOR_XYZ), so the two cancel -- only with this one */
+    else if (e->matrix == MAT_OFF) lvb_c2x_off(s->lvb.c2x);
+    else if (e->matrix != MAT_CUSTOM || !lvb_c2x_custom(e->cm[1], s->lvb.c2x)) lvb_c2x_std(s->lvb.c2x);
+}
+static void lvb_xyz(const i32 *m, const i32 *c, i32 *out) {
     i64 r = c[0], g = c[1], b = c[2];
-    out[0] = (i32)((570889 * r + 124374 * g + 301362 * b) >> 20);
-    out[1] = (i32)((238996 * r + 755001 * g + 54578 * b) >> 20);
-    out[2] = (i32)((76447 * r - 296584 * g + 1362098 * b) >> 20);
+    out[0] = (i32)((m[0] * r + m[1] * g + m[2] * b) >> 20);
+    out[1] = (i32)((m[3] * r + m[4] * g + m[5] * b) >> 20);
+    out[2] = (i32)((m[6] * r + m[7] * g + m[8] * b) >> 20);
 }
 static i32 lvb_clip(i32 v) { return v < 0 ? 0 : v > Q ? Q : v; }
 
 /* render() count samples of camera RGB in place: buf holds RGB in, clipped code out */
 static int lvb_render(struct lut4_state *s, i32 (*buf)[3], u32 count) {
-    for (u32 i = 0; i < count; i++) { i32 c[3] = {buf[i][0], buf[i][1], buf[i][2]}; lvb_xyz(c, buf[i]); }
+    if (!s->lvb.c2x[4]) lvb_c2x_std(s->lvb.c2x);                       /* never set: Standard */
+    for (u32 i = 0; i < count; i++) { i32 c[3] = {buf[i][0], buf[i][1], buf[i][2]}; lvb_xyz(s->lvb.c2x, c, buf[i]); }
     int rc = lut4_render(s, &buf[0][0], &buf[0][0], count);
     if (rc != OK) return rc;
     for (u32 i = 0; i < count; i++) for (u32 c = 0; c < 3; c++) buf[i][c] = lvb_clip(buf[i][c]);
@@ -770,6 +821,7 @@ static void lvb_refresh_sets(struct lut4_state *s) {
                 if (rc != OK) err = (u32)(0x300 | (rc & 0xFF));
                 else {
                     s->color = key[3]; s->gamma = key[4]; s->amount = key[5];
+                    lvb_c2x(s, e);
                     s->lvb.fits++;
                     rc = lvb_fit(s, (struct lvb_fitmem *)(void *)s->b_fit.p, N);
                     if (rc != OK) err = (u32)(0x100 | (rc & 0xFF));

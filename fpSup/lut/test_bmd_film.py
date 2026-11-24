@@ -100,10 +100,10 @@ class FilmCurveTests(unittest.TestCase):
 class SensorGamutTests(unittest.TestCase):
     def test_the_matrix_is_lvb_xyz_and_its_inverse_makes_the_identity(self):
         text = (HERE / 'native/lvb.c').read_text()
-        body = text[text.index('static void lvb_xyz('):]
-        rows = re.findall(r'out\[\d\] = \(i32\)\(\((-?\d+) \* r ([+-]) (\d+) \* g ([+-]) (\d+) \* b\) >> 20\);', body)[:3]
-        sign = lambda s, v: int(v) * (-1 if s == '-' else 1)   # noqa: E731
-        self.assertEqual(tuple((int(a), sign(s1, b), sign(s2, c)) for a, s1, b, s2, c in rows), C.FP_SENSOR_XYZ_Q20)
+        body = text[text.index('static void lvb_c2x_std('):]              # the Standard matrix (2026-11-24: one of three)
+        m = [int(v) for v in re.findall(r'm\[\d\] = (-?\d+);', body)[:9]]
+        self.assertEqual(tuple(tuple(m[3 * r:3 * r + 3]) for r in range(3)), C.FP_SENSOR_XYZ_Q20)
+        self.assertIn('if (e->color == 2u) lvb_c2x_std(s->lvb.c2x);', text)   # Blackmagic Design renders with it, whatever the Color matrix
         np.testing.assert_array_equal(C.to_xyz_matrix('fp-sensor'), np.array(C.FP_SENSOR_XYZ_Q20) / 2. ** 20)
         np.testing.assert_allclose(C.from_xyz_matrix('fp-sensor') @ C.FP_SENSOR_XYZ, np.eye(3), atol=1e-14)
         # as the asset holds it (Q20): camera RGB -> XYZ -> Blackmagic within 1.5e-6 of the identity

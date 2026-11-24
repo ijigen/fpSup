@@ -55,7 +55,9 @@ SUPS = {
     # 2026-11-12 (Bei): LUT on the merge page (fpSup/lut/build_v4_lut.py)
     # LUT 0.1.2test (2026-11-18): the Blackmagic Design input converts -- sensor RGB with no matrix, Blackmagic Design Film
     # (what Resolve does with a camera that is not Blackmagic's); Extended Video is gone from the list
-    'LUT4': ('LUT', 'LUT', '0.1.2test'),
+    # LUT 0.1.3test (2026-11-24): the picture follows the cube's Color matrix -- Off renders camera RGB as Rec.709, as
+    # Resolve decodes the Off DNG it writes; until now every setting rendered as Standard (Off looks ~1/5 more saturated)
+    'LUT4': ('LUT', 'LUT', '0.1.3test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

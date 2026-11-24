@@ -90,6 +90,7 @@ struct lut4_state {
         u32 fail_key[7], failed;       /* 2026-11-10: the key whose set could not be made (not tried again until it changes) */
         u32 sets, set_returns;         /* sets made (borrowed) / given back */
         u32 previews, preview_fail;    /* cursor previews built from a .JFT / not possible (no current .JFT, recording, memory) */
+        i32 c2x[9];                    /* lvb_c2x: camera RGB -> XYZ D65 (Q20) by the colour matrix of the entry being rendered; [4] 0 = Standard */
     } lvb;
     u32 lvb_result;                    /* lvb_install: 0 = the root words and DNG sites are ours */
     struct {                           /* conv.c: one conversion at a time */

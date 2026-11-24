@@ -537,6 +537,7 @@ static int conv_inputs(struct lut4_state *s, struct conv_work *C, struct lvb_fit
     e->flags = k_flags; s->library->h.checksum = library_hash(s->library);
     if (rc != OK) return rc;
     s->color = e->color; s->gamma = e->gamma; s->amount = e->amount;
+    lvb_c2x(s, e);
     s->library->h.active = i;
     rc = lvb_fit(s, F, &C->scratch);
     if (rc == OK) {
