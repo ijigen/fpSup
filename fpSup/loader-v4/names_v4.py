@@ -57,7 +57,7 @@ SUPS = {
     # (what Resolve does with a camera that is not Blackmagic's); Extended Video is gone from the list
     # LUT 0.1.3test (2026-11-24): the picture follows the cube's Color matrix -- Off renders camera RGB as Rec.709, as
     # Resolve decodes the Off DNG it writes; until now every setting rendered as Standard (Off looks ~1/5 more saturated)
-    'LUT4': ('LUT', 'LUT', '0.1.3test'),
+    'LUT4': ('LUT', 'LUT', '0.1.4test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

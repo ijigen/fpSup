@@ -47,7 +47,7 @@ GAMMAS = {
     'gamma24': GammaChoice('Gamma 2.4', 'gamma24'),
     'gamma26': GammaChoice('Gamma 2.6', 'gamma26'),
     'linear': GammaChoice('Linear', 'linear'),
-    'rec709': GammaChoice('Rec.709', None),
+    'rec709': GammaChoice('Rec.709', 'bt709'),     # the BT.709 OETF: measured against Resolve 2026-11-24 (color.transfer)
     'srgb': GammaChoice('sRGB', 'srgb'),
     'blackmagic-film': GammaChoice('Blackmagic Design Film', 'bmd-film'),
 }

@@ -131,8 +131,9 @@ static const char *string(struct lut4_state *s, u32 index) {
 /* The models there are.  gamma: the global index (library4.h; the asset's and its curve table's) -- 0..5 the
  * common six, 6 Blackmagic Design Film.  Blackmagic Design (colour 2) is the white-balanced sensor RGB with no
  * colour matrix and takes Film alone, the one Gamma DaVinci Resolve has for a camera that is not Blackmagic's
- * (2026-11-18, bmd_gen1/resolve_re/NOTES.md); no other colour takes Film.  4 (Rec.709) has no model yet. */
-static int supported(u32 color,u32 gamma) { return color<8 && (color==2 ? gamma==6 : gamma<6 && gamma!=4); }
+ * (2026-11-18, bmd_gen1/resolve_re/NOTES.md); no other colour takes Film.  4 (Rec.709) is the BT.709 OETF since
+ * 2026-11-24 (measured against Resolve; until then it had no model and no cube could be set up with it). */
+static int supported(u32 color,u32 gamma) { return color<8 && (color==2 ? gamma==6 : gamma<6); }
 /* An entry's and the running gamma (lib_entry.gamma, s->gamma, the .JFT key) is the index within the colour's
  * own list: Blackmagic's 0 is Film. */
 static u32 gamma_id(u32 color,u32 gamma) { return color==2u?gamma+6u:gamma; }

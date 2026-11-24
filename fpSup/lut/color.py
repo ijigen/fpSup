@@ -127,6 +127,11 @@ def transfer(values, curve, inverse=False):
     if curve in ('gamma24', 'gamma26', 'adobe-rgb'):
         exponent = {'gamma24': 2.4, 'gamma26': 2.6, 'adobe-rgb': 563/256}[curve]
         return np.sign(x) * np.abs(x)**(exponent if inverse else 1/exponent)
+    if curve == 'bt709':                 # ITU-R BT.709 OETF: Resolve's CinemaDNG Gamma "Rec.709" (measured 2026-11-24 on a
+        a = np.abs(x)                    # synthetic DNG, 0.03 ten-bit codes: projects/lut-sup/validation/20261124-resolve-ref);
+        if inverse:                      # odd below black, as the other common curves here
+            return np.sign(x) * np.where(a < .081, a / 4.5, ((np.maximum(a, .081) + .099) / 1.099)**(1/.45))
+        return np.sign(x) * np.where(a < .018, 4.5*a, 1.099*np.maximum(a, .018)**.45 - .099)
     if curve == 'srgb':
         if inverse:
             return np.where(x <= .04045, x / 12.92, ((np.maximum(x, .04045) + .055) / 1.055)**2.4)

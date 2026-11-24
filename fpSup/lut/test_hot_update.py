@@ -59,6 +59,32 @@ class Splice(unittest.TestCase):
         self.assertEqual(H.read(H.splice(make(0), new))['count'], 0)
 
 
+class Restore(unittest.TestCase):
+    def test_named_records_come_back_and_the_rest_stay(self):
+        backup = bytearray(make(4))
+        off = H.read(bytes(backup))['off']
+        struct.pack_into('<2I', backup, off + H.HEADER + H.RECORD * 1 + 100, 3, 3)       # CUBE1: colour 3, gamma 3
+        struct.pack_into('<I', backup, off + 24, H.checksum(bytes(backup[off:off + H.BLOCK])))
+        card = make(4, pad=0x240)
+        out = H.restore_records(card, bytes(backup), ['CUBE1.cube'])
+        r = H.read(out)
+        self.assertEqual(r['stored'], r['computed'])
+        rec = lambda b, i: H.read(b)['block'][H.HEADER + H.RECORD * i:H.HEADER + H.RECORD * (i + 1)]
+        self.assertEqual(struct.unpack_from('<2I', rec(out, 1), 100), (3, 3))
+        for i in (0, 2, 3):
+            self.assertEqual(rec(out, i), rec(card, i))
+
+    def test_refuses_a_changed_file_or_a_missing_name(self):
+        backup = bytearray(make(3))
+        off = H.read(bytes(backup))['off']
+        backup[off + H.HEADER + H.RECORD + 5] ^= 1                                        # CUBE1's identity
+        struct.pack_into('<I', backup, off + 24, H.checksum(bytes(backup[off:off + H.BLOCK])))
+        with self.assertRaisesRegex(H.Refused, 'identity'):
+            H.restore_records(make(3), bytes(backup), ['CUBE1.cube'])
+        with self.assertRaisesRegex(H.Refused, 'not in'):
+            H.restore_records(make(3), make(3), ['NONE.cube'])
+
+
 class Card(unittest.TestCase):
     """card_update against a fake card: no USB."""
     def run_update(self, card, new_name='LUT_v0.1.2test.BIN', new=None, fail_readback=False):

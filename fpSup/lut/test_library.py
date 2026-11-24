@@ -118,9 +118,9 @@ class LibraryTests(unittest.TestCase):
         self.assertIsNone(doc['active'])
         self.assertEqual(L.validate(dict(schema=L.SCHEMA,active=None,luts=[]))['luts'],[])
 
-    def test_pending_model_is_recorded_without_substitution(self):
-        doc=L.import_cubes(L.blank(),[self.cube()],input_space='rec709',input_gamma='rec709')   # Resolve's Rec.709 Gamma: no model
-        value=L.resolved(doc['luts'][0]);self.assertTrue(value['configured']);self.assertFalse(value['model_available'])
+    def test_rec709_gamma_is_recorded_with_its_model(self):
+        doc=L.import_cubes(L.blank(),[self.cube()],input_space='rec709',input_gamma='rec709')   # the BT.709 OETF (2026-11-24)
+        value=L.resolved(doc['luts'][0]);self.assertTrue(value['configured']);self.assertTrue(value['model_available'])
         data=L.binary(doc);flags,color,gamma,amount=struct.unpack_from('<4I',data,L.HEADER+96)
         self.assertEqual((color,gamma),(6,4));self.assertEqual(flags,L.READY)
 

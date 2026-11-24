@@ -149,7 +149,11 @@ class MenuAndAssetTests(unittest.TestCase):
         # of its six curves -- taken from that version's build_sup.asset() before this change
         matrices = b''.join(a[P.HEADER + 36 * i:P.HEADER + 36 * (i + 1)] for i in range(8) if i != 2)
         self.assertEqual(hashlib.sha256(matrices).hexdigest(), OLD_MATRICES)
-        self.assertEqual(hashlib.sha256(a[curves:curves + 6 * 2 * P.CURVE_N * 4]).hexdigest(), OLD_CURVES)
+        # ... where Rec.709's Gamma (index 4) was all zero: no model then, the BT.709 OETF since 0.1.4test
+        one = 2 * P.CURVE_N * 4
+        was = a[curves:curves + 4 * one] + bytes(one) + a[curves + 5 * one:curves + 6 * one]
+        self.assertEqual(hashlib.sha256(was).hexdigest(), OLD_CURVES)
+        self.assertTrue(any(a[curves + 4 * one:curves + 5 * one]))
         six = np.frombuffer(a, '<i4', 6 * 2 * P.CURVE_N, curves).reshape(6, 2, -1)
         self.assertFalse((six[:, 0, 0] + six[:, 1, 0]).any())            # odd about black: lut4.c curve() at 0 gives 0, as before
         grid = np.r_[[(1 << e) * (1 + np.arange(256) / 256) / P.Q for e in range(27)]].reshape(-1)
@@ -198,7 +202,7 @@ class NativeModelTests(unittest.TestCase):
         base = P.asset(P.identity())
         for color in range(9):
             for gamma in range(9):
-                want = color < 8 and (gamma == 6 if color == 2 else gamma < 6 and gamma != 4)
+                want = color < 8 and (gamma == 6 if color == 2 else gamma < 6)
                 with self.subTest(color=color, gamma=gamma):
                     c = self.cam(forged(base, color, gamma))
                     self.assertEqual(c.status()['asset'], 0 if want else -11)
@@ -217,7 +221,7 @@ class NativeModelTests(unittest.TestCase):
         for color in range(8):
             if color != 2:
                 self.assertEqual(c.invoke(3, color, 6), -3)    # ... and Film is no other colour's
-        self.assertEqual(c.invoke(3, 6, 4), -12)               # Rec.709's Gamma: still no model
+        self.assertEqual(c.invoke(3, 6, 4), 0)                 # Rec.709's Gamma: a model since 0.1.4test
 
     def test_the_arm_render_is_the_film_curve_on_camera_rgb_then_the_cube(self):
         c = self.cam(P.asset(self.cube, BMD, FILM))

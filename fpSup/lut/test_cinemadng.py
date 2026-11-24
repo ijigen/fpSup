@@ -29,11 +29,16 @@ class CinemaDngTests(unittest.TestCase):
         self.assertFalse(menu['menu_option_enabled_state_verified'])
 
     def test_proprietary_and_rec709_models_never_silently_substituted(self):
+        # Gamma "Rec.709" is the BT.709 OETF since 2026-11-24: measured on Resolve's decode of a synthetic CinemaDNG
+        # (projects/lut-sup/validation/20261124-resolve-ref: 0.03 ten-bit codes over the in-range patches)
         for color, gamma in [('aces', 'rec709'), ('rec709', 'rec709')]:
             selection = Selection(color, gamma)
-            self.assertFalse(selection.numerical_reference_available)
-            with self.assertRaisesRegex(ValueError, 'not a substitute'):
-                selection.encoding()
+            self.assertTrue(selection.numerical_reference_available)
+            self.assertEqual(selection.encoding().curve, 'bt709')
+        self.assertAlmostEqual(float(transfer(.18, 'bt709')), 1.099 * .18**.45 - .099, places=15)
+        self.assertAlmostEqual(float(transfer(.01, 'bt709')), .045, places=15)
+        self.assertAlmostEqual(float(transfer(-.01, 'bt709')), -.045, places=15)       # odd below black
+        self.assertAlmostEqual(float(transfer(.018, 'bt709')), 1.099 * .018**.45 - .099, places=3)   # the two pieces meet
         # Blackmagic Design / Film has its model since 2026-11-18 (test_bmd_film); Extended Video is not listed
         self.assertTrue(Selection('blackmagic-design', 'blackmagic-film').numerical_reference_available)
         for color, gamma in [('blackmagic-design', 'linear'), ('rec709', 'blackmagic-film'),
@@ -72,7 +77,7 @@ class CinemaDngTests(unittest.TestCase):
                     np.testing.assert_allclose(recovered, linear, atol=3e-13)
                     self.assertFalse(space.display_input)
                     count += 1
-        self.assertEqual(count, 36)                    # 35 standard + Blackmagic Design / Film (2026-11-18)
+        self.assertEqual(count, 43)                    # 42 standard (Gamma Rec.709 since 2026-11-24) + Blackmagic Design / Film
 
     def test_gamut_and_gamma_are_independent_and_white_choice_matters(self):
         cube = Cube.parse(make_cube())
@@ -110,7 +115,7 @@ class CinemaDngCliTests(unittest.TestCase):
             root = Path(directory)
             cube = root/'look.cube'
             cube.write_bytes(make_cube())
-            for color, gamma in [('p3-d65', 'rec709'), ('blackmagic-design', 'gamma24'), ('rec709', 'blackmagic-film')]:
+            for color, gamma in [('blackmagic-design', 'gamma24'), ('rec709', 'blackmagic-film')]:
                 output = root/'assets'
                 with self.subTest(color=color, gamma=gamma), redirect_stderr(io.StringIO()):
                     self.assertEqual(main(['monitor-prepare', str(cube), str(output),

@@ -598,10 +598,9 @@ class LibraryNativeTests(unittest.TestCase):
         self.assertEqual(again.status()['asset'],-15)
         again.edit('A.cube');self.assertEqual(again.find_row('Color space')[1]['A'],'Blackmagic Design')
         again.choose('Color space',6);again.choose('Gamma',4)
-        # a pending model (Rec.709's Gamma; Blackmagic until 2026-11-18) is refused as the cube is parsed (import.c:
-        # the asset's own check), no longer loaded and refused at render as a computer-prepared asset was (-12 then)
-        self.assertEqual(self.pick(again,0),-11)
-        self.assertEqual(again.render([[.1,.2,.3]])[0],-15)
+        # Rec.709's Gamma is a model since 0.1.4test (the BT.709 OETF; pending and refused -11 before): picked and rendered
+        self.assertEqual(self.pick(again,0),0)
+        self.assertEqual(again.render([[.1,.2,.3]])[0],0)
         # Blackmagic Design with its Gamma chosen is a model now: picked and rendered
         again.choose('Color space',2);again.choose('Gamma',0)
         self.assertEqual(again.find_row('Gamma')[1]['A'],'Blackmagic Design Film')

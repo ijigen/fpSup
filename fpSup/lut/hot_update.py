@@ -10,6 +10,7 @@ LUT BIN should go onto a card that already has one:
     hot_update.py NEW.BIN --backup DIR     card: back up, carry the catalogue, write, read back, delete the old
     hot_update.py --offline OLD NEW OUT    files only: OUT = NEW with OLD's catalogue
     hot_update.py --show BIN               what a BIN's catalogue holds
+    hot_update.py --restore BIN BACKUP OUT NAME...   files only: OUT = BIN with the named cubes' records from BACKUP
 
 The card run refuses to start unless exactly one LUT_v*.BIN is on the card (or
 none: then NEW goes on as it is), and never deletes the old file before the new
@@ -88,6 +89,30 @@ def splice(old, new):
     back = read(bytes(out))
     assert back['entries'] == o['entries'] and back['active'] == o['active'] and back['stored'] == back['computed'] or not o['count']
     assert bytes(out[:n['off']]) == new[:n['off']] and bytes(out[n['off'] + BLOCK:]) == new[n['off'] + BLOCK:]
+    return bytes(out)
+
+
+def restore_records(blob, backup, names):
+    """blob with the named cubes' records taken from an older copy of the catalogue (same format, same file identity:
+    the record's first 32 bytes) -- for settings lost with a catalogue.  Everything else stays; the checksum is redone."""
+    cur, old = read(blob), read(backup)
+    if cur['version'] != LIB_VERSION or old['version'] != LIB_VERSION:
+        raise Refused('catalogue format differs')
+    if old['count'] and old['stored'] != old['computed']:
+        raise Refused("the backup catalogue's checksum is wrong")
+    block = bytearray(cur['block'])
+    index = lambda c: {name: i for i, (name, _) in enumerate(c['entries'])}
+    ci, oi = index(cur), index(old)
+    for name in names:
+        if name not in ci or name not in oi:
+            raise Refused(f'{name}: not in ' + ('the card catalogue' if name not in ci else 'the backup'))
+        a, b = HEADER + RECORD * ci[name], HEADER + RECORD * oi[name]
+        if block[a:a + 32] != old['block'][b:b + 32]:
+            raise Refused(f'{name}: the file changed since the backup (identity differs)')
+        block[a:a + RECORD] = old['block'][b:b + RECORD]
+    struct.pack_into('<I', block, 24, checksum(bytes(block)))
+    out = bytearray(blob)
+    out[cur['off']:cur['off'] + BLOCK] = block
     return bytes(out)
 
 
@@ -173,10 +198,18 @@ def main(argv=None):
     ap.add_argument('--backup', type=pathlib.Path, help='where the card\'s BIN is kept (projects/lut-sup/private/card-backup-YYYYMMDD)')
     ap.add_argument('--offline', nargs=3, type=pathlib.Path, metavar=('OLD', 'NEW', 'OUT'))
     ap.add_argument('--show', type=pathlib.Path)
+    ap.add_argument('--restore', nargs='+', metavar='BIN BACKUP OUT NAME', help='BIN BACKUP OUT then the cube names')
     a = ap.parse_args(argv)
     try:
         if a.show:
             print(describe(a.show.read_bytes()))
+        elif a.restore:
+            if len(a.restore) < 4:
+                ap.error('--restore BIN BACKUP OUT NAME...')
+            src, backup, out = map(pathlib.Path, a.restore[:3])
+            data = restore_records(src.read_bytes(), backup.read_bytes(), a.restore[3:])
+            out.write_bytes(data)
+            print(describe(data))
         elif a.offline:
             old, new, out = a.offline
             data = splice(old.read_bytes(), new.read_bytes())

@@ -299,8 +299,7 @@ class NativeLutTests(unittest.TestCase):
         for color_index,color in enumerate(COLOR_SPACES):
             if color=='blackmagic-design': continue
             for gamma_index,gamma in enumerate(COMMON_GAMMAS):
-                if gamma=='rec709': continue
-                with self.subTest(color=color,gamma=gamma):
+                with self.subTest(color=color,gamma=gamma):          # Rec.709 (BT.709 OETF) with the rest since 2026-11-24
                     self.assertEqual(c.invoke(3,color_index,gamma_index),0)
                     expected,_=Monitor(cube,color,input_gamma=gamma).evaluate_xyz(xyz)
                     rc,actual=c.render(xyz)
@@ -324,7 +323,7 @@ class NativeLutTests(unittest.TestCase):
         c=self.cam()
         for ci,color in enumerate(COLOR_SPACES):
             for gi in range(1 if color=='blackmagic-design' else 6):      # Blackmagic: Film alone
-                expected=-12 if ci!=2 and gi==4 else 0
+                expected=0                                              # every listed Gamma has its model (Rec.709: 2026-11-24)
                 self.assertEqual(c.invoke(3,ci,gi),expected)
                 self.assertEqual((c.status()['color'],c.status()['gamma']),(ci,gi))
                 self.assertEqual(c.status()['model'],expected)
@@ -388,11 +387,9 @@ class NativeLutTests(unittest.TestCase):
         self.assertEqual(bytes(c.mu.mem_read(dest,24)),before)
         for args in [(source,source+4,1),(source,dest,4097),(source+1,dest,1)]:
             self.assertEqual(c.invoke(6,*args),-14)
-        for color,gamma in [(0,4),(6,4)]:               # Resolve's Rec.709 Gamma: the model still pending
-            self.assertEqual(c.invoke(3,color,gamma),-12)
-            self.assertEqual(c.status()['model'],-12)
-            self.assertEqual(c.invoke(6,source,dest,1),-12)
-            self.assertEqual(bytes(c.mu.mem_read(dest,24)),before)
+        for color,gamma in [(0,4),(6,4)]:               # Resolve's Rec.709 Gamma: pending until 2026-11-24, a model now
+            self.assertEqual(c.invoke(3,color,gamma),0)
+            self.assertEqual(c.status()['model'],0)
         self.assertEqual(c.invoke(3,2,2),-3)
         self.assertEqual(c.invoke(3,2,1),-3)            # Blackmagic's second Gamma is gone (2026-11-18)
         self.assertEqual(c.invoke(4,55),-3)
@@ -477,7 +474,6 @@ class NativePackageTests(unittest.TestCase):
     def test_reject_unsupported_model_and_quantization_failures_before_output(self):
         with tempfile.TemporaryDirectory() as td:
             out=Path(td)/'out'
-            with self.assertRaises(ValueError): P.build(out,color='rec709',gamma='rec709')
             with self.assertRaises(ValueError): P.build(out,color='blackmagic-design',gamma='gamma24')
             self.assertFalse(out.exists())
         with self.assertRaises(ValueError): P.asset(Cube.parse(make_cube(fn=lambda r,g,b:(1025,g,b))))
