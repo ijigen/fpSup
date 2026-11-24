@@ -45,8 +45,13 @@ SUPS = {
     # SL41 0.0.12test (2026-11-19): a record within 0.5 % of 3:2 gets the whole LCD as its LV box (1616x1080 pinned the AF window to the top)
     # SL41 0.0.13test (2026-11-19): a pillarbox LV box (records narrower than 3:2: square, 4:3 ...) no longer pins the AF window to the top (hook C0686ACC)
     # SL41 0.0.14test (2026-11-19): the AF-frame hook works in the display's own units (D = 1024x682 measured), 0.0.13test's guard never fired
-    'SL41': ('Sensor Lab-IMX410', 'SensorLab-IMX410', '0.0.14test'),
-    'QSCT': ('QS-Share', 'QS-Share', '0.0.3test'),   # API 9
+    # SL41 0.0.15test (2026-11-19, never released): the live view's frame rate has its unit again ("29" + ".97 FPS")
+    # SL41 0.0.16test (2026-11-24): the live-view rate drawn like the stock bitmap (integer + point and decimals from
+    #   stock digit images, "FPS" as text with a black edge, on the stock rows); no QS dial-guide box (Bei: it hid the picture)
+    'SL41': ('Sensor Lab-IMX410', 'SensorLab-IMX410', '0.0.16test'),
+    # QSCT 0.0.4test (2026-11-24): a tile text the GUI would drop (its 0x400-byte pending-text arena full: the FPS value
+    #   at the first QS open after boot) is held back and posted again; no blank posts at the first layout.  API 9.
+    'QSCT': ('QS-Share', 'QS-Share', '0.0.4test'),
     # 2026-11-08 (Bei): Andy_hal9000's rear-wheel decoder v6 (fpSup/dialfix/reference/v6); the v1-based
     # DIALFIX.BIN was never released.  "test" until the sup form has been on the camera.
     'DIAL': ('Dial Fix', 'DialFix', '0.2.1test'),

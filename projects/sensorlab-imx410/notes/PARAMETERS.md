@@ -969,10 +969,10 @@ Bei 問「控制位元深度切換表的參數有沒有列出來」：之前沒�
 |---|---|---|---|---|
 | `SLM_ROWS` (slm_state.h:4) | 50 | 每個清單最多幾列（FPS 最多 50） | menu_lists.py:42 `CAP['FPS'] = 50`；「50」沒有理由紀錄 | 僅註解 |
 | `SLM_TEXT` (slm_state.h:5) | 32 | 一列文字長度 | 容量 | 結構 |
-| `SLM_LVTEXT` (slm_state.h:6) | 192 | LV 格率字串（7 個圖、每個最多 25 字元） | 註解算式 | 結構 |
+| `SLM_LVTEXT` (slm_state.h:6) | 192 | LV 格率字串（7 個圖、每個最多 25 字元）；0.0.15test 起只放整數的圖（最多 4 個） | 註解算式 | 結構 |
 | `slm_row.a, b, enabled, custom, text` (slm_state.h:7-10) | — | 一列：兩個值（寬高或格率 n/d）、可選、是否 CUSTOM、文字 | slm_runtime.h slm_build | 結構 |
 | `slm_state` 欄位 `ready, attempted, result, updates, picks, rejected, opened, go, count[3], current[3], sent[3], sending, bank, desc[3], reader, row[3][50], summary[2][3][32], owed, lv_result, lv_on, lv_bank, lv_posts, lvfps[2][2][192]` (slm_state.h:11-22) | — | 選單模型狀態；`result` 非 0 = 設定失敗碼（20/21 列太多、30-41 model、50-52 資源、100+ 頁面套用） | slm_runtime.h | 結構 |
-| `SLM_VALUE / SLM_PICK / SLM_COUNT / SLM_LOCK / SLM_SUMMARY / SLM_MODEL / SLM_LVFPS` (slm_runtime.h:14-19,205) | 變數名 | 私有 app 變數與 modelCSV 名稱 | notes/MENU_DESIGN.md；menu/slm_page.py（未讀） | 結構 |
+| `SLM_VALUE / SLM_PICK / SLM_COUNT / SLM_LOCK / SLM_SUMMARY / SLM_MODEL`（`SLM_LVFPS` 0.0.16test 起由 `SLM_LV_VAR` 取代） (slm_runtime.h:14-19,205) | 變數名 | 私有 app 變數與 modelCSV 名稱 | notes/MENU_DESIGN.md；menu/slm_page.py（未讀） | 結構 |
 | 三個清單 (slm_runtime.h:37-83) | DC：6 個預設＋CUSTOM；RES：QS 的清單＋CUSTOM；FPS：QS 的清單（CUSTOM 一列） | 選單列的內容 | SPEC「生效與選單」Bei 10-29 | Bei 決定 |
 | **位元深度列不在這裡** | — | BIT 列是原廠列（menu_lists.py:38 `BIT_ROWS` 三列都可選，值 0/1/2 直接寫原廠變數） | BD；SPEC（第一版 8／10 反灰 → 0.0.3test 可選，Bei 11-08） | Bei 決定 |
 | RES 列上限 (slm_runtime.h:49) | n_list ≥ 12 → result 20 | RES 頁只放得下 12 列 | 註解：slm_page.py SPEC cap；menu_lists.py:42（HD 11 個預設＋CUSTOM） | 結構 |
@@ -987,7 +987,40 @@ Bei 問「控制位元深度切換表的參數有沒有列出來」：之前沒�
 | `slm_model` 介面核對 (slm_runtime.h:140-141) | f+0x14 = 0xC05F4861、+0x18 = 0xC05F4879、+0x30 = 0xC05F4929、+0x34 = 0xC05F4941、+0x38 = 0xC05F4959 | 五個函式指標不是這些值就不動（result 35） | 第一個在 open-gate IMX410_FULL_DESIGN.md；其餘四個只有程式 | 僅註解 |
 | modelCSV 欄 (slm_runtime.h:150) | NO, TEXT, "Popup", "blank", Enabled, Enabled2（"1"/"2" 或 "0"） | 每列六格 | menu_lists.py:43 `CSV_HEADER` | 結構 |
 | `SLM_STOCK_RATE[9]` (slm_runtime.h:206) | 23.98 … 119.88 | MOV 時 LV 顯示原廠格率 | `APC_RATES` 順序 | 結構 |
-| `slm_lv_text` (slm_runtime.h:207-225) | `<!font_S_d,BOTTOM>`；小數點 = kigou_01 | 用原廠數字圖畫格率 | 註解：Bei 11-15（0.0.7test） | Bei 決定 |
+| `slm_lv_text` (slm_runtime.h:203-219) | 整數 = 該頁數字圖（`font_S_`／`font_M_`）＋有小數時小數點圖；小數 = `font_S3_` 數字圖；回傳形狀格 slot = (整數位數 − 1) × 3 + 小數位數在 {0,2,3} 的序號；非數字、0 位或超過 4 位整數、沒有對應形狀的小數位數 → −1、兩段都 " " | LV 格率：「29.」＋「97」＋「FPS」，照原廠位圖的排法與字形 | 0.0.7test Bei 11-15（數字圖）；Bei 2026-11-19 選 B「可以參考 RES-Custom 的做法」；Bei 2026-11-24：原廠位圖好看、問為什麼只有整數用原廠圖 | Bei 決定 |
+| `slm_lv_image` (slm_runtime.h:185-195) | `<!` + 字型前綴 + 字元或名稱 + `,BOTTOM>` | 組一個內嵌圖標記 | 原廠 `LV_RemainingRecTimeString*` 的寫法（0.0.7test） | 韌體事實 |
+| `slm_lv_post` (slm_runtime.h:221-248) | 每頁只貼「現在這格」的三個變數（單位只在換格時貼一次）；離開的那格三個變數貼 `SLM_LV_BLANK` | 兩個格率不會同時出現 | 0.0.16test 結構（test_runtime） | 結構 |
+| `SLM_LV_BLANK`、`SLM_LV_UNIT` (slm_runtime.h:183-184) | " "、"FPS" | 沒在用的格／在用的格的單位，常數字串（GUI 只留指標） | 同 0.0.7test 的空白初值；單位字樣見 `SLM_LVUNIT_S` | 結構 |
+| `SLM_LV_VAR[2][3][12]`／`SLM_LV_DIGITS`／`SLM_LV_NFRAC`／`SLM_LV_FRAC`／`SLM_LV_SLOTS`／`SLM_LV_FRAC_FONT`／`SLM_LV_DOT[2]` (slm_lv_page.h，產生的) | `SLM_Lv<S\|M><I\|F\|U><a..l>`；4；3；{0,2,3}；12；`font_S3_`；`font_S_kigou_01`、`font_M_kigou_01` | 每頁每個形狀一組物件（整數＋點／小數／單位）的字串變數名、形狀表、圖名 | 字串變數不能移動 rect（RC 用 clip 移，open-gate/build/res-custom-v4/vr_ui.py:405-433），所以每個形狀一組固定物件；由 slm_lv_page.py 產生 | 結構；偏離 RC 有註解 |
+| `SLOT_DIGITS`、`SLOT_FRAC` (slm_lv_page.py:67-68) | 4；(0, 2, 3) | 整數最多幾位；FPS 格文字可能的小數位數 | FPS 清單到 1000（QS_DC_RES_SPEC「FPS」）；slqs.c `STD_S`、`f3_put` | 規格／結構 |
+| `SLOT_UNUSED` (slm_lv_page.py:70) | (1,0)、(1,2)、(4,2) | 這三種形狀不建物件（格號與變數保留） | 頁面區塊最多 64 個私有字串（fpSup/fpsup-ui/fpui_stock.c `MAX_STRINGS`），十二種全建要 65；FPS 格文字不會有這三種形狀（`STD_S`、`f3_put`、`SLM_STOCK_RATE`） | 結構 |
+| `SLM_LVFRAC` (slm_state.h:11) | 60 | 小數圖的緩衝區：3 個 `<!font_S3_9,BOTTOM>`（各 19）+ NUL = 58，進位 | 註解算式 | 結構 |
+| `SLM_LVUNIT_S` (slm_state.h:12) | "FPS" | 單位字樣 | 原廠 LV 位圖 `M_fps_*`／`L_fps_*` 本身畫的字 | 韌體事實 |
+| `lvff[2][2][60]`、`lv_slot[2]` (slm_state.h:31-32) | 240 B + 8 B | 小數圖的雙 bank 緩衝；每頁目前用的格（1 + slot，0 = 沒有） | 同 `lvfps` 的做法 | 結構 |
+| `UNIT_FONT` (slm_lv_page.py:77) | `Other_fontsetting` | "FPS" 的字型（原廠拉丁字型） | RC vr_ui.py:354 | 移植 |
+| `UNIT_PX, ALIGN_LEFT, ALIGN_BOTTOM` (slm_lv_page.py:78) | 1, 1, 3 | drawText 的 unit／horz-align／vert-align；圖物件的 horz-align 也是 1 | RC vr_ui.py:421；11-24 上機（SS3582／SS3589／SS3595）靠左、靠下如預期 | 移植；MEDIUM 上機看過 |
+| `UNIT_COLOUR`、`EDGE_COLOUR` (slm_lv_page.py:79-80) | 0xFFFFFFFF、0x000000FF | 白字；黑邊複本的顏色 | RC vr_ui.py:416、:414 | 移植；黑色沒上機看過 |
+| `EDGE_OFFSETS` (slm_lv_page.py:81) | (±2,0)、(0,±2)、(±1,±1) 共 8 個 | "FPS" 黑邊複本相對白字的位移；每個複本是自己的一個物件，畫在白字之前 | 目標：原廠 `M_fps_*`／`L_fps_*` 小數與 FPS 周圍是黑（亮度 0）邊，2 px alpha 240..255 + 第 3 px 約 128..176（test_lv_page.StockEdge）；做法：RC `LV_EDGE_OFFSETS` 的前 8 個（內圈，vr_ui.py:319-322）——4 個 2 px 給直邊與筆畫末端 2 px 全黑，4 個對角 1 px 補細筆畫的 1 px 縫並修圓角（上機 size 26 筆畫亮 2 px + 1 px 軟邊，SS3595）；外圈 8 個（3 px）不取 | Bei 2026-11-24（黑邊）＋原廠量測＋移植；沒上機看過 |
+| `UNIT_FLAGS` (slm_lv_page.py:92) | 0x4000203F | drawText 紀錄的屬性遮罩 | RC vr_ui.py:420；原廠解析器離線跑過；11-24 上機畫得出來 | 移植 |
+| `DIGIT_W`、`DIGIT_INK` (slm_lv_page.py:93-94) | MEDIUM 23、LARGE 29 px；(4,3)、(5,4) | 整數數字圖寬；左／右留白 | XCI 表頭（test_lv_page）；MEDIUM SS3589，LARGE 推算 | 韌體事實／上機量測（M） |
+| `UNIT_SIZE` (slm_lv_page.py:98) | 26 px（兩頁） | "FPS" 字級 = 原廠位圖 FPS 的高度 | 原廠 18..19 px；純文字字型上機量到大寫 18 px@25（SS3582）、20@28（SS3589）、28@38（SS3593）→ 26 約 19 px；SS3595 上機 y 650-668 與原廠相同 | 上機量測（M）；LARGE 沒看過 |
+| `INT_DROP` (slm_lv_page.py:105) | MEDIUM 3、LARGE 4 px | 我們所有框比 donor 推出的頂再低多少：整數落在原廠位圖的列 | MEDIUM 上機 SS3590／SS3593／SS3594／SS3595（641-668 相同）；與圖的列數算出來一致（`M_fps_*` 整數亮列 3..30 @638、`font_S_` 3..30 @635）；LARGE 沒上機：同一算法（`L_fps_*` 4..38 @634、`font_M_` 4..38 @630）→ 4 | 上機量測（M）／推算（L） |
+| `FRAC_FONT`、`FRAC_W`、`FRAC_H`、`FRAC_INK`、`FRAC_FOOT` (slm_lv_page.py:116-119) | `font_S3_`；17；25；(3,3)；21 | 小數數字圖：字型、寬、高、左右留白、最後一條亮列 | `font_S3_0..9` 就是原廠位圖小數的字形（`M_fps_3` 的 "9" 與 `font_S3_9` 98 % 像素相同，亮 11×19 px，帶黑邊）；XCI 表頭與像素（test_lv_page） | 韌體事實；Bei 2026-11-24（為什麼只有整數用原廠圖） |
+| `INT_FOOT` (slm_lv_page.py:120) | MEDIUM 30、LARGE 38 | 整數數字圖最後一條亮列 → 小數框頂 = 整數框頂 + `INT_FOOT` − `FRAC_FOOT`（腳同列）；小數框高與字級都是 25（圖＝字級＝框，跟整數物件上機驗過的 38／38／38 同一種關係） | 圖的像素；MEDIUM 算出 y 650-668 = 原廠小數的列（SS3594） | 韌體事實；沒上機看過 |
+| `DOT` (slm_lv_page.py:126) | MEDIUM `font_S_kigou_01` 11 px、LARGE `font_M_kigou_01` 14 px | 小數點圖（接在整數後面，同一段文字） | 0.0.7test..0.0.14test 上機畫的就是這組；`font_S3_` 沒有小數點圖 | 上機驗過的組合 |
+| `FRAC_GAP` (slm_lv_page.py:129) | −1 px | 小數框起點相對小數點圖框尾：點前 6、點後 5 px（原廠 6..7／5） | 圖的留白：3 + gap + 3 = 5；Bei 2026-11-24「點的左右等距」 | 推算；沒上機看過 |
+| `UNIT_SIZE_MIN` (slm_lv_page.py:134) | 20 px | "FPS" 放不下時可退到的最小字級；再放不下就不畫單位（數字優先） | 沒有紀錄依據；沒上機看過 | 無 |
+| `TEXT_CAL` (slm_lv_page.py:142) | size 28：FPS 寬 39、單獨 FPS 起點 +1（其餘欄位現在沒用到） | 預測 "FPS" 墨跡（定位、框寬、放不放得下），對字級線性 | SS3589（MEDIUM、size 28）：F 86-96、P 99-110、S 113-124；`bare` 沒量過 | 上機量測（M）；線性是假設 |
+| `UNIT_GAP` (slm_lv_page.py:143) | 6 px（兩頁） | 最後一個數字圖框尾到 "FPS" 框 | 原廠數字到 F 淨空 10..11 px（L：11..12）→ 10 − 3（圖留白）− 1（`bare`） | 原廠量測＋推算 |
+| `UNIT_RAISE` (slm_lv_page.py:147) | MEDIUM 4、LARGE 5 px | "FPS" 框比整數框高多少：腳同列 | MEDIUM：SS3582、SS3589、SS3595（650-668 與原廠相同）；LARGE 沒上機看過 | 上機量測（M）／推算（L） |
+| `CENTRE` (slm_lv_page.py:151) | MEDIUM 104 | **原廠的 x 規則**：MEDIUM 整個格率的墨跡置中於 x 104；LARGE 沒有 → 從原廠左緣 x 6 | 原廠 FrameRate clip：MEDIUM 十個格率 x + 寬 ÷ 2 = 103.0..104.5；LARGE 只有寬（test_lv_page.StockBitmaps） | 韌體事實 |
+| `INT_LEFT` (slm_lv_page.py:156) | 4 px | MEDIUM 整數框的最小 x；小數改圖之後沒有形狀會碰到 | Bei 2026-11-24「應該要與邊緣等距」；SS3582 | Bei 決定＋上機量測 |
+| `BOX_SLACK` (slm_lv_page.py:160) | 8 px | "FPS" 框比預測墨跡寬多少（不超過右邊的欄位） | 沒有紀錄依據 | 無 |
+| `NEXT_FIELD` (slm_lv_page.py:162) | ShutterSpeed、ShutterAngle | 右邊的狀態欄 x（MEDIUM 218、LARGE 181）：框與預測墨跡都 ≤ 它 | 頁面資料；RC vr_ui.py:471-472 | 韌體事實 |
+| `place()` 的退級規則 (slm_lv_page.py:181-205) | "FPS" 從 26 往下找放得下的字級，到 20 還不行就不畫單位 | LARGE：3 位＋2 位小數（119.88）→ 24；3 位＋3 位小數（細調 ≥ 100）與 "1000.000" → 沒有單位；"1000.000" 的數字本身超過 181 約 2 px。MEDIUM 全部 26 | 預測墨跡不過 `NEXT_FIELD`；LARGE 全部沒上機看過 | 推算 |
+| `INSERT_ARGS`、`build(batch=True)` (menu/slm_page.py:423-435；LV 頁用) | 24；一個新物件（4 筆紀錄）一個 INSERT | 套用端每個 INSERT 都搬一次頁面後段（LV 這裡 113 KB），所以新紀錄併批 | fpSup/fpsup-ui/fpui_stock.c `MAX_ARGS` 與 `OP_INSERT` 的 `fst_move`；模擬器量到第一次版面 240..260 M 指令（每筆一個 INSERT，696 個）→ 60..80 M（105 個）；選單頁沒開（位元組不變） | 韌體／套用端事實＋模擬量測；沒上機量過時間 |
+| `sq_test` 51 (slqs.c:2530) | (文字 a, 輸出 b, c = 0 MEDIUM／1 LARGE) → slot | 只跑 `slm_lv_text`（不貼變數、不動狀態） | 離線測試用 | 結構 |
+| `sq_test` 52 (slqs.c:2532) | — | 跑 `slm_lv_post`（會貼 GUI 變數）；只給離線測試，上機不要從 USB 任務叫 | 離線測試用 | 結構 |
 | `slm_pick` CUSTOM (slm_runtime.h:249-262) | 容器 API ≥ 5（FPS ≥ 6）；寫 "QS" 進頁面的 request、貼 SLM_Go | 選 CUSTOM → 退出選單開子 QS | SPEC「選單選 CUSTOM」Bei 10-29 | Bei 決定 |
 | `SLM_REQUEST_OFFSET` (slm_page.h:5) | 348 | 頁面資料裡 request 字串的位移（產生的） | menu/slm_page.py 產生 | 結構 |
 | `slm_format_locked` (slm_runtime.h:24-25) | 格式 ≠ CinemaDNG | MOV 時三列鎖住 | SPEC（MOV 反灰） | Bei 決定 |
@@ -1002,7 +1035,7 @@ Bei 問「控制位元深度切換表的參數有沒有列出來」：之前沒�
 | 檔名基底 (names_v4.py) | 'SensorLab-IMX410' → `SensorLab-IMX410_v0.0.14test.BIN` | 卡上的檔名 | names_v4.py | Bei 決定 |
 | `HEADER_VERSION` (build_slqs.py:46) | 20 | loader-v4 檔頭的 version 欄 | 沒有說明「20」代表什麼 | 無依據 |
 | `CFG_MAGIC / CFG_WORDS` (build_slqs.py:48-49) | "SL42" / 5 | cfg 區 | = slqs.c | 結構 |
-| `STATE_RESERVE` (build_slqs.py:50) | 143360 + 0x37000 + 0x3200 + 0x40 + 0x2800 + 0x340 | `struct st` 的保留空間 | `_Static_assert`（slqs.c:291） | 結構 |
+| `STATE_RESERVE` (build_slqs.py:50) | 143360 + 0x37000 + 0x3200 + 0x40 + 0x2800 + 0x340 + 0x100（0x100 = 0.0.15test 的 `lvfu`；0.0.16test 只用 72 B，保留不動） | `struct st` 的保留空間 | `_Static_assert`（slqs.c:291） | 結構 |
 | `DMA_BYTES` (build_slqs.py:55) | 0x800 + 0x400 | 檔案物件＋寫入／讀回緩衝 | = `FO_BYTES` + 0x400；sup_entry 檢查 | 結構 |
 | `REC_WORDS` (build_slqs.py:56) | 65 | = slqs.c | — | 結構 |
 | `SETTINGS_CFG_VERSION` (build_slqs.py:57) | 2 | cfg 版本（`--settings-from` 核對） | = slqs.c sup_entry | 結構 |
@@ -1012,7 +1045,10 @@ Bei 問「控制位元深度切換表的參數有沒有列出來」：之前沒�
 | `PURPLE_DEFINE / PURPLE_RESERVE` (build_slqs.py:262-263) | -DAP_PURPLE_TEST / 0xC00 | TEST build | 註解 | 結構 |
 | `BLK_SNAP_DEFINE / BLK_SNAP_RESERVE` (build_slqs.py:266-267) | -DAP_BLK_SNAP_TEST / 0x1900 | TEST build | 註解 | 結構 |
 | `DISPLAY_MAX / FILE_MAX` (names_v4.py) | 23 / 39 | 名稱長度上限 | 註解（sloader4.c struct sup disp[24]、NAME_MAX − 1） | 結構 |
-| `SUPS['QSCT']` (names_v4.py) | QS-Share 0.0.3test | Sensor Lab 需要的容器 | AGENT_BRIEF | 結構 |
+| `SUPS['QSCT']` (names_v4.py) | QS-Share 0.0.4test | Sensor Lab 需要的容器 | AGENT_BRIEF | 結構 |
+| `GUI_QUEUE`／`GUI_QUEUE_CUR`／`GUI_STRBUF_USED`／`GUI_STRBUF_MAX` (qs-container/qsct.c，`CODE_MENU` 之後) | 0xC378BF30／0x2986C／0x14C28／0x400 | GUI 事件佇列物件、其中指向「寫入中緩衝區」的字、該緩衝區的文字區已用量、文字區大小：貼文字前先看放不放得下 | 韌體反組譯 2026-11-24：POST_STR C0593FE0 → FUN_c055e1e8（佇列物件 = FUN_c055e0f0）→ 文字事件 FUN_c055ee50（複製到 +0x14828+已用；`strlen + 已用 > 0x400` → "GUI_STRBUF_FULL"、不排進佇列）；上機 SS3654 的症狀與模擬一致 | 韌體事實；沒在真機上讀過這些字 |
+| `CODE_RETRY` (qs-container/qsct.c) | 7 | 經按鍵變數 `QSC_Key` 要求「GUI 取走佇列後再貼一次文字」；不是任何按鍵（頁面只寫 1..6） | 0.0.4test 修法；`qc_key` 本來就在變數回呼裡重貼文字 | 結構 |
+| `deferred, retry, retries` (qs-container/qsct.c `struct st` 尾端) | — | 被擋下的文字數、重貼要求已送出、重貼次數（診斷） | 0.0.4test | 結構 |
 
 ## 5. 數量、沒做的
 

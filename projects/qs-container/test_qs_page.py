@@ -118,6 +118,13 @@ def _layout():
     for n in ('n_leave', 'fine_on', 'fines', 'leaves', 'rears', 'foot_pitch'):
         names[n] = o
         o += 4
+    # qs_active .. standalone, editor_row[NCSV][QSC_MAX], sblur[QSC_MAX][QSC_SUB_MAX], blur_*, tm[12], the two lock
+    # widths, go_*, dh_* -- then 0.0.4test's three words (test_state_tail_is_where_the_layout_says)
+    names['qs_active'] = o
+    o += 4 * 4 + 4 * 4 * 16 + 4 * 16 * 7 + 4 * 4 + 4 * 12 + 4 * 8 + 4 * 8 + 4 * 6 + 4 * 2
+    for n in ('deferred', 'retry', 'retries'):
+        names[n] = o
+        o += 4
     return names
 
 
@@ -603,6 +610,91 @@ def foot(cam):
         if x != (' ', ' ', ' '):
             out[j] = x
     return out, v['QSC_FB']
+
+
+@SKIP
+class StrBuf(unittest.TestCase):
+    """0.0.4test: the GUI's 0x400-byte pending-text arena (firmware FUN_c055ee50: a text post that does not fit is
+    dropped).  The harness models it (test_qsct.Cam.strbuf_on): a text the GUI would drop is held back -- not posted,
+    not noted as posted -- a CODE_RETRY goes through the key variable, and the texts go out once the GUI has run.
+    Camera 2026-11-24: the FPS value missing at the first QS open after boot (the first layout's ~750 bytes of
+    texts and the tiles' in one GUI cycle)."""
+    SLOTS = (21, 54, 23, 25, 39, 9, 55, 19)
+
+    def test_no_blank_posts_at_the_first_layout(self):
+        """the text variables are defined as the blank: the first layout posts none of them (it posted ~180
+        blanks, 2 bytes each of the arena)"""
+        c = Q1.std()
+        c.posts.clear()
+        c.layout()
+        self.assertEqual([n for n, v in c.posts if n.startswith('QSC_') and v == ' '], [])
+        self.assertEqual(st(c, 'qs_ready'), 1)
+        self.assertEqual({texts(c)[f'QSC_{r}{k}'] for r in 'LVSY' for k in range(1, 9)}, {' '})
+        set_cine(c, self.SLOTS)                              # and a text that is not the blank is posted as before
+        c.posts.clear()
+        c.layout()
+        self.assertIn(('QSC_V2', big('N=0')), c.posts)
+
+    def test_a_text_the_gui_would_drop_is_held_back_and_posted_after_the_gui_ran(self):
+        c = ready()
+        set_cine(c, self.SLOTS)
+        c.strbuf_on()
+        c.put(Q1.STRBUF_AT + Q1.STRBUF_USED, Q1.STRBUF_MAX - 20)    # 20 bytes left: "STEP 1" fits, the value does not
+        c.posts.clear()
+        c.layout()                                           # QS opens
+        v = texts(c)
+        self.assertEqual(c.dropped, [])                      # nothing was handed to the GUI to be dropped
+        self.assertEqual((v['QSC_V2'], v['QSC_S2']), (' ', 'STEP 1'))
+        self.assertEqual([x for n, x in c.posts if n == 'QSC_Key'], [7])     # one retry asked for, however many texts
+        self.assertGreaterEqual(c.w(c.st() + LAYOUT['deferred']), 1)
+        self.assertEqual(c.w(c.st() + LAYOUT['retry']), 1)
+        c.gui_cycle()                                        # the GUI takes the queue; the key variable's callback
+        c.posts.clear()
+        c.notify('QSC_Key', 7)
+        v = texts(c)
+        self.assertEqual((v['QSC_V2'], v['QSC_S2']), (big('N=0'), 'STEP 1'))
+        self.assertEqual((c.w(c.st() + LAYOUT['retry']), c.w(c.st() + LAYOUT['retries'])), (0, 1))
+        self.assertIn(('QSC_Key', 0), c.posts)               # the variable is back at 0: the next key is a change
+        self.assertEqual(c.w(c.st() + LAYOUT['keys']), 0)    # and it was not counted (or acted on) as a key
+        c.posts.clear()
+        c.layout()                                           # unchanged from here on: nothing more is posted
+        self.assertEqual([n for n, _v in c.posts if n.startswith('QSC_V')], [])
+
+    def test_one_retry_for_a_whole_batch_of_held_back_texts(self):
+        c = ready()
+        set_cine(c, self.SLOTS)
+        c.strbuf_on()
+        c.put(Q1.STRBUF_AT + Q1.STRBUF_USED, Q1.STRBUF_MAX - 2)     # neither the value nor "STEP 1" fits
+        c.posts.clear()
+        c.layout()
+        v = texts(c)
+        self.assertEqual((v['QSC_V2'], v['QSC_S2'], v['QSC_V7']), (' ', ' ', ' '))
+        self.assertGreaterEqual(c.w(c.st() + LAYOUT['deferred']), 3)
+        self.assertEqual([x for n, x in c.posts if n == 'QSC_Key'], [7])      # asked once
+        c.gui_cycle()
+        c.notify('QSC_Key', 7)
+        v = texts(c)
+        self.assertEqual((v['QSC_V2'], v['QSC_S2'], v['QSC_V7']), (big('N=0'), 'STEP 1', 'QS Test B'))
+
+    def test_the_fit_test_is_the_firmwares(self):
+        """strlen + used <= 0x400 goes out, one byte more is held back; without a buffer pointer: as before.  (At a
+        QS open the value of tile 2 is the first text that is not the blank.)"""
+        want = big('N=0')
+        for room, posted in ((len(want), True), (len(want) - 1, False)):
+            c = ready()
+            set_cine(c, self.SLOTS)
+            c.strbuf_on()
+            c.put(Q1.STRBUF_AT + Q1.STRBUF_USED, Q1.STRBUF_MAX - room)
+            c.posts.clear()
+            c.layout()
+            self.assertEqual([x for n, x in c.posts if n == 'QSC_V2'], [want] if posted else [], room)
+            self.assertEqual(c.dropped, [])
+        c = ready()
+        set_cine(c, self.SLOTS)
+        c.put(Q1.STRBUF_AT + Q1.STRBUF_USED, Q1.STRBUF_MAX)   # a full arena nobody points at: not looked at
+        c.posts.clear()
+        c.layout()
+        self.assertEqual([x for n, x in c.posts if n == 'QSC_V2'], [want])
 
 
 @SKIP
@@ -1271,6 +1363,30 @@ class MainQS(unittest.TestCase):
 
 
 MUTANTS = [
+    # 0.0.4test: the GUI's pending-text arena (StrBuf)
+    ('a text the GUI would drop is posted anyway (0.0.4test)', 'qsct.c', '    if (!qc_text_fits(t)) {', '    if (0) {'),
+    ('held-back text noted as posted (0.0.4test)', 'qsct.c',
+     '            ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_KEY), CODE_RETRY);\n        }\n        return;',
+     '            ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_KEY), CODE_RETRY);\n        }\n        *sel ^= 1u; cur = buf + cap * *sel; for (i = 0; i < cap; i++) { cur[i] = t[i]; if (!t[i]) break; }\n        return;'),
+     ('no retry asked for a held-back text (0.0.4test)', 'qsct.c',
+     '            ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_KEY), CODE_RETRY);', '            ;'),
+    ('a retry asked for every held-back text (0.0.4test)', 'qsct.c', '        if (!s->retry) {  ', '        if (1) {          '),
+    ('the retry posts no texts (0.0.4test)', 'qsct.c',
+     'if (s->phase == PH_READY && s->qs_ready) { qc_texts(s); qc_focus(s, s->focus, 0); }\n        return 0;',
+     'return 0;'),
+    ('the retry is handled as a key (0.0.4test)', 'qsct.c', '    if (code == CODE_RETRY) {    ', '    if (0) {                     '),
+    ('retry flag never cleared (0.0.4test)', 'qsct.c', '        s->retry = 0;      ', '        ;                  '),
+    ('fit test off by one (0.0.4test)', 'qsct.c', 'return n + W(cur + GUI_STRBUF_USED) <= GUI_STRBUF_MAX;',
+     'return n + W(cur + GUI_STRBUF_USED) < GUI_STRBUF_MAX;'),
+    ('fit test counts the terminator (0.0.4test)', 'qsct.c', 'return n + W(cur + GUI_STRBUF_USED) <= GUI_STRBUF_MAX;',
+     'return n + 1u + W(cur + GUI_STRBUF_USED) <= GUI_STRBUF_MAX;'),
+    ('arena read at the wrong word (0.0.4test)', 'qsct.c', '#define GUI_STRBUF_USED 0x14C28u', '#define GUI_STRBUF_USED 0x14C2Cu'),
+    ('arena read without the buffer pointer check (0.0.4test)', 'qsct.c',
+     '    if (cur < 0xC0000000u || (cur & 3u)) return 1;', '    if (cur & 3u) return 1;'),
+    ('blank posted for the variables just defined (0.0.4test)', 'qsct.c',
+     "        for (u32 r = 0; r < N_ROLE; r++) { s->txt[k][r][0][0] = ' '; s->txt[k][r][0][1] = 0; s->t_sel[k][r] = 0; }", ''),
+    ('footer blanks posted for the variables just defined (0.0.4test)', 'qsct.c',
+     "        for (u32 r = 0; r < N_FROLE; r++) { s->ftxt[j][r][0][0] = ' '; s->ftxt[j][r][0][1] = 0; s->f_sel[j][r] = 0; }", ''),
     # v0.2.3 (live run 4, main QS)
     ('data: one-line labels at the top (v0.2.3)', 'qs', 'footertop'),
     ('data: the v0.2.2 mark (v0.2.3)', 'qs', 'fatmark'),
@@ -1314,7 +1430,7 @@ MUTANTS = [
     ('released every time', 'qsct.c', '    s->qs_boot = 1;\n    s->qs_inreload = 1;', '    s->qs_inreload = 1;'),
     ('fresh parse not counted (fix 6)', 'qsct.c', 's->qs_boot = 1; s->qs_fresh++; return;', 's->qs_boot = 1; return;'),
     ('QS layer failure still offers functions', 'qsct.c', '    if (n && (s->qs_result = qc_qs_build(s, n)) != 0) { s->freeze = F_QS; n = 0; }', '    if (n) s->qs_result = qc_qs_build(s, n);'),
-    ('key not reset', 'qsct.c', '    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_KEY), 0);\n    if (s->phase', '    if (s->phase'),
+    ('key not reset', 'qsct.c', '    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_KEY), 0);\n    if (code == CODE_RETRY)', '    if (code == CODE_RETRY)'),
     ('dial direction', 'qsct.c', 'code == CODE_UP || code == CODE_RUP ? 1 : -1', 'code == CODE_UP || code == CODE_RUP ? -1 : 1'),
     ('lock ignored', 'qsct.c', '    if (qc_locked(s, (u32)i)) { s->locked++; return; }\n    u32 fp = item', '    u32 fp = item'),
     ('sub-QS keeps the function in place (§10)', 'qsct.c', 'u32 id = k == 0 ? UI_MAIN :', 'u32 id = k == k0 ? UI_BASE + i :'),

@@ -1,4 +1,22 @@
-# QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.1test（= v0.3.8 的程式，API 8）
+# QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.4test
+
+## 0.0.4test（2026-11-24，文字被 GUI 丟掉的修正，離線候選）
+
+- **症狀（Bei 11-24，上機 SS3654）**：開機後第一次開 QS，FPS 格有圖示和小字「9 recipes」但**沒有大字**；之後的每次都正常。更早 Bei 說過「FPS 數字要改一下才出現」。
+  相機上 `QSC_V4` 是空白、`QSC_V3`／`QSC_S4` 都在。
+- **原因（韌體，反組譯）**：`POST_STR`（C0593FE0）排進佇列時，文字事件會先經 `FUN_c055ee50` 把字串**複製**到目前寫入中的事件緩衝區裡一塊
+  **0x400 bytes** 的文字區（緩衝區 +0x14828，已用量在 +0x14C28）；`strlen + 已用 > 0x400` 就記 `GUI_STRBUF_FULL` 並**不排進佇列**——這一筆直接沒了。
+  開機後第一次版面載入會貼約 750 bytes 的文字（容器 180 個空白、Sensor Lab 的選單與 LV 文字），緊接著 QS 的焦點通知再貼 8 格的文字；
+  「29.97」的字形標記有 127 bytes，剛好是唯一放不下的那一筆。容器的「上次貼過什麼」已經記成 29.97，所以之後不會再貼，直到值改變。
+- **修法（純修 bug，畫面與 API 不變，`api.version` 仍是 9）**：
+  1. `qc_text_fits`：貼文字前照韌體自己的算式（`strlen + 已用 <= 0x400`）看放不放得下；讀不到緩衝區指標就照舊直接貼。
+  2. 放不下：**不貼、也不記成貼過**，並經按鍵變數貼一個 `CODE_RETRY`（7，不是任何按鍵）；GUI 取走佇列後回呼 `qc_key`，重跑 `qc_texts`＋`qc_focus`，這時文字區是空的。一批只要求一次。
+  3. 文字變數定義時初值就是空白，所以把「上次貼過」的緩衝也設成空白：第一次版面不再貼約 180 個空白。
+- **離線證據**：`test_qs_page.StrBuf` 4 項（測試相機模擬那塊 0x400 的文字區）、13 個突變；`../sensorlab-imx410/qs/test_bootapply.FirstQsOpen`
+  用 Bei 卡上的記錄走相機的開機路徑（LV 已起、第一次版面就是 QS、焦點在 FORMAT）：修之前 `['DNG','OG','3K',' ']`，修之後 29.97 在。
+- **沒測**：真機上佇列實際多久被取走一次（模擬假設「版面載入＋焦點通知」在同一輪）；`CODE_RETRY` 經按鍵變數回呼在真機上的時序；
+  其他 sup 自己貼的文字（Sensor Lab 的選單／LV 文字先貼、放得下；別的 sup 沒看）。
+- `out/fpSup/QS-Share_v0.0.4test.BIN`（= `../sensorlab-imx410/qs/test-fixtures/settings-migration/frozen/QS-Share_v0.0.4test.BIN`）。
 
 ## 0.0.2test（2026-11-07，API 9：細調與子 QS 並存，離線候選）
 

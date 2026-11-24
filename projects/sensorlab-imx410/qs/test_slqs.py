@@ -712,6 +712,39 @@ class Tiles(unittest.TestCase):
         self.assertEqual(tile(c, 4)[0], 'RECIPE')                       # QSC_F_TITLE: text, not an icon
         self.assertTrue(tile(c, 3)[2].endswith(' recipes'))
 
+    def test_first_qs_open_after_boot_equals_the_second(self):
+        """Bei 2026-11-24: "the first QS open after boot shows FPS wrong" (and earlier: "blank until I change it").
+        The path no other test takes: the FIRST layout load after boot is the QS screen itself (the container
+        registers, the menu setup runs and the QS page is built in one call), the user's layout holds the stock ids
+        our four functions replace (FORMAT 21, DC 12, RES 23, FPS 25).  Under the emulator the first open ends in
+        the same variables as the second -- NOT a reproduction.  What it does pin: until the QS GUI's QS_QSMode
+        call (qc_guid) follows the layout load, the four replaced tiles' texts are " " (the container posts them
+        only from that call) -- on the camera that call comes from UicGuiMenuQs v18 / the QS_QSMode callback, which
+        the firmware runs only when the variable's value changes; whether and when it comes at the first open is not
+        emulated here."""
+        stock = (21, 12, 23, 25, RCP_ID, QR_ID, MB_ID, 19)
+        c = Q1.boot([(Q1.CNAME, Q1.cblob()[0]), (BS.file_name(), blob()[0])], prepare=lambda cam: ap_firmware(cam, False))
+        sqt(c, 11, 1 + 3)
+        sqt(c, 12, 1)                                        # no firmware display calls for the QR tile
+        TP.set_cine(c, stock)
+        c.put(Q1.QSOBJ + 0xBC, 25)
+        c.layout()                                           # the first layout after boot: the QS open
+        before = [tile(c, k)[1] for k in range(8)]
+        self.assertEqual(before[:4], [' '] * 4)              # replaced tiles: nothing until the QS-mode call
+        self.assertEqual(before[4:6], ['12b 3x3', 'QR'])     # our own ids need no such call
+        c.posts.clear()
+        c.guid(25)
+        first, posts1 = [tile(c, k) for k in range(8)], [n for n, _v in c.posts]
+        self.assertEqual([t[1] for t in first[:4]], ['DNG', 'HD', '2K', '59.94'])   # the default selection
+        c.layout()                                           # back to standby
+        c.put(Q1.QSOBJ + 0xBC, 25)
+        c.layout()                                           # the second open
+        self.assertEqual([tile(c, k)[1] for k in range(4)], [' '] * 4)
+        c.posts.clear()
+        c.guid(25)
+        self.assertEqual([tile(c, k) for k in range(8)], first)
+        self.assertEqual([n for n, _v in c.posts], posts1)
+
     def test_recipe_sub_qs_has_seven_items(self):
         c = boot()
         c.guid(RCP_ID)
@@ -979,8 +1012,10 @@ class Build(unittest.TestCase):
         # v0.0.5test + 2 KiB: the core's vertical margin (vmargin / q_margin) and the old-code QR rule (qr_diff / qr_map_rate)
         # 0.0.7test + 2 KiB and the live-view page edit: the live view's frame-rate text (slm_lv_page.py, slm_lv_post)
         # 2026-11-19 + 1 KiB: the AF-frame conversion hook (apply/ap.c H_AFBOX, ~0.1 KiB; the budget was 44 B short)
+        # 0.0.16test + 1 KiB: the live-view rate's 48 variable names (slm_lv_page.h SLM_LV_VAR, 576 B), 0.0.15test's
+        # 0x100 of state reserve and the slot code (the budget was 288 B short; the page edit itself is counted below)
         import slm_lv_page
-        self.assertLess(info['bytes'], 128 * 1024 + 0x800 + 0x5800 + 0x800 + 0x400 + len(slm_page.build())
+        self.assertLess(info['bytes'], 128 * 1024 + 0x800 + 0x5800 + 0x800 + 0x400 + 0x400 + len(slm_page.build())
                         + len(slm_page.pack()) + len(slm_lv_page.build()))
         self.assertLessEqual(info['state_off'] + BS.STATE_RESERVE, info['dma_off'])
         self.assertEqual(info['code_off'] % 8, 0)                      # the image (and its tables) 8-aligned

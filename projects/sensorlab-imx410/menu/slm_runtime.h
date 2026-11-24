@@ -179,26 +179,45 @@ static void slm_sync(struct st *st)
  * string variable in its place instead, written here as the stock digit images, the way stock writes the remaining
  * time (LV_RemainingRecTimeStringS / M).  The rate: SensorLab's own (the FPS row's text); the stock one while the
  * format locks SensorLab out (MOV).  Posts only queue a pointer, so the bank the GUI is not showing is written. */
-static const char SLM_LVFPS[2][12] = {"SLM_LvFpsS", "SLM_LvFpsM"};
 static const char SLM_STOCK_RATE[9][8] = {"23.98", "24", "25", "29.97", "48", "50", "59.94", "100", "119.88"};   /* APC_RATES order */
-static void slm_lv_text(char *d, const char *v, char size)
+static const char SLM_LV_BLANK[2] = " ";      /* what every slot not in use shows (a constant: the GUI keeps the pointer) */
+static const char SLM_LV_UNIT[4] = SLM_LVUNIT_S;   /* the unit text every slot in use shows (a constant, as the blank) */
+static u32 slm_lv_image(char *d, u32 n, const char *font, char glyph, const char *name)
 {
-    u32 n = 0, ok = 0;
-    for (; *v; v++) {
-        int dot = *v == '.';
-        if (!dot && (*v < '0' || *v > '9')) { ok = 0; break; }          /* "--", CUSTOM ...: no number to draw */
-        if (n + 26u > SLM_LVTEXT) break;
-        const char *head = "<!font_";
-        while (*head) d[n++] = *head++;
-        d[n++] = size; d[n++] = '_';
-        if (dot) { const char *k = "kigou_01"; while (*k) d[n++] = *k++; } else d[n++] = *v;
-        const char *tail = ",BOTTOM>";
-        while (*tail) d[n++] = *tail++;
-        ok = 1;
-    }
-    if (!ok) { d[0] = ' '; n = 1; }
+    const char *head = "<!";
+    while (*head) d[n++] = *head++;
+    while (*font) d[n++] = *font++;
+    if (name) while (*name) d[n++] = *name++; else d[n++] = glyph;
+    const char *tail = ",BOTTOM>";
+    while (*tail) d[n++] = *tail++;
     d[n] = 0;
+    return n;
 }
+/* 0.0.15test / 0.0.16test (Bei 11-19 option B after RES-Custom; 11-24 the stock bitmap's geometry and its own
+ * glyphs): the rate text "29.97" in the parts the page draws -- into d the integer as the page's digit images and,
+ * with decimals, the decimal point's image (font_S_ / font_M_, `page` 0 / 1); into f the decimals as the stock
+ * fraction's digit images (SLM_LV_FRAC_FONT; " " for an integer rate).  The unit is the constant SLM_LV_UNIT.
+ * Returns the slot of the text's shape, (digits - 1) * SLM_LV_NFRAC + the index of its decimals' count in
+ * SLM_LV_FRAC (slm_lv_page.h: the page has one group of objects per shape), or -1 with both " ": not a number
+ * ("--"), no integer digit, more than SLM_LV_DIGITS, a count of decimals the page has no shape for. */
+static int slm_lv_text(char *d, char *f, const char *v, u32 page)
+{
+    u32 n = 0, m = 0, digits = 0, frac = 0, dots = 0, fi = SLM_LV_NFRAC;
+    for (const char *q = v; *q; q++) {
+        if (*q == '.') dots++;
+        else if (*q < '0' || *q > '9') { dots = 2; break; }                /* "--", CUSTOM ...: no number to draw */
+        else if (dots) frac++; else digits++;
+    }
+    for (u32 k = 0; k < SLM_LV_NFRAC; k++) if (SLM_LV_FRAC[k] == frac) fi = k;
+    d[0] = ' '; d[1] = 0; f[0] = ' '; f[1] = 0;
+    if (dots > 1u || !digits || digits > SLM_LV_DIGITS || fi == SLM_LV_NFRAC || (dots && !frac) || frac * 19u >= SLM_LVFRAC)
+        return -1;
+    for (u32 i = 0; i < digits; i++) n = slm_lv_image(d, n, page ? "font_M_" : "font_S_", v[i], 0);
+    if (frac) slm_lv_image(d, n, "", 0, SLM_LV_DOT[page]);
+    for (u32 i = 0; i < frac; i++) m = slm_lv_image(f, m, SLM_LV_FRAC_FONT, v[digits + 1u + i], 0);
+    return (int)((digits - 1u) * SLM_LV_NFRAC + fi);
+}
+_Static_assert(SLM_LV_DIGITS * 18u + 28u < SLM_LVTEXT, "the integer's images and the point fit SLM_LVTEXT");
 static void slm_lv_post(struct st *st)
 {
     struct slm_state *m = &st->menu;
@@ -210,11 +229,21 @@ static void slm_lv_post(struct st *st)
         for (u32 i = 0; i < 9u; i++) if (APC_RATES[i].en == en) v = SLM_STOCK_RATE[i];
     }
     u32 bank = m->lv_bank ^ 1u;
-    slm_lv_text(m->lvfps[bank][0], v, 'S');
-    slm_lv_text(m->lvfps[bank][1], v, 'M');
+    for (u32 i = 0; i < 2u; i++) {
+        int slot = slm_lv_text(m->lvfps[bank][i], m->lvff[bank][i], v, i);
+        u32 now = (u32)(slot + 1), was = m->lv_slot[i];
+        if (was && was != now)                            /* the group it leaves goes blank before the new one shows */
+            for (u32 k = 0; k < 3u; k++)
+                ((slm_fn3)0xC0593FE0u)(0, (uintptr_t)SLM_LV_VAR[i][k][was - 1u], (uintptr_t)SLM_LV_BLANK);
+        if (now) {
+            ((slm_fn3)0xC0593FE0u)(0, (uintptr_t)SLM_LV_VAR[i][0][now - 1u], (uintptr_t)m->lvfps[bank][i]);
+            ((slm_fn3)0xC0593FE0u)(0, (uintptr_t)SLM_LV_VAR[i][1][now - 1u], (uintptr_t)m->lvff[bank][i]);
+            if (was != now)                               /* a constant: posted once, when the group comes into use */
+                ((slm_fn3)0xC0593FE0u)(0, (uintptr_t)SLM_LV_VAR[i][2][now - 1u], (uintptr_t)SLM_LV_UNIT);
+        }
+        m->lv_slot[i] = now;
+    }
     m->lv_bank = bank;
-    for (u32 i = 0; i < 2u; i++)
-        ((slm_fn3)0xC0593FE0u)(0, (uintptr_t)SLM_LVFPS[i], (uintptr_t)m->lvfps[bank][i]);
     m->lv_posts++;
 }
 
@@ -359,9 +388,14 @@ static void slm_idle(struct st *st)
     /* 0.0.7test: the live view's frame rate (slm_lv_post).  Its own result, as the Playback page's: a failure
      * leaves the stock bitmap and never the menu. */
     if (!m->lv_on) {
-        for (u32 i = 0; i < 2u; i++) { m->lvfps[0][i][0] = ' '; m->lvfps[0][i][1] = 0; }
-        if (slm_variable(app, SLM_LVFPS[0], 2, (u32)(uintptr_t)m->lvfps[0][0]) &&
-            slm_variable(app, SLM_LVFPS[1], 2, (u32)(uintptr_t)m->lvfps[0][1])) {
+        u32 vars = 1;                                     /* every slot's two variables, before the pages name them */
+        for (u32 i = 0; i < 2u; i++) {
+            m->lv_slot[i] = 0;
+            for (u32 k = 0; k < 3u; k++)
+                for (u32 j = 0; j < SLM_LV_SLOTS; j++)
+                    vars = vars && slm_variable(app, SLM_LV_VAR[i][k][j], 2, (u32)(uintptr_t)SLM_LV_BLANK);
+        }
+        if (vars) {
             struct uia_outcome lv;
             m->lv_result = fpui_stock_apply(st->svc, SLM_LV_PAGE, sizeof SLM_LV_PAGE, &lv);
             m->lv_on = m->lv_result == UIA_OK;

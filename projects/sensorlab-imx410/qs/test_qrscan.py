@@ -888,13 +888,13 @@ class Tile(unittest.TestCase):
         c.put(api + 4, ver)
 
     def test_the_dial_hint_flag_only_where_the_dials_act(self):
-        """v0.7.36test: QSC_F_DIAL_HINT (container API 8) on DC, RES, FPS, RECIPE (they adjust); not MB/s, QR.
-        0.0.4test: FORMAT adjusts too (the 8 / 10 / RAW dial)"""
+        """0.0.16test (Bei 2026-11-24: the guide box hid the picture and its text could not be read): QSC_F_DIAL_HINT on
+        no function.  The dials still act where they did: DC, RES, FPS, RECIPE, FORMAT adjust; MB/s, QR do not."""
         c = boot()
         f0 = S.sqt(c, 45) - 6 * 60                             # st->f[F_QR] - F_QR * sizeof(struct qsc_func)
         flags = [c.w(f0 + 60 * i + 24) for i in range(7)]     # DC RES FPS RECIPE FORMAT MBPS QR
         adjust = [c.w(f0 + 60 * i + 32) for i in range(7)]
-        self.assertEqual([bool(x & 0x1000) for x in flags], [True, True, True, True, True, False, False])
+        self.assertEqual([bool(x & 0x1000) for x in flags], [False] * 7)
         self.assertEqual([bool(a) for a in adjust], [True, True, True, True, True, False, False])
 
     def test_the_qr_function_asks_for_the_read_page(self):
@@ -952,8 +952,7 @@ MUTANTS = [
     ('go ignores the api version', 'api->version < 7u) return 0;', 'api->version < 1u) return 0;'),
     ('go ignores recording', 'if (!on || !st || !st->scan.vt_ok || busy()) return 0;', 'if (!on || !st || !st->scan.vt_ok) return 0;'),
     ('install over any word', 'if (W(SITE[i]) != STOCK[i]) { sc->vt_why = 1u + i; return; }', '(void)STOCK[i];'),
-    ('no dial hint', '        if (f->adjust) f->flags |= QSC_F_DIAL_HINT;', '        (void)0;'),
-    ('dial hint everywhere', '        if (f->adjust) f->flags |= QSC_F_DIAL_HINT;', '        f->flags |= QSC_F_DIAL_HINT;'),
+    ('dial hint back', '        f->small = sq_small;\n', '        if (f->adjust) f->flags |= QSC_F_DIAL_HINT;\n        f->small = sq_small;\n'),
     ('stock quirk ignored in the check', 'if (!data || !qrd_sensorlab(data, len, 1, sc->code)) return 0;', 'if (!data || !qrd_sensorlab(data, len, 0, sc->code)) return 0;'),
 ]
 

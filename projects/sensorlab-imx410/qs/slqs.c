@@ -2525,6 +2525,11 @@ USED int sq_test(u32 op, u32 a, u32 b, u32 c)
         return api && api->magic == QSC_API_MAGIC && api->version >= 6u ? (int)(uintptr_t)api->timing : 0;
     }
     if (op == 32u) { sq_ratio_text(d, a, b); return (int)(uintptr_t)d; } /* display-only ratio labels */
+    /* 0.0.15test / 0.0.16test: slm_lv_text alone (pure: no post, no state) -- the rate text at a -> at b the integer's
+     * images (SLM_LVTEXT bytes) then the decimals' (SLM_LVFRAC bytes); c: 0 = MEDIUM (font_S), 1 = LARGE; returns the slot */
+    if (op == 51u)
+        return slm_lv_text((char *)(uintptr_t)b, (char *)(uintptr_t)(b + SLM_LVTEXT), (const char *)(uintptr_t)a, c ? 1u : 0u);
+    if (op == 52u) { slm_lv_post(st); return 0; }                      /* offline only: posts GUI variables */
     if (op == 40u) return (int)(uintptr_t)&st->scan;                   /* v0.7.32test: the scan state */
     if (op == 41u) {                                    /* qr_restore(fields at a, keep b: 0 check, 1 exact, 2 force) -> ok | diff << 1 */
         u32 diff = 0, ok = (u32)qr_restore(st, (const u32 *)(uintptr_t)a, &diff, b);
@@ -2582,7 +2587,10 @@ USED int sup_entry(void *block, const struct sl_svc *svc, const char *path)
         else if (fi == F_FORMAT) f->flags |= QSC_F_REPLACE(21);
         f->value = sq_value;
         f->adjust = fi == F_MBPS || fi == F_QR ? 0 : sq_adjust;   /* 0.0.4test: FORMAT dials the stock depth */
-        if (f->adjust) f->flags |= QSC_F_DIAL_HINT;       /* v0.7.36test: container API 8 shows the dial steps (older: ignored) */
+        /* 0.0.16test: QSC_F_DIAL_HINT is NOT set any more (it was, on every function with adjust, since v0.7.36test).
+         * purpose: no dial-guide box over the picture.  basis: Bei 2026-11-24 on the camera -- the container's guide
+         * (QS-Share v0.3.8: a 60 % black box, left edge .. x 450, y 539..608) showed as a black box whose text could not
+         * be read: "拿掉吧，他遮擋了畫面".  The guide had never been looked at on the camera before. */
         f->small = sq_small;
         f->footer = sq_footer;
         f->arg = &st->arg[fi][0];

@@ -364,6 +364,44 @@ MUTANTS = [
 ]
 
 
+BEI_CARD = HERE.parent / 'validation' / '20261119-af' / 'SensorLab-IMX410_v0.0.13test.card.BIN'   # OG 3K 29.97
+
+
+@S.SKIP
+class FirstQsOpen(unittest.TestCase):
+    def test_first_qs_open_after_boot_shows_the_fps_value(self):
+        """Bei 2026-11-24: at the first QS open after boot the FPS tile had its small line but no value (camera,
+        SS3654: QSC_V4 blank, V3 and S4 there; later opens fine); earlier: "blank until I change it".
+        Cause (firmware, disassembled): a text post is copied at POST time into a 0x400-byte arena of the GUI's
+        event buffer (FUN_c055ee50); what does not fit is dropped ("GUI_STRBUF_FULL").  The first layout after boot
+        posts ~750 bytes of texts (the container's blanks, the menu's and the live view's texts), the QS-mode call
+        right after it posts the tiles': the FPS value "29.97" is 127 bytes of glyph markup and was the one text
+        that did not fit; the container had already noted it as posted, so it was never sent again until it
+        changed.  With the harness modelling that arena: Bei's selection (the card's record, OG 3K 29.97), the
+        first layout is the QS itself, focus on FORMAT -- every tile's value must be there once the GUI has run."""
+        stock = (21, 12, 23, 25, S.RCP_ID, S.QR_ID, S.MB_ID, 19)
+        with patch.dict(_card, {'c': BS.build(settings_from=BEI_CARD)[0]}):
+            c = boot_lvup()                                  # the camera's boot: LV up, the commit at sup_entry
+        S.sqt(c, 11, 1 + 3)
+        S.sqt(c, 12, 1)                                      # no firmware display calls for the QR tile
+        S.TP.set_cine(c, stock)
+        c.put(Q1.QSOBJ + 0xBC, 21)
+        c.strbuf_on()
+        c.posts.clear()
+        c.layout()                                           # the first layout after boot: the QS open ...
+        c.guid(21)                                           # ... and the QS-mode call, before the GUI runs again
+        for _ in range(4):                                   # the GUI loop: the queue is taken, callbacks run
+            c.gui_cycle()
+            keys = [v for n, v in c.posts if n == 'QSC_Key' and v]
+            c.posts.clear()
+            for code in keys[-1:]:
+                c.notify('QSC_Key', code)
+        self.assertEqual([S.tile(c, k)[1] for k in range(4)], ['DNG', 'OG', '3K', '29.97'])
+        self.assertEqual(S.tile(c, 3)[2], '9 recipes')
+        self.assertEqual(S.tile(c, 4)[1], '14b 1x2')
+
+
+
 def mutate():
     src = (HERE / 'slqs.c').read_text()
     survived = []

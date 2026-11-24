@@ -75,6 +75,32 @@ A separate sup, **QS container** (`../qs-container`), owns the native QS/editor 
 - **Freeze lessons**: OSD is triple-buffered (draw only in the presenting group 2/3). A menu change event must not rebuild lists.
 
 ## Current state (update when it changes)
+- **0.0.16test (11-24, uncommitted)**: the live view's frame rate rebuilt from stock parts, laid out by the stock
+  bitmaps' own rule (Bei 11-19 option B after RES-Custom; 11-24: the stock bitmap looks good, why only the integer
+  from stock images, the text has no black edge). Per text shape (1..4 integer digits x 0 / 2 / 3 decimals, less
+  three shapes that cannot occur) one group of objects: the integer + the decimal point as `font_S_` / `font_M_`
+  images; the decimals as `font_S3_` images (the stock bitmap's own fraction glyphs, edge included); "FPS" as plain
+  text size 26 over 8 black copies (RES-Custom's inner edge ring; every copy an object bound to the same variable).
+  Variables `SLM_Lv<S|M><I|F|U><a..l>`; `slm_lv_post` fills the matching group and blanks the one it left. MEDIUM:
+  ink centred on x 104; LARGE: from x 6, "FPS" at 24 for 119.88, NO unit for a 3-digit rate with three decimals.
+  Page block 47.7 KB (was 16.6), 96 / 78 new objects a page, BIN 264 KB; 50 of the block's 64 private strings.
+  The applier moves the rest of the page per INSERT, so new records are batched one INSERT per object
+  (`slm_page.build(batch=True)`): first layout 60..80 M emulated instructions (unbatched 240..260 M; cap 100 M).
+  All in `menu/slm_lv_page.py` (constants with their bases) + `slm_runtime.h`.
+  Seen on the camera (MEDIUM only): the text version at sizes 25 / 28 / 38 / 26 (SS3582 .. SS3595). NOT seen: the
+  image decimals, the black edge, an integer rate ("30 FPS"), LARGE at all. Not executed offline either: the
+  variable event's dispatch into a drawText (no harness runs component code) -- the nine-objects-one-variable form
+  is the stock page's own (LV_RemainingRecTimeStringS, three objects).
+  **Boot state**: a boot straight into CINE shows the STOCK page (stock bitmap, the carrier's stock rate) until the
+  standby page is rebuilt (MENU / QS / STILL<->CINE): the copy is installed at the first layout load, after the boot
+  screen was built (pixel-exact match of SS3588 with M_fps_3 at the clip's x 35). Not fixed.
+  **QS FPS value blank at the first QS open after boot (Bei 11-19 / 11-24): cause found 11-24, fixed in QS-Share
+  0.0.4test, OFFLINE ONLY.** The GUI copies every posted text into a 0x400-byte arena of its event buffer and drops
+  what does not fit (firmware FUN_c055ee50, "GUI_STRBUF_FULL"); the first layout after boot posts ~750 bytes of texts
+  and the tiles' texts follow in the same GUI cycle -- "29.97" (127 bytes of glyph markup) was the one that did not
+  fit, and the container had noted it as posted. QS-Share now holds such a text back and posts it again after the GUI
+  ran (`qc_text_fits`, `CODE_RETRY`), and posts no blanks at the first layout. Reproduced: `qs/test_bootapply.FirstQsOpen`
+  (the harness models the arena). Not seen on the camera with the fix.
 - **H_AFBOX (11-19, 0.0.14test; on the camera 11-19: square window y0 4 -> 309, Bei: square standby AF right)**: hook 51 (K_MID) at `C0686ACC` in the AF-frame
   conversion FUN_c0686800. When the firmware's imgH for our LV pair is >= D_h + 2 (a pillarbox on the display: its
   letterbox term wraps and pins the AF window to the top), imgH = D_h and imgW = (box_w * D_h + box_h / 2) / box_h.

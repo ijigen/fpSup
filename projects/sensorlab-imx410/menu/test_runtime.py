@@ -4,6 +4,7 @@ The page builder's tests cover native page edits; these tests cover the C menu
 rows and selection path, using the same QS state and apply unit as the camera.
 """
 import pathlib
+import os
 import struct
 import sys
 import unittest
@@ -361,10 +362,68 @@ class FirstMenu(unittest.TestCase):
         result, on, bank, posts = struct.unpack('<4I', bytes(c.mu.mem_read(p, 16)))
         return result, on, bank, posts, p + 16
 
+    def lv_parts(self, value):
+        """the reference: (the integer's digits, the decimals' digits, the slot) or None when nothing is drawn.  Slot:
+        1..4 integer digits x 0 / 2 / 3 decimals (the page has one group of objects per shape)."""
+        import re
+        m = re.fullmatch(r'([0-9]{1,4})(?:\.([0-9]{2,3}))?', value)
+        if not m:
+            return None
+        frac = m.group(2) or ''
+        return m.group(1), frac, (len(m.group(1)) - 1) * 3 + (0, None, 1, 2)[len(frac)]
+
+    def lv_var(self, page, kind, slot):
+        return 'SLM_Lv%s%s%s' % ({'LV_CINE_MEDIUM': 'S', 'LV_CINE_LARGE': 'M'}[page], kind, 'abcdefghijkl'[slot])
+
+    def lv_texts(self, page, parts):
+        """what the three variables of the slot in use hold: the integer as the page's digit images + the point's
+        image when there are decimals; the decimals as the stock fraction's digit images (font_S3_); the unit"""
+        font, dot = {'LV_CINE_MEDIUM': ('font_S_', 'font_S_kigou_01'), 'LV_CINE_LARGE': ('font_M_', 'font_M_kigou_01')}[page]
+        if not parts:
+            return ' ', ' ', ' '
+        i = ''.join('<!%s%s,BOTTOM>' % (font, ch) for ch in parts[0]) + ('<!%s,BOTTOM>' % dot if parts[1] else '')
+        f = ''.join('<!font_S3_%s,BOTTOM>' % ch for ch in parts[1]) or ' '
+        return i, f, 'FPS'
+
+    def lv_check(self, c, value, left=None):
+        """both pages: the slot of `value`'s shape holds the integer's images, the decimals' images and "FPS", the
+        two buffers in the bank that was posted; every other slot's three variables hold " " (`left`: the slot the
+        last value used, which must have been posted blank)"""
+        import slm_lv_page as LV
+        result, on, bank, posts, texts = self.lv_state(c)
+        fracs = texts + 2 * 2 * 192                          # lvff follows lvfps (slm_state.h)
+        parts = self.lv_parts(value)
+        for i, page in enumerate(LV.PAGES):
+            wi, wf, wu = self.lv_texts(page, parts)
+            self.assertLess(len(wi), 192)
+            self.assertLess(len(wf), 60)
+            self.assertEqual(c.cstr(texts + (bank * 2 + i) * 192, 192), wi, (page, value))
+            self.assertEqual(c.cstr(fracs + (bank * 2 + i) * 60, 60), wf, (page, value))
+            self.assertEqual(c.w(fracs + 2 * 2 * 60 + 4 * i), parts[2] + 1 if parts else 0)     # lv_slot
+            for slot in range(12):
+                for kind, text in (('I', wi), ('F', wf), ('U', wu)):
+                    name = self.lv_var(page, kind, slot)
+                    self.assertIn(name, c.vars)                # defined before the pages that name it
+                    self.assertEqual(c.vars[name][0], 2)       # a string variable
+                    shown = text if parts and slot == parts[2] else ' '
+                    self.assertEqual(c.vars[name][1], shown, (name, value))
+                    if slot == left and not (parts and slot == parts[2]):
+                        self.assertEqual([v for n, v in c.posts if n == name][-1], ' ', (name, value))
+                    if parts and slot == parts[2] and (kind != 'U' or slot != left):
+                        self.assertEqual([v for n, v in c.posts if n == name][-1], shown, (name, value))
+        # every variable a page object is bound to is one the runtime defines and writes (builder == runtime names)
+        for p in LV.pages():
+            for r in p.out:
+                if LV.u32(r, 0) == 0x10006 and LV.B.owner(r) >= p.first:
+                    self.assertIn(p.pool.text(LV.u32(r, 36)), c.vars)
+
     def test_live_view_frame_rate_is_the_fps_rows_text_as_stock_digit_images(self):
         """0.0.7test (Bei 11-15): the stock bitmap shows the carrier, the nearest stock rate.  The two CINE live-view
-        pages draw SLM_LvFpsS / SLM_LvFpsM instead, and they carry the FPS row's own text, digit by digit, as the
-        images stock itself uses for numbers in the live view (the decimal point is kigou_01)."""
+        pages draw string variables instead, and they carry the FPS row's own text.  0.0.15 / 0.0.16test (Bei 11-19
+        option B after RES-Custom, 11-24 the stock bitmap's geometry and glyphs): the integer and the point as the
+        images stock itself uses for numbers in the live view, the decimals as the stock fraction's digit images,
+        the unit as text ("FPS"), in the group of objects of the text's shape (SLM_Lv<S|M><I|F|U><a..l>); every other
+        group blank."""
         import slm_lv_page as LV
         c = self.first()
         c.layout()                                           # the first MENU after boot
@@ -374,20 +433,78 @@ class FirstMenu(unittest.TestCase):
         fps = model(c)[1][2]
         value = fps['rows'][fps['current']]['text']
         self.assertRegex(value, r'^[0-9.]+$')
-        for i, (page, (var, prefix)) in enumerate(LV.PAGES.items()):
-            want = ''.join('<!%s%s,BOTTOM>' % (prefix, 'kigou_01' if ch == '.' else ch) for ch in value)
-            self.assertLess(len(want), 192)
-            at = texts + (bank * 2 + i) * 192
-            self.assertEqual(c.cstr(at, 192), want)
-            self.assertEqual(c.vars[var][0], 2)              # a string variable
-            self.assertEqual([v for n, v in c.posts if n == var][-1], want)   # ...and that bank is what was posted
+        self.lv_check(c, value)
+        for page in LV.PAGES:
             # the page stock looks up by this name is now our copy, and it names the variable
             table, count = c.w(S.Q1.F6.READER + 0xAC), c.w(S.Q1.F6.READER + 0xA8)
             entry = next(table + k * 44 for k in range(count) if c.cstr(c.w(table + k * 44 + 4)) == page)
             self.assertNotEqual(c.w(entry + 8), LV._set(page)['start'] - 0xC18C0460)
+        slot = self.lv_parts(value)[2]
+        c.posts.clear()
         c.layout()                                           # the pages are installed once
         self.assertEqual(self.lv_state(c)[:2], (0, 1))
         self.assertEqual(self.lv_state(c)[2], bank ^ 1)      # the other bank each time: the GUI keeps the pointer
+        self.lv_check(c, value, left=slot)
+        # the unit is a constant: not posted again while the same group stays in use
+        self.assertFalse([n for n, _v in c.posts if n in (self.lv_var(p, 'U', slot) for p in LV.PAGES)])
+
+    def test_live_view_frame_rate_moves_between_slots(self):
+        """0.0.16test: a rate of another shape shows in its own group of objects and the group it left is posted
+        blank (two rates never show at once); a text that is not a number blanks the group in use and uses none"""
+        c = self.first()
+        c.layout()
+        result, on, bank, posts, texts = self.lv_state(c)
+        summary = texts - 16 - 4 - 2 * 3 * 32                # summary[2][3][SLM_TEXT], then owed, then the four words
+        last = c.w(texts + 2 * 2 * 192 + 2 * 2 * 60) - 1     # lv_slot[0]: the slot the boot rate uses
+        self.assertGreaterEqual(last, 0)
+        for value in ('119.88', '30', '--', '23.976', '24.123', '1000', '29.97', '59.94'):
+            for b in range(2):
+                c.mu.mem_write(summary + (b * 3 + 2) * 32, value.encode() + b'\0')
+            c.posts.clear()
+            S.sqt(c, 52)                                     # slm_lv_post, as slm_publish calls it
+            self.lv_check(c, value, left=last)
+            parts = self.lv_parts(value)
+            last = parts[2] if parts else None
+
+    def test_live_view_frame_rate_unit_for_every_kind_of_rate(self):
+        """0.0.15test: every rate the FPS tile can show is drawn -- standard with decimals (23.976, 29.97, 59.94),
+        integer (30, 60), three digits (119.88), four (1000), a tuned rate (three decimals), one digit; what is not a
+        number, or has a shape the page has no objects for, draws nothing at all.  slm_lv_text itself, through
+        sq_test 51 (no post, no state)."""
+        import slm_lv_page as LV
+        c = self.first()
+        src, out = S.FOOT + 0x800, S.FOOT + 0x900
+        for value in ('23.976', '29.97', '30', '59.94', '60', '119.88', '1000', '24.123', '9.537', '239.760', '23.98',
+                      '1000.000', '5', '--', 'CUSTOM', '12345', '1.2.3', '.5', '5.', '0.1234567890', '', '29,97', '29.97 ',
+                      '29.9', '29.9700', '12345.67', '08.05'):
+            parts = self.lv_parts(value)
+            for i, page in enumerate(LV.PAGES):
+                c.mu.mem_write(src, value.encode() + b'\0')
+                c.mu.mem_write(out, b'Z' * (192 + 60 - 1) + b'\0')
+                slot = S.sqt(c, 51, src, out, i)
+                wi, wf, _wu = self.lv_texts(page, parts)
+                self.assertEqual(c.cstr(out, 192), wi, (page, value))
+                self.assertEqual(c.cstr(out + 192, 60), wf, (page, value))
+                self.assertEqual(slot, parts[2] if parts else 0xFFFFFFFF, (page, value))
+        self.assertEqual(self.lv_parts('29.97'), ('29', '97', 4))
+        self.assertEqual(self.lv_parts('30'), ('30', '', 3))
+        self.assertEqual(self.lv_parts('1000'), ('1000', '', 9))
+        self.assertEqual(self.lv_parts('119.880'), ('119', '880', 8))
+        self.assertEqual(self.lv_parts('9.537'), ('9', '537', 2))
+        self.assertEqual(self.lv_texts('LV_CINE_MEDIUM', ('29', '97', 4)),
+                         ('<!font_S_2,BOTTOM><!font_S_9,BOTTOM><!font_S_kigou_01,BOTTOM>',
+                          '<!font_S3_9,BOTTOM><!font_S3_7,BOTTOM>', 'FPS'))
+
+    def test_first_layout_fits_the_harness_instruction_budget(self):
+        """0.0.16test: the first layout after boot (the menu setup + the two live-view page copies) returns within
+        the harness's 100 M instructions, counted exactly.  With one INSERT per record for the live-view rate's 174
+        new objects it took 240..260 M (the applier moves the rest of the page for every INSERT); batched: 60..80 M.
+        An emulated count, not a camera time."""
+        from unittest.mock import patch
+        c = self.first()
+        with patch.dict(os.environ, {'SL_EMU_COUNT': '1'}):
+            c.layout()
+        self.assertEqual(self.lv_state(c)[:2], (0, 1))
 
     def test_first_layout_writes_each_native_model_once_and_times_leave(self):
         c = self.first()

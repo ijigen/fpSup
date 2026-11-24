@@ -420,8 +420,19 @@ def pages():
     return out
 
 
-def build(pp=None):
-    """The FPUI block for `pp` (default: the menu pages)."""
+INSERT_ARGS = 24                    # fpSup/fpsup-ui/fpui_stock.c MAX_ARGS: an op's argument words
+
+
+def build(pp=None, batch=False):
+    """The FPUI block for `pp` (default: the menu pages).
+
+    batch (0.0.16test, the live-view pages): consecutive new records go into one INSERT while its relocations fit
+    the applier's INSERT_ARGS -- in practice one new object (its four records) per INSERT instead of one record.
+    Purpose: the applier moves the rest of the page for every INSERT (fpui_stock.c OP_INSERT: fst_move of
+    w.len - at bytes; the live-view rate's objects go in 113 KB before the page's end), so the first-MENU setup
+    cost grows with the number of INSERTs: measured under the emulator, 696 single-record INSERTs took the first
+    layout from 80..100 M to 240..260 M instructions.  The applied page is the same bytes
+    (test_lv_page.test_reference_applier_matches_builder)."""
     block = fpui.Block()
     for slot, p in enumerate(pages() if pp is None else pp):
         inserts = {k: list(v) for k, v in p.extra.items()}
@@ -453,8 +464,35 @@ def build(pp=None):
         assert not pending
         total = sum(len(x) for seq in inserts.values() for x in seq)
         name = block.string(p.name, fpui.NAME)
-        block.op(fpui.OP_PAGE, name, p.base - NBU, len(p.stock), p.first, p.next - p.first,
-                 total, sum(len(v) for v in inserts.values()))
+
+        def relocations(frag):
+            # Decode within-record extensions through their complete
+            # record. Never guess object/string pointers from raw values.
+            if id(frag) in extension_fields:
+                fields = extension_fields[id(frag)]
+            else:
+                fields = S.typed_fields(frag, p.pool, p.im.schemas)
+            rel = []
+            for at, kind in fields:
+                val = u32(frag, at)
+                if kind == 'obj' and p.first <= val < p.next:
+                    rel.append(((fpui.R_LOCAL_ID << 24) | (val - p.first), at))
+                elif kind in ('str', 'text') and val >= len(p.im.pool) and val != 0xFFFFFFFF:
+                    rel.append(('str', p.pool.text(val), at))
+            return rel
+        plan = []                                         # (stock position, bytes, relocations)
+        for pos, seq in sorted(inserts.items()):
+            for frag in seq:
+                rel = relocations(frag)
+                assert 3 + 2 * len(rel) <= INSERT_ARGS, (p.name, len(frag), len(rel))
+                last = plan[-1] if plan else None
+                if batch and last and last[0] == pos and id(frag) not in extension_fields and last[3] and \
+                        3 + 2 * (len(last[2]) + len(rel)) <= INSERT_ARGS:
+                    last[2].extend(r[:-1] + (r[-1] + len(last[1]),) for r in rel)
+                    last[1].extend(frag)
+                else:
+                    plan.append([pos, bytearray(frag), list(rel), id(frag) not in extension_fields])
+        block.op(fpui.OP_PAGE, name, p.base - NBU, len(p.stock), p.first, p.next - p.first, total, len(plan))
         counter = block.string('SLM_' + p.name + '_Installed', fpui.NAME)
         block.op(fpui.OP_ALLOC, counter, 0, 1)
         block.op(fpui.OP_EXPECT, slot, 0)
@@ -495,24 +533,14 @@ def build(pp=None):
             block.op(fpui.OP_ADD32, pos, delta)
         for pos, idx in strings:
             block.op(fpui.OP_SETSTR_SLOT, slot, 0, 1, idx, pos)
-        for pos, seq in sorted(inserts.items()):
-            for frag in seq:
-                rel = []
-                # Decode within-record extensions through their complete
-                # record. Never guess object/string pointers from raw values.
-                if id(frag) in extension_fields:
-                    fields = extension_fields[id(frag)]
+        for pos, data, rel, _whole in plan:
+            words = []
+            for r in rel:
+                if r[0] == 'str':
+                    words += [(fpui.R_STRING << 24) | block.string(r[1], fpui.NOT_STOCK), r[2]]
                 else:
-                    fields = S.typed_fields(frag, p.pool, p.im.schemas)
-                for at, kind in fields:
-                    val = u32(frag, at)
-                    if kind == 'obj' and p.first <= val < p.next:
-                        rel += [(fpui.R_LOCAL_ID << 24) | (val - p.first), at]
-                    elif kind in ('str', 'text') and val >= len(p.im.pool) and val != 0xFFFFFFFF:
-                        idx = block.string(p.pool.text(val), fpui.NOT_STOCK)
-                        rel += [(fpui.R_STRING << 24) | idx, at]
-                assert 3 + len(rel) <= 24, (p.name, len(frag), len(rel))
-                block.op(fpui.OP_INSERT, pos, block.fragment(frag), len(frag), *rel)
+                    words += [r[0], r[1]]
+            block.op(fpui.OP_INSERT, pos, block.fragment(bytes(data)), len(data), *words)
         block.op(fpui.OP_DONE)
     return block.encode()
 

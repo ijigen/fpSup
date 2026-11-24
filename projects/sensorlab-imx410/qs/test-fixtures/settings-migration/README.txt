@@ -70,3 +70,15 @@ unchanged; offline fixture only, not live-tested).
 2026-11-19: added SensorLab-IMX410_v0.0.13test.BIN 9e24353309ec5611a61e9753e8670e9a5175118fdeeb949c16c7c35cbd95e2ff (default build from validation/20261119-af/default-build-0013; the AF-frame hook for pillarbox LV boxes; offline fixture only).
 
 2026-11-19: added SensorLab-IMX410_v0.0.14test.BIN 105422c3707135816721872cf5a5d0388e40d78f620f9220fe757bae81194ddf (default build from validation/20261119-af/default-build-0014; the AF-frame hook in the display's own units, D = 1024x682 measured -- 0.0.13test's guard never fired; offline fixture only). 0.0.13test retained.
+
+2026-11-19: added SensorLab-IMX410_v0.0.15test.BIN 65598f2fafb1aa675b090cef1282741854ce3277308ee292080a69e7ccfc82f2 (default build from qs/out; the live view frame rate with its unit: integer digit images + plain ".97 FPS" text objects, menu/slm_lv_page.py, Bei option B after RES-Custom; offline fixture only, not on the camera). 0.0.14test retained.
+
+2026-11-24: added SensorLab-IMX410_v0.0.16test.BIN 64d58e7255cad76821d2921dd6ee5c1dc6800f6651e628ec58383f56857dbf17 (default build from qs/out; the live view frame rate laid out as the stock bitmap: 12 pairs of objects per page, text size 38, menu/slm_lv_page.py; offline fixture only, this layout not on the camera). 0.0.15test retained.
+
+2026-11-24: REPLACED SensorLab-IMX410_v0.0.16test.BIN (was 64d58e72...; 0.0.16test was never committed or released, the name stays) with fab55450eb19f6a1de33e76240f269b33ad9b0cd0adcee8510aaa6cad08445d5 (default build from qs/out: the decimals as font_S3_ images, "FPS" text size 26 with 8 black edge copies, one INSERT per new object, menu/slm_lv_page.py; offline fixture only, this build not on the camera).
+
+2026-11-24: REPLACED SensorLab-IMX410_v0.0.16test.BIN again with 8f646149b85eba60a74bf45a7c0eafa96dc88f03403e04196d6bed4cccd28571 (default build from qs/out after the white text was moved before its black copies -- on the camera the earlier sibling draws on top, SS3640 / SS3642; never committed, the name stays).
+
+2026-11-24: added QS-Share_v0.0.4test.BIN 9d51dfa01a362a21faecc3a79d16eab829ad71006f43c171e71d18a5ac4bdbaa (default build from qs-container/out: a text the GUI would drop is held back and posted again, no blank posts at the first layout; offline fixture only). 0.0.3test retained.
+
+2026-11-24: REPLACED SensorLab-IMX410_v0.0.16test.BIN again with 9dafb5fba98edf124e83f040d21d7dd02e1c33a0665bcc5d55103234f895e5c2 (default build from qs/out after QSC_F_DIAL_HINT was dropped, Bei option 1; never committed, the name stays).

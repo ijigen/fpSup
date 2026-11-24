@@ -77,6 +77,11 @@ FV_SITE = 0xC05E5BEC
 QS_STATE = 0xC05666A0
 STORE, IMG_A, SEL = 0xC31AE3B0, 0xC, 0xB19C
 ARR = (0x23E8, 0x2700)
+# the GUI event queue's pending-text arena (firmware, disassembled 2026-11-24): FUN_c055e0f0's queue object, the
+# word in it that points at the buffer events are written to (FUN_c055e1e8), the arena's fill in that buffer and its
+# size (FUN_c055ee50)
+GUI_QUEUE, GUI_QUEUE_CUR, STRBUF_USED, STRBUF_MAX = 0xC378BF30, 0x2986C, 0x14C28, 0x400
+STRBUF_AT = F6.FAKE + 0x20000          # the harness's stand-in for that buffer
 F_SEEK, MEMCPY, CSUM, ASSERT = 0xC03661E0, 0xC0014DAC, 0xC00228D0, 0xC0011100
 GUARD_ACQ, GUARD_REL, SETTINGS_GET, IS_CINE, QS_GET = 0xC0013090, 0xC00131E4, 0xC0057AE8, 0xC0058340, 0xC0061B08
 SETTINGS = F6.FAKE + 0xA000
@@ -218,6 +223,16 @@ class Cam(U.Cam):
             return self._ret(QSOBJ)
         if addr == 0xC0593FE0:                                # POST_STR: texts longer than ft6's 256
             name, value = self.cstr(r[1]), self.cstr(r[2], 2048)
+            if getattr(self, 'strbuf', None):
+                # the firmware's pending-text arena (FUN_c055ee50, called from the enqueue FUN_c055e1e8 for a text
+                # variable event): the text is copied at POST time into 0x400 bytes of the buffer events are being
+                # written to; strlen + used > 0x400 -> "GUI_STRBUF_FULL" and the event is NOT queued.  gui_cycle()
+                # is the GUI loop taking the buffer (used = 0).  Off unless a test calls strbuf_on().
+                used, n = self.w(self.strbuf + STRBUF_USED), len(value.encode())
+                if n + used > STRBUF_MAX:
+                    self.dropped.append((name, value))
+                    return self._ret(0)
+                self.put(self.strbuf + STRBUF_USED, used + n + 1)
             self.posts.append((name, value))
             if name in self.vars:
                 self.vars[name] = (self.vars[name][0], value)
@@ -271,6 +286,16 @@ class Cam(U.Cam):
 
     def slot(self, a, k):
         return self.w(self.image() + ARR[a] + 4 * k)
+
+    def strbuf_on(self):
+        """model the GUI's 0x400-byte pending-text arena from here on (see the POST_STR hook)"""
+        self.strbuf, self.dropped = STRBUF_AT, []
+        self.put(GUI_QUEUE + GUI_QUEUE_CUR, STRBUF_AT)
+        self.put(STRBUF_AT + STRBUF_USED, 0)
+
+    def gui_cycle(self):
+        """the GUI loop drains the queue: the arena is empty again"""
+        self.put(self.strbuf + STRBUF_USED, 0)
 
     def set_slot(self, a, k, v):
         self.put(self.image() + ARR[a] + 4 * k, v)

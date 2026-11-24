@@ -36,6 +36,10 @@
  *   0.0.2test     API 9 (Bei 11-07, SensorLab FPS): a function may have both fine() and a sub-QS -- AEL on its tile
  *                 runs the fine mode in place (fine() wins, as before); the sub-QS opens only through open()
  *                 (QSC_OPEN_SUB / QSC_OPEN_SUB_AT).  API <= 8 refused such a function at registration.
+ *   0.0.4test     (QS-Share) the GUI drops a text post that does not fit its 0x400-byte pending-text arena
+ *                 (FUN_c055ee50): such a text is held back and posted again once the GUI has taken the queue
+ *                 (qc_text_fits, CODE_RETRY); no blank posts for variables just defined as blank.  Camera
+ *                 2026-11-24: the FPS value missing at the first QS open after boot.
  *   v0.3.8        API 8 (README "v0.3.8"): QSC_F_DIAL_HINT -- on a flagged function's tile / sub-item with an
  *                 adjust() and not locked, the footer guide line's left end shows the stock dial glyphs and steps
  *                 (QSC_DH: a text in the BIN, QSC_DHB: its backing box), decided where the arrows are (qc_focus)
@@ -223,6 +227,18 @@ typedef uint8_t u8;
 #define CODE_RDOWN 4u
 #define CODE_AEL 5u
 #define CODE_MENU 6u
+#define CODE_RETRY 7u             /* 0.0.4test: ours, never a key -- "post the texts again" (qc_post_buf) */
+/* 0.0.4test: the GUI's pending-text arena.  name / purpose: where to read how many bytes of text posts are waiting,
+ * so that a text that would be dropped is not posted (and not noted as posted).  basis: the firmware, disassembled
+ * 2026-11-24 -- POST_STR (C0593FE0) queues through FUN_c055e1e8(FUN_c055e0f0() = the queue object at C378BF30, ev);
+ * for a text event FUN_c055ee50 copies the text into the buffer events are being written to ([queue + 0x2986C]) at
+ * + 0x14828 + used, used = [buffer + 0x14C28]; strlen + used > 0x400 -> log "GUI_STRBUF_FULL", the event is NOT
+ * queued.  On the camera 2026-11-24 (SS3654): at the first QS open after boot the FPS value (127 bytes of glyph
+ * markup) was missing while the texts posted before and after it were there. */
+#define GUI_QUEUE       0xC378BF30u
+#define GUI_QUEUE_CUR   0x2986Cu
+#define GUI_STRBUF_USED 0x14C28u
+#define GUI_STRBUF_MAX  0x400u
 #define TXT_BYTES 512u            /* a tile text after the glyph markup */
 #define FT_BYTES  64u             /* a footer text (a spinner arrow's markup is 28; v0.2.2: a greyed reason line) */
 #define N_FROLE   10u             /* footer roles: label, small, yellow small, grey label, yellow label, grey small, mark,
@@ -362,6 +378,9 @@ struct st {
     u32 go_result, go_armed, go_seq, goes, go_refused, go_skips;
     /* v0.3.8 (API 8, appended): the dial guide shown now (0 none, 1 rear +-10, 2 rear +-1), its posts */
     u32 dh_last, dh_posts;
+    /* 0.0.4test (appended): texts held back because the GUI's pending-text arena could not take them, a CODE_RETRY
+     * is on its way (1), the times it came */
+    u32 deferred, retry, retries;
 };
 
 /* ---- the state pointer: a word in the code (writable at the cached alias) ---- */
@@ -1257,6 +1276,12 @@ static u32 qc_qs_build(struct st *s, u32 n)
         if (((fn3)VAR_REGISTER)((u32)app, 1u, (u32)(uintptr_t)def)) return 7;
         s->qs_vars++;
     }
+    /* 0.0.4test: every text variable was just defined as the blank, so the blank is what each "last posted" buffer
+     * holds -- the first layout no longer posts ~180 blanks (2 bytes each of the GUI's 0x400-byte text arena) */
+    for (u32 k = 0; k < 8u; k++)
+        for (u32 r = 0; r < N_ROLE; r++) { s->txt[k][r][0][0] = ' '; s->txt[k][r][0][1] = 0; s->t_sel[k][r] = 0; }
+    for (u32 j = 0; j < N_SLOT; j++)
+        for (u32 r = 0; r < N_FROLE; r++) { s->ftxt[j][r][0][0] = ' '; s->ftxt[j][r][0][1] = 0; s->f_sel[j][r] = 0; }
     fst_publish();
     return 0;
 }
@@ -1379,6 +1404,16 @@ static void qc_expand(const struct st *s, char *d, u32 cap, const char *t, u32 f
     d[n] = 0;
 }
 
+/* 0.0.4test: would the GUI take a text post of `t` now?  (GUI_QUEUE ... above.)  The firmware's own test:
+ * strlen + used <= 0x400.  A buffer pointer that is not a RAM word address: as before, post. */
+static u32 qc_text_fits(const char *t)
+{
+    u32 cur = W(GUI_QUEUE + GUI_QUEUE_CUR), n = 0;
+    if (cur < 0xC0000000u || (cur & 3u)) return 1;
+    while (t[n]) n++;
+    return n + W(cur + GUI_STRBUF_USED) <= GUI_STRBUF_MAX;
+}
+
 /* `t` into the double buffer `buf` (the GUI keeps the pointer it was given),
  * posted to variable `var` only when it changed. */
 static void qc_post_buf(struct st *s, u32 var, char *buf, u32 cap, u32 *sel, const char *t)
@@ -1387,6 +1422,14 @@ static void qc_post_buf(struct st *s, u32 var, char *buf, u32 cap, u32 *sel, con
     u32 i = 0;
     while (i < cap && t[i] == cur[i] && t[i]) i++;
     if (i < cap && t[i] == cur[i]) return;                       /* unchanged */
+    if (!qc_text_fits(t)) {                                      /* 0.0.4test: it would be dropped: not posted and */
+        s->deferred++;                                           /* not noted as posted -- the next qc_texts asks */
+        if (!s->retry) {                                         /* again, and one is asked for: the key variable's */
+            s->retry = 1;                                        /* callback runs once the GUI has taken the queue */
+            ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_KEY), CODE_RETRY);
+        }
+        return;
+    }
     *sel ^= 1u;
     cur = buf + cap * *sel;
     for (i = 0; i < cap; i++) { cur[i] = t[i]; if (!t[i]) break; }
@@ -1929,6 +1972,12 @@ static USED u32 qc_key(u32 desc)
     u32 code = W(desc + 8u);
     if (!code) return 0;
     ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_KEY), 0);
+    if (code == CODE_RETRY) {                                       /* 0.0.4test: the held-back texts, now that the */
+        s->retry = 0;                                               /* GUI has taken the queue: tiles and footer */
+        s->retries++;
+        if (s->phase == PH_READY && s->qs_ready) { qc_texts(s); qc_focus(s, s->focus, 0); }
+        return 0;
+    }
     if (s->phase != PH_READY || !s->qs_ready) return 0;
     if (((fn1)IS_CINE)(((fn0)SETTINGS_GET)()) != 1u) return 0;
     s->keys++;
