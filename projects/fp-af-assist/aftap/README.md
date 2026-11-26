@@ -1,6 +1,13 @@
-# AFTAP 0.0.1test — AF 統計逐幀擷取（離線完成，未上機）
+# AFTAP 0.0.2test — AF 統計逐幀擷取
 
-規劃：[AFTAP_PLAN_2026-11-26](../notes/AFTAP_PLAN_2026-11-26.md)。loader v4 sup，sup_id `AFTP`，檔名 `AFTAP_v0.0.1test.BIN`（版本在 `fpSup/loader-v4/names_v4.py` 與 `VERSION`）。
+上機紀錄：0.0.1test 第一步（count）`../validation/20261126-aftap-step1/`、第二步（push＋原廠 AF-S）`../validation/20261126-aftap-step2/`。0.0.2test 還沒上機。
+
+## 0.0.2test 改了什麼（相對 0.0.1test）
+- **開機後自己重連一次 USB**（`ur_step`，照 isp-lab `ix_ur_step`）：task 第一次執行後 3 s，若開發版 shell 的 USBFIX（`C0032808`=`E3A03B01`）在，送 `usb off`、700 ms 後 `usb on`，讓 EP83 以 bulk/1024 重新列舉。發行版 shell 30 s 內沒看到 USBFIX 就放棄、不重連。錄影中或有推送在飛時先等。依據：第二步時開發版補丁已經在 RAM，但 EP83 仍是 Interrupt/64，要 Bei 拔插線一次。**影響**：卡上有 AFTAP＋開發版 shell 時，每次開機約 3 s 後 USB 會斷 0.7 s；主機若已連上，daemon handle 會失效（`ui_drive.py reboot` 本來就會重起 daemon）。
+- state：`pad[4]` 改成 `ur_state, ur_t0, ur_t, ur_spare`（其他位移不變），layout 1→2。
+- 主機：`aftap_rx.py af OUT`：先開始收，再用 LISTEN83 觸發行送 `key S1ON`，收完補兩次 `S1OFF`。AF-S 鎖定後原廠不再評估，所以 idle 結束就是這次 AF 結束。每筆加 `stale`：收之前就已經在環裡的舊資料（第一個缺號之前、最多 48 筆）。
+
+規劃：[AFTAP_PLAN_2026-11-26](../notes/AFTAP_PLAN_2026-11-26.md)。loader v4 sup，sup_id `AFTP`，檔名 `AFTAP_v0.0.2test.BIN`（版本在 `fpSup/loader-v4/names_v4.py` 與 `VERSION`）。
 
 ## hook 接點（兩處，都在原廠 AF 評估 `C023E9D0` 裡）
 
@@ -18,7 +25,7 @@
 | 值 | 名稱 | hook 做的事 | task 做的事 |
 |---|---|---|---|
 | 0 | off | 只呼叫原廠 | 無 |
-| 1 | count | `hits_s`/`hits_p` 加一（**0.0.1test 開機預設**） | 無；不配置環 |
+| 1 | count | `hits_s`/`hits_p` 加一（**開機預設**） | 無；不配置環 |
 | 2 | record | 寫環（不推） | 配置環（class 0，預設 32 格 × 4 KiB = 128 KiB） |
 | 3 | push | 寫環 | 經 EP83 推（mode 0，忙就等下一輪） |
 
@@ -35,7 +42,7 @@
 ## 建置與測試
 
 ```sh
-python3 -B build.py                 # dist/AFTAP_v0.0.1test.BIN + build.json（state 位移）
+python3 -B build.py                 # dist/AFTAP_v0.0.2test.BIN + build.json（state 位移）
 python3 -B build_card.py OUT        # 要加到現在那張卡的檔 + MANIFEST.json（不碰卡）
 python3 -B -m unittest test_aftap test_aftap_rx test_build_card
 python3 -B test_aftap.py --mutate ; python3 -B test_aftap_rx.py --mutate
@@ -47,11 +54,11 @@ python3 -B test_aftap.py --mutate ; python3 -B test_aftap_rx.py --mutate
 - S 讀的是原廠第三次重建後的表；若 slot 0/1 的指標在三次重建之間會換（雙緩衝），我們的 slot 0/1 可能不是原廠那次讀的。未知。
 - 複製的 3 KiB 是非快取讀、記錄是非快取寫：每幀成本只在模擬裡「有記」（`copy_us`），沒量過。
 - 錄影旗標只看 `C30338D0`；CINE／STILL 沒分，STILL 也會記。錄影中行為、回放中、HDMI、休眠都沒測。
-- 主機沒在聽時，第一張推送會一直掛著（HWO），之後環滿、記 drops；這時錄影開始，環（128 KiB class 0）要等那張送完才放。沒在相機上看過。
-- EP83 要開發版 shell 且相機在 shell 載入後才列舉（`isp-lab/cards/build_devshell.py` 的說明）；AFTAP 沒做 isp-lab 那種開機後自動重連。
+- 主機沒在聽時，第一張推送會一直掛著（HWO），之後環滿、記 drops（上機已確認：下一次開始收時，前 32 筆是舊的，主機標成 `stale`）；這時錄影開始，環（128 KiB class 0）要等那張送完才放。沒在相機上看過。
+- EP83 要開發版 shell 且相機在 shell 載入後才列舉；0.0.2test 的自動重連只在 unicorn 測過（`ReconnectTests`），沒上機。
 - `build_card.py` 只依最後一次 LOAD.LOG 清單算檔數；卡上實際檔案、USB-Shell 是哪個 build（開發版與發行版同檔名 3.4.0）都沒讀。
 
-## 上機第一步（只 count，不推）
+## 上機第一步（只 count，不推；0.0.1test 時寫的，已做完）
 
 1. 用 `build_card.py` 的輸出：先刪卡上舊的 `AFTAP_*`（若有），加 `AFTAP_v0.0.1test.BIN`；USB-Shell 先比 sha256，是開發版才不動。AutoRun、LOADER 不動。
 2. 冷開機。讀 LOAD.LOG：`0A <block> 00000002 AFTAP_v0.0.1test.BIN`（2 = 兩個 claim）。state = block + 4160（`dist/build.json` 的 `state_at`）。

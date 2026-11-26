@@ -111,6 +111,30 @@ class RxTests(unittest.TestCase):
         self.assertEqual((rep['aftap']['records'], rep['aftap']['other_images']), (0, 1))
 
 
+class StaleTests(unittest.TestCase):
+    def recs(self, seqs):
+        return [{'seq': q} for q in seqs]
+
+    def test_old_head_then_gap_is_stale(self):
+        r = self.recs(list(range(100, 132)) + list(range(900, 950)))      # b_s1's shape
+        self.assertEqual(RX.mark_stale(r), 32)
+        self.assertTrue(all(x['stale'] for x in r[:32]))
+        self.assertFalse(any(x['stale'] for x in r[32:]))
+
+    def test_no_gap_nothing_stale(self):
+        r = self.recs(range(5, 200))
+        self.assertEqual(RX.mark_stale(r), 0)
+        self.assertFalse(any(x['stale'] for x in r))
+
+    def test_late_gap_is_not_staleness(self):
+        r = self.recs(list(range(0, RX.STALE_MAX + 10)) + [500, 501])     # a drop mid-listen
+        self.assertEqual(RX.mark_stale(r), 0)
+
+    def test_wraps_without_a_gap(self):
+        r = self.recs([0xFFFFFFFE, 0xFFFFFFFF, 0, 1])
+        self.assertEqual(RX.mark_stale(r), 0)
+
+
 MUTANTS = [
     ("u32(b, R['COMMIT_NOT']) != (~seq & 0xFFFFFFFF)", "False"),
     ("u32(b, R['MAGIC']) != REC_MAGIC", "False"),
@@ -119,6 +143,8 @@ MUTANTS = [
     ("if flags & F['SLOTS']:", "if True:"),
     ("self.seq_gaps += (r['seq'] - self.last_seq - 1) & 0xFFFFFFFF", "pass"),
     ("H=0xD00, L=0xDCC", "H=0xD00, L=0xDC8"),
+    ("range(1, min(len(recs), STALE_MAX + 1))", "range(1, len(recs))"),
+    ("(recs[i - 1]['seq'] + 1) & 0xFFFFFFFF", "recs[i - 1]['seq'] + 1"),
 ]
 
 

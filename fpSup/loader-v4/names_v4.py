@@ -56,8 +56,8 @@ SUPS = {
     # DIALFIX.BIN was never released.  "test" until the sup form has been on the camera.
     'DIAL': ('Dial Fix', 'DialFix', '0.2.1test'),
     # 2026-11-26: AF statistics tap (projects/fp-af-assist/aftap): the AF engine's three planes + H/L per
-    # evaluation into a ring, pushed over EP83 by its own task.  0.0.1test boots at level count (first live step).
-    'AFTP': ('AFTAP', 'AFTAP', '0.0.1test'),
+    # evaluation into a ring, pushed over EP83 by its own task.  Boots at level count; 0.0.2test reconnects USB once after boot (dev shell only).
+    'AFTP': ('AFTAP', 'AFTAP', '0.0.2test'),
     # 2026-11-07 (Bei): the native COLOR list's added rows, shared by LUT / RAW-View (fpSup/colshare/DESIGN.md)
     'COLS': ('COL-Share', 'COL-Share', '0.0.1test'),
     # 2026-11-12 (Bei): LUT on the merge page (fpSup/lut/build_v4_lut.py)

@@ -135,7 +135,7 @@ enum {
 
 /* ---- the state (in the block's BSS) ---------------------------------------- */
 #define AFTAP_MAGIC   0x50544641u        /* "AFTP" */
-#define AFTAP_LAYOUT  1u
+#define AFTAP_LAYOUT  2u             /* 2: ur_* in the old pad (0.0.2test) */
 enum { LV_OFF = 0, LV_COUNT = 1, LV_RECORD = 2, LV_PUSH = 3 };
 #define RING_MIN      4u
 #define RING_MAX      64u
@@ -146,6 +146,18 @@ enum { LV_OFF = 0, LV_COUNT = 1, LV_RECORD = 2, LV_PUSH = 3 };
 #define TASK_PRI      28u                /* AF Monitor's */
 #define TASK_STACK    0x2000u
 #define TASK_MS       20u
+/* One USB reconnect after boot, as isp-lab's ix_ur_step (ix_wr.c): the dev shell's EP83 bulk shape (USBFIX,
+ * isp-lab/cards/build_devshell.py) only reaches the host on an enumeration after the shell loaded; at boot the
+ * camera has usually enumerated before.  Basis: 2026-11-26 step 2 (validation/20261126-aftap-step2/LOG.md):
+ * USBFIX word in RAM, lsdesc still Interrupt/64 until Bei replugged the cable. */
+enum { UR_WAIT = 0, UR_OFF = 1, UR_DONE = 2, UR_NOFIX = 3 };
+#define UR_AFTER_MS   3000u              /* after the task's first step: every sup has loaded (isp-lab value) */
+#define UR_OFF_MS     700u               /* "usb off" .. "usb on" (isp-lab value) */
+#define UR_GIVEUP_MS  30000u             /* no USBFIX by then: a release shell, never reconnect */
+#define USBFIX_AT     0xC0032808u        /* the dev shell's first USBFIX word */
+#define USBFIX_WORD   0xE3A03B01u        /* mov r3, #0x400: EP83 MPS 1024 */
+#define SHELL_EXEC    0xC03D9C20u        /* (ctx, line): tokenises and runs a shell line (isp-lab ix_card.c) */
+#define SHELL_CTX     0xC3756904u
 
 struct aftap {
     /* host-readable, fixed offsets (build.json "state") */
@@ -169,7 +181,8 @@ struct aftap {
     uint32_t fn_s, fn_p;                 /* our C entries (Thumb) for the ARM stubs */
     uint32_t lens[LENS_WORDS];           /* phase 2, unused */
     uint32_t run;                        /* the task body (Thumb), for the ARM task entry */
-    uint32_t pad[4];
+    uint32_t ur_state, ur_t0, ur_t;      /* the one USB reconnect after boot: UR_*, first step / "usb off" tick_us */
+    uint32_t ur_spare;
     wr_t     w;                          /* the push engine; px 64-aligned */
 };
 

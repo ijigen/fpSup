@@ -38,6 +38,8 @@ SLOT_TABLE = 0xC340474C
 H_ARR, L_ARR = 0xC32985E8, 0xC32986B4
 AGG, AGG_A8, ROUTE, AFPOS, AREA = 0xC32915C4, 0xC32915A8, 0xC32915B0, 0xC32914E0, 0xC3291514
 MPOSM, MPOSM_IDX, MOVIE_REC = 0xC3291958, 0xC329153C, 0xC30338D0
+SHELL_EXEC, SHELL_CTX = 0xC03D9C20, 0xC3756904
+USBFIX_AT, USBFIX_WORD = 0xC0032808, 0xE3A03B01
 TRB_DMA, TRB_CPU = 0xC31E3238 + 12, 0xC31E3264 + 12
 DEPCMD = 0x2100C80C + 0x70
 X = T3.STACK - 0x4000                      # C023E9D0's SP at P
@@ -51,8 +53,9 @@ class Cam(L4.Camera):
         files, dirs = L4.card(*(sups or [(NAME, BIN)]))
         super().__init__(files, dirs)
         self.mu.mem_map(0x2100C000, 0x1000)
-        self.by_addr.update({NATIVE_S: 'NATIVE_S', NATIVE_P: 'NATIVE_P', 0xC01E6B80: 'START_XFER'})
-        self.native, self.xfers, self.stream = [], [], bytearray()
+        self.by_addr.update({NATIVE_S: 'NATIVE_S', NATIVE_P: 'NATIVE_P', 0xC01E6B80: 'START_XFER',
+                             SHELL_EXEC: 'SHELL_EXEC'})
+        self.native, self.xfers, self.stream, self.shell = [], [], bytearray(), []
         self.auto_complete, self.pending = True, None
         self.task_fail, self.stop_at_sleep = task_fail, False
         # the natives as real ARM code (a PC write from a code hook is not always taken by unicorn):
@@ -78,6 +81,10 @@ class Cam(L4.Camera):
         if name == 'START_XFER':
             self.calls.append(name)
             return self._ret(self.start_xfer(self.r(UC_ARM_REG_R0)))
+        if name == 'SHELL_EXEC':
+            assert self.r(UC_ARM_REG_R0) == SHELL_CTX, hex(self.r(UC_ARM_REG_R0))
+            self.shell.append(bytes(self.mu.mem_read(self.r(UC_ARM_REG_R1), 32)).split(b'\0')[0].decode())
+            return self._ret(0)
         if name == 'TK_CRE' and self.task_fail:
             return self._ret(0)
         if name == 'D_SLEEP' and self.stop_at_sleep:
@@ -546,8 +553,62 @@ class TaskTests(unittest.TestCase):
         self.assertEqual((cam.s('ring'), cam.s('level'), cam.s('n_alloc_fail')), (0, LV['count'], 1))
 
 
+class ReconnectTests(unittest.TestCase):
+    """0.0.2test: one "usb off" / "usb on" 3 s after the task's first step, only with the dev shell's USBFIX."""
+    def run_for(self, cam, ms, step_ms=20):
+        for _ in range(ms // step_ms):
+            cam.step()
+            cam.now += step_ms * 1000
+
+    def run_until(self, cam, t_us):
+        while cam.now < t_us:
+            cam.step()
+            cam.now = min(cam.now + 20_000, t_us)
+        cam.step()
+
+    def test_dev_shell_reconnects_once_after_3s(self):
+        cam = Cam()
+        cam.put(USBFIX_AT, USBFIX_WORD)
+        cam.now = 5_000_000
+        cam.step()
+        t0 = cam.s('ur_t0') & ~1
+        self.run_until(cam, t0 + 2_950_000)
+        self.assertEqual(cam.shell, [])                           # not before 3 s
+        self.run_until(cam, t0 + 3_050_000)
+        self.assertEqual(cam.shell, ['usb off'])
+        t_off = cam.s('ur_t')
+        self.run_until(cam, t_off + 650_000)
+        self.assertEqual(cam.shell, ['usb off'])                  # 700 ms off
+        self.run_until(cam, t_off + 750_000)
+        self.assertEqual(cam.shell, ['usb off', 'usb on'])
+        self.run_for(cam, 60_000, step_ms=1000)
+        self.assertEqual(cam.shell, ['usb off', 'usb on'])        # once per boot
+        self.assertEqual(cam.s('ur_state'), 2)
+
+    def test_release_shell_never_reconnects(self):
+        cam = Cam()                                               # the image's own word: no USBFIX
+        self.assertNotEqual(cam.w(USBFIX_AT), USBFIX_WORD)
+        self.run_for(cam, 40_000, step_ms=500)
+        self.assertEqual(cam.shell, [])
+        self.assertEqual(cam.s('ur_state'), 3)
+        cam.put(USBFIX_AT, USBFIX_WORD)                           # a late fix after giving up: still nothing
+        self.run_for(cam, 5000)
+        self.assertEqual(cam.shell, [])
+
+    def test_waits_while_recording_or_pushing(self):
+        cam = Cam()
+        cam.put(USBFIX_AT, USBFIX_WORD)
+        cam.mu.mem_write(MOVIE_REC, b'\1')
+        self.run_for(cam, 5000)
+        self.assertEqual(cam.shell, [])
+        cam.mu.mem_write(MOVIE_REC, b'\0')
+        self.run_for(cam, 100)
+        self.assertEqual(cam.shell, ['usb off'])
+
+
 MUTANTS = ['AFTAP_MUT_DROP_R0', 'AFTAP_MUT_NO_REC_GATE', 'AFTAP_MUT_NO_FULL_CHECK', 'AFTAP_MUT_SLOT5_FULL',
-           'AFTAP_MUT_NO_SP_PAIR', 'AFTAP_MUT_COMMIT_EARLY', 'AFTAP_MUT_FREE_NO_WAIT', 'AFTAP_MUT_ADVANCE_EARLY']
+           'AFTAP_MUT_NO_SP_PAIR', 'AFTAP_MUT_COMMIT_EARLY', 'AFTAP_MUT_FREE_NO_WAIT', 'AFTAP_MUT_ADVANCE_EARLY',
+           'AFTAP_MUT_UR_NO_FIX_CHECK', 'AFTAP_MUT_UR_NO_REC_WAIT', 'AFTAP_MUT_UR_REPEAT']
 
 
 def mutate():

@@ -323,8 +323,46 @@ static void push_some(struct aftap *a) {
 #endif
 }
 
+/* "usb off" / "usb on" through the stock shell executor; word stores, no .rodata (isp-lab ix_sh). */
+static void shell_line(u32 on) {
+    volatile u32 b[3];
+    b[0] = 0x20627375u;                              /* "usb " */
+    b[1] = on ? 0x00006E6Fu : 0x0066666Fu;           /* "on" / "off" */
+    b[2] = 0;
+    ((u32 (*)(u32, char *))SHELL_EXEC)(SHELL_CTX, (char *)b);
+}
+
+static void ur_step(struct aftap *a, u32 now) {
+    if (a->ur_state >= UR_DONE) return;
+    if (!a->ur_t0) { a->ur_t0 = now | 1u; return; }
+    if (a->ur_state == UR_WAIT) {
+        u32 el = now - a->ur_t0;
+        if (el < UR_AFTER_MS * 1000u) return;
+#ifndef AFTAP_MUT_UR_NO_REC_WAIT
+        if (recording() || a->inflight) return;
+#endif
+#ifndef AFTAP_MUT_UR_NO_FIX_CHECK
+        if (rd(USBFIX_AT) != USBFIX_WORD) {
+            if (el >= UR_GIVEUP_MS * 1000u) a->ur_state = UR_NOFIX;
+            return;
+        }
+#endif
+        shell_line(0);
+        a->ur_state = UR_OFF; a->ur_t = now;
+        return;
+    }
+    if (now - a->ur_t < UR_OFF_MS * 1000u) return;
+    shell_line(1);
+#ifndef AFTAP_MUT_UR_REPEAT
+    a->ur_state = UR_DONE;
+#else
+    a->ur_state = UR_WAIT; a->ur_t0 = 0;
+#endif
+}
+
 __attribute__((noinline, used)) static void aftap_step(struct aftap *a) {
     a->task_steps++;
+    ur_step(a, tick());
     if (!want_ring(a)) {
         if (ring_stop(a) && a->w.px.owns && !px_busy(&a->w)) { ix_push_release(&a->w); a->n_release++; }
         return;
