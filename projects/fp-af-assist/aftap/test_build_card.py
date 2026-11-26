@@ -20,7 +20,7 @@ class CardTests(unittest.TestCase):
         out = self.tmp / 'card'
         man = BC.build(out)
         files = sorted(p.relative_to(out).as_posix() for p in out.rglob('*') if p.is_file())
-        self.assertEqual(files, ['MANIFEST.json', 'fpSup/AFTAP_v0.0.3test.BIN', 'fpSup/USB-Shell_v3.4.0.BIN'])
+        self.assertEqual(files, ['MANIFEST.json', 'fpSup/AFTAP_v0.0.4test.BIN', 'fpSup/USB-Shell_v3.4.0.BIN'])
         self.assertEqual(json.loads((out / 'MANIFEST.json').read_text()), man)
         for k, v in man['add'].items():
             b = (out / k).read_bytes()

@@ -323,53 +323,48 @@ static void push_some(struct aftap *a) {
 #endif
 }
 
-static void usb_disable(u32 v) { ((void (*)(u32, u32))USB_DISABLE)(((u32 (*)(void))USB_GET)(), v); }
+static int heap(u32 p) { return p >= HEAP_LO && p < HEAP_HI && !(p & 3u); }
 
-static void ur_step(struct aftap *a, u32 now) {
-    if (a->ur_state == UR_DONE || a->ur_state == UR_NOFIX || a->ur_state == UR_PRE_FAIL) return;
-    if (!a->ur_t0) { a->ur_t0 = now | 1u; return; }
-    if (a->ur_state == UR_WAIT) {
-        u32 el = now - a->ur_t0;
-        if (el < UR_AFTER_MS * 1000u) return;
-#ifndef AFTAP_MUT_UR_NO_REC_WAIT
-        if (recording() || a->inflight) return;
-#endif
-#ifndef AFTAP_MUT_UR_NO_FIX_CHECK
-        if (rd(USBFIX_AT) != USBFIX_WORD) {
-            if (el >= UR_GIVEUP_MS * 1000u) a->ur_state = UR_NOFIX;
-            return;
-        }
-#endif
-#ifndef AFTAP_MUT_UR_NO_PRECHECK
-        u32 why = rd(USB_CLASS) != 2u ? 1u : rd(USB_FUNC) != USB_FUNC_PTP ? 2u : rd(USB_DISVAL) != 0u ? 3u
-                : ((u32 (*)(void))USB_GET)() != USB_OBJ ? 4u : 0u;
-        if (why) { a->ur_func = why; a->ur_state = UR_PRE_FAIL; return; }
-#endif
-        usb_disable(1u);
-        a->ur_state = UR_OFF; a->ur_t = now;
+static void dp_step(struct aftap *a, u32 now) {
+    if (a->dp_state != DP_WAIT) return;
+    if (!a->dp_t0) { a->dp_t0 = now | 1u; return; }
+#ifndef AFTAP_MUT_DP_NO_FIX_CHECK
+    if (rd(USBFIX_AT) != USBFIX_WORD || rd(TPL_EP83) != EP83_BULK) {
+        if (now - a->dp_t0 >= DP_GIVEUP_MS * 1000u) a->dp_state = DP_NOFIX;
         return;
     }
-    if (a->ur_state == UR_OFF) {
-        if (now - a->ur_t < UR_OFF_MS * 1000u) return;
-        usb_disable(0u);
-#ifndef AFTAP_MUT_UR_NO_RESELECT
-        ((u32 (*)(u32))USB_RESELECT)(USB_OBJ);
 #endif
-        a->ur_state = UR_CHECK; a->ur_t = now;
-        return;
+    u32 why = 0, dev = rd(USB_DEVP), cfg = 0, ifc = 0, ep = 0, comp = 0;
+    if (!heap(dev)) why = 1;
+    else if (!heap(cfg = rd(dev + 0x20u))) why = 2;
+    else if (!heap(ifc = rd(cfg + 0x20u))) why = 3;
+    else if (!heap(ep = rd(ifc + 0xCu))) why = 4;
+    else if (!heap(comp = rd(ifc + 0x10u))) why = 5;
+    a->dp_ep = ep;
+    if (why) { a->dp_why = why; a->dp_state = DP_PRE_FAIL; return; }
+    u32 e = rd(ep + 0x10u), c0 = rd(comp + 0x10u), c1 = rd(comp + 0x14u);
+    if (e == EP83_BULK && c0 == COMP_BULK && c1 == 0u) { a->dp_state = DP_ALREADY; return; }
+#ifndef AFTAP_MUT_DP_NO_SHAPE_CHECK
+    why = rd(ifc + 4u) != USB_IF_PTP ? 6u : e != EP83_INTR ? 7u : (c0 != COMP_INTR || c1 != COMP_BPI_INTR) ? 8u : 0u;
+    if (why) { a->dp_why = why; a->dp_state = DP_PRE_FAIL; return; }
+#endif
+    wr(ep + 0x10u, EP83_BULK);
+    wr(comp + 0x10u, COMP_BULK);
+#ifndef AFTAP_MUT_DP_HALF
+    wr(comp + 0x14u, 0u);
+#endif
+    dmb();
+    if (rd(ep + 0x10u) != EP83_BULK || rd(comp + 0x10u) != COMP_BULK || rd(comp + 0x14u) != 0u) {
+        a->dp_why = 9; a->dp_state = DP_PRE_FAIL; return;
     }
-    if (now - a->ur_t < UR_CHECK_MS * 1000u) return;           /* UR_CHECK */
-    a->ur_func = rd(USB_FUNC);
-#ifndef AFTAP_MUT_UR_REPEAT
-    a->ur_state = UR_DONE;
-#else
-    a->ur_state = UR_WAIT; a->ur_t0 = 0;
+#ifndef AFTAP_MUT_DP_REPEAT
+    a->dp_state = DP_DONE;
 #endif
 }
 
 __attribute__((noinline, used)) static void aftap_step(struct aftap *a) {
     a->task_steps++;
-    ur_step(a, tick());
+    dp_step(a, tick());
     if (!want_ring(a)) {
         if (ring_stop(a) && a->w.px.owns && !px_busy(&a->w)) { ix_push_release(&a->w); a->n_release++; }
         return;

@@ -1,10 +1,18 @@
-# AFTAP 0.0.3test — AF 統計逐幀擷取
+# AFTAP 0.0.4test — AF 統計逐幀擷取
+
+## 0.0.4test 改了什麼（相對 0.0.3test）
+- **不再從相機端斷開 USB。** 拿掉 `ur_step`（0.0.2test／0.0.3test 兩次上機都要人手拔插）。
+- 改成 `dp_step`：開發版 shell 的補丁在 RAM（`C0032808`=`E3A03B01` 且範本 `C0CF3780`=`02830507`）之後，照指標 `[C3078BB0+0x714]`→+0x20→+0x20→ EP 表 +0xC、companion 表 +0x10，找到 USB 初始化時抄到 heap 的描述元複本，只改 EP83 三個字：attr→bulk（`02830507`）、companion→burst 3（`00033006`）、bpi→0。寫完讀回。不呼叫 USB core 任何函式。
+- 檢查：指標都要在 `C3000000..C4000000` 且對齊；介面字＝`01010603`；EP83＝原廠 `03830507`；companion＝原廠 `00003006/00000040`。任一不符就不寫（`dp_state`=5，`dp_why`=1..8）；已經是 bulk 的值記 `dp_state`=6；30 s 內沒看到開發版補丁記 3（發行版 shell，不動）。
+- 主機開機後跑一次 `../host/usb_reenum.py`（port reset，不掉 VBUS）就拿到 EP83 Bulk/1024。這個做法 2026-11-27 手動上機成功（`../validation/20261127-host-reenum/LOG.md`）；由 sup 自動做還沒上機。
+- state：`ur_*` 四格改成 `dp_state, dp_t0, dp_ep, dp_why`（位移不變），layout 4。
+
 
 **⚠ 0.0.3test 的軟重連上機也失敗（2026-11-27，`../validation/20261127-aftap-v003/LOG.md`）：USB 斷了要人手拔插。不要部署 0.0.3test。**
 
 **⚠ 0.0.2test 的自動重連上機失敗（2026-11-26，`../validation/20261126-aftap-v002/LOG.md`）：`usb off` 之後 `usb on` 沒有讓 USB 接回來，要人手拔插。不要部署 0.0.2test。**
 
-上機紀錄：0.0.1test 第一步（count）`../validation/20261126-aftap-step1/`、第二步（push＋原廠 AF-S）`../validation/20261126-aftap-step2/`。0.0.2test 還沒上機。
+上機紀錄：0.0.1test 第一步（count）`../validation/20261126-aftap-step1/`、第二步（push＋原廠 AF-S）`../validation/20261126-aftap-step2/`。0.0.2test／0.0.3test 上機失敗（見上面警告）。
 
 ## 0.0.3test 改了什麼（相對 0.0.2test）
 - 重連不再送 shell 指令，改由 AFTAP 自己的 task 直接呼叫原廠函式：`C002C420(obj,1)`（停用）→ 1.5 s → `C002C420(obj,0)`（啟用）→ `C002C2A8(obj)`（重新選擇功能；插線時原廠由 UI 的 UsbDoConnect1 呼叫這支）。obj 用 `C002C268()` 取得。依據 `../notes/USB_SOFT_RECONNECT_RE_2026-11-26.md`（離線反組譯）。
@@ -16,7 +24,7 @@
 - state：`pad[4]` 改成 `ur_state, ur_t0, ur_t, ur_spare`（其他位移不變），layout 1→2。
 - 主機：`aftap_rx.py af OUT`：先開始收，再用 LISTEN83 觸發行送 `key S1ON`，收完補兩次 `S1OFF`。AF-S 鎖定後原廠不再評估，所以 idle 結束就是這次 AF 結束。每筆加 `stale`：收之前就已經在環裡的舊資料（第一個缺號之前、最多 48 筆）。
 
-規劃：[AFTAP_PLAN_2026-11-26](../notes/AFTAP_PLAN_2026-11-26.md)。loader v4 sup，sup_id `AFTP`，檔名 `AFTAP_v0.0.2test.BIN`（版本在 `fpSup/loader-v4/names_v4.py` 與 `VERSION`）。
+規劃：[AFTAP_PLAN_2026-11-26](../notes/AFTAP_PLAN_2026-11-26.md)。loader v4 sup，sup_id `AFTP`，檔名 `AFTAP_v0.0.4test.BIN`（版本在 `fpSup/loader-v4/names_v4.py` 與 `VERSION`）。
 
 ## hook 接點（兩處，都在原廠 AF 評估 `C023E9D0` 裡）
 

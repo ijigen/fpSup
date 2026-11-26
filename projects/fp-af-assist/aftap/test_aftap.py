@@ -41,6 +41,7 @@ MPOSM, MPOSM_IDX, MOVIE_REC = 0xC3291958, 0xC329153C, 0xC30338D0
 USB_GET, USB_DISABLE, USB_RESELECT, USB_OBJ = 0xC002C268, 0xC002C420, 0xC002C2A8, 0xC30783D8
 USB_CLASS, USB_FUNC, USB_FUNC_PTP, USB_NULL, USB_DISVAL = 0xC307841C, 0xC307851C, 0xC307AE88, 0xC307ACF4, 0xC3078428
 USBFIX_AT, USBFIX_WORD = 0xC0032808, 0xE3A03B01
+TPL_EP83, USB_DEVP = 0xC0CF3780, 0xC3078BB0 + 0x714
 TRB_DMA, TRB_CPU = 0xC31E3238 + 12, 0xC31E3264 + 12
 DEPCMD = 0x2100C80C + 0x70
 X = T3.STACK - 0x4000                      # C023E9D0's SP at P
@@ -566,79 +567,87 @@ class TaskTests(unittest.TestCase):
         self.assertEqual((cam.s('ring'), cam.s('level'), cam.s('n_alloc_fail')), (0, LV['count'], 1))
 
 
-class ReconnectTests(unittest.TestCase):
-    """0.0.3test: once, 3 s after the task's first step and only with the dev shell's USBFIX and a PTP function:
-    disable(1), 1.5 s, disable(0) + re-select (C002C2A8), then record the function object 2 s later."""
+class DescriptorPatchTests(unittest.TestCase):
+    """0.0.4test: once the dev shell's patches are in RAM, patch the heap descriptor copy's EP83 words
+    (attr bulk, companion burst 3 / bpi 0) -- the layout read on the camera 2026-11-27 -- and never call
+    anything in the USB core."""
+    DEV, CFG, IFC, EP, COMP = 0xC37748C0, 0xC3774910, 0xC3774820, 0xC3774860, 0xC3774878
+
     def dev_cam(self):
         cam = Cam()
-        cam.put(USBFIX_AT, USBFIX_WORD)
-        cam.put(USB_CLASS, 2); cam.put(USB_FUNC, USB_FUNC_PTP); cam.put(USB_DISVAL, 0)
+        cam.put(USBFIX_AT, USBFIX_WORD); cam.put(TPL_EP83, 0x02830507)
+        cam.put(USB_DEVP, self.DEV); cam.put(self.DEV + 0x20, self.CFG); cam.put(self.CFG + 0x20, self.IFC)
+        cam.put(self.IFC + 4, 0x01010603); cam.put(self.IFC + 0xC, self.EP); cam.put(self.IFC + 0x10, self.COMP)
+        for i, w in enumerate((0x02010507, 0x400, 0x02820507, 0x400, 0x03830507, 0x400)):
+            cam.put(self.EP + 4 * i, w)
+        for i, w in enumerate((0x00033006, 0, 0x00033006, 0, 0x00003006, 0x40)):
+            cam.put(self.COMP + 4 * i, w)
         return cam
+
+    def snap(self, cam):
+        return [cam.w(self.EP + 4 * i) for i in range(6)] + [cam.w(self.COMP + 4 * i) for i in range(6)]
 
     def run_for(self, cam, ms, step_ms=20):
         for _ in range(ms // step_ms):
             cam.step()
             cam.now += step_ms * 1000
 
-    def run_until(self, cam, t_us):
-        while cam.now < t_us:
-            cam.step()
-            cam.now = min(cam.now + 20_000, t_us)
-        cam.step()
+    PATCHED = [0x02010507, 0x400, 0x02820507, 0x400, 0x02830507, 0x400,
+               0x00033006, 0, 0x00033006, 0, 0x00033006, 0]
 
-    def test_dev_shell_reconnects_once_after_3s(self):
+    def test_patches_ep83_only(self):
         cam = self.dev_cam()
-        cam.now = 5_000_000
-        cam.step()
-        t0 = cam.s('ur_t0') & ~1
-        self.run_until(cam, t0 + 2_950_000)
-        self.assertEqual(cam.shell, [])                           # not before 3 s
-        self.run_until(cam, t0 + 3_050_000)
-        self.assertEqual(cam.shell, ['disable 1'])
-        t_off = cam.s('ur_t')
-        self.run_until(cam, t_off + 1_450_000)
-        self.assertEqual(cam.shell, ['disable 1'])                # 1.5 s off
-        self.run_until(cam, t_off + 1_550_000)
-        self.assertEqual(cam.shell, ['disable 1', 'disable 0', 'reselect'])
-        self.assertEqual(cam.s('ur_state'), 4)
-        self.run_for(cam, 2100)
-        self.assertEqual(cam.s('ur_state'), 2)
-        self.assertEqual(cam.s('ur_func'), USB_FUNC_PTP)
-        self.run_for(cam, 60_000, step_ms=1000)
-        self.assertEqual(cam.shell, ['disable 1', 'disable 0', 'reselect'])   # once per boot
+        self.run_for(cam, 200)
+        self.assertEqual(cam.s('dp_state'), 2)
+        self.assertEqual(cam.s('dp_ep'), self.EP)
+        self.assertEqual(self.snap(cam), self.PATCHED)
+        self.assertEqual(cam.shell, [])                           # the USB core is never called
+        cam.put(self.EP + 0x10, 0x03830507)                       # done is done: no second write
+        self.run_for(cam, 2000)
+        self.assertEqual(cam.w(self.EP + 0x10), 0x03830507)
 
-    def test_release_shell_never_reconnects(self):
+    def test_release_shell_leaves_usb_alone(self):
+        for at, val in ((USBFIX_AT, 0xE3A03040), (TPL_EP83, 0x03830507)):
+            cam = self.dev_cam()
+            cam.put(at, val)
+            before = self.snap(cam)
+            self.run_for(cam, 40_000, step_ms=500)
+            self.assertEqual(cam.s('dp_state'), 3, hex(at))
+            cam.put(at, USBFIX_WORD if at == USBFIX_AT else 0x02830507)
+            self.run_for(cam, 2000)
+            self.assertEqual(self.snap(cam), before, hex(at))
+
+    def test_waits_for_late_shell(self):
         cam = self.dev_cam()
-        cam.put(USBFIX_AT, 0xE3A03040)                            # the image's own word: no USBFIX
-        self.run_for(cam, 40_000, step_ms=500)
-        self.assertEqual(cam.shell, [])
-        self.assertEqual(cam.s('ur_state'), 3)
-        cam.put(USBFIX_AT, USBFIX_WORD)                           # a late fix after giving up: still nothing
+        cam.put(USBFIX_AT, 0xE3A03040)
         self.run_for(cam, 5000)
-        self.assertEqual(cam.shell, [])
-
-    def test_waits_while_recording(self):
-        cam = self.dev_cam()
-        cam.mu.mem_write(MOVIE_REC, b'\1')
-        self.run_for(cam, 5000)
-        self.assertEqual(cam.shell, [])
-        cam.mu.mem_write(MOVIE_REC, b'\0')
+        self.assertEqual(cam.s('dp_state'), 0)
+        cam.put(USBFIX_AT, USBFIX_WORD)
         self.run_for(cam, 100)
-        self.assertEqual(cam.shell, ['disable 1'])
+        self.assertEqual(cam.s('dp_state'), 2)
 
-    def test_prechecks_refuse(self):
-        for addr, bad, why in ((USB_CLASS, 3, 1), (USB_FUNC, USB_NULL, 2), (USB_DISVAL, 1, 3)):
+    def test_already_patched(self):
+        cam = self.dev_cam()
+        cam.put(self.EP + 0x10, 0x02830507); cam.put(self.COMP + 0x10, 0x00033006); cam.put(self.COMP + 0x14, 0)
+        self.run_for(cam, 200)
+        self.assertEqual(cam.s('dp_state'), 6)
+
+    def test_refuses_unknown_shapes(self):
+        cases = ((USB_DEVP, 0x12345678, 1), (self.DEV + 0x20, 0, 2), (self.CFG + 0x20, 0xC3774822, 3),
+                 (self.IFC + 0xC, 0xC0000000, 4), (self.IFC + 0x10, 0x4519E940, 5), (self.IFC + 4, 0xFFFFFF03, 6),
+                 (self.EP + 0x10, 0x03820507, 7), (self.COMP + 0x14, 0x80, 8))
+        for addr, bad, why in cases:
             cam = self.dev_cam()
             cam.put(addr, bad)
-            self.run_for(cam, 5000)
-            self.assertEqual(cam.shell, [], hex(addr))
-            self.assertEqual((cam.s('ur_state'), cam.s('ur_func')), (5, why))
+            before = self.snap(cam)
+            self.run_for(cam, 500)
+            self.assertEqual((cam.s('dp_state'), cam.s('dp_why')), (5, why), hex(addr))
+            self.assertEqual(self.snap(cam), before, hex(addr))
 
 
 MUTANTS = ['AFTAP_MUT_DROP_R0', 'AFTAP_MUT_NO_REC_GATE', 'AFTAP_MUT_NO_FULL_CHECK', 'AFTAP_MUT_SLOT5_FULL',
            'AFTAP_MUT_NO_SP_PAIR', 'AFTAP_MUT_COMMIT_EARLY', 'AFTAP_MUT_FREE_NO_WAIT', 'AFTAP_MUT_ADVANCE_EARLY',
-           'AFTAP_MUT_UR_NO_FIX_CHECK', 'AFTAP_MUT_UR_NO_REC_WAIT', 'AFTAP_MUT_UR_REPEAT',
-           'AFTAP_MUT_UR_NO_PRECHECK', 'AFTAP_MUT_UR_NO_RESELECT']
+           'AFTAP_MUT_DP_NO_FIX_CHECK', 'AFTAP_MUT_DP_NO_SHAPE_CHECK', 'AFTAP_MUT_DP_HALF', 'AFTAP_MUT_DP_REPEAT']
 
 
 def mutate():

@@ -135,7 +135,7 @@ enum {
 
 /* ---- the state (in the block's BSS) ---------------------------------------- */
 #define AFTAP_MAGIC   0x50544641u        /* "AFTP" */
-#define AFTAP_LAYOUT  3u             /* 2: ur_* in the old pad (0.0.2test); 3: ur_func (0.0.3test) */
+#define AFTAP_LAYOUT  4u             /* 2: ur_* (0.0.2test); 3: ur_func (0.0.3test); 4: dp_* (0.0.4test) */
 enum { LV_OFF = 0, LV_COUNT = 1, LV_RECORD = 2, LV_PUSH = 3 };
 #define RING_MIN      4u
 #define RING_MAX      64u
@@ -146,28 +146,27 @@ enum { LV_OFF = 0, LV_COUNT = 1, LV_RECORD = 2, LV_PUSH = 3 };
 #define TASK_PRI      28u                /* AF Monitor's */
 #define TASK_STACK    0x2000u
 #define TASK_MS       20u
-/* One USB reconnect after boot so the dev shell's EP83 bulk shape (USBFIX, isp-lab/cards/build_devshell.py)
- * reaches the host: at boot the camera has enumerated before the shell sup loaded.
- * 0.0.2test sent the shell lines "usb off" / "usb on": off dropped the device, on never brought it back
- * (live 2026-11-26, validation/20261126-aftap-v002/LOG.md).  Why (offline, notes/USB_SOFT_RECONNECT_RE_2026-11-26.md):
- * "on" only clears the disable value; the core keeps the null function object until something calls the
- * re-select entry C002C2A8 -- stock does that from the UI's UsbDoConnect1 on a cable plug.  So 0.0.3test calls
- * the stock entries itself: disable(1), wait, disable(0), re-select.  Not yet on the camera. */
-enum { UR_WAIT = 0, UR_OFF = 1, UR_DONE = 2, UR_NOFIX = 3, UR_CHECK = 4, UR_PRE_FAIL = 5 };
-#define UR_AFTER_MS   3000u              /* after the task's first step: every sup has loaded (isp-lab value) */
-#define UR_OFF_MS     1500u              /* disable .. enable (the RE note's value; never measured) */
-#define UR_CHECK_MS   2000u              /* after re-select: record the function object */
-#define UR_GIVEUP_MS  30000u             /* no USBFIX by then: a release shell, never reconnect */
-#define USBFIX_AT     0xC0032808u        /* the dev shell's first USBFIX word */
-#define USBFIX_WORD   0xE3A03B01u        /* mov r3, #0x400: EP83 MPS 1024 */
-#define USB_GET       0xC002C268u        /* (): the USB control object, initialised on first use (stock on/off call it first) */
-#define USB_OBJ       0xC30783D8u        /* what it returns -- precheck */
-#define USB_DISABLE   0xC002C420u        /* (obj, v): v 1 = disable ("usb off" C0418990), 0 = enable ("usb on" C04189C0) */
-#define USB_RESELECT  0xC002C2A8u        /* (obj): re-select the function (UsbDoConnect1's call, C04BBB60) */
-#define USB_CLASS     0xC307841Cu        /* vSts+0x34: 2 = PTP (the shell's interface) -- precheck */
-#define USB_FUNC      0xC307851Cu        /* core+0xE8: the current function object */
-#define USB_FUNC_PTP  0xC307AE88u        /* the PTP object -- precheck and success */
-#define USB_DISVAL    0xC3078428u        /* vSts+0x40: the disable value, 0 -- precheck */
+/* EP83 bulk without any USB disconnect (0.0.4test).  The dev shell patches the descriptor templates
+ * (C0CF37xx) after the camera has enumerated, and the stock code serialises the configuration descriptor
+ * from a heap copy taken at USB init (only the MPS is rewritten per GET_DESCRIPTOR, C00327B8).  So patch
+ * the heap copy's EP83 words the way the shell patched the template; the host then re-enumerates once
+ * (projects/fp-af-assist/host/usb_reenum.py, a port reset).  Live by hand 2026-11-27
+ * (validation/20261127-host-reenum/LOG.md).  0.0.2test/0.0.3test disconnected USB from the camera and
+ * never came back without a replug -- this sup no longer touches the USB core at all. */
+enum { DP_WAIT = 0, DP_DONE = 2, DP_NOFIX = 3, DP_PRE_FAIL = 5, DP_ALREADY = 6 };
+#define DP_GIVEUP_MS  30000u             /* no dev shell patches by then: a release shell, leave USB alone */
+#define USBFIX_AT     0xC0032808u        /* the dev shell's USBFIX word (C00327B8: EP83 SS MPS) */
+#define USBFIX_WORD   0xE3A03B01u        /* mov r3, #0x400 */
+#define TPL_EP83      0xC0CF3780u        /* the dev shell's template patch: EP83 SS descriptor */
+#define EP83_BULK     0x02830507u        /* bLength 7, ENDPOINT, 0x83, bulk */
+#define EP83_INTR     0x03830507u        /* stock: interrupt */
+#define COMP_BULK     0x00033006u        /* SS companion: bMaxBurst 3 */
+#define COMP_INTR     0x00003006u        /* stock: burst 0 */
+#define COMP_BPI_INTR 0x00000040u        /* stock wBytesPerInterval 64; bulk 0 */
+#define USB_DEVP      0xC3078BB0u + 0x714u  /* -> device object; +0x20 config; +0x20 interface; +0xC EP table, +0x10 companions */
+#define USB_IF_PTP    0x01010603u        /* interface word 1: 3 endpoints, 06/01/01 */
+#define HEAP_LO       0xC3000000u
+#define HEAP_HI       0xC4000000u
 
 struct aftap {
     /* host-readable, fixed offsets (build.json "state") */
@@ -191,8 +190,9 @@ struct aftap {
     uint32_t fn_s, fn_p;                 /* our C entries (Thumb) for the ARM stubs */
     uint32_t lens[LENS_WORDS];           /* phase 2, unused */
     uint32_t run;                        /* the task body (Thumb), for the ARM task entry */
-    uint32_t ur_state, ur_t0, ur_t;      /* the one USB reconnect after boot: UR_*, first step / last action tick_us */
-    uint32_t ur_func;                    /* USB_FUNC 2 s after re-select; at UR_PRE_FAIL: which check (1 class, 2 func, 3 disable, 4 object) */
+    uint32_t dp_state, dp_t0;            /* the heap descriptor patch: DP_*, first step tick_us */
+    uint32_t dp_ep;                      /* the EP table it found (the heap copy) */
+    uint32_t dp_why;                     /* at DP_PRE_FAIL: which check (1..5 pointers, 6 interface, 7 EP83, 8 companion, 9 read-back) */
     wr_t     w;                          /* the push engine; px 64-aligned */
 };
 

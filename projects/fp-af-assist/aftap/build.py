@@ -46,7 +46,7 @@ FIELDS = ['magic', 'layout', 'level', 'ring_want', 'hits_s', 'hits_p', 'in_s', '
           'drops', 'unpaired', 'head', 'tail', 'inflight', 'ring', 'ring_raw', 'ring_cap', 'gate', 'pend',
           'pend_sp', 'pend_t', 'copy_us_max', 'n_alloc', 'n_alloc_fail', 'n_free', 'n_free_wait', 'n_push',
           'n_push_skip', 'n_push_err', 'n_release', 'task_id', 'task_steps', 'next_s', 'next_p', 'fn_s', 'fn_p',
-          'lens', 'run', 'ur_state', 'ur_t0', 'ur_t', 'ur_func', 'w', 'w.px', 'w.px.armed', 'w.px.owns', 'w.px.n_sent', 'w.px.n_lost']
+          'lens', 'run', 'dp_state', 'dp_t0', 'dp_ep', 'dp_why', 'w', 'w.px', 'w.px.armed', 'w.px.owns', 'w.px.n_sent', 'w.px.n_lost']
 
 
 class BuildError(RuntimeError):
