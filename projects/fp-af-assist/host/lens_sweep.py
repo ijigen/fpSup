@@ -9,6 +9,10 @@ moves).  Records from the first `settle-ms` after the first fresh record are dro
 stale ring records (aftap_rx.mark_stale) are dropped.  After every step `lens getfpos` must equal P or the
 sweep stops.  Guards as lens_move.py: capture idle, P inside the lens range minus 200, |step| <= 100,
 the first P within 100 of the current position.  AFTAP level is set to 3 for the sweep and back to 1.
+Focus metric: word 0 of the raw slot 0 (HIGH) / slot 1 (LOW) planes = the one AF window the engine
+updates in standby (u32), slot 5 word 0 = its brightness (u16).  The other words are stale ping-pong
+leftovers, and the published H[0]/L[0] are NOT focus-sensitive in standby (2026-11-27 try1/try2:
+raw HIGH 19576 -> 0 over 800 pulses while H[0] moved 2%).  Summary keeps both.
 Why not the stock AF-S sweep: its coarse pass moves the lens during exposure (H stays at the floor, 2026-11-27
 validation/20261127-lens-sweep/afs_near).
 """
@@ -22,8 +26,17 @@ import lens_move as LM              # noqa: E402
 import aft_push as AP               # noqa: E402   (needs LOADLOG; checks the state magic)
 
 
-def summarise(recs, settle_us):
+def raw0(rec_bin, i):
+    b = rec_bin[i * 4096:(i + 1) * 4096]
+    return (int.from_bytes(b[0x100:0x104], 'little'), int.from_bytes(b[0x500:0x504], 'little'),
+            int.from_bytes(b[0x900:0x902], 'little'))
+
+
+def summarise(recs, settle_us, rec_bin=b''):
     fresh = [r for r in recs if not r.get('stale')]
+    for r in fresh:
+        if len(rec_bin) >= (r['bin_index'] + 1) * 4096:
+            r['raw_h'], r['raw_l'], r['raw_y'] = raw0(rec_bin, r['bin_index'])
     if not fresh:
         return None
     t0 = fresh[0]['t_s_us']
@@ -32,7 +45,9 @@ def summarise(recs, settle_us):
         return None
     areas = sorted({i for r in keep for i, v in enumerate(r['H']) if v})
     med = lambda k, i: statistics.median(r[k][i] for r in keep)
-    return dict(n=len(keep), H={i: med('H', i) for i in areas}, L={i: med('L', i) for i in areas},
+    raw = {k: statistics.median(r[k] for r in keep) for k in ('raw_h', 'raw_l', 'raw_y') if all(k in r for r in keep)}
+    return dict(n=len(keep), raw=raw, raw_h_spread=[min(r.get('raw_h', 0) for r in keep), max(r.get('raw_h', 0) for r in keep)],
+                H={i: med('H', i) for i in areas}, L={i: med('L', i) for i in areas},
                 H0_spread=[min(r['H'][0] for r in keep), max(r['H'][0] for r in keep)],
                 callers=sorted({r.get('caller_name') or hex(r['caller']) for r in keep}),
                 route=sorted({r['route'] for r in keep}))
@@ -75,10 +90,11 @@ def main():
             time.sleep(0.5)                                  # fpshd quiet period after the listen
             got = LM.num(LM.sh('lens', 'getfpos'))
             recs = [json.loads(l) for l in open(d / 'records.jsonl')] if (d / 'records.jsonl').exists() else []
-            s = summarise(recs, a.settle_ms * 1000)
+            rb = (d / 'records.bin').read_bytes() if (d / 'records.bin').exists() else b''
+            s = summarise(recs, a.settle_ms * 1000, rb)
             row = dict(target=p, getfpos=got, reply=rep.get('reply'), gaps=rep['fpp1']['seq_gaps'], summary=s)
             rows.append(row)
-            print(p, got, None if not s else (s['n'], s['H'].get(0), s['L'].get(0), s['H0_spread']), flush=True)
+            print(p, got, None if not s else (s['n'], s['raw'], s['raw_h_spread'], s['H'].get(0)), flush=True)
             if got != p:
                 print(f'stop: getfpos {got} != target {p}')
                 break

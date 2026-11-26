@@ -1,5 +1,7 @@
 # 鏡頭驅動＋掃焦，2026-11-27 05:18–05:21（Bei 同意移動鏡頭）
 
+> **⚠ 訂正（同日）**：「待機統計對焦不敏感」只對原廠發佈的 H[0]/L[0] 成立。原始 slot0/slot1 的第 0 個字對焦很敏感，見 `../20261127-static-vcurve/LOG.md`。
+
 卡：AFTAP 0.0.4test（block C505C200，state +4544），EP83 bulk（usb_reenum）。場景同 `../20261127-afs-curves/scene.jpg`。LUMIX S 40/F2。
 
 ## 鏡頭移動（原廠 `lens setfpos`，`host/lens_move.py`）
