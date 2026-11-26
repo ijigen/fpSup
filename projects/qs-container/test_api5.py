@@ -19,6 +19,7 @@ FUNCS = [('DC', 'DC', 'menu_crop', 3 | REPL(12)),
          ('RECIPE', 'RECIPE', 'menu_crop', 3),
          ('QR', 'QR', 'menu_lock', 4)]
 STOCK = [21, 12, 23, 25, 4, 19, 0, 48]
+MAPPED = [57, 54, 55, 56, 4, 19, 0, 48]   # 0.0.13test: the table holds the replacing functions (FORMAT, DC, RES, FPS)
 ABSENT = [0, 4, 19, 8, 1, 3, 47, 48]
 _client = None
 
@@ -82,7 +83,7 @@ def boot(slots=STOCK, fine_sub=False):
 
 def request(c, name, how, sup_id=0x53545351):
     api = c.callsvc('find', 0x54435351)
-    assert (c.w(api), c.w(api + 4)) == (0x31415351, 9)     # 0.0.2test: API 9 (fine + sub); open() unchanged since 5
+    assert (c.w(api), c.w(api + 4)) == (0x31415351, 10)    # 0.0.13test: API 10 (slot); open() unchanged since 5
     p = Q.F6.FAKE + 0x7C00
     c.mu.mem_write(p, name.encode() + b'\0')
     c.mu.reg_write(Q.T3.UC_ARM_REG_R3, how)
@@ -116,11 +117,13 @@ class Api5(unittest.TestCase):
         c.guid(23)  # a later native refresh is repaired on the next focus
         self.assertEqual(posted_slots(c)[:4], [52, 49, 50, 51])
         c.posts.clear()
-        c.layout()  # restore before the next page's body/editor can observe ids
-        self.assertEqual(posted_slots(c), [c.to_ui(x) for x in STOCK])
+        c.layout()  # the layout after the QS: the eight ids as the table holds them
+        # 0.0.13test: a pick of a replaced stock id is stored as the replacing function -- the editor and every other
+        # page see ours too (Bei: the stock FORMAT / DC / RES / FPS never appear); before, the stock UI ids came back here
+        self.assertEqual(posted_slots(c), [c.to_ui(x) for x in MAPPED])
         # 0.0.8test: the picks are in QS-Share's table (set_cine = the editor's write site); the settings keep the
         # user's own slots (the harness's: all 0) through the QS and the save
-        self.assertEqual(P.table(c), STOCK)
+        self.assertEqual(P.table(c), MAPPED)
         self.assertEqual([c.slot(1, k) for k in range(8)], [0] * 8)
         flash = c.save()
         self.assertEqual(list(struct.unpack_from('<8I', flash, Q.ARR[1])), [0] * 8)
@@ -197,7 +200,7 @@ class Api5(unittest.TestCase):
         self.assertEqual(posted_slots(c)[:4], [52, 49, 50, 51])
         c.guid(23)
         self.assertEqual(P.st(c, 'sub_open'), -1, 'consumed request must not reopen')
-        self.assertEqual(P.table(c), STOCK)                     # 0.0.8test: the table, not the settings
+        self.assertEqual(P.table(c), MAPPED)                    # 0.0.8test: the table, not the settings (0.0.13: mapped)
         self.assertEqual([c.slot(1, k) for k in range(8)], [0] * 8)
 
     def test_absent_function_opens_standalone_sub_or_fine(self):
@@ -299,7 +302,7 @@ class Api5(unittest.TestCase):
         """0.0.2test (Bei 11-07, SensorLab's FPS): a function with fine() AND a sub-QS registers; AEL on its tile is the
         fine mode in place (no sub-QS, the layout stays); the sub-QS opens only through open(QSC_OPEN_SUB_AT)"""
         c = boot(fine_sub=True)
-        self.assertEqual(c.callsvc('find', 0x54435351) and c.w(c.callsvc('find', 0x54435351) + 4), 9)
+        self.assertEqual(c.callsvc('find', 0x54435351) and c.w(c.callsvc('find', 0x54435351) + 4), 10)   # 0.0.13test: API 10
         c.guid(25)                                            # the stock FPS tile: ours (56)
         self.assertEqual(c.w(Q.QSOBJ + 0xBC), 56)
         self.assertEqual(c.guid_cur, 1)                       # "AEL more options"

@@ -147,7 +147,7 @@ class Go(unittest.TestCase):
     # ---- the API and the install --------------------------------------------------------------------
     def test_api_version_and_machine_installed(self):
         c = boot()
-        self.assertEqual((c.w(api(c)), c.w(api(c) + 4)), (0x31415351, 9))   # 0.0.2test: API 9 (fine + sub)
+        self.assertEqual((c.w(api(c)), c.w(api(c) + 4)), (0x31415351, 10))  # 0.0.13test: API 10 (slot)
         self.assertEqual(go_words(c)['go_result'], 0)
         f, pack = go_pack()
         ours = [call for call in c.nbr_calls if call[2] == pack]
@@ -353,7 +353,7 @@ MUTANTS = [
     ('go without the machine', '    if (s->go_result || qc_go_target', '    if (qc_go_target', 'test_no_machine_no_go'),
     ('machine never installed', '        u32 r = fpui_install(svc, s->block + c->go_file_off);', '        u32 r = 0;',
      'test_api_version_and_machine_installed'),
-    ('API version still 6', 's->api.version = 9;', 's->api.version = 6;', 'test_api_version_and_machine_installed'),
+    ('API version still 6', 's->api.version = 10;', 's->api.version = 6;', 'test_api_version_and_machine_installed'),
     ('unknown target accepted', '(!v4 || go != QSC_GO_READQR || !q->fine || q->sub)', '(!v4 || !q->fine || q->sub)',
      'test_registration_refuses_unknown_target_and_go_without_fine'),
     ('GO without fine accepted', '(!v4 || go != QSC_GO_READQR || !q->fine || q->sub)', '(!v4 || go != QSC_GO_READQR || q->sub)',

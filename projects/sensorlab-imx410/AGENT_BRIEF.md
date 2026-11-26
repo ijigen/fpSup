@@ -75,6 +75,14 @@ A separate sup, **QS container** (`../qs-container`), owns the native QS/editor 
 - **Freeze lessons**: OSD is triple-buffered (draw only in the presenting group 2/3). A menu change event must not rebuild lists.
 
 ## Current state (update when it changes)
+- **0.0.17test + QS-Share 0.0.5test (11-25, OFFLINE ONLY)**: our text posts must not push stock's out (Bei 11-25).
+  The GUI's 0x400-byte pending-text arena drops a text when full AT THE MOMENT IT IS POSTED, so whoever posts last in
+  a GUI cycle pays. Both sups now read the live fill and keep to the first 0x200; what is held back goes out in a later
+  cycle (QS-Share: `CODE_RETRY` through `QSC_Key`; Sensor Lab: `SLM_Again` -> `slm_again` -> `slm_publish`); after 4
+  rounds without progress the whole arena is used. 0x200 has no measured basis. Other sups do not check (fpsup-ui
+  `fpui_set_text`, AF-Monitor, RES-Custom, LUT, SupManager): work items, not done.
+  The stock K (white balance) tile grey and without value at the first QS open: NOT explained -- its value is drawn
+  from integer change events (CM_WhiteBalance / CM_WBFIX_ColorTemp on Icon02), no text post is involved.
 - **0.0.16test (11-24, uncommitted)**: the live view's frame rate rebuilt from stock parts, laid out by the stock
   bitmaps' own rule (Bei 11-19 option B after RES-Custom; 11-24: the stock bitmap looks good, why only the integer
   from stock images, the text has no black edge). Per text shape (1..4 integer digits x 0 / 2 / 3 decimals, less

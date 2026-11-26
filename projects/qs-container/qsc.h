@@ -180,7 +180,7 @@ struct qsc_table {
 
 /* svc->find(svc, QSC_ID), after the entries: what the container handed out. */
 struct qsc_api {
-    uint32_t magic, version;     /* QSC_API_MAGIC, 9 (0.0.2test: fine + sub); 8 (v0.3.8: QSC_F_DIAL_HINT; 7 = v0.3.7: QSC_F_GO; 6 = v0.3.1;
+    uint32_t magic, version;     /* QSC_API_MAGIC, 10 (0.0.13test: slot()); 9 (0.0.2test: fine + sub); 8 (v0.3.8: QSC_F_DIAL_HINT; 7 = v0.3.7: QSC_F_GO; 6 = v0.3.1;
                                     5 = v0.3.0; check before reading open) */
     /* The UI id this boot gave (sup_id, name), or -1 (not registered, not yet
      * collected, or the container stood down). */
@@ -198,5 +198,10 @@ struct qsc_api {
      * collection end / leave() start / leave() end / stock loader end (absolute), its slot write-back us, layouts
      * timed, the largest and the last layout us (whole hook), the first layout us, write-backs */
     const uint32_t *timing;
+    /* API 10 (QS-Share 0.0.13test): slot k (0..7) of the QS layout as the camera now has it -- in CINE with functions
+     * registered QS-Share's own 8-slot table (internal ids, ours 54..), else the stock getter FUN_c0061b08's answer;
+     * -1 for k > 7.  The stock settings area never holds our ids since 0.0.8test: a client that looked for its tile
+     * with FUN_c0061b08 itself (Sensor Lab qr_tile) finds it only through this.  Any thread that may call the getter. */
+    int (*slot)(const struct qsc_api *, uint32_t k);
 };
 #endif

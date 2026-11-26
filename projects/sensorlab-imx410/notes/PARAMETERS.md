@@ -1045,9 +1045,15 @@ Bei 問「控制位元深度切換表的參數有沒有列出來」：之前沒�
 | `PURPLE_DEFINE / PURPLE_RESERVE` (build_slqs.py:262-263) | -DAP_PURPLE_TEST / 0xC00 | TEST build | 註解 | 結構 |
 | `BLK_SNAP_DEFINE / BLK_SNAP_RESERVE` (build_slqs.py:266-267) | -DAP_BLK_SNAP_TEST / 0x1900 | TEST build | 註解 | 結構 |
 | `DISPLAY_MAX / FILE_MAX` (names_v4.py) | 23 / 39 | 名稱長度上限 | 註解（sloader4.c struct sup disp[24]、NAME_MAX − 1） | 結構 |
-| `SUPS['QSCT']` (names_v4.py) | QS-Share 0.0.4test | Sensor Lab 需要的容器 | AGENT_BRIEF | 結構 |
+| `SUPS['QSCT']` (names_v4.py) | QS-Share 0.0.5test | Sensor Lab 需要的容器 | AGENT_BRIEF | 結構 |
 | `GUI_QUEUE`／`GUI_QUEUE_CUR`／`GUI_STRBUF_USED`／`GUI_STRBUF_MAX` (qs-container/qsct.c，`CODE_MENU` 之後) | 0xC378BF30／0x2986C／0x14C28／0x400 | GUI 事件佇列物件、其中指向「寫入中緩衝區」的字、該緩衝區的文字區已用量、文字區大小：貼文字前先看放不放得下 | 韌體反組譯 2026-11-24：POST_STR C0593FE0 → FUN_c055e1e8（佇列物件 = FUN_c055e0f0）→ 文字事件 FUN_c055ee50（複製到 +0x14828+已用；`strlen + 已用 > 0x400` → "GUI_STRBUF_FULL"、不排進佇列）；上機 SS3654 的症狀與模擬一致 | 韌體事實；沒在真機上讀過這些字 |
 | `CODE_RETRY` (qs-container/qsct.c) | 7 | 經按鍵變數 `QSC_Key` 要求「GUI 取走佇列後再貼一次文字」；不是任何按鍵（頁面只寫 1..6） | 0.0.4test 修法；`qc_key` 本來就在變數回呼裡重貼文字 | 結構 |
+| `GUI_STRBUF_STOCK` (qs-container/qsct.c)／`SLM_STRBUF_STOCK` (menu/slm_runtime.h) | 0x200 | 文字區裡我們的文字不用的那一半，留給同一輪裡在我們之後貼文字的人（原廠、別的 sup） | Bei 2026-11-25「擠掉原廠的資料這是大問題」；韌體：放不下是「貼的當下」才丟（FUN_c055ee50）；大小沒有量測依據（一半） | Bei 決定＋韌體事實；大小無依據 |
+| `QC_RETRY_SOFT` (qsct.c)／`SLM_AGAIN_SOFT` (slm_runtime.h) | 4 | 連續幾輪還被擋之後改用整個文字區（重貼要能結束） | 沒有紀錄依據 | 無 |
+| `g_assert, g_asserts` (qs-container/qsct.c `struct st` 尾端) | — | QS 這一輪第一次變成我們的時，把我們每一格的反灰狀態當成變化重貼一次（先相反值再正確值）；次數 | 上機 2026-11-25 SS3658／SS3659（RECIPE 第一次開是灰的、QSC_G5 = 0）；頁面資料：格子根的反灰動畫也被原廠排除事件播放、我們只有 QSC_G<k> 變化才播（test_qs_page.GreyAssert）；寫法同 `QSC_Arw` | 上機症狀＋頁面資料；因果是推論 |
+| `SLM_GUI_QUEUE`／`SLM_GUI_QUEUE_CUR`／`SLM_STRBUF_USED`／`SLM_STRBUF_MAX` (menu/slm_runtime.h) | 0xC378BF30／0x2986C／0x14C28／0x400 | 同 qsct.c 的 `GUI_QUEUE…`：Sensor Lab 自己貼文字前看文字區 | 同上（韌體反組譯 2026-11-24） | 韌體事實 |
+| `SLM_AGAIN` (menu/slm_runtime.h) | 變數 `SLM_Again`（整數） | 有文字被擋時貼一個新的非零值；GUI 取走佇列後回呼 `slm_again`，重跑 `slm_publish` | 跟 `SLM_Refresh` → `slm_format_changed` 同一種做法（變數回呼裡只貼變數） | 結構 |
+| `text_owed, again, again_seq, again_run, agains` (menu/slm_state.h) | — | 被擋的文字數、重貼要求已送出、它的值、連續沒清完的輪數、回呼次數 | 0.0.17test | 結構 |
 | `deferred, retry, retries` (qs-container/qsct.c `struct st` 尾端) | — | 被擋下的文字數、重貼要求已送出、重貼次數（診斷） | 0.0.4test | 結構 |
 
 ## 5. 數量、沒做的

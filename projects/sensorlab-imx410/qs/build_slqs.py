@@ -39,7 +39,7 @@ SUP_ID = 'SL41'
 # 2026-11-07 (Bei): 'Sensor Lab-IMX410' 0.0.1test = the v0.7.39test content renamed (names_v4.py).  The card
 # file's version is what the loader compares (sloader4.c cand_cmp); the header's version word is informational
 # only (sups_list), so it stays a plain build number, not derived from the version string.
-VERSION = '0.0.16test'                      # a literal: preview/server.py and build_web.py read it with ast
+VERSION = '0.0.18test'                      # a literal: preview/server.py and build_web.py read it with ast
 if VERSION != N.version(SUP_ID):
     raise ImportError(f'build_slqs VERSION {VERSION} != names_v4 {N.version(SUP_ID)}')
 NAME = N.display(SUP_ID)
@@ -47,7 +47,7 @@ HEADER_VERSION = 20
 SOURCE = HERE / 'slqs.c'
 CFG_MAGIC = 0x32344C53                     # "SL42"
 CFG_WORDS = 5
-STATE_RESERVE = 143360 + 0x37000 + 0x3200 + 0x40 + 0x2800 + 0x340 + 0x100    # sizeof(struct st), including v0.6 playback/HUD storage; 0x340 = 0.0.7test's live-view frame-rate text (slm_state.h); 0x100 = 0.0.15test's unit texts (slm_state.h lvfu: 2 banks x 2 pages x 4 slots x 16 B; Bei 11-19 option B)
+STATE_RESERVE = 143360 + 0x37000 + 0x3200 + 0x40 + 0x2800 + 0x340 + 0x100 + 0x20    # sizeof(struct st), including v0.6 playback/HUD storage; 0x340 = 0.0.7test's live-view frame-rate text (slm_state.h); 0x100 = 0.0.15test's unit texts (slm_state.h lvfu: 2 banks x 2 pages x 4 slots x 16 B; Bei 11-19 option B); 0x20 = 0.0.17test's held-back text bookkeeping (slm_state.h text_owed ..)
                                                             # and (v0.7.25test) ap.h AP_MEM_BYTES 0x16000 -> 0x36000: defect tables
                                                             # and (v0.7.26test) + 0x40: struct ap_status +7 words (AP_ABI 3)
                                                             # and (v0.7.27test) AP_MEM_BYTES 0x36000 -> 0x37000: the trace

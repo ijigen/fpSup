@@ -466,6 +466,7 @@ struct st {
     /* 0.0.10test (appended): qc_early ran / built the table / its table dropped at the collection; clients collected */
     u32 early_done, early_built, early_dropped, collected;
     u32 emit_sets;                        /* 0.0.12test (appended): qc_emit_now runs */
+    u32 api_slots;                        /* 0.0.13test (appended): API 10 slot() calls */
 };
 
 /* ---- the state pointer: a word in the code (writable at the cached alias) ---- */
@@ -646,8 +647,19 @@ static u32 qc_key_fn(const struct st *s, const u32 *key)
     return QSC_MAX;
 }
 
+/* 0.0.13test: a stock id a registered function replaces (QSC_F_REPLACE: DC 12 / FORMAT 21 / RES 23 / FPS 25) is never in
+ * the table -- the function's id is.  0.0.8..0.0.12test applied this to the first creation only: a table from a record
+ * (QSC1 converted, QSC2) or an editor pick kept the stock id, and only the QS page mapped it (qc_qs_id, while the QS is
+ * up) -- so the collection's set gave the stock UI ids 20 17 21 22 (camera 0.0.12test, MENU and back, LOG 2026-11-27). */
+static u32 qc_repl(const struct st *s, u32 v)
+{
+    for (u32 i = 0; i < s->n; i++) if (replacement(s->fx[i].flags) == v) return INT_BASE + i;
+    return v;
+}
+
 static void qc_tbl_put(struct st *s, u32 k, u32 v)
 {
+    v = qc_repl(s, v);
     s->tbl[k] = v;
     for (u32 j = 0; j < 4u; j++) s->tbl_key[k][j] = ours(s, v) ? s->f[v - INT_BASE].key[j] : 0u;
 }
@@ -671,10 +683,10 @@ static void qc_tbl_init(struct st *s)
         for (u32 k = 0; k < 8u; k++) {
             const u32 *e = tmp + 2u + 5u * k;
             for (u32 j = 0; j < 4u; j++) s->tbl_key[k][j] = e[0] ? e[j] : 0u;
-            if (!e[0]) { s->tbl[k] = foreign_id(e[4]) ? user[k] : e[4]; continue; }
+            if (!e[0]) { qc_tbl_put(s, k, foreign_id(e[4]) ? user[k] : e[4]); continue; }
             u32 j = qc_key_fn(s, e);
             if (j < s->n) { s->tbl[k] = INT_BASE + j; s->restored++; }
-            else { s->tbl[k] = user[k]; s->orphans++; }               /* client away: the user's, key kept */
+            else { s->tbl[k] = qc_repl(s, user[k]); s->orphans++; }   /* client away: the user's, key kept */
         }
     } else if (tmp[0] == REC_MAGIC && tmp[1] == REC_VERSION && tmp[REC_SUM] == fnv_words(tmp, REC_SUM)) {
         /* 0.0.7test's record: CINE is entries 8..15 {key, the placeholder flash holds}; ours where the slot still
@@ -685,7 +697,7 @@ static void qc_tbl_init(struct st *s)
             u32 used = e[0] && !foreign_id(e[4]), j = used ? qc_key_fn(s, e) : QSC_MAX;
             qc_tbl_put(s, k, user[k]);
             if (!used) continue;
-            if (user[k] != e[4]) { s->stale++; continue; }               /* the user changed it since */
+            if (user[k] != e[4]) { s->stale++; continue; }               /* (compared with the user's own id) */               /* the user changed it since */
             if (j < s->n) { qc_tbl_put(s, k, INT_BASE + j); s->restored++; continue; }
             for (u32 q = 0; q < 4u; q++) s->tbl_key[k][q] = e[q];       /* client away: kept, the user's shown */
             s->orphans++;
@@ -693,9 +705,7 @@ static void qc_tbl_init(struct st *s)
     } else {
         s->tbl_from = 1;
         for (u32 k = 0; k < 8u; k++) {
-            u32 v = user[k];
-            for (u32 i = 0; i < s->n; i++) if (replacement(s->fx[i].flags) == v) v = INT_BASE + i;
-            qc_tbl_put(s, k, v);
+            qc_tbl_put(s, k, user[k]);                                /* qc_repl: the replaced ones become ours */
         }
     }
     s->tbl_on = 1;
@@ -2384,6 +2394,16 @@ static int qc_open(const struct qsc_api *api, u32 sup_id, const char *name, u32 
     s->pending_fn = i + 1u; s->pending_how = how;
     return 1;
 }
+/* API 10 (0.0.13test): slot k of the QS layout -- our table when live, else the stock getter (qc_slot) */
+static int qc_api_slot(const struct qsc_api *api, u32 k)
+{
+    struct st *s = qc_ctx();
+    (void)api;
+    if (k >= 8u) return -1;
+    qc_early(s);
+    s->api_slots++;
+    return (int)qc_slot(s, k);
+}
 static void qc_refresh(const struct qsc_api *api, u32 sup_id, const char *name)
 {
     struct st *s = qc_ctx();
@@ -2513,10 +2533,11 @@ USED int sup_entry(void *block, const struct sl_svc *svc, const char *path)
     s->sub_home = 8;
     s->fb_last = BOX_NONE;
     s->qs_pre = W(RCACHE + 4u);              /* parsed before us: let go once (qc_release) */
-    s->api.magic = QSC_API_MAGIC; s->api.version = 9;
+    s->api.magic = QSC_API_MAGIC; s->api.version = 10;
     s->api.ui_id = qc_ui_id; s->api.refresh = qc_refresh;
     s->api.open = qc_open;
     s->api.timing = s->tm;
+    s->api.slot = qc_api_slot;
     svc->publish(svc);
 
     /* 3. the save (the record), the table's sites (stock until collection: tbl_on 0) */

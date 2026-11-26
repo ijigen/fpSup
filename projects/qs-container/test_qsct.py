@@ -1208,6 +1208,55 @@ class Table(unittest.TestCase):
         f = self.boot(card=card)
         self.assertEqual(table(f)[1], 54)                                 # back
 
+    def test_a_record_with_the_replaced_stock_ids_gives_ours(self):
+        """0.0.13test (camera 0.0.12test: after MENU and back MV_QSMENU_QS1..4 = 20 17 21 22, the stock FORMAT / DC / RES /
+        FPS -- the table came from a record holding the stock ids and only the QS page mapped them): a stock id a
+        registered function replaces is never in the table, from a QSC2 record, a QSC1 record or an editor pick; the
+        collection sets our UI ids at once."""
+        import test_api5 as A5
+        words = [0x32435351, 2]
+        for v in (21, 12, 23, 25, 39, 9, 3, 19):
+            words += [0, 0, 0, 0, v]
+        h = 2166136261
+        for b in struct.pack(f'<{len(words)}I', *words):
+            h = ((h ^ b) * 16777619) & 0xFFFFFFFF
+        words.append(h)
+        ro = cblob()[1]['rec_off']
+        card = bytearray(cblob()[0])
+        card[ro:ro + 4 * len(words)] = struct.pack(f'<{len(words)}I', *words)
+        c = boot([(CNAME, bytes(card)), (TNAME, A5.client())], prepare=lambda cam: put_cine(cam, USER))
+        c.layout()                                                        # a screen change (MENU), not the QS
+        self.assertEqual(tword(c, 'tbl_from'), 3)
+        self.assertEqual(table(c), [57, 54, 55, 56, 39, 9, 3, 19])
+        mv = [v for n, v in c.guid_sets if n.startswith('MV_QSMENU_QS')]
+        self.assertEqual(mv, [c.to_ui(v) for v in (57, 54, 55, 56, 39, 9, 3, 19)])
+        self.assertEqual(mv[:4], [52, 49, 50, 51])
+        c.site_write(W_SITE, 25, 6)                                       # an editor pick of the stock FPS
+        self.assertEqual(table(c)[6], 56)
+
+    def test_api10_slot_reads_the_table(self):
+        """0.0.13test API 10 slot(k): our table in CINE (a client that looked its tile up with FUN_c0061b08 itself --
+        Sensor Lab qr_tile -- finds it here; the stock area never holds our ids), the stock getter in STILL / off;
+        -1 past 7."""
+        P = tp()
+        c = self.boot()
+        P.set_cine(c, (21, 54, 23, 25, 39, 9, 55, 19))
+        api = c.callsvc('find', 0x54435351)
+        self.assertEqual(c.w(api + 4), 10)
+        fn = c.w(api + 24)                                # qsc_api.slot
+
+        def slot(k):
+            return c.call(fn & ~1, r0=api, r1=k, thumb=bool(fn & 1))[0]
+        self.assertEqual([slot(k) for k in range(8)], [21, 54, 23, 25, 39, 9, 55, 19])
+        self.assertEqual(slot(8), 0xFFFFFFFF)
+        c.cine = False
+        c.put(STORE + IMG_A + ARR[0] + 4 * 1, 11)
+        self.assertEqual(slot(1), 11)                                     # STILL: the stock getter
+        d = std(client=False)
+        d.layout()
+        fn2 = d.w(d.callsvc('find', 0x54435351) + 24)
+        self.assertEqual(d.call(fn2 & ~1, r0=d.callsvc('find', 0x54435351), r1=6, thumb=bool(fn2 & 1))[0], 0)  # off: stock
+
     def test_qsc1_record_converted(self):
         """0.0.7test's record (QSC1, 16 x {key, placeholder}): CINE slot 2 ours (placeholder 12 still there) -> ours;
         slot 7 ours but the user changed it since (placeholder 3, now 9) -> the user's; slot 4 an orphan -> the user's."""
@@ -1363,7 +1412,8 @@ MUTANTS = [
      'return s->tbl_on;'),
     ('table never on', 'qsct.c', '    s->tbl_on = 1;\n', '\n'),
     ('an id >= 54 reaches the stock writer', 'qsct.c', 'if (foreign_id(v)) { s->tbl_dropped++; return 0; }', ''),
-    ('first creation ignores the replaced', 'qsct.c', 'if (replacement(s->fx[i].flags) == v) v = INT_BASE + i;', ''),
+    ('the replaced ids not mapped', 'qsct.c', '    for (u32 i = 0; i < s->n; i++) if (replacement(s->fx[i].flags) == v) return INT_BASE + i;\n    return v;\n}\n\nstatic void qc_tbl_put',
+     '    return v;\n}\n\nstatic void qc_tbl_put'),
     ("first creation from STILL's slots", 'qsct.c', 'user[k] = W(img + QS_ARR1 + 4u * k);', 'user[k] = W(img + QS_ARR0 + 4u * k);'),
     ('QSC2 not read', 'qsct.c', 'if (tmp[0] == REC2_MAGIC &&', 'if (0 &&'),
     ('QSC2 checksum not checked', 'qsct.c', ' && tmp[REC2_SUM] == fnv_words(tmp, REC2_SUM)) {', ') {'),
@@ -1393,6 +1443,9 @@ MUTANTS = [
     ('collected twice', 'qsct.c', '    if (!s->collected) { qc_collect(s); s->collected = 1; }', '    qc_collect(s);'),
     ('early table kept after a failure', 'qsct.c', '    if (!n && s->tbl_on) {', '    if (0) {'),
     ('the collection posts the ids queued (0.0.11test)', 'qsct.c', '        if (diff) qc_emit_now(s);', '        if (diff) qc_emit(s);'),
+    ('a record keeps the replaced stock ids (0.0.12test)', 'qsct.c', '    v = qc_repl(s, v);\n    s->tbl[k] = v;', '    s->tbl[k] = v;'),
+    ('API slot off', 'qsct.c', '    s->api.slot = qc_api_slot;\n', '\n'),
+    ('API slot reads the stock getter', 'qsct.c', '    return (int)qc_slot(s, k);', '    return (int)((fn2)QS_GET)(((fn0)SETTINGS_GET)(), k);'),
     ('headphone guard off', 'qsct.c', '{ s->hp_blocks++; return 0; }', '{ s->hp_blocks++; }'),
     ('builder: no total digits', 'env', 'QSCT_MUTATE', 'nodigits'),
     ('builder: no interval end', 'env', 'QSCT_MUTATE', 'noend'),

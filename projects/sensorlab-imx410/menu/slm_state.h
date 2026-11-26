@@ -30,5 +30,8 @@ struct slm_state {
      * every other slot's variables hold the constant " ". */
     char lvff[2][2][SLM_LVFRAC];
     uint32_t lv_slot[2];
+    /* 0.0.17test: text posts held back because the GUI's pending-text arena had no room under our line (a count),
+     * an SLM_Again is on its way (1), its last value, rounds in a row that still held texts back, rounds run */
+    uint32_t text_owed, again, again_seq, again_run, agains;
 };
 #endif

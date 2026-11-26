@@ -118,7 +118,7 @@ class DialGuide(unittest.TestCase):
     # ---- the API, the variables, the texts -------------------------------------------------------------
     def test_api_version_and_variables(self):
         c = boot()
-        self.assertEqual((c.w(api(c)), c.w(api(c) + 4)), (0x31415351, 9))   # 0.0.2test: API 9
+        self.assertEqual((c.w(api(c)), c.w(api(c) + 4)), (0x31415351, 10))  # 0.0.13test: API 10
         self.assertEqual(c.vars['QSC_DH'][0], 2)                         # a text
         self.assertEqual(c.vars['QSC_DHB'][0], 0)                        # an int
         self.assertEqual(QP.NAMES[QP.S_DH:QP.S_DH + 2], ['QSC_DH', 'QSC_DHB'])   # appended: the older ids stay (0.0.6test: QSC_D after them)
@@ -384,7 +384,7 @@ MUTANTS = [
      'test_api_version_and_variables'),
     ('texts not borrowed', 'svc->borrow(svc, s->block + c->names_off, s->block + c->dial_off + 2u * DH_BYTES)',
      'svc->borrow(svc, s->block + c->names_off, s->block + c->go_text_off + GO_TEXT)', 'test_texts_are_borrowed'),
-    ('API version still 8', 's->api.version = 9;', 's->api.version = 8;', 'test_api_version_and_variables'),
+    ('API version still 8', 's->api.version = 10;', 's->api.version = 8;', 'test_api_version_and_variables'),
     ('data: no guide object', 'qs', 'nodialhint', 'test_page_carries_the_dial_guide'),
     ('data: right-aligned (over the stock guide)', 'qs', 'dialright', 'test_page_carries_the_dial_guide'),
     ('data: the stock line (glyphs into the strip)', 'qs', 'dialline', 'test_page_carries_the_dial_guide'),

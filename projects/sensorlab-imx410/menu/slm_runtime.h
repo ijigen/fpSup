@@ -217,6 +217,57 @@ static int slm_lv_text(char *d, char *f, const char *v, u32 page)
     for (u32 i = 0; i < frac; i++) m = slm_lv_image(f, m, SLM_LV_FRAC_FONT, v[digits + 1u + i], 0);
     return (int)((digits - 1u) * SLM_LV_NFRAC + fi);
 }
+/* 0.0.17test (Bei 2026-11-25: "擠掉原廠的資料這是大問題" -- our sups must not push stock's data out): Sensor Lab's own
+ * text posts look at the GUI's pending-text arena first, as QS-Share's do.
+ * SLM_GUI_QUEUE / _CUR / SLM_STRBUF_USED / _MAX -- name: the GUI event queue object, the word in it that points at
+ *   the buffer events are being written to, that buffer's count of pending text bytes, the arena's size.  purpose:
+ *   read how full it is.  basis: the firmware, disassembled 2026-11-24 (../../qs-container/qsct.c GUI_QUEUE ...):
+ *   POST_STR C0593FE0 -> FUN_c055e1e8 -> FUN_c055ee50 copies the text into 0x400 bytes; strlen + used > 0x400 ->
+ *   "GUI_STRBUF_FULL", the event is not queued.  A post is dropped only when the arena is full at the moment it
+ *   is made: whoever posts last in a GUI cycle pays for everybody before it.
+ * SLM_STRBUF_STOCK -- name: the part of the arena our texts never use, left to whoever posts after us in the cycle
+ *   (stock's live-view strings, other sups).  basis: half the arena, QS-Share's value (qsct.c GUI_STRBUF_STOCK); no
+ *   measured stock worst case.
+ * SLM_AGAIN -- name: our integer variable; a new non-zero value has slm_again run on the UI thread once the GUI has
+ *   taken the queue, and the texts that were held back are posted again.  basis: the way SLM_Refresh already
+ *   publishes from a variable callback (slm_format_changed).
+ * SLM_AGAIN_SOFT -- name: how many such rounds in a row keep to the reserve before the whole arena is used.
+ *   purpose: the texts must come out and the rounds must end even if others keep the arena above our line.  No
+ *   recorded basis for 4 (QS-Share's QC_RETRY_SOFT). */
+#define SLM_GUI_QUEUE     0xC378BF30u
+#define SLM_GUI_QUEUE_CUR 0x2986Cu
+#define SLM_STRBUF_USED   0x14C28u
+#define SLM_STRBUF_MAX    0x400u
+#define SLM_STRBUF_STOCK  0x200u
+#define SLM_AGAIN_SOFT    4u
+static const char SLM_AGAIN[] = "SLM_Again";
+static u32 slm_len(const char *t) { u32 n = 0; while (t[n]) n++; return n; }
+/* the bytes of text we may still post now (a text of n bytes goes out when n <= this); no buffer pointer: no limit */
+static u32 slm_text_room(const struct slm_state *m)
+{
+    u32 cur = W(SLM_GUI_QUEUE + SLM_GUI_QUEUE_CUR);
+    if (cur < 0xC0000000u || (cur & 3u)) return 0xFFFFFFFFu;
+    u32 used = W(cur + SLM_STRBUF_USED);
+    u32 lim = SLM_STRBUF_MAX - (m->again_run < SLM_AGAIN_SOFT ? SLM_STRBUF_STOCK : 0u);
+    return used >= lim ? 0u : lim - used;
+}
+/* one text post; 0 = held back (counted in text_owed: slm_again_ask sends for another round) */
+static u32 slm_post_text(struct st *st, const char *name, const char *text)
+{
+    struct slm_state *m = &st->menu;
+    if (slm_len(text) > slm_text_room(m)) { m->text_owed++; return 0; }
+    ((slm_fn3)0xC0593FE0u)(0, (uintptr_t)name, (uintptr_t)text);
+    return 1;
+}
+/* after a round of posts that began with text_owed == `held`: something was held back -> one SLM_Again */
+static void slm_again_ask(struct st *st, u32 held)
+{
+    struct slm_state *m = &st->menu;
+    if (m->text_owed == held || m->again) return;
+    m->again = 1;
+    m->again_seq = (m->again_seq & 0xFFFFu) + 1u;        /* never 0, never the value it has */
+    slm_post(SLM_AGAIN, m->again_seq);
+}
 _Static_assert(SLM_LV_DIGITS * 18u + 28u < SLM_LVTEXT, "the integer's images and the point fit SLM_LVTEXT");
 static void slm_lv_post(struct st *st)
 {
@@ -232,6 +283,11 @@ static void slm_lv_post(struct st *st)
     for (u32 i = 0; i < 2u; i++) {
         int slot = slm_lv_text(m->lvfps[bank][i], m->lvff[bank][i], v, i);
         u32 now = (u32)(slot + 1), was = m->lv_slot[i];
+        /* 0.0.17test: a page's texts go out together or not at all (its slot is noted only when they did) */
+        u32 need = (was && was != now ? 3u * 2u : 0u) +
+                   (now ? slm_len(m->lvfps[bank][i]) + 1u + slm_len(m->lvff[bank][i]) + 1u +
+                          (was != now ? slm_len(SLM_LV_UNIT) + 1u : 0u) : 0u);
+        if (need > slm_text_room(m)) { m->text_owed++; continue; }
         if (was && was != now)                            /* the group it leaves goes blank before the new one shows */
             for (u32 k = 0; k < 3u; k++)
                 ((slm_fn3)0xC0593FE0u)(0, (uintptr_t)SLM_LV_VAR[i][k][was - 1u], (uintptr_t)SLM_LV_BLANK);
@@ -252,16 +308,18 @@ static void slm_lv_post(struct st *st)
 static void slm_publish(struct st *st, u32 lock)
 {
     struct slm_state *m = &st->menu;
+    u32 held = m->text_owed;
     for (u32 k = 0; k < 3u; k++) slm_post(SLM_LOCK[k], lock);
     slm_lv_post(st);                                  /* also while locked: MOV shows the stock rate */
-    if (lock) return;
+    if (lock) { slm_again_ask(st, held); return; }
     for (u32 k = 0; k < 3u; k++) {
         slm_post(SLM_COUNT[k], m->count[k] - 1u); /* native List.max-value: last valid index */
         m->sent[k] = m->current[k];
         slm_post(SLM_VALUE[k], m->current[k]);
-        ((slm_fn3)0xC0593FE0u)(0, (uintptr_t)SLM_SUMMARY[k], (uintptr_t)m->summary[m->bank][k]);
+        slm_post_text(st, SLM_SUMMARY[k], m->summary[m->bank][k]);
     }
     m->updates++;
+    slm_again_ask(st, held);
 }
 
 /* is a row of a (possibly stale) list still offered under the current selection? (pure: QS lists only) */
@@ -305,9 +363,11 @@ static int slm_pick(struct st *st, u32 k, u32 row)
     m->owed++;
     m->current[k] = m->sent[k] = row;                 /* the stock list commit already set SLM_x to this row */
     slm_summaries(st, m->bank ^ 1u);
+    u32 held = m->text_owed;
     for (u32 j = 0; j < 3u; j++)                      /* queued string posts: the rows read the new values */
-        ((slm_fn3)0xC0593FE0u)(0, (uintptr_t)SLM_SUMMARY[j], (uintptr_t)m->summary[m->bank][j]);
+        slm_post_text(st, SLM_SUMMARY[j], m->summary[m->bank][j]);
     slm_lv_post(st);
+    slm_again_ask(st, held);
     return 1;
 }
 
@@ -332,6 +392,21 @@ static u32 slm_format_changed(uintptr_t d)
 {
     struct st *st = sq_ctx();
     if (W(d + 8u) == 1u && st->menu.ready) slm_publish(st, busy() || slm_format_locked() || st->menu.result);
+    return 0;
+}
+/* 0.0.17test: SLM_Again changed (UI thread, the GUI has taken the queue): the texts that were held back, again.
+ * Only queued posts, as slm_format_changed -- nothing is committed or rebuilt in a change event. */
+static u32 slm_again(uintptr_t d)
+{
+    struct st *st = sq_ctx();
+    struct slm_state *m = &st->menu;
+    if (!W(d + 8u)) return 0;
+    m->again = 0;
+    m->agains++;
+    if (!m->ready) return 0;
+    u32 held = m->text_owed;
+    slm_publish(st, busy() || slm_format_locked() || m->result);
+    m->again_run = m->text_owed != held ? m->again_run + 1u : 0u;
     return 0;
 }
 
@@ -364,7 +439,7 @@ static void slm_idle(struct st *st)
         m->sent[k] = m->current[k];
     }
     if (!slm_variable(app, "SLM_FpsFocus", 0, 0) || !slm_variable(app, "SLM_Go", 0, 0) ||
-        !slm_variable(app, "SLM_Refresh", 0, 0xFFFFFFFFu)) { m->result = 51; return; }
+        !slm_variable(app, "SLM_Refresh", 0, 0xFFFFFFFFu) || !slm_variable(app, SLM_AGAIN, 0, 0)) { m->result = 51; return; }
     /* fpui_load.h: the load unbinds the texts already on screen; they are bound again at once ("1474", 2026-11-15) */
     if (fpui_load_now(app, (const uint8_t *)SLM_PACK, sizeof SLM_PACK, &m->reader) || !m->reader) { m->result = 52; return; }
     t_x = ap_now_us();
@@ -407,6 +482,7 @@ static void slm_idle(struct st *st)
     for (u32 k = 0; k < 3u; k++)
         ((slm_fn3)0xC0560FB0u)(0xC37B7048u, (uintptr_t)SLM_PICK[k], (uintptr_t)slm_changed);
     ((slm_fn3)0xC0560FB0u)(0xC37B7048u, (uintptr_t)"SLM_Refresh", (uintptr_t)slm_format_changed);
+    ((slm_fn3)0xC0560FB0u)(0xC37B7048u, (uintptr_t)SLM_AGAIN, (uintptr_t)slm_again);
     m->ready = 1;
     /* the rows and both models above are current: publish them (v0.6.0 ran slm_sync here, building them again) */
     slm_publish(st, busy() || slm_format_locked());

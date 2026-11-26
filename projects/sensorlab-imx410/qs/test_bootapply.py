@@ -390,12 +390,23 @@ class FirstQsOpen(unittest.TestCase):
         c.posts.clear()
         c.layout()                                           # the first layout after boot: the QS open ...
         c.guid(21)                                           # ... and the QS-mode call, before the GUI runs again
-        for _ in range(4):                                   # the GUI loop: the queue is taken, callbacks run
+        # 0.0.5test / 0.0.17test (Bei 2026-11-25: our sups must not push stock's data out): after everything both
+        # sups had to say in this cycle, half the arena is still free -- a stock text of 0x1FF bytes posted now
+        # (strlen + used <= 0x400) is taken; and nothing of ours was handed to the GUI to be dropped
+        self.assertLessEqual(c.w(Q1.STRBUF_AT + Q1.STRBUF_USED) + 0x1FF, Q1.STRBUF_MAX)
+        self.assertEqual(c.dropped, [])
+        for _ in range(6):                                   # the GUI loop: the queue is taken, callbacks run
             c.gui_cycle()
             keys = [v for n, v in c.posts if n == 'QSC_Key' and v]
+            again = [v for n, v in c.posts if n == 'SLM_Again' and v]
             c.posts.clear()
             for code in keys[-1:]:
                 c.notify('QSC_Key', code)
+            if again:
+                fn, = [f for _ctx, n, f in c.subs if n == 'SLM_Again']
+                c.event(fn, c.descriptors['SLM_Again'])
+            self.assertLessEqual(c.w(Q1.STRBUF_AT + Q1.STRBUF_USED) + 0x1FF, Q1.STRBUF_MAX)
+        self.assertEqual(c.dropped, [])
         self.assertEqual([S.tile(c, k)[1] for k in range(4)], ['DNG', 'OG', '3K', '29.97'])
         self.assertEqual(S.tile(c, 3)[2], '9 recipes')
         self.assertEqual(S.tile(c, 4)[1], '14b 1x2')

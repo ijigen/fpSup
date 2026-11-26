@@ -104,7 +104,7 @@ class MenuBridge(unittest.TestCase):
         self.assertIn('1000', [r['text'] for r in menus[2]['rows']], 'the default HD 2K list reaches 1000')
         self.assertIn('1000.0', [row[1] for row in c.model_rows[2]])
         callbacks = [n for _ctx, n, _fn in c.subs if n.startswith('SLM_')]
-        self.assertEqual(callbacks, ['SLM_PickDc', 'SLM_PickRes', 'SLM_PickFps', 'SLM_Refresh'])
+        self.assertEqual(callbacks, ['SLM_PickDc', 'SLM_PickRes', 'SLM_PickFps', 'SLM_Refresh', 'SLM_Again'])   # 0.0.17test: + SLM_Again
         self.assertEqual([n for n in callbacks if n.startswith('SLM_Pick')],
                          ['SLM_PickDc', 'SLM_PickRes', 'SLM_PickFps'])
         picks = c.w(p + 16)
@@ -494,6 +494,112 @@ class FirstMenu(unittest.TestCase):
         self.assertEqual(self.lv_texts('LV_CINE_MEDIUM', ('29', '97', 4)),
                          ('<!font_S_2,BOTTOM><!font_S_9,BOTTOM><!font_S_kigou_01,BOTTOM>',
                           '<!font_S3_9,BOTTOM><!font_S3_7,BOTTOM>', 'FPS'))
+
+    OURS = 0x400 - 0x200                 # 0.0.17test: our texts stop here; the rest is for whoever posts after us
+
+    def owed(self, c):
+        """(text_owed, again, again_seq, again_run, agains): slm_state.h, after lv_slot"""
+        at = self.lv_state(c)[4] + 2 * 2 * 192 + 2 * 2 * 60 + 8
+        return struct.unpack('<5I', bytes(c.mu.mem_read(at, 20)))
+
+    def again(self, c):
+        """the GUI has taken the queue and runs SLM_Again's callback"""
+        d = c.descriptors['SLM_Again']
+        fns = [f for _ctx, n, f in c.subs if n == 'SLM_Again']
+        self.assertEqual(len(fns), 1, 'SLM_Again has its callback')
+        c.gui_cycle()
+        return c.event(fns[0], d)
+
+    def test_texts_are_held_back_past_our_share_of_the_gui_text_arena(self):
+        """0.0.17test (Bei 2026-11-25: our sups must not push stock's data out).  The firmware drops a text post
+        when its 0x400-byte pending-text arena is full (FUN_c055ee50); whoever posts last in a GUI cycle pays.
+        Sensor Lab's texts (the three menu summaries, the live view's rate) stop half-way: what does not fit under
+        that line is not posted, one SLM_Again is sent, and its callback posts them once the GUI has run."""
+        import slm_lv_page as LV
+        Q = S.Q1
+        c = self.first()
+        c.layout()                                           # the setup; the texts of the boot rate are out
+        value = model(c)[1][2]['rows'][model(c)[1][2]['current']]['text']
+        slot = self.lv_parts(value)[2]
+        c.strbuf_on()
+        c.put(Q.STRBUF_AT + Q.STRBUF_USED, self.OURS - 6)    # room for two short summaries, not for the rate's images
+        c.posts.clear()
+        c.layout()
+        names = [n for n, v in c.posts if isinstance(v, str)]
+        self.assertFalse([n for n in names if n.startswith('SLM_Lv')], names)     # the live-view texts wait
+        self.assertEqual(c.dropped, [])                      # nothing was handed to the GUI to be dropped
+        self.assertLessEqual(c.w(Q.STRBUF_AT + Q.STRBUF_USED), self.OURS + 1)     # stock's half untouched
+        text_owed, again, seq, run, agains = self.owed(c)
+        self.assertGreaterEqual(text_owed, 2)                # both pages' rate (and a summary)
+        self.assertEqual((again, agains), (1, 0))
+        asked = [v for n, v in c.posts if n == 'SLM_Again']
+        self.assertEqual(asked, [seq])                       # one request, a new non-zero value
+        self.assertNotEqual(seq, 0)
+        c.posts.clear()
+        self.again(c)
+        names = [n for n, v in c.posts if isinstance(v, str)]
+        for page in LV.PAGES:
+            self.assertIn(self.lv_var(page, 'I', slot), names)
+            self.assertIn(self.lv_var(page, 'F', slot), names)
+        self.assertEqual(self.owed(c)[1:], (0, seq, 0, 1))   # no request pending, none needed, one round run
+        self.assertFalse([n for n, _v in c.posts if n == 'SLM_Again'])
+        self.lv_check(c, value, left=slot)
+
+    def test_live_view_slot_is_not_noted_while_its_texts_wait(self):
+        """a rate of another shape arrives while the arena has no room: the page's slot stays the old one (so the
+        old group is blanked and the unit posted when the texts do go out), and then both happen"""
+        Q = S.Q1
+        c = self.first()
+        c.layout()
+        texts = self.lv_state(c)[4]
+        summary = texts - 16 - 4 - 2 * 3 * 32
+        slot_at = texts + 2 * 2 * 192 + 2 * 2 * 60
+        before = c.w(slot_at)
+        for b in range(2):
+            c.mu.mem_write(summary + (b * 3 + 2) * 32, b'119.88\0')
+        c.strbuf_on()
+        c.put(Q.STRBUF_AT + Q.STRBUF_USED, self.OURS - 6)
+        S.sqt(c, 52)                                         # slm_lv_post
+        self.assertEqual((c.w(slot_at), c.w(slot_at + 4)), (before, before))
+        c.gui_cycle()
+        c.posts.clear()
+        S.sqt(c, 52)
+        self.lv_check(c, '119.88', left=before - 1)
+
+    def test_the_reserve_is_given_up_after_four_rounds_that_made_no_way(self):
+        """SLM_AGAIN_SOFT: with the arena above our line cycle after cycle (somebody else's texts) the texts go out
+        through the whole arena from the fifth round on, and the rounds stop"""
+        Q = S.Q1
+        c = self.first()
+        c.layout()
+        c.strbuf_on()
+        busy = self.OURS + 100
+        c.put(Q.STRBUF_AT + Q.STRBUF_USED, busy)
+        c.posts.clear()
+        c.layout()
+        rounds = 0
+        while self.owed(c)[1] and rounds < 12:
+            rounds += 1
+            c.posts.clear()
+            d = c.descriptors['SLM_Again']
+            fn, = [f for _ctx, n, f in c.subs if n == 'SLM_Again']
+            c.put(Q.STRBUF_AT + Q.STRBUF_USED, busy)          # a new cycle, the same load
+            c.event(fn, d)
+            lv = [n for n, v in c.posts if isinstance(v, str) and n.startswith('SLM_Lv')]
+            self.assertEqual(bool(lv), rounds == 5, rounds)
+        self.assertEqual(rounds, 5)
+        self.assertEqual(c.dropped, [])
+
+    def test_text_posts_are_unchanged_without_the_arena_pointer(self):
+        """no buffer pointer to read (the harness's other tests; a firmware state we did not foresee): every text is
+        posted as before, nothing is counted as held back"""
+        c = self.first()
+        c.layout()
+        c.posts.clear()
+        c.layout()
+        names = [n for n, v in c.posts if isinstance(v, str)]
+        self.assertTrue([n for n in names if n.startswith('SLM_Lv')])
+        self.assertEqual(self.owed(c), (0, 0, 0, 0, 0))
 
     def test_first_layout_fits_the_harness_instruction_budget(self):
         """0.0.16test: the first layout after boot (the menu setup + the two live-view page copies) returns within

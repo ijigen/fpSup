@@ -1,4 +1,17 @@
-# QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.12test（離線候選）
+# QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.13test（離線候選）
+
+## 0.0.13test（候選；2026-11-27，0.0.12test 上機 MENU 檢查與 Bei 回報 QR 不生成後；離線，沒上機；`out/fpSup/QS-Share_v0.0.13test.BIN` 278,280 B sha256 b81355fb…）
+
+- **MENU 後前四格仍是原廠 UI id 20 17 21 22**：[驗：程式] 「原廠 DC/FORMAT/RES/FPS → 取代它的功能」只在第一次建立時套用；表若來自記錄（QSC1 轉換、QSC2）
+  或編輯器選了原廠那列，表裡留的是原廠 id，只有 QS 開著時 `qc_qs_id` 才換——所以收集時用 setter 設的是原廠 UI id。卡上的表來自記錄（`tbl_from`）。
+  修法：`qc_repl` 套在表的每個來源（記錄的原廠格、孤兒的回退值、編輯器寫入、第一次建立）。測試 `Table.test_a_record_with_the_replaced_stock_ids_gives_ours`
+  （QSC2 記錄存 21 12 23 25 → 表 57 54 55 56、收集時設 52 49 50 51、編輯器選原廠 FPS 25 → 存 FPS 功能）；在 0.0.12 的程式（突變「a record keeps the replaced stock ids」）會失敗。
+  `test_api5` 兩項改成：選原廠被取代的 id 存成取代功能，QS 關掉後編輯器也看到我們的 id（以前回原廠 UI id，README-api5 的舊設計）。
+- **QR 碼不生成（Sensor Lab）**：[推，靜態] `slqs.c` 1343 `qr_tile()` 自己呼叫原廠 getter `FUN_c0061b08` 找 QR 在第幾格，0.0.8 起原廠設定區沒有我們的 id → −1 → `qr.why = 7`。
+  QS-Share 加 **API 10 `slot(k)`**（`qsc.h` `struct qsc_api` 尾端；版本 9→10，舊用戶端不讀它）：CINE 且表開著回表的 internal id，否則原廠 getter；k>7 回 −1。
+  Sensor Lab 那邊要改 `qr_tile`（`api->version >= 10` 用 `api->slot`，否則照舊）——**沒改**（版本號待定，見回報）。`struct st` 因 `qsc_api` 多一字，api 之後的狀態位移都 +4。
+- **沒測**：上機；Sensor Lab 的 `qr_tile` 改動；其餘同前。
+
 
 ## 0.0.12test（候選；2026-11-27，0.0.11test 上機 SS3676 後；離線，沒上機；`out/fpSup/QS-Share_v0.0.12test.BIN` 278,088 B sha256 c4c7fc90…）
 

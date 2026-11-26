@@ -1347,7 +1347,11 @@ static int qr_tile(struct st *st)                    /* our registered QR id, in
     int ui = api->ui_id(api, 0x31344C53u, "QR");
     if (ui < (int)QSC_UI_BASE || ui >= (int)(QSC_UI_BASE + QSC_MAX)) return -1;
     u32 id = (u32)ui + (QSC_INT_BASE - QSC_UI_BASE), set = ((u32 (*)(void))SETTINGS_FN)();
-    for (u32 k = 0; k < 8u; k++) if (((u32 (*)(u32, u32))QS_GET_FN)(set, k) == id) return (int)k;
+    for (u32 k = 0; k < 8u; k++) {                    /* 0.0.18test: QS-Share 0.0.8+ keeps Sensor Lab's slots in its own
+                                                     * table (the stock getter reads the user's stock slots): API 10 */
+        u32 v = api->version >= 10u ? (u32)api->slot(api, k) : ((u32 (*)(u32, u32))QS_GET_FN)(set, k);
+        if (v == id) return (int)k;
+    }
     return -1;
 }
 static int qr_attach(struct qr *q)                   /* into the group of the GUI's observer, after it */

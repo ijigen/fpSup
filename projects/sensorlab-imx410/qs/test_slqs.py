@@ -1014,8 +1014,10 @@ class Build(unittest.TestCase):
         # 2026-11-19 + 1 KiB: the AF-frame conversion hook (apply/ap.c H_AFBOX, ~0.1 KiB; the budget was 44 B short)
         # 0.0.16test + 1 KiB: the live-view rate's 48 variable names (slm_lv_page.h SLM_LV_VAR, 576 B), 0.0.15test's
         # 0x100 of state reserve and the slot code (the budget was 288 B short; the page edit itself is counted below)
+        # 0.0.17test + 1 KiB: the guarded text posts and SLM_Again (menu/slm_runtime.h slm_text_room .. slm_again,
+        # ~0.8 KiB; the budget was 772 B short)
         import slm_lv_page
-        self.assertLess(info['bytes'], 128 * 1024 + 0x800 + 0x5800 + 0x800 + 0x400 + 0x400 + len(slm_page.build())
+        self.assertLess(info['bytes'], 128 * 1024 + 0x800 + 0x5800 + 0x800 + 0x400 + 0x400 + 0x400 + len(slm_page.build())
                         + len(slm_page.pack()) + len(slm_lv_page.build()))
         self.assertLessEqual(info['state_off'] + BS.STATE_RESERVE, info['dma_off'])
         self.assertEqual(info['code_off'] % 8, 0)                      # the image (and its tables) 8-aligned

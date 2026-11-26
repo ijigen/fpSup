@@ -89,7 +89,7 @@ def _layout():
     C lays them out (all u32 / arrays of u32 / char arrays, 4-aligned)."""
     o = Q1._CNT + 4 * 12                                   # past saves..emitted
     o += 4 * 2 + 4 * 4 + 4 * 2 + 4 * 2 + 4 * 2             # fv_result..page_bytes
-    o += 4 * 6                                             # struct qsc_api (API 5: open; API 6: timing)
+    o += 4 * 7                                             # struct qsc_api (API 5: open; API 6: timing; API 10: slot)
     fx = 4 * 8 + 4 * 6 * SUBS + 12 * SUBS + 28 * SUBS                # QSC_SUB_MAX (v0.2.2: 7)
     names = {'fx': o}
     o += fx * 16
@@ -138,7 +138,8 @@ def _layout():
                     ('site_next', 8), ('site_ours', 8), ('site_stock', 8), ('tbl_dropped', 1),
                     ('csv_added', 4), ('csv_taken', 4), ('frm_posted', 8), ('big_cut', 1),
                     ('dbg_tile', 1), ('dbg_len', 1), ('dbg_char', 1), ('dbg_glyph', 1), ('dbg_shown', 1), ('dbg_buf', 128),
-                    ('early_done', 1), ('early_built', 1), ('early_dropped', 1), ('collected', 1), ('emit_sets', 1)):
+                    ('early_done', 1), ('early_built', 1), ('early_dropped', 1), ('collected', 1), ('emit_sets', 1),
+                    ('api_slots', 1)):
         names[n] = o
         o += 4 * size
     names['end'] = o
