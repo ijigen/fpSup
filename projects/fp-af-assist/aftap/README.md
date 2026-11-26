@@ -1,5 +1,7 @@
 # AFTAP 0.0.3test — AF 統計逐幀擷取
 
+**⚠ 0.0.3test 的軟重連上機也失敗（2026-11-27，`../validation/20261127-aftap-v003/LOG.md`）：USB 斷了要人手拔插。不要部署 0.0.3test。**
+
 **⚠ 0.0.2test 的自動重連上機失敗（2026-11-26，`../validation/20261126-aftap-v002/LOG.md`）：`usb off` 之後 `usb on` 沒有讓 USB 接回來，要人手拔插。不要部署 0.0.2test。**
 
 上機紀錄：0.0.1test 第一步（count）`../validation/20261126-aftap-step1/`、第二步（push＋原廠 AF-S）`../validation/20261126-aftap-step2/`。0.0.2test 還沒上機。
