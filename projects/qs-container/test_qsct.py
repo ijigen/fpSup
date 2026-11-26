@@ -174,6 +174,7 @@ class Cam(U.Cam):
         self.mu.mem_write(QSOBJ, bytes(0x100))
         # the QS state's hint copy and the app variable object (declared models)
         self.guid_cur, self.guid_sets = 1, []
+        self.set_at = []
         # 0.0.6test: the stock app variables the getter reads (declared: the value the stock code left)
         self.appvars, self.av_gets = {'QS_FooterGuid1': 1}, []
         for a, n in ((GUID_GET, 'GUID_GET'), (APPVARS, 'APPVARS'), (GUID_SETV, 'GUID_SETV'), (AV_GETV, 'AV_GETV')):
@@ -273,6 +274,7 @@ class Cam(U.Cam):
         if name == 'GUID_SETV':
             assert r[0] == AVOBJ
             self.guid_sets.append((self.cstr(r[1]), r[2]))
+            self.set_at.append((self.cstr(r[1]), self.lay_bodies))     # 0.0.12test: before / after the stock layout body
             self.guid_cur = r[2]
             return self._ret(0)
         if name == 'HP_SET':
@@ -1016,8 +1018,13 @@ class Table(unittest.TestCase):
         e = tp().LAYOUT['tbl_key']
         self.assertEqual(c.w(c.st() + e + 16 * 1), self._id('QSTS'))      # slot 2 keyed on its function
         self.assertEqual(c.w(c.st() + e + 16 * 4), 0)                     # a stock id: no key
-        mv = [(n, v) for n, v in c.posts if n.startswith('MV_QSMENU_QS')]
+        # 0.0.12test: set at once with the app variable setter (FUN_c054dd38 vt +0x2C, the harness's GUID_SETV model) in
+        # the layout load, before the stock body builds the page -- not a queued post
+        mv = [(n, v) for n, v in c.guid_sets if n.startswith('MV_QSMENU_QS')]
         self.assertEqual(mv, [(f'MV_QSMENU_QS{k + 1}', c.to_ui(v)) for k, v in enumerate([57, 54, 55, 56, 39, 9, 3, 19])])
+        self.assertEqual([n for n, _v in c.posts if n.startswith('MV_QSMENU_QS')], [])
+        self.assertEqual(tword(c, 'emit_sets'), 1)
+        self.assertEqual({b for n, b in c.set_at if n.startswith('MV_QSMENU_QS')}, {0})   # before the page's body ran
 
     def _id(self, s):
         return int.from_bytes(s.encode(), 'little')
@@ -1179,7 +1186,7 @@ class Table(unittest.TestCase):
         self.assertEqual(tword(d, 'tbl_from'), 3)
         self.assertEqual(table(d), [21, 54, 23, 25, 39, 9, 55, 19])
         self.assertEqual(counter(d, 'restored'), 2)
-        self.assertIn(('MV_QSMENU_QS2', 49), d.posts)
+        self.assertIn(('MV_QSMENU_QS2', 49), d.guid_sets)                # 0.0.12test: set at once
         d.save()
         self.assertEqual(counter(d, 'writes'), 0)                         # the same record: no write
 
@@ -1377,7 +1384,7 @@ MUTANTS = [
      'static USED u32 qc_r3(u32 a, u32 k) { return qc_read(2, a, k); }'),
     ("C's own slot reads stock", 'qsct.c', 'return qc_live(s) ? s->tbl[k] : ((fn2)QS_GET)(((fn0)SETTINGS_GET)(), k);',
      'return ((fn2)QS_GET)(((fn0)SETTINGS_GET)(), k);'),
-    ('no re-post after creation', 'qsct.c', '        if (diff) qc_emit(s);\n', '\n'),
+    ('no re-post after creation', 'qsct.c', '        if (diff) qc_emit_now(s);\n', '\n'),
     # 0.0.10test: the early table (the boot publish)
     ('no early table', 'qsct.c', '    if (s->early_done || s->phase != PH_ENTRY || W(SL_SVC_AT)) return;', '    return;'),
     ('early table while entries run', 'qsct.c', 's->early_done || s->phase != PH_ENTRY || W(SL_SVC_AT)) return;',
@@ -1385,6 +1392,7 @@ MUTANTS = [
     ('early table with ZQS', 'qsct.c', '    s->early_done = 1;\n    if (qc_zqs(s)) return;', '    s->early_done = 1;'),
     ('collected twice', 'qsct.c', '    if (!s->collected) { qc_collect(s); s->collected = 1; }', '    qc_collect(s);'),
     ('early table kept after a failure', 'qsct.c', '    if (!n && s->tbl_on) {', '    if (0) {'),
+    ('the collection posts the ids queued (0.0.11test)', 'qsct.c', '        if (diff) qc_emit_now(s);', '        if (diff) qc_emit(s);'),
     ('headphone guard off', 'qsct.c', '{ s->hp_blocks++; return 0; }', '{ s->hp_blocks++; }'),
     ('builder: no total digits', 'env', 'QSCT_MUTATE', 'nodigits'),
     ('builder: no interval end', 'env', 'QSCT_MUTATE', 'noend'),

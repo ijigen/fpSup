@@ -465,6 +465,7 @@ struct st {
     char dbg_buf[TXT_BYTES];
     /* 0.0.10test (appended): qc_early ran / built the table / its table dropped at the collection; clients collected */
     u32 early_done, early_built, early_dropped, collected;
+    u32 emit_sets;                        /* 0.0.12test (appended): qc_emit_now runs */
 };
 
 /* ---- the state pointer: a word in the code (writable at the cached alias) ---- */
@@ -760,6 +761,21 @@ static void qc_emit(struct st *s)
         ((fn3)POST_INT)(0, QS_NAME0 + 0x10u * k, qc_slot_ui(s, k));
     }
     if (!s->tm[7]) s->tm[6] += ((fn0)TICK_US)() - t0;               /* the first layout's write-backs */
+}
+
+/* 0.0.12test: the eight ids set NOW, at the collection, with the app variable object's own setter (FUN_c054dd38() vt +0x2C
+ * (obj, name, value): the setter qc_guid_set uses for QS_FooterGuidDisp, as the QS GUI's code does) instead of the queued
+ * post.  Why: the boot publish (C04CB864) runs before any sup entry (0.0.10test counters: site_ours[6] = site_stock[6] =
+ * early_done = 0), so MV_QSMENU_QS1..8 hold the stock ids until our first layout load; when that load is the QS opening,
+ * a queued post may be applied after the page is built on the stock ids (a stock grey -- SS3676's dark RECIPE tile, built
+ * on the stock EIS 39 -- or a stock value group stays).  Set before next_lay builds the page, the page is built on ours.
+ * emit_sets counts them. */
+static void qc_emit_now(struct st *s)
+{
+    if (((fn1)IS_CINE)(((fn0)SETTINGS_GET)()) != 1u) return;
+    u32 o = ((fn0)APPVARS)();
+    for (u32 k = 0; k < 8u; k++) ((fn3)W(W(o) + 0x2Cu))(o, QS_NAME0 + 0x10u * k, qc_slot_ui(s, k));
+    s->emit_sets++;
 }
 
 /* ===== registration ============================================================ */
@@ -2293,7 +2309,7 @@ static void qc_freeze(struct st *s)
         u32 diff = 0;
         if (!s->tbl_on) qc_tbl_init(s);       /* 0.0.10test: qc_early may have built it (same functions, same order) */
         for (u32 k = 0; k < 8u; k++) if (s->tbl[k] != ((fn2)QS_GET)(((fn0)SETTINGS_GET)(), k)) diff = 1;
-        if (diff) qc_emit(s);
+        if (diff) qc_emit_now(s);
     }
     s->phase = PH_READY;
 }

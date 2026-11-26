@@ -550,7 +550,7 @@ MUTATIONS = (
     'greyungated', 'noretry', 'noaelbtn',
     # 0.0.8test step 3: one stock value group without our member's hide; our group without Digits / without showing our
     # member; QSMENU 150 not off; 118 / 119 / 150 not off; our frame event not type-gated
-    'stockshows', 'digitsshown', 'nosmallshow', 'no150', 'noformatoff', 'frameungated', 'noidhide', 'smallwhite', 'noidplay', 'clipclash',
+    'stockshows', 'digitsshown', 'nosmallshow', 'no150', 'noformatoff', 'frameungated', 'noidhide', 'smallwhite', 'noidplay', 'clipclash', 'nogreyreplay',
     # v0.3.7 (API 7 go): no go object; the request is a variable name; the event watches QSC_Key;
     # the private machine without the transition / with it from live view
     'nogo', 'goreqname', 'gowatchkey', 'gonotrans', 'gotransfrom',
@@ -779,15 +779,30 @@ class Design:
         self.extra_locals[ic2] = self.extra_locals.get(ic2, 0) + 1
         ev = bytearray(encode(P.rec(ev_o), {'range-upperlimit-value': struct.pack('>f', float(UI_LAST))},
                               add=[('range-lowerlimit-value', struct.pack('>f', float(UI_FN0)))]))
-        struct.pack_into('>IIII', ev, 16, 1, 0xFFFFFFFF, ic2, lid)
+        grey = self.mutate != 'nogreyreplay'
+        struct.pack_into('>IIII', ev, 16, 2 if grey else 1, 0xFFFFFFFF, ic2, lid)
         act = bytearray(encode(P.rec(act_o), {'animationset': str5(pstr(VALUE_GROUP), 0),
                                               'interval': str5(pstr(VALUE_GROUP), 0), 'apply-frame': str5(0, 0)}))
         struct.pack_into('>III', act, 20, ic2, lid, 1)
         _c, af = fields(bytes(act))
+        recs = [(bytes(ev), []), (bytes(act), [(af['apply-frame'][0], P_STR, S_FRM + k - 1)])]
+        # 0.0.12test: the tile's grey too -- the tile root's Color group at t(QSC_G<k>), ActDeact00's action as our grey
+        # event plays it (qsmenu_events).  Why: a tile built on a stock id whose ActDeact grey is on (SS3676: RECIPE on the
+        # boot publish's stock EIS 39) keeps that grey when the id becomes ours -- our grey event runs only when QSC_G<k>
+        # changes, the id group only switches the ActDeact events' types.
+        if grey:
+            qm = P.children(ic2, 'QSMENU')
+            ev00 = [o for o, _l, n in P.events(qm) if n == 'ActDeact00'][0]
+            a00, = P.actions_of(qm, be(P.data, ev00 + 28))
+            ga = bytearray(encode(P.rec(a00), {'apply-frame': str5(0, 0)}))
+            struct.pack_into('>III', ga, 20, ic2, lid, 2)
+            _c, gf = fields(bytes(ga))
+            recs.append((bytes(ga), [(gf['apply-frame'][0], P_STR, S_G + k - 1)]))
+            self.kind('controlAnimation')
         self.ed.add(P.obj_rec[ic2], 8, 1)                            # n_local: the event
         self.kind('appVariableChangeEvent'); self.kind('controlAnimation')
         self.notes.setdefault('idplay', []).append(dict(k=k, event=lid))
-        return [(bytes(ev), []), (bytes(act), [(af['apply-frame'][0], P_STR, S_FRM + k - 1)])]
+        return recs
 
     def value_groups(self, icon02):
         """Every stock value group of Icon02: the groups (other than the id group 'Icon02') that set the is-visible of a

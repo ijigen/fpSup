@@ -58,7 +58,8 @@ SUPS = {
     # QSCT 0.0.9test (2026-11-26, Bei after SS3670): the big value in the member's own drawText (inline font_menu_LB glyphs; Digits hidden: its drawImageLayout has no letters / x), the small line in the plain font, grey, the client's text as written; a development-only small-line probe (state words)
     # QSCT 0.0.10test (2026-11-26, after SS3671/72): small lines grey / yellow (QSC_T_APPROX) by the drawText colour field; the table answers the boot publish (built at the first replaced read); our value group also played on an id change into ours
     # QSCT 0.0.11test (2026-11-26, after SS3673): the tile member's clip ids no longer on its drawText locals (0.0.9's colour clip and 0.0.10's group clip were lost to the collision)
-    'QSCT': ('QS-Share', 'QS-Share', '0.0.11test'),
+    # QSCT 0.0.12test (2026-11-27, after SS3676): the collection sets the 8 ids at once (app variable setter) so the first QS page is built on ours; our id event also plays the tile's grey at QSC_G (no stock grey left on our tile)
+    'QSCT': ('QS-Share', 'QS-Share', '0.0.12test'),
     # 2026-11-08 (Bei): Andy_hal9000's rear-wheel decoder v6 (fpSup/dialfix/reference/v6); the v1-based
     # DIALFIX.BIN was never released.  "test" until the sup form has been on the camera.
     'DIAL': ('Dial Fix', 'DialFix', '0.2.1test'),

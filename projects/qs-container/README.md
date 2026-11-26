@@ -1,4 +1,22 @@
-# QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.11test（離線候選）
+# QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.12test（離線候選）
+
+## 0.0.12test（候選；2026-11-27，0.0.11test 上機 SS3676 後；離線，沒上機；`out/fpSup/QS-Share_v0.0.12test.BIN` 278,088 B sha256 c4c7fc90…）
+
+- **RECIPE 整格暗**：[推，資料＋Play 模型重現] 開機發佈（早於 sup entry，0.0.10 計數 [驗]）讓 MV_QSMENU_QS1..8 是原廠 id；開 QS 時我們在版面載入裡用**排隊**的貼文
+  改成我們的 id，頁面可能先以原廠 id 建好——第 5 格以原廠 EIS（39）建頁，它的 ActDeact 事件把格子 `Color` 群組播到灰；之後 id 變成我們的，
+  id 群組只關掉 ActDeact 的開關，我們的反灰事件（`QSC_G5` 沒變）不重播 → 灰留著。Sensor Lab 的 RECIPE 沒有 state()、只有錄影鎖，不是它。
+  修法兩層：(1) 收集時用 app 變數物件自己的 setter（`FUN_c054dd38` vt+0x2C，`qc_guid_set` 用的同一個）**當場**設 8 個 id，在原廠頁面主體建頁之前；
+  (2) 我們的 Icon02 id 事件多一個動作：格子 `Color` 群組播到 t(`QSC_G<k>`)（我們反灰事件的同一個動作）。
+  測試：`StockForm.test_id_change_into_ours_replays_our_grey`（以每個原廠 id 建頁、ActDeact 全開 → 換成我們的 id → Color 回 t(0)；資料突變 `nogreyreplay` 會失敗）、
+  `test_qsct` 第一次建立：8 個 id 由 setter 設、在頁面主體之前、沒有排隊貼文。
+  代價 [推]：原廠格 → 子 QS（我們的 id）→ 回原廠格時，原廠格的灰要靠原廠 ActDeact 事件在重新開啟時重跑（沒驗；不重跑時那格會是白的），K 格測試已改成只查前半並註明。
+- **開機時原廠 id**：開機發佈 `C04CB864` 早於所有 sup entry [驗：0.0.10 site_ours[6]=site_stock[6]=early_done=0]，而且表要等用戶端（Sensor Lab 檔名在後、
+  entry 比我們晚）都註冊才知道，所以 entry 時不能發佈。原廠重發路徑（`FUN_c048c770`／`FUN_c04778f0` → notifier+0x488）要那個 handler 物件、
+  在 GUI 執行緒，entry（載入器）時拿不到也不安全 [推]。最早可行點是我們的第一次版面載入（任何換畫面），現在那裡當場設好；
+  開機到第一次換畫面之間變數仍是原廠 id，但沒有畫面在顯示它們。**確認方式**：開機後不開 QS，按一次 MENU 再回來，讀 MV_QSMENU_QS1..8（應是我們的 UI id），
+  並讀 S+68720 `emit_sets`（= 1；S = 區塊 + 278144）。`qc_early` 留著（載入順序變時仍有用），計數位址同 0.0.11（S+68704..）。
+- **沒測**：上機；app 變數 setter 在版面載入裡設 8 個 MV 變數的實際效果；子 QS 回原廠格的灰；其餘同前。
+
 
 ## 0.0.11test（候選；2026-11-26，0.0.10test 上機 SS3673–3675 失敗後；離線，沒上機；`out/fpSup/QS-Share_v0.0.11test.BIN` 277,256 B sha256 4f367f95…）
 

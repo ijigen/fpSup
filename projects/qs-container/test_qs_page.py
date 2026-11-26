@@ -138,7 +138,7 @@ def _layout():
                     ('site_next', 8), ('site_ours', 8), ('site_stock', 8), ('tbl_dropped', 1),
                     ('csv_added', 4), ('csv_taken', 4), ('frm_posted', 8), ('big_cut', 1),
                     ('dbg_tile', 1), ('dbg_len', 1), ('dbg_char', 1), ('dbg_glyph', 1), ('dbg_shown', 1), ('dbg_buf', 128),
-                    ('early_done', 1), ('early_built', 1), ('early_dropped', 1), ('collected', 1)):
+                    ('early_done', 1), ('early_built', 1), ('early_dropped', 1), ('collected', 1), ('emit_sets', 1)):
         names[n] = o
         o += 4 * size
     names['end'] = o
@@ -1177,8 +1177,27 @@ class StockForm(unittest.TestCase):
             ev = m.values(m.events(i2)[note['event']])
             self.assertEqual((ev['variable-name'], ev['range-lowerlimit-value'], ev['range-upperlimit-value']),
                              (f'MV_QSMENU_QS{k}', 49.0, 72.0))
-            act, = [m.values(a) for a in m.actions(i2, note['event'])]
+            act, grey = [m.values(a) for a in m.actions(i2, note['event'])]
             self.assertEqual((act['animationset'], act['apply-frame']), (QP.VALUE_GROUP, f'QSC_F{k}'))
+            self.assertEqual((grey['animationset-owner'], grey['apply-frame']), (m.named(f'QS_CINE{k}'), f'QSC_G{k}'))
+
+    def test_id_change_into_ours_replays_our_grey(self):
+        """0.0.12test (SS3676: RECIPE dark): a tile built on a stock id whose function is greyed (its ActDeact event plays
+        the tile's Color group at frame 1) and whose id then becomes ours keeps that grey unless our id event also plays
+        the Color group at t(QSC_G<k>) -- it does now (QSC_G<k> 0: white).  (Play: a DECLARED model.)"""
+        m = self.model
+        greyed = 0
+        for k in (5, 2):
+            root = m.named(f'QS_CINE{k}')
+            acts = {f'QS_ACTDEACT_ActDeact{i:02d}': 1 for i in range(49)}
+            acts.update({f'QS_ACTDEACT2_ActDeact{i:02d}': 1 for i in range(49)})
+            for x in CINE_IDS:
+                p = Play(m, dict(acts, **{f'MV_QSMENU_QS{k}': x, f'QSC_F{k}': 1, f'QSC_G{k}': 0})).build()
+                if p.frames.get((root, 'Color')):
+                    greyed += 1
+                p.set(f'MV_QSMENU_QS{k}', 54)
+                self.assertEqual(p.frames.get((root, 'Color'), 0), 0, (k, x))
+        self.assertGreater(greyed, 10)                         # the model does grey stock tiles at their build
 
     @staticmethod
     def shared(st_, i2):
@@ -1261,6 +1280,13 @@ class StockForm(unittest.TestCase):
                     # built on our id and later showing a stock id is no path of the container's and would need the
                     # re-enabled stock events to fire (UNVERIFIED: the markers measure it)
                     if seq[-1] >= QP.UI_FN0 or seq[0] >= QP.UI_FN0:
+                        continue
+                    if any(x >= QP.UI_FN0 for x in seq):
+                        # 0.0.12test: stock -> ours -> stock (the sub-QS and back): our id event now plays the tile's
+                        # Color at t(QSC_G) (white), so the stock grey comes back only if the re-enabled stock ActDeact
+                        # event fires (UNVERIFIED; the model says no) -- the ours-then-stock half is checked below
+                        self.assertEqual(self.grey_after(m, k, seq[:seq.index(next(x for x in seq if x >= QP.UI_FN0)) + 1]),
+                                         0, (k, seq))
                         continue
                     self.assertEqual(self.grey_after(m, k, seq), self.grey_after(s, k, seq), (k, seq))
         self.assertEqual(self.grey_after(s, 7, (26,)), Fraction(100, 3))       # the model's stock K: grey (camera)
@@ -1741,6 +1767,7 @@ MUTANTS = [
     ('data: small lines without their colour', 'qs', 'smallwhite'),
     ('data: no replay of our group on an id change', 'qs', 'noidplay'),
     ('data: member clips on its drawText locals (0.0.10test, SS3673)', 'qs', 'clipclash'),
+    ('data: no grey replay on an id change (0.0.11test, SS3676)', 'qs', 'nogreyreplay'),
     ('data: our group does not show our member', 'qs', 'nosmallshow'),
     ('data: QSMENU 150 not off', 'qs', 'no150'),
     ('data: 118 / 119 / 150 not off', 'qs', 'noformatoff'),
