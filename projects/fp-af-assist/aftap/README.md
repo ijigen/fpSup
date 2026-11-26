@@ -1,8 +1,13 @@
-# AFTAP 0.0.2test — AF 統計逐幀擷取
+# AFTAP 0.0.3test — AF 統計逐幀擷取
 
 **⚠ 0.0.2test 的自動重連上機失敗（2026-11-26，`../validation/20261126-aftap-v002/LOG.md`）：`usb off` 之後 `usb on` 沒有讓 USB 接回來，要人手拔插。不要部署 0.0.2test。**
 
 上機紀錄：0.0.1test 第一步（count）`../validation/20261126-aftap-step1/`、第二步（push＋原廠 AF-S）`../validation/20261126-aftap-step2/`。0.0.2test 還沒上機。
+
+## 0.0.3test 改了什麼（相對 0.0.2test）
+- 重連不再送 shell 指令，改由 AFTAP 自己的 task 直接呼叫原廠函式：`C002C420(obj,1)`（停用）→ 1.5 s → `C002C420(obj,0)`（啟用）→ `C002C2A8(obj)`（重新選擇功能；插線時原廠由 UI 的 UsbDoConnect1 呼叫這支）。obj 用 `C002C268()` 取得。依據 `../notes/USB_SOFT_RECONNECT_RE_2026-11-26.md`（離線反組譯）。
+- 前置檢查：類別 `C307841C`==2（PTP）、功能物件 `C307851C`==`C307AE88`（PTP）、停用值 `C3078428`==0、obj==`C30783D8`；任一不符就不做（`ur_state`=5，`ur_func`=是第幾項）。2026-11-26 15:5x 在實機唯讀讀過：四項都符合。
+- 重新選擇 2 s 後，把功能物件記在 `ur_func`（成功應為 `C307AE88`）。layout 3。
 
 ## 0.0.2test 改了什麼（相對 0.0.1test）
 - **開機後自己重連一次 USB**（`ur_step`，照 isp-lab `ix_ur_step`）：task 第一次執行後 3 s，若開發版 shell 的 USBFIX（`C0032808`=`E3A03B01`）在，送 `usb off`、700 ms 後 `usb on`，讓 EP83 以 bulk/1024 重新列舉。發行版 shell 30 s 內沒看到 USBFIX 就放棄、不重連。錄影中或有推送在飛時先等。依據：第二步時開發版補丁已經在 RAM，但 EP83 仍是 Interrupt/64，要 Bei 拔插線一次。**影響**：卡上有 AFTAP＋開發版 shell 時，每次開機約 3 s 後 USB 會斷 0.7 s；主機若已連上，daemon handle 會失效（`ui_drive.py reboot` 本來就會重起 daemon）。

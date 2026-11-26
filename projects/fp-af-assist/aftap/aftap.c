@@ -323,17 +323,10 @@ static void push_some(struct aftap *a) {
 #endif
 }
 
-/* "usb off" / "usb on" through the stock shell executor; word stores, no .rodata (isp-lab ix_sh). */
-static void shell_line(u32 on) {
-    volatile u32 b[3];
-    b[0] = 0x20627375u;                              /* "usb " */
-    b[1] = on ? 0x00006E6Fu : 0x0066666Fu;           /* "on" / "off" */
-    b[2] = 0;
-    ((u32 (*)(u32, char *))SHELL_EXEC)(SHELL_CTX, (char *)b);
-}
+static void usb_disable(u32 v) { ((void (*)(u32, u32))USB_DISABLE)(((u32 (*)(void))USB_GET)(), v); }
 
 static void ur_step(struct aftap *a, u32 now) {
-    if (a->ur_state >= UR_DONE) return;
+    if (a->ur_state == UR_DONE || a->ur_state == UR_NOFIX || a->ur_state == UR_PRE_FAIL) return;
     if (!a->ur_t0) { a->ur_t0 = now | 1u; return; }
     if (a->ur_state == UR_WAIT) {
         u32 el = now - a->ur_t0;
@@ -347,12 +340,26 @@ static void ur_step(struct aftap *a, u32 now) {
             return;
         }
 #endif
-        shell_line(0);
+#ifndef AFTAP_MUT_UR_NO_PRECHECK
+        u32 why = rd(USB_CLASS) != 2u ? 1u : rd(USB_FUNC) != USB_FUNC_PTP ? 2u : rd(USB_DISVAL) != 0u ? 3u
+                : ((u32 (*)(void))USB_GET)() != USB_OBJ ? 4u : 0u;
+        if (why) { a->ur_func = why; a->ur_state = UR_PRE_FAIL; return; }
+#endif
+        usb_disable(1u);
         a->ur_state = UR_OFF; a->ur_t = now;
         return;
     }
-    if (now - a->ur_t < UR_OFF_MS * 1000u) return;
-    shell_line(1);
+    if (a->ur_state == UR_OFF) {
+        if (now - a->ur_t < UR_OFF_MS * 1000u) return;
+        usb_disable(0u);
+#ifndef AFTAP_MUT_UR_NO_RESELECT
+        ((u32 (*)(u32))USB_RESELECT)(USB_OBJ);
+#endif
+        a->ur_state = UR_CHECK; a->ur_t = now;
+        return;
+    }
+    if (now - a->ur_t < UR_CHECK_MS * 1000u) return;           /* UR_CHECK */
+    a->ur_func = rd(USB_FUNC);
 #ifndef AFTAP_MUT_UR_REPEAT
     a->ur_state = UR_DONE;
 #else

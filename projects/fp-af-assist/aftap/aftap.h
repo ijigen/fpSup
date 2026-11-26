@@ -135,7 +135,7 @@ enum {
 
 /* ---- the state (in the block's BSS) ---------------------------------------- */
 #define AFTAP_MAGIC   0x50544641u        /* "AFTP" */
-#define AFTAP_LAYOUT  2u             /* 2: ur_* in the old pad (0.0.2test) */
+#define AFTAP_LAYOUT  3u             /* 2: ur_* in the old pad (0.0.2test); 3: ur_func (0.0.3test) */
 enum { LV_OFF = 0, LV_COUNT = 1, LV_RECORD = 2, LV_PUSH = 3 };
 #define RING_MIN      4u
 #define RING_MAX      64u
@@ -146,18 +146,28 @@ enum { LV_OFF = 0, LV_COUNT = 1, LV_RECORD = 2, LV_PUSH = 3 };
 #define TASK_PRI      28u                /* AF Monitor's */
 #define TASK_STACK    0x2000u
 #define TASK_MS       20u
-/* One USB reconnect after boot, as isp-lab's ix_ur_step (ix_wr.c): the dev shell's EP83 bulk shape (USBFIX,
- * isp-lab/cards/build_devshell.py) only reaches the host on an enumeration after the shell loaded; at boot the
- * camera has usually enumerated before.  Basis: 2026-11-26 step 2 (validation/20261126-aftap-step2/LOG.md):
- * USBFIX word in RAM, lsdesc still Interrupt/64 until Bei replugged the cable. */
-enum { UR_WAIT = 0, UR_OFF = 1, UR_DONE = 2, UR_NOFIX = 3 };
+/* One USB reconnect after boot so the dev shell's EP83 bulk shape (USBFIX, isp-lab/cards/build_devshell.py)
+ * reaches the host: at boot the camera has enumerated before the shell sup loaded.
+ * 0.0.2test sent the shell lines "usb off" / "usb on": off dropped the device, on never brought it back
+ * (live 2026-11-26, validation/20261126-aftap-v002/LOG.md).  Why (offline, notes/USB_SOFT_RECONNECT_RE_2026-11-26.md):
+ * "on" only clears the disable value; the core keeps the null function object until something calls the
+ * re-select entry C002C2A8 -- stock does that from the UI's UsbDoConnect1 on a cable plug.  So 0.0.3test calls
+ * the stock entries itself: disable(1), wait, disable(0), re-select.  Not yet on the camera. */
+enum { UR_WAIT = 0, UR_OFF = 1, UR_DONE = 2, UR_NOFIX = 3, UR_CHECK = 4, UR_PRE_FAIL = 5 };
 #define UR_AFTER_MS   3000u              /* after the task's first step: every sup has loaded (isp-lab value) */
-#define UR_OFF_MS     700u               /* "usb off" .. "usb on" (isp-lab value) */
+#define UR_OFF_MS     1500u              /* disable .. enable (the RE note's value; never measured) */
+#define UR_CHECK_MS   2000u              /* after re-select: record the function object */
 #define UR_GIVEUP_MS  30000u             /* no USBFIX by then: a release shell, never reconnect */
 #define USBFIX_AT     0xC0032808u        /* the dev shell's first USBFIX word */
 #define USBFIX_WORD   0xE3A03B01u        /* mov r3, #0x400: EP83 MPS 1024 */
-#define SHELL_EXEC    0xC03D9C20u        /* (ctx, line): tokenises and runs a shell line (isp-lab ix_card.c) */
-#define SHELL_CTX     0xC3756904u
+#define USB_GET       0xC002C268u        /* (): the USB control object, initialised on first use (stock on/off call it first) */
+#define USB_OBJ       0xC30783D8u        /* what it returns -- precheck */
+#define USB_DISABLE   0xC002C420u        /* (obj, v): v 1 = disable ("usb off" C0418990), 0 = enable ("usb on" C04189C0) */
+#define USB_RESELECT  0xC002C2A8u        /* (obj): re-select the function (UsbDoConnect1's call, C04BBB60) */
+#define USB_CLASS     0xC307841Cu        /* vSts+0x34: 2 = PTP (the shell's interface) -- precheck */
+#define USB_FUNC      0xC307851Cu        /* core+0xE8: the current function object */
+#define USB_FUNC_PTP  0xC307AE88u        /* the PTP object -- precheck and success */
+#define USB_DISVAL    0xC3078428u        /* vSts+0x40: the disable value, 0 -- precheck */
 
 struct aftap {
     /* host-readable, fixed offsets (build.json "state") */
@@ -181,8 +191,8 @@ struct aftap {
     uint32_t fn_s, fn_p;                 /* our C entries (Thumb) for the ARM stubs */
     uint32_t lens[LENS_WORDS];           /* phase 2, unused */
     uint32_t run;                        /* the task body (Thumb), for the ARM task entry */
-    uint32_t ur_state, ur_t0, ur_t;      /* the one USB reconnect after boot: UR_*, first step / "usb off" tick_us */
-    uint32_t ur_spare;
+    uint32_t ur_state, ur_t0, ur_t;      /* the one USB reconnect after boot: UR_*, first step / last action tick_us */
+    uint32_t ur_func;                    /* USB_FUNC 2 s after re-select; at UR_PRE_FAIL: which check (1 class, 2 func, 3 disable, 4 object) */
     wr_t     w;                          /* the push engine; px 64-aligned */
 };
 
