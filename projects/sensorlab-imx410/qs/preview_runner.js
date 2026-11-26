@@ -25,7 +25,8 @@ function snap() {
   const tiles = L.map((f, i) => {
     if (!f) return null;
     let s = f.s(), approx = false; if (Array.isArray(s)) [s, approx] = s;
-    return {t: f.t, v: String(f.v()), s: s || '', approx: !!approx, lock: f.lock ? f.lock() : null};
+    // v: the value as drawn (qsBig: QS-Share's rule, the camera's); vraw: the page logic's own text
+    return {t: f.t, v: qsBig(f.v()), vraw: String(f.v()), s: s || '', approx: !!approx, lock: f.lock ? f.lock() : null};
   });
   const f = L[S.focus];
   let foot = null;

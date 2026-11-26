@@ -140,6 +140,20 @@ def plain(t):
     return TP.plain(t)
 
 
+LOCK_MARK = '<!menu_lock_qs,CENTER>'
+
+
+def sw(c, k):
+    """QS-Share <= 0.0.7test's QSC_SW<k> (the small-row lock image width, 0 / 120); 0.0.8test on: the lock is inline
+    markup in tile k's small line (1-based k) -- 120 when it is there"""
+    return 120 if TP.texts(c)[f'QSC_Sraw{k}'] == LOCK_MARK else 0
+
+
+def lw(c, k):
+    """the same for the title row (QSC_LW<k>, 0 / 150)"""
+    return 150 if TP.texts(c)[f'QSC_L{k}'] == LOCK_MARK else 0
+
+
 def tile(c, k):
     """(title, value, small, approx) of tile k (0-based), glyph markup back to text"""
     t = TP.texts(c)
@@ -264,12 +278,12 @@ def compare(c, st):
             want_small = 'LOCK' if p['lock'] else ''
             if p['s'] != want_small:
                 diff.append(('ratio fallback text', k, p['s'], want_small))
-            want_width = 120 if p['lock'] else 0
-            if c.vars[f'QSC_SW{k+1}'][1] != want_width or c.vars[f'QSC_LW{k+1}'][1]:
-                diff.append(('native_small_lock_width', k, c.vars[f'QSC_SW{k+1}'][1], want_width))
-            # The current container replaces the client's semantic fallback with its native small-line image.
+            # QS-Share 0.0.8test on: no lock image objects (QSC_SW / QSC_LW); the native image is inline markup in the
+            # small line (the client's own image name, menu_lock_qs), the small row blank when unlocked.
             # RatioTile.test_ratio_lock_has_client_text_fallback checks the C callback before that replacement.
-            ps = ' '
+            ps = LOCK_MARK if p['lock'] else ' '
+            if lw(c, k + 1):
+                diff.append(('title lock', k))
         if (v, s, ap) != (pv, ps, p['approx']):
             diff.append((k, (v, s, ap), (pv, ps, p['approx'])))
         if sub is not None and k > 0 and title != pt:
@@ -453,6 +467,46 @@ SEQS = [
 ]
 
 
+QS_BIG_CASES = ['12b 3x3', '12b 1x2', '14b 2x2', '3K', '29.97', 'OG', 'DNG', 'Custom', '—', '2.5s', 'x2', '1 x 2',
+                'LL ~132', '3008×1994 · 1x2+RW', '35.9 × 24.0 mm', 'RS 12.6 ms', 'MB/s', 'h min', '12bit',
+                '  a   b  ', '3[1,2,1]', '6K 6048', '1.00x']
+
+
+def qs_big_js(cases):
+    """preview/dcres.html's qsBig (between // qsBig-begin and // qsBig-end) in node, over `cases`"""
+    html = (PREVIEW / 'dcres.html').read_text()
+    code = html.split('// qsBig-begin')[1].split('// qsBig-end')[0]
+    prog = code + '\nprocess.stdout.write(JSON.stringify(JSON.parse(process.argv[1]).map(qsBig)));'
+    r = subprocess.run(['node', '-e', prog, json.dumps(cases)], capture_output=True, text=True, check=True)
+    return json.loads(r.stdout)
+
+
+_QS_BIG = {}
+
+
+def qs_big(t):
+    """a value as the camera draws it (QS-Share 0.0.9test on: qc_norm, the page's qsBig -- QsBig keeps the two equal)"""
+    if t not in _QS_BIG:
+        _QS_BIG[t] = qs_big_js([t])[0]
+    return _QS_BIG[t]
+
+
+@SKIP
+class QsBig(unittest.TestCase):
+    """The page's big value (dcres.html qsBig) and the camera's (QS-Share qsct.c qc_norm(.., small = 0, ..), then the
+    bold glyphs) give the same characters for the same strings -- run through the ARM container (its QSTest client's
+    'Off' value replaced, the sub-QS's tile 3), so a rule changed on one side only fails here."""
+
+    def test_page_and_camera_agree(self):
+        js = qs_big_js(QS_BIG_CASES)
+        for src, page in zip(QS_BIG_CASES, js):
+            c = TP.boot_t({'Off': src})
+            c.guid(54)
+            TP.press(c, 5, 54)
+            cam = TP.plain(TP.texts(c)['QSC_V3'])
+            self.assertEqual(page, cam, src)
+
+
 @SKIP
 class Preview(unittest.TestCase):
     """The page's visible state, step for step, for every scripted sequence."""
@@ -521,7 +575,7 @@ class Preview(unittest.TestCase):
                 self.assertEqual(f['s'], f'{bits}bit', (k, rcp['v']))
             else:
                 self.assertIn(f['s'], ('12bit', '14bit'))
-            seen.add((bits, f['s'], rcp['v'] == '14b 1x1'))
+            seen.add((bits, f['s'], rcp['vraw'] == '14b 1x1'))
             if i <= 2:                                   # HD 2K 59.94, 12b 3x3: 12 -> 10 -> 8 bit
                 ll[bits] = mb['s'].startswith('LL \u2014')
                 mbs[bits] = int(mb['v'])
@@ -548,8 +602,8 @@ class Preview(unittest.TestCase):
         every = self.states[20]['states']
         res = lambda s: s['tiles'][2]['s'] if s['sub'] is None else None
         rcp = [s for s in every if s['sub'] is None]
-        self.assertTrue(any(s['tiles'][4]['v'] == '12b 1x2' and res(s).endswith('\u00b7 1x2+RW') for s in rcp))
-        self.assertTrue(any(s['tiles'][4]['v'] == '12b 2x2' and res(s).endswith('\u00b7 2x2') for s in rcp))
+        self.assertTrue(any(s['tiles'][4]['vraw'] == '12b 1x2' and res(s).endswith('\u00b7 1x2+RW') for s in rcp))
+        self.assertTrue(any(s['tiles'][4]['vraw'] == '12b 2x2' and res(s).endswith('\u00b7 2x2') for s in rcp))
         sub = [s for s in every if s['sub'] == 'res']
         strip = lambda t: _re.sub(r' /\d+\.\d\d$', '', t)
         self.assertTrue(all(strip(s['tiles'][1]['s']) == strip(s['tiles'][2]['s']) for s in sub))
@@ -570,7 +624,7 @@ class Preview(unittest.TestCase):
         scaled 14-bit AD one (the RECIPE / ADC tiles still say 14b); the DC WIDTH spinner is marked exactly on 6048 / 5040
         / 4144 / 3984"""
         every = [s for i in range(len(SEQS)) for s in self.states[i]['states']]
-        fmt = [(s['tiles'][0]['s'], s['tiles'][4]['v'], s['tiles'][2]['s']) for s in self.states[18]['states']
+        fmt = [(s['tiles'][0]['s'], s['tiles'][4]['vraw'], s['tiles'][2]['s']) for s in self.states[18]['states']
                if s['tiles'][0] and s['tiles'][4]]
         self.assertIn(('14bit', '14b 1x1'), [x[:2] for x in fmt])
         self.assertTrue(any(f == '12bit' and r.startswith('14b') for f, r, h in fmt), 'a scaled 14b-AD recipe records 12 bit')
@@ -592,7 +646,7 @@ class Preview(unittest.TestCase):
         """Bei 10-29 / 10-30: the bits step compares the RECORDED bits, so HD 2K 29.97 / 59.94 / 90 -> 12b 3x3 (the scaled
         14b 1x3 records 12 bit); several distinct defaults on the way"""
         st = self.states[17]['states']
-        pick = {(s['tiles'][1]['v'], s['tiles'][2]['v'], s['tiles'][3]['v']): s['tiles'][4]['v'] for s in st}
+        pick = {(s['tiles'][1]['vraw'], s['tiles'][2]['vraw'], s['tiles'][3]['vraw']): s['tiles'][4]['vraw'] for s in st}
         self.assertEqual(pick[('HD', '2K', '59.94')], '12b 3x3')
         self.assertEqual(pick[('HD', '2K', '90')], '12b 3x3')
         self.assertGreaterEqual(len(set(pick.values())), 3)    # v0.5.1test: 4 -> 3 (the 14b 1x3 default is gone)
@@ -654,7 +708,7 @@ class Preview(unittest.TestCase):
                 if a['sub'] == 'recipe' and b['sub'] == 'recipe':
                     self.assertEqual(a['S']['fps'], b['S']['fps'], SEQS[i]['name'])
         self.assertTrue(any(s['tiles'][4] and s['tiles'][4]['v'] == 'CUSTOM' for s in every(10)))
-        self.assertTrue(any(s['tiles'][1] and s['tiles'][1]['v'] == 'Custom' for s in every(5)))
+        self.assertTrue(any(s['tiles'][1] and s['tiles'][1]['vraw'] == 'Custom' for s in every(5)))   # (v: 'CUSTOM')
         self.assertTrue(any(s['foot'] and s['foot'].get('mark') for s in every(8)))
         # 10-30: an ISP option that exists but misses the FPS by a hair; the I.HBIN reason (seq 19)
         isp = [s for s in every(19) if s['sub'] == 'recipe' and s['foot'] and 'opts' in s['foot']]
@@ -715,31 +769,30 @@ class Tiles(unittest.TestCase):
     def test_first_qs_open_after_boot_equals_the_second(self):
         """Bei 2026-11-24: "the first QS open after boot shows FPS wrong" (and earlier: "blank until I change it").
         The path no other test takes: the FIRST layout load after boot is the QS screen itself (the container
-        registers, the menu setup runs and the QS page is built in one call), the user's layout holds the stock ids
-        our four functions replace (FORMAT 21, DC 12, RES 23, FPS 25).  Under the emulator the first open ends in
-        the same variables as the second -- NOT a reproduction.  What it does pin: until the QS GUI's QS_QSMode
-        call (qc_guid) follows the layout load, the four replaced tiles' texts are " " (the container posts them
-        only from that call) -- on the camera that call comes from UicGuiMenuQs v18 / the QS_QSMode callback, which
-        the firmware runs only when the variable's value changes; whether and when it comes at the first open is not
-        emulated here."""
+        registers, the menu setup runs and the QS page is built in one call), the user's layout holding the stock ids
+        our four functions replace (FORMAT 21, DC 12, RES 23, FPS 25).  QS-Share 0.0.13test on: those are our functions
+        in its table from the start (qc_repl), the ids set at once at the collection (0.0.12test) -- so the four tiles
+        show the selection already at that layout load, before any QS_QSMode call (<= 0.0.12test: " " until that call,
+        the stock ids mapped only while the QS was up), and the second open shows the same."""
         stock = (21, 12, 23, 25, RCP_ID, QR_ID, MB_ID, 19)
         c = Q1.boot([(Q1.CNAME, Q1.cblob()[0]), (BS.file_name(), blob()[0])], prepare=lambda cam: ap_firmware(cam, False))
         sqt(c, 11, 1 + 3)
         sqt(c, 12, 1)                                        # no firmware display calls for the QR tile
         TP.set_cine(c, stock)
+        self.assertEqual(TP.table(c)[:4], [FMT_ID, DC_ID, RES_ID, FPS_ID])   # the replaced ids: ours in the table
         c.put(Q1.QSOBJ + 0xBC, 25)
         c.layout()                                           # the first layout after boot: the QS open
         before = [tile(c, k)[1] for k in range(8)]
-        self.assertEqual(before[:4], [' '] * 4)              # replaced tiles: nothing until the QS-mode call
-        self.assertEqual(before[4:6], ['12b 3x3', 'QR'])     # our own ids need no such call
+        self.assertEqual(before[:4], ['DNG', 'HD', '2K', '59.94'])          # at once (the default selection)
+        self.assertEqual(before[4:6], [qs_big('12b 3x3'), 'QR'])
         c.posts.clear()
         c.guid(25)
         first, posts1 = [tile(c, k) for k in range(8)], [n for n, _v in c.posts]
-        self.assertEqual([t[1] for t in first[:4]], ['DNG', 'HD', '2K', '59.94'])   # the default selection
+        self.assertEqual([t[1] for t in first], before)
         c.layout()                                           # back to standby
         c.put(Q1.QSOBJ + 0xBC, 25)
         c.layout()                                           # the second open
-        self.assertEqual([tile(c, k)[1] for k in range(4)], [' '] * 4)
+        self.assertEqual([tile(c, k)[1] for k in range(8)], before)
         c.posts.clear()
         c.guid(25)
         self.assertEqual([tile(c, k) for k in range(8)], first)
@@ -811,10 +864,10 @@ class Tiles(unittest.TestCase):
         c = boot()
         c.guid(RCP_ID)
         for _ in range(12):
-            if tile(c, 4)[1] == '12b 3x2':
+            if tile(c, 4)[1] == qs_big('12b 3x2'):              # QS-Share 0.0.9test on: drawn '12B 3×2'
                 break
             press(c, 2, 4)
-        self.assertEqual(tile(c, 4)[1], '12b 3x2')
+        self.assertEqual(tile(c, 4)[1], qs_big('12b 3x2'))
         press(c, 5, 4)                                       # AEL: the sub-QS
         reasons = []
         for k in range(1, 8):
@@ -830,10 +883,10 @@ class Tiles(unittest.TestCase):
         c = boot()
         c.guid(RCP_ID)
         for _ in range(12):                                  # v0.4.1test: the default is now 14b 1x3; this test is about 12b 2x3
-            if tile(c, 4)[1] == '12b 2x3':
+            if tile(c, 4)[1] == qs_big('12b 2x3'):              # QS-Share 0.0.9test on: drawn '12B 2×3'
                 break
             press(c, 2, 4)                                   # the dial down: 14b 1x3, 12b 1x3, 12b 1x2, 12b 3x2, 12b 2x3
-        self.assertEqual(tile(c, 4)[1], '12b 2x3')
+        self.assertEqual(tile(c, 4)[1], qs_big('12b 2x3'))
         f = footer(c, RCP_ID)
         self.assertGreater(f['n'], 3)
         for lab, sm, ap, *_ in f['items']:
@@ -903,14 +956,14 @@ class RatioTile(unittest.TestCase):
     def test_native_lock_only_on_ratio_and_cleared_on_exit(self):
         for main in (1,2):
             c = boot(); press(c, 5, main)
-            self.assertEqual([c.vars[f'QSC_LW{k}'][1] for k in range(1,9)], [0]*8)
-            self.assertEqual([c.vars[f'QSC_SW{k}'][1] for k in range(1,9)], [0,0,0,120,0,0,0,0])
+            self.assertEqual([lw(c, k) for k in range(1,9)], [0]*8)
+            self.assertEqual([sw(c, k) for k in range(1,9)], [0,0,0,120,0,0,0,0])
             press(c, 1, 3)
-            self.assertEqual([c.vars[f'QSC_SW{k}'][1] for k in range(1,9)], [0]*8)
+            self.assertEqual([sw(c, k) for k in range(1,9)], [0]*8)
             press(c, 1, 3)
-            self.assertEqual(c.vars['QSC_SW4'][1], 120)
+            self.assertEqual(sw(c, 4), 120)
             press(c, 5, 3)
-            self.assertEqual([c.vars[f'QSC_SW{k}'][1] for k in range(1,9)], [0]*8)
+            self.assertEqual([sw(c, k) for k in range(1,9)], [0]*8)
 
     def test_dc_res_small_icon_and_live_large_value(self):
         for main, ratio in [(1,3),(2,3)]:
@@ -921,14 +974,15 @@ class RatioTile(unittest.TestCase):
                 for _ in range(2):
                     c.guid(focus_int(c, ratio)); press(c, 1, ratio)
                     title, value, small, approx = tile(c, ratio)
-                    vals.append(c.vars[f'QSC_SW{ratio+1}'][1])
+                    vals.append(sw(c, ratio+1))
                     self.assertEqual(title, 'RATIO')
                     self.assertRegex(value, r'^(?:[0-9]+:[0-9]+|[0-9]+\.[0-9]{2}X)$')
-                    self.assertEqual(small, ' '); self.assertFalse(approx)
+                    # QS-Share 0.0.8test on: the native lock is inline markup in the small line (was an image object)
+                    self.assertEqual(small, LOCK_MARK if sw(c, ratio + 1) else ' '); self.assertFalse(approx)
                     self.assertEqual(TP.texts(c)[f'QSC_V{ratio+1}'], TP.big(value))
                 self.assertEqual(set(vals), {0, 120})
                 # Unlocked width changes refresh the visible ratio without leaving the submenu.
-                if c.vars[f'QSC_SW{ratio+1}'][1]: press(c, 1, ratio)
+                if sw(c, ratio+1): press(c, 1, ratio)
                 before = tile(c, ratio)[1]
                 for _ in range(10): press(c, 2, 1)
                 self.assertNotEqual(tile(c, ratio)[1], before)
@@ -1117,10 +1171,16 @@ class Record(unittest.TestCase):
         self.assertEqual(TP.texts(c)['QSC_G2'], 1)                   # greyed
 
     def test_stock_settings_untouched(self):
+        """QS-Share 0.0.8test on: the 8 slots live in QS-Share's own table; the stock settings area keeps the user's ids
+        (here the harness's) and never holds ours, through the dials, the sub-QS and a layout load.  (<= 0.0.7test the
+        stock area held our ids -- this test pinned SLOTS there.)"""
         c = boot()
+        user = [c.slot(1, k) for k in range(8)]
+        self.assertFalse([v for v in user if v >= 54], user)
         press(c, 1, 1); press(c, 1, 2); press(c, 5, 1); press(c, 2, 1)
         c.layout()
-        self.assertEqual([c.slot(1, k) for k in range(8)], list(SLOTS))
+        self.assertEqual([c.slot(1, k) for k in range(8)], user)
+        self.assertEqual(TP.table(c), list(SLOTS))
         self.assertEqual([p for p in c.posts if p[0].startswith(('MV_Res', 'MV_Rec', 'MV_Frame', 'CM_'))], [])
 
 
@@ -1181,7 +1241,7 @@ class Apply(unittest.TestCase):
         valid, dcw, dch, rw, rh, key, hm, vmax, fn_, fd, kh, kv, km, ri = w
         self.assertEqual((valid, dcw, dch, rw, rh, fn_, fd, kh, kv, km), (1, 4192, 2358, 1392, 786, 5994, 100, 1, 1, 0))
         cs = Q.qualities(4192, 2358, 1392, 786, tol=0.02, vmargin_floor=Q.VMARGIN)
-        _ad, mh, mv = re.fullmatch(r'(\d+)b (\d)x(\d)', tile(c, 4)[1]).groups()   # the default pick (defaultPick)
+        _ad, mh, mv = re.fullmatch(r'(\d+)B (\d)\u00d7(\d)', tile(c, 4)[1]).groups()   # the default pick (defaultPick)
         c0 = [x for x in cs if (x['hbin'], x['vbin']) == (1, 1) and x['merge'] == f'{mh}x{mv}' and Q.hmax_of(x) == hm]
         self.assertTrue(c0, (mh, mv, hm))
         c0 = c0[0]
@@ -1705,7 +1765,7 @@ class QR(unittest.TestCase):
         self.assertEqual((f['ver'], f['dcw'], f['dch'], f['rw'], f['rh'], f['fps'], f['fmt'], f['rescustom']),
                          (1, 4192, 2358, 1392, 786, 8, 0, 0))     # 59.94 = STD[8]
         self.assertEqual((f['key'], f['hmax'], f['vmax'], f['kh'], f['kv'], f['km']), (ap[5], ap[6], ap[7], 1, 1, 0))
-        ad, mh, mv = re.fullmatch(r'(\d+)b (\d)x(\d)', tile(c, 4)[1]).groups()   # the RECIPE tile
+        ad, mh, mv = re.fullmatch(r'(\d+)B (\d)\u00d7(\d)', tile(c, 4)[1]).groups()   # the RECIPE tile
         self.assertEqual((f['mh'], f['mv'], f['hbin'], f['vbin'], f['rcustom']), (int(mh), int(mv), 1, 1, 0))
         self.assertEqual(f['ad'], {11: 0, 12: 1, 14: 2}[int(ad)])
         self.assertAlmostEqual(f['rs'], float(re.search(r'RS ([\d.]+) ms', tile(c, 4)[2]).group(1)) * 1000, delta=50)   # v0.7.38test: one decimal

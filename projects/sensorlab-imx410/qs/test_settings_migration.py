@@ -171,14 +171,25 @@ class Envelope(unittest.TestCase):
                 ('header', 'if magic != 0x34425346 or hlen != hdr or flen != len(data):', 0),
                 ('sup_id', "if sid != int.from_bytes(SUP_ID.encode('ascii'), 'little'):", 20),
                 ('config', 'if cfg_magic != CFG_MAGIC or cfg_version != SETTINGS_CFG_VERSION:', 52),
-                ('record magic/version', 'if words[:2] != (SETTINGS_REC_MAGIC, SETTINGS_REC_VERSION):', rec + 4),
-                ('FNV', 'if checksum != words[-1]:', rec + 4 * (mod.REC_WORDS - 1)),
             ]
-            for name, check, offset in mutants:
+            if mod is QC:
+                # QS-Share 0.0.8test on: settings_record takes a QSC1 or a QSC2 record (build_qsct.py); the magic /
+                # version check is the else of the two, the FNV covers that record's own words
+                mutants += [
+                    ('record magic/version', "    else:\n        raise BuildError('settings source record magic/version is unsupported or blank')",
+                     rec + 4, "    else:\n        n_sum = REC_WORDS - 1"),
+                    ('FNV', 'if checksum != words[n_sum]:', rec + 4 * (mod.REC_WORDS - 1)),
+                ]
+            else:
+                mutants += [
+                    ('record magic/version', 'if words[:2] != (SETTINGS_REC_MAGIC, SETTINGS_REC_VERSION):', rec + 4),
+                    ('FNV', 'if checksum != words[-1]:', rec + 4 * (mod.REC_WORDS - 1)),
+                ]
+            for name, check, offset, *repl in mutants:
                 with self.subTest(product=sid, mutant=name), tempfile.TemporaryDirectory(prefix='settings-mutant-') as tmp:
                     source = inspect.getsource(mod.settings_record)
                     self.assertEqual(source.count(check), 1)
-                    source = source.replace(check, 'if False:')
+                    source = source.replace(check, repl[0] if repl else 'if False:')
                     namespace = mod.__dict__.copy()
                     exec(compile(source, '<settings-validation-mutant>', 'exec'), namespace)
                     bad = bytearray(original)
@@ -199,6 +210,46 @@ class Envelope(unittest.TestCase):
                     killed.append(dict(product=sid, removed_check=name, caught_by='BuildError rejection assertion',
                                        mutant_source_sha256=sha(source.encode())))
         EVIDENCE['validation_mutants'] = killed
+
+
+def qsc2_source(tmp, damage=False):
+    """a QS-Share BIN (today's default build) whose record room holds a QSC2 record (0.0.8test on: the 8-slot table)"""
+    data, info = builds()['QSCT']['default']
+    words = [0x32435351, 2]
+    for v in (21, 12, 23, 25, 39, 9, 3, 19):
+        words += [0, 0, 0, 0, v]
+    words.append(0)
+    rec = bytearray(fnv_record(words))
+    if damage:
+        rec[4 * 7] ^= 1
+    out = bytearray(data)
+    out[info['rec_off']:info['rec_off'] + len(rec)] = rec
+    path = pathlib.Path(tmp) / 'qsc2.BIN'
+    path.write_bytes(bytes(out))
+    return path, bytes(rec)
+
+
+class Qsc2Record(unittest.TestCase):
+    """QS-Share 0.0.8test on: build_qsct.settings_record also takes a QSC2 record (8 x {key, id}, FNV over its 42
+    words); a damaged one is refused.  The check is shown to fail when the QSC2 branch is removed."""
+
+    def test_qsc2_record_carried_and_a_damaged_one_refused(self):
+        with tempfile.TemporaryDirectory(prefix='settings-qsc2-') as tmp:
+            path, rec = qsc2_source(tmp)
+            data, info = QC.build(settings_from=path)
+            self.assertEqual(data[info['rec_off']:info['rec_off'] + len(rec)], rec)
+            self.assertEqual(info['settings_from']['record_magic'], '32435351')
+            bad, _r = qsc2_source(tmp, damage=True)
+            with self.assertRaises(QC.BuildError):
+                QC.settings_record(bad)
+            # the mutant: no QSC2 branch -> the good QSC2 source is refused (the test above would fail)
+            source = inspect.getsource(QC.settings_record)
+            branch = '    elif words[:2] == (SETTINGS_REC2_MAGIC, SETTINGS_REC2_VERSION):\n        n_sum = REC2_WORDS - 1\n'
+            self.assertEqual(source.count(branch), 1)
+            namespace = QC.__dict__.copy()
+            exec(compile(source.replace(branch, ''), '<qsc2-mutant>', 'exec'), namespace)
+            with self.assertRaises(QC.BuildError):
+                namespace['settings_record'](path)
 
 
 class ArmMigration(unittest.TestCase):
@@ -230,15 +281,23 @@ class ArmMigration(unittest.TestCase):
                 name = entry[4:16].split(b'\0', 1)[0].decode('ascii')
                 expected[i] = ids[name]
                 names.append(dict(slot=i, name=name, placeholder=original[i], restored=ids[name]))
+        # QS-Share 0.0.8test on: the stock settings area keeps the user's ids (the placeholders) and never gets ours;
+        # the CINE slots live in QS-Share's table, converted from the QSC1 record (tbl_from 2), a stock id a function
+        # replaces mapped to it (0.0.13test qc_repl).  (<= 0.0.7test the restore wrote ours into the stock area.)
         got_slots = [c.slot(i // 8, i % 8) for i in range(16)]
-        self.assertEqual(got_slots, expected)
-        self.assertEqual(TQ.counter(c, 'restored'), len(names))
+        self.assertEqual(got_slots, original)
+        repl = {21: ids['FORMAT'], 12: ids['DC'], 23: ids['RES'], 25: ids['FPS']}
+        want_tbl = [expected[8 + k] if expected[8 + k] != original[8 + k] else repl.get(original[8 + k], original[8 + k])
+                    for k in range(8)]
+        self.assertEqual(TQ.table(c), want_tbl)
+        self.assertEqual(TQ.tword(c, 'tbl_from'), 2)
+        self.assertEqual(TQ.counter(c, 'restored'), len([n for n in names if n['slot'] >= 8]))
         self.assertEqual(TQ.counter(c, 'stale'), 0)
         self.assertEqual(TQ.counter(c, 'orphans'), 0)
         self.assertNotIn('\\fpSup\\' + SL.file_name(), c.written)
         self.assertNotIn('\\fpSup\\' + QC.file_name(), c.written)
         EVIDENCE['arm_boot'] = dict(loaded=1, selection_words=list(got), selection_roundtrip=True,
-                                   slots=got_slots, restored=names, record_writes=0)
+                                   slots=got_slots, table=TQ.table(c), restored=names, record_writes=0)
 
     def test_corrupt_runtime_records_are_rejected_by_real_c(self):
         c, original = arm_boot(corrupt=True)
@@ -247,10 +306,12 @@ class ArmMigration(unittest.TestCase):
         self.assertEqual([c.w(state + 16 + 4*i) for i in range(2)], [6048, 3402])
         self.assertEqual(TQ.counter(c, 'restored'), 0)
         self.assertEqual([c.slot(i // 8, i % 8) for i in range(16)], original)
+        self.assertEqual(TQ.tword(c, 'tbl_from'), 1)                      # the damaged record: a first creation
 
     def test_changed_stock_placeholder_remains_owned_by_user(self):
         c, original = arm_boot(stale=9)
         self.assertEqual(c.slot(1, 1), 9)
+        self.assertEqual(TQ.table(c)[1], 9)                                # the user's own pick, not ours
         self.assertEqual(TQ.counter(c, 'stale'), 1)
         self.assertEqual(TQ.counter(c, 'restored'), 6)
 

@@ -308,6 +308,38 @@ function setRes0(w, h) {
   else { S.resK = null; S.resCustom = {w, h}; }
 }
 
+// ---- qsBig: a tile's big value as the camera draws it --------------------------------------------------------
+// QS-Share (projects/qs-container/qsct.c qc_norm(.., small = 0, ..), 0.0.9test on; Bei 2026-11-26, QS_TILE_DRAWING.md
+// §4d / §7): letters upper case, except a unit after a number (mm cm m s ms min h MB GB TB; s after '/') kept as it is;
+// 'x' between digits -> ×; '·' and '~' dropped; a run of spaces one space, none at the ends; at most QS_BIG_MAX
+// characters (QS-Share BIG_MAX: 0xFFFF since 0.0.9test, i.e. no cut).  The small line is not touched (the camera shows
+// Sensor Lab's own text).  test_slqs.QsBig runs the same strings through this and through the ARM qc_norm.
+// qsBig-begin
+const QS_BIG_MAX = 0xFFFF;
+const QS_UNITS = ['mm', 'cm', 'm', 'ms', 's', 'min', 'h', 'MB', 'GB', 'TB'];
+function qsBig(t) {
+  t = String(t);
+  let out = '', chars = 0, prev = '';
+  const digit = c => c >= '0' && c <= '9', letter = c => /[A-Za-z]/.test(c);
+  for (let i = 0; i < t.length && chars < QS_BIG_MAX;) {
+    const c = t[i];
+    if (c === '·' || c === '~') { i++; continue; }
+    if (c === ' ') { if (out && !out.endsWith(' ')) out += ' '; i++; continue; }
+    if (letter(c)) {
+      let e = i; while (e < t.length && letter(t[e])) e++;
+      const w = t.slice(i, e);
+      if (QS_UNITS.includes(w) && (digit(prev) || (prev === '/' && w === 's'))) { out += w; chars += w.length; }
+      else if ((w === 'x' || w === 'X') && i > 0 && digit(t[i - 1]) && e < t.length && digit(t[e])) { out += '×'; chars++; }
+      else for (const x of w) { if (chars >= QS_BIG_MAX) break; out += x.toUpperCase(); chars++; }
+      prev = t[e - 1]; i = e; continue;
+    }
+    const o = c < ' ' || c === '\x7f' ? '?' : c;
+    out += o; chars++; prev = o; i++;
+  }
+  out = out.replace(/ +$/, '');
+  return out || ' ';
+}
+// qsBig-end
 // ---- functions (tiles) ----------------------------------------------------------------------------------
 const stock = (t, vals, i = 0, sub = '') => ({t, vals, i, sub,
   v() { return this.vals[this.i]; }, s() { return typeof this.sub === 'function' ? this.sub() : this.sub; },
@@ -723,7 +755,7 @@ function render() {
       let s = f.s(), approx = false; if (Array.isArray(s)) [s, approx] = s;
       if (f === QR && qc) return `<div class="tile ${i === S.focus ? 'f' : ''}" data-i="${i}"><div class="qrsq" id="qr-matrix" data-code="${qc}" role="img" aria-label="${say('qrAria')}"></div></div>`;
       return `<div class="tile ${i === S.focus ? 'f adj' : ''}" data-i="${i}">${i === S.focus ? '<span class="tarr l" data-d="-1">◀</span><span class="tarr r" data-d="1">▶</span>' : ''}<div class="t">${f.t}</div>
-        <div class="v">${f.v()}</div><div class="s ${approx ? 'approx' : ''} ${f.tone ? f.tone() : ''}">${f.lock ? (f.lock() ? '<img class="qslock" src="assets/menu_lock_qs.png" alt="LOCK">' : '') : (s || '')}</div></div>`;
+        <div class="v">${qsBig(f.v())}</div><div class="s ${approx ? 'approx' : ''} ${f.tone ? f.tone() : ''}">${f.lock ? (f.lock() ? '<img class="qslock" src="assets/menu_lock_qs.png" alt="LOCK">' : '') : (s || '')}</div></div>`;
     }).join('');
   });
   const f = L[S.focus];
