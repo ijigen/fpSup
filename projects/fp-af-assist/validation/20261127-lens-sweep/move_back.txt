@@ -1,0 +1,3 @@
+getfpos 10486  near(300)->10706  inf->6276  allowed [6476, 10506]  target 9686
+setfpos reply 'lens setfpos OK' after 0.13 s
+getfpos after 9686

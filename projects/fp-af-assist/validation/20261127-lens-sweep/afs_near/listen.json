@@ -1,0 +1,20 @@
+{
+ "cmd": "LISTEN83 1073741824 3000 10000 q=1000 key S1ON",
+ "end": {
+  "tag": "END83",
+  "bytes": "359168",
+  "reason": "idle",
+  "rc": "-7",
+  "trigger": "0",
+  "reply_len": "0"
+ },
+ "reply": "REPLY ",
+ "stats": {
+  "images": 43,
+  "skipped_bytes": 0,
+  "resyncs": 0,
+  "torn": 0,
+  "seq_gaps": {},
+  "leftover": 0
+ }
+}

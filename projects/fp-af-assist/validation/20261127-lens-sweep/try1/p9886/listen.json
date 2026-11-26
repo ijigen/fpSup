@@ -1,0 +1,20 @@
+{
+ "cmd": "LISTEN83 1073741824 1000 1000 q=300 lens setfpos 9886",
+ "end": {
+  "tag": "END83",
+  "bytes": "385280",
+  "reason": "deadline",
+  "rc": "-7",
+  "trigger": "0",
+  "reply_len": "16"
+ },
+ "reply": "REPLY lens setfpos OK\\n",
+ "stats": {
+  "images": 49,
+  "skipped_bytes": 0,
+  "resyncs": 0,
+  "torn": 0,
+  "seq_gaps": {},
+  "leftover": 0
+ }
+}

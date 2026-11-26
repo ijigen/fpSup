@@ -23,6 +23,7 @@ def listen(out, ms, trigger=None):
     rep = {'end': end, 'reply': reply, 'fpp1': stats, 'aftap': sink.stats()}
     (out / 'aftap.json').write_text(json.dumps(rep, indent=1, default=str))
     print(json.dumps(rep, default=str)[:1500])
-cmd = sys.argv[1]
-if cmd == 'level': setlevel(int(sys.argv[2]))
-elif cmd == 'listen': listen(sys.argv[2], int(sys.argv[3]), sys.argv[4] if len(sys.argv) > 4 else None)
+if __name__ == '__main__':
+  cmd = sys.argv[1]
+  if cmd == 'level': setlevel(int(sys.argv[2]))
+  elif cmd == 'listen': listen(sys.argv[2], int(sys.argv[3]), sys.argv[4] if len(sys.argv) > 4 else None)

@@ -1,0 +1,4 @@
+state {'rec': 0, 'gate': 0, 'exposing': 0, 'saving': 0}
+getfpos 9686  near(300)->10706  inf->6276  allowed [6476, 10506]  target 9786
+setfpos reply 'lens setfpos OK' after 0.10 s
+getfpos after 9786
