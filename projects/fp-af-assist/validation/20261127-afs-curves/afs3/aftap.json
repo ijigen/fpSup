@@ -1,0 +1,27 @@
+{
+ "end": {
+  "tag": "END83",
+  "bytes": "174848",
+  "reason": "idle",
+  "rc": "-7",
+  "trigger": "0",
+  "reply_len": "0"
+ },
+ "reply": "REPLY ",
+ "fpp1": {
+  "images": 11,
+  "skipped_bytes": 0,
+  "resyncs": 0,
+  "torn": 0,
+  "seq_gaps": {},
+  "leftover": 0
+ },
+ "aftap": {
+  "aftap_images": 11,
+  "records": 42,
+  "rejected_records": 0,
+  "record_seq_gaps": 34,
+  "other_images": 0,
+  "stale_records": 32
+ }
+}
