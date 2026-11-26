@@ -1,4 +1,297 @@
-# QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.4test
+# QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.11test（離線候選）
+
+## 0.0.11test（候選；2026-11-26，0.0.10test 上機 SS3673–3675 失敗後；離線，沒上機；`out/fpSup/QS-Share_v0.0.11test.BIN` 277,256 B sha256 4f367f95…）
+
+- **原因 [驗：頁面資料；因果為推，與兩次上機症狀都吻合]**：每格成員 `String` 的本地編號撞了。原廠一個物件的元件／事件／clip 共用一套編號
+  （`QS_CINE` 955 個物件沒有一個重疊）；成員的 drawText 是 1..N，clip 卻從 3 開始：
+  0.0.9test 的顏色 clip 3 = drawText 3（大值）→ 顏色 clip 失效 → 小字白（SS3672 那個「Color 乘 0.62 沒效」）；
+  0.0.10test 加了 drawText 4 → 我們說明書的 clip 4 = drawText 4 → 說明書對成員的那一行失效：成員不顯示、沒有文字（SS3673：值全空、
+  RECIPE/MB/s/QR 的文字標題也沒了）。0.0.10 加的 Icon02 事件不是原因（它播的是同一份說明書，那一行本身就壞了）。
+  既有的測試只查事件與 clip 的編號，沒把 draw 元件算進去。
+- **修法**：成員編號 objectBase 0、drawText 1..4、clip 從 5 起（顏色 5、我們的說明書 6、原廠說明書的藏行 7..、id 群組 7+40）。
+  `Layer.test_new_local_ids_are_unique_per_object` 改成所有元件／draw／事件／clip 一起查；用 0.0.10 的編號（資料突變 `clipclash`）跑這個測試會失敗（已跑過）。
+- **開機時表沒接手（MV_QSMENU_QS1..8 = 20 17 21 22 …）**：離線查不出開機發佈 `C04CB864` 與 sup entry 的先後 [推：發佈比 entry 早，veneer 還沒裝，
+  `qc_early` 根本沒被叫到]。上機讀（S = 區塊 + 277312；0.0.10 也是同一個位移）：S+68060 `site_ours[6]`、S+68092 `site_stock[6]`（C04CB864 經過我們的次數；
+  兩個都 0 = 發佈時 veneer 還沒裝）、S+68036/68040 `site_ours[0..1]`（QS 建頁讀表的次數，對照用）、S+68704 `early_done`、S+68708 `early_built`、
+  S+68712 `early_dropped`、S+68716 `collected`、S+67636 `tbl_from`。畫面上不靠開機接手：開 QS 時的版面載入會收集並重發我們的 id，
+  0.0.10 加的 Icon02 事件在 id 換成我們的時候重播我們的說明書。
+- **沒測**：上機；開機發佈與 entry 的先後；其餘同 0.0.10test。
+
+
+## 0.0.10test（候選；2026-11-26，0.0.9test 上機 SS3671/SS3672 後，Bei 同意的修法；離線，沒上機；`out/fpSup/QS-Share_v0.0.10test.BIN` 277,256 B sha256 1a4254c5…；0.0.9test 檔保留）
+
+- **小字顏色**：Color 群組乘 0.62 對 drawText 沒效（SS3672 全白）→ 成員的小字改成兩個 drawText、各自直接設 `color` 欄位（頁尾選項列的形式，上機看過）：
+  drawText 1 灰 `0x9E9E9E`（0.0.7 的 0.62）、drawText 4 黃 `0xF0B54C`（0.0.7 的黃）。Sensor Lab 回 `QSC_T_APPROX`（RES／RECIPE 配方短、MB/s 超過媒體 75%）→ 黃那行；
+  0.0.9 的「黃→灰」是錯的。標題、大值仍由格子 Color 群組 clip 白／灰。反灰（鎖住）時小字顏色不跟著變（固定色）[推：0.0.7 的小字是 clip 乘色，實際有沒有生效沒查清]。
+- **開機時原廠 id**：
+  - 開機發佈 `C04CB864`（`FUN_c04cb188` ← `FUN_c0492c70`）在收集之前讀 8 格；0.0.8/0.0.9 的表要等收集才建 → 那時回原廠 id（0.0.8 上機看過 20 17 21 22…）。
+    改成第一次被攔的讀／寫就建表（`qc_early`：所有 entry 跑完〔`SL_SVC_AT` 0〕才做、ZQS 在就不做；收集用戶端、照記錄或「學我放」建表、轉換表同時有我們的 id 對）；
+    收集時沿用（不重收）；收集失敗 → 表關掉、重發原廠 id。[推] 開機發佈時我們的 veneer 是否已裝（sup entry 與 `FUN_c0492c70` 的先後）離線查不到；若發佈更早，仍會先發原廠 id，由下面那條補救。
+  - 原廠說明書在我們的格子上播的情況 [驗：資料＋Play 模型]：id 群組管不到的 QSMENU 事件只有 118／119（`MV_DNGQuality`／`MV_MOVQuality` → FORMAT）與 150
+    （`CM_WBFIX_ColorTemp` → K 值），它們的開關由說明書自己設。格子先以原廠 id 建頁（例：開機發佈的原廠 id）播過 FORMAT／RES 說明書，
+    之後 id 變成我們的、`QSC_F<k>` 沒變 → 我們的說明書不重播：成員被藏、原廠內容留著、118 可能還開著 → 再有 `MV_DNGQuality` 變化又播 FORMAT（SS3671 的樣子）。
+    修法：Icon02 上加一個我們的事件（`MV_QSMENU_QS<k>`，範圍 49..72，0.0.7 值群組事件的形式），id 一變成我們的就以 `QSC_F<k>` 播我們的說明書（關 118/119/150、藏共用物件、顯示成員）。
+    原廠記錄沒有多動（Icon02 物件的 local 數本來就在改）。
+- **測試**：`StockForm.test_id_change_into_ours_plays_our_group`（Play：以原廠 FORMAT／RES／DC 建頁 → id 換成我們的 → 成員顯示、共用物件藏、118/119/150 關、之後原廠值變化不播）、
+  `test_qsct.Table` 三項 early（開機發佈讀到表、轉換表有我們的 id、收集不重收；entry 未完／ZQS 不建；收集失敗表關、重發原廠 id）、成員 4 個 drawText 與顏色欄位、黃線回來（含只有黃線變化也會貼）。突變：test_qs_page 123/123、test_qsct 59/59、test_api5 24/24、test_api7 21/21、test_api8 18/18。
+- **沒測**：上機（顏色欄位、開機第一次開 QS）；開機發佈與 sup entry 的先後；`qc_early` 在開機發佈那個執行緒呼叫 loader 服務（`sups_list`／`find`）是否安全 [推]；
+  `qc_texts` 的堆疊多用 512 B（四個文字緩衝）。
+
+## 0.0.9test（候選；2026-11-26，Bei 看過 0.0.8test SS3670 後的決定，`notes/QS_TILE_DRAWING.md` §7；離線，沒上機；`out/fpSup/QS-Share_v0.0.9test.BIN` 274,632 B sha256 551d481a…；0.0.8test 的 BIN 保留在 out/）
+
+- **大值**：改回 drawText 的 inline `font_menu_LB` 字圖（0.0.4–0.0.7 上機看過的樣子），放在每格那個成員的 drawText 3
+  （rect (0,96,256,62)、字級 54——原廠有小字的格子把值放在 y≈96）；我們的說明書把 `Digits` 設不顯示（0.0.8 用 Digits：
+  它的 drawImageLayout 字元表沒有字母與 ×，SS3670 畫成缺字方塊）。大寫、`·`/`~` 拿掉、數字間 x→×（§4d）；太寬（>220 px）→ 一般字型（live 3 規則）；不截字。
+  API 4 的鎖頭圖回到值的位置（v0.3.2）。
+- **小字**：一般字型，顏色由格子 `Color` 群組的 clip 乘 0.62 灰（0.0.7 上機看過的灰）；字串照 Sensor Lab 原文（大小寫、`·`、`~`、`ms` 都不改），黃→同一行灰。
+- **標題**：沒動（成員的 drawText 2 照 0.0.8，只給 API 4 的文字標題／子 QS 項目名／鎖頭）；RECIPE／MB/s／QR 之後走私有圖示。
+- **原廠記錄**：種類同 0.0.8test——原廠說明書只多「成員不顯示」一行（40 份；兩份 RES 由 id 群組代藏），其餘是我們的記錄、
+  共用物件的 local 數、Color 群組的成員顏色配對（現在 3 個 drawText 各一組顏色）。page_audit：每格新增 1（`String`），改到原廠記錄 598 / 14285。
+- **開發用探針**（不進正式行為，預設關）：狀態 S = 區塊 + 274688（這個 build 的 `state_off`），用 shell 寫：
+  S+68172 `dbg_tile`（1..8，0 關）、S+68176 `dbg_len`（位元組數，≤511）、S+68180 `dbg_char`（重複的 ASCII 字元；0 = 0–9 循環）、
+  S+68184 `dbg_glyph`（1 = 每個字元換成 0.0.8 的 font_S 字圖 markup，約 22 B 一字）；下一次文字更新（轉盤、換焦點、重開 QS）那格小字就換成它，
+  S+68188 `dbg_shown` 計數。用法：同一格先 `dbg_char '.'`（窄）再 `'W'`（寬）相同長度，比較消失的點是跟位元組還是寬度走。`mem set` 偶爾掉寫入，寫完讀回。
+- **測試**：`TextRule` 改成小字原文、大值規則表（含太寬改一般字型、不截字）與探針三種模式；成員 3 個 drawText 與灰色 clip；
+  我們的說明書 Digits 不顯示、三個 text 鍵；鎖頭回到值（`test_api5` 恢復 0.0.7 的測試）。
+- **沒測**：上機的一切（drawText 3 在 y 96 的實際位置、灰色、DC/RES 小字的長度或寬度上限——探針就是為了這個）；
+  RECIPE 值 `12b 1x2` 這類在粗字圖下超過 220 px 的值會改成一般字型（live 3 的規則照舊，是否要放寬沒問）；fp L、錄影中、HDMI、觸控。
+
+
+## 0.0.8test（候選；2026-11-26，`notes/PLAN_0.0.8.md` 步驟 1「8 格表」＋2「清單」＋3「格子的說明書」；離線，沒上機；`out/fpSup/QS-Share_v0.0.8test.BIN` 269,576 B sha256 6207d896…；上機過的 0.0.7test 原檔在 `validation/20261126-v007test/`）
+
+### 步驟 2：CINE 清單不列被取代的原廠列
+
+- CINE 四份清單（`Y2_3_CINE`、`_W91C1`、`_angle`、`_angle_W91C1`，同 C1 的共用取檔處理器 `C05E5BEC`）：有功能註冊了
+  `QSC_F_REPLACE(12/21/23/25)` → 原廠 UI 17（DC）／20（FORMAT）／21（RES）／22（FPS）那一列**不在清單裡**；STILL 清單不動（不在 E.CSVS）。
+- **我的決定（要 Bei 確認）**：取代功能自己的列**放在被取代那列的位置、用它的 NO**，不是加在清單尾端。
+  理由：編輯頁的 `index` 影格記的是「每個原廠 id 在第幾列」（例 UI 23 → 列 11），抽掉一列又加在尾端，後面所有原廠列都往前移一格，
+  原廠 id 的游標就指錯列——要改那些原廠鍵。放在原位：原廠列的位置全部不變、清單總數不變，編輯頁不用改原廠影格。
+  W91C1 兩份沒有 UI 17（第 7 列是 16 CropZoom）→ DC 加在尾端（fp L 用，沒測）。
+- 證據：四份清單的列、編輯頁 `index` 在原廠 id 的值（UI 17 → 7.0、20 → 8.02、21 → 9.02、22 → 10.02、48 → 31.0：`editor_data.tiles`）。
+- 測試：`test_api5.test_editor_hides_replacement_rows_and_keeps_other_functions`（改寫：四份清單都沒有 17/20/21/22、其餘原廠列同位置同 NO、
+  取代功能在原位、W91C1 的 DC 在尾、編輯頁我們 id 的列號、原廠 id 的列號沒動、Visible 33、總數 34）、
+  `test_still_lists_and_no_replacement_untouched`（沒有取代功能：原廠列全在、我們的接在後面）。突變 4 個新的（1 個等價突變已註明不列）。
+- 沒測：fp L（W91C1 清單、編輯頁的 W91C1 雙胞胎影格）；相機上清單列的畫面（用原廠列一樣的 CSV 形式，沒上機）。
+
+### 步驟 3：格子的說明書（Bei 11-26 選 (b) 只給小字：每格加一個共用成員）
+
+- **格子裡**（`qs_page_data.Design.tile_edits`）：
+  - **加的物件每格 1 個**：`String`（Icon02 的子物件，共用值組的成員，同 `TC`／`HeadphoneVol` 的形式）：建頁時 `is-visible 0`；
+    drawText 1 = 小字（rect (24,150,208,40)、字級 30、原廠小字灰 `0x898989FF`＝`21_MV_Resolution` 的 Icon 顏色 0.537）；
+    drawText 2 = 文字標題（API 4 `QSC_F_TITLE`、子 QS 的項目名、鎖頭圖；rect (0,38,256,48)、字級 40，白／灰由格子的 `Color` 群組）。
+    沒有綁定事件（文字由群組的鍵給）。
+  - **每一份原廠說明書**（Icon02 的 42 份「設 shared 值物件 is-visible」的群組）加一個配對：`String` is-visible 0（鍵在 0，所有影格）。
+    **例外**：`20_MV_Resolution`、`21_MV_Resolution` 兩份是 uishare QS 配方（res-custom 的記錄層）也改的記錄——兩層改同一筆會丟一層的改動，
+    所以沒加；改由 id 群組 `Icon02` 加一個配對（原廠 id 全部 0、我們的 id 1）在每個原廠 id 藏它。每格實際 40 份＋id 群組。
+  - **我們的說明書**（每格一份，`NoDisp`，Icon02 擁有，同 `21_MV_FrameRate` 形）：19 個共用值物件全設 is-visible（`Digits` 1、其他 0）；
+    `Digits` 位置 x 39（原廠顯示 Digits 的群組都這樣設）、`text` 在影格 1／2 = 值的兩個緩衝；`String` 顯示、兩個 drawText 的 `text` = 小字／標題緩衝；
+    QSMENU 118／119（每份原廠說明書都關）與 150（子 QS 活著換 id，§4b）關。區間 0..66。
+  - **播放**：QSMENU 加一個事件聽 `QSC_F<k>`（int）→ controlAnimation（Icon02 的我們的群組，影格 = `QSC_F<k>`），type 由 id 群組在
+    我們的 id 開、原廠 id 關（原廠 ActDeact／值事件同形）。0.0.7 的反灰事件（`QSC_G<k>`）保留。
+  - **拿掉**：T1（每格 4 個文字物件＋2 個鎖頭圖、它們的綁定與 Color 配對）、0.0.7 的值群組（藏 19 個物件，由 Icon02 事件播）、
+    重新啟用標記（QSMENU 事件、`QSC_Key` 8..15 的 C 處理）、空白貼文。保留：R1/R2/R3、I1（標題外觀）、K1/K2、F、go、轉盤提示、重試物件。
+- **C**（`qsct.c` `qc_texts`）：每格算 標題／值／小字，寫進**另一個**緩衝（`txt[k][role][sel]`，私有 id 由 P_TXT 修補進群組的鍵），
+  再貼 `QSC_F<k>` = 1 + sel（int，必然是變化 → 事件會跑）。只在我們的 id（含空白格）做；原廠 id 不碰。文字不再走 `POST_STR`，
+  GUI 的 0x400 文字區只剩頁尾在用（重試照舊，測試改成頁尾）。
+- **文字規則**（Bei 11-26，§4d；`qc_norm`）：小寫→大寫；數字後的單位用原廠單位圖（mm cm m s ms=m+s min h MB GB TB；`/` 後的 s）；
+  數字間的 x→×；`·`、`~` 拿掉；連續空白一個；黃→灰（小字只有一行灰）。小字用 `font_S` 字圖（A–Z、0–9、`. : ; - / + × ° ±`、
+  單位圖；`%`、`#` 沒有 → 留一般字）。值：給 `Digits` 的純文字（它自己的字圖對照），單位字母照留，最多 13 字（字位數），多的截掉（`big_cut` 計數）。
+- **角色對照（證據）**：
+  | 角色 | 物件 | 依據 |
+  |---|---|---|
+  | 大值 | 原廠 `Digits`（drawImageLayout，13 個字位）| 原廠 K（`18_CM_WhiteBalance_Value`）、快門／光圈的值都用它，x 39、`text` 鍵 |
+  | 小字 | 我們的 `String` drawText 1，`font_S` 字圖 | 原廠小字是整張圖（`Icon3`/`Icon`，見下表）；Bei 選 (b) |
+  | 文字標題 | 我們的 `String` drawText 2，一般字型 | 格子沒有能寫字的標題物件 |
+  | 鎖頭 | 標題鎖／API 3 鎖：標題行 inline 圖；小字鎖、API 4 值鎖：小字行 inline 圖 | `Digits` 畫不了圖；0.0.4 起的 inline 形式 |
+  | 標題圖 | DC/RES/FPS/FORMAT 及其他：0.0.7 的借用外觀（I1）| RECIPE／MB/s／QR 的私有圖**沒做**（見沒測） |
+  | 反灰 | 格子 `Color` 群組（`QSC_G<k>` 事件，0.0.7 形式）| 0.0.7 |
+- 查證時的表（原廠能寫字的物件）：
+
+| 物件 | 位置（格內）| 字型 | drawImage 元件數 | 原廠放過的最長字 |
+|---|---|---|---|---|
+| `Digits` | (40,126) 178×51，值列 | 大（LB）| 13 | `172.8d`（d/s/K/P 是特殊字圖）|
+| `Digits3` | (31,126) 194×38，值列 | LB | 11 | `119.88`（D/M 是 DNG/MOV 字圖）|
+| `font_menu_LB` | (39,126) 178×51，值列 | LB | 5 | `x1.00`（5）；字母 B G M O R P Y E |
+| `AutoGain/ManualGainCh1` | (31,108) 194×38 | `Font_menu_MB` | 4 | `-12D`（4）|
+| `ManualGainCh2` | (31,108) 194×38 | `Font_menu_MB` | 4 | `-12D`（4）|
+| `C1..C6` | 自訂模式圖示裡 | — | 2 | `C1` |
+
+- **page_audit**（`python3 -B tools/page_audit.py`，讀建好的 BIN）：每格新增物件 **1**（`String`，id 30000..30007，父 Icon02）；
+  格外 175（頁尾選項列、轉盤提示、按鍵、go、重試等，同 0.0.7）；改到的原廠記錄 598 / 14285：每格 40 份原廠說明書＋id 群組 `Icon02`
+  多一個配對（grew）、共用值物件與 QSMENU 的 local 數（set）、Icon01／Icon02 事件範圍、Icon01_CINE 外觀鍵、QSMENU 型別 clip、Color 群組、標頭。
+- **測試**：`test_qs_page.Tiles.test_one_object_of_ours_per_tile`、`StockForm.test_every_stock_value_group_hides_our_member`、
+  `test_our_value_group_is_the_stock_form`、`test_frame_event_on_at_our_ids_only`、`test_at_our_ids_only_our_events_play`（Play 是**宣告的模型**）、
+  `TextRule`（§4d 的表經 ARM 實跑；13 字截斷）；改寫：`texts()` 從緩衝讀、`StrBuf` 改頁尾、值改大寫、API 4 鎖頭在小字、`test_api5` 鎖頭幾何。
+  拿掉：T1 的三項、markers 兩項（功能拿掉了）。突變：新增 7 個資料、12 個程式；0.0.7 的 12 個隨程式拿掉，1 個（磚文字緩衝的空白初值）變等價、已註明。結果：test_qs_page 115/115、test_qsct 54/54、test_api5 24/24、test_api7 21/21、test_api8 18/18。
+- **沒測（要上機）**：
+  1. GUI 真的派送：群組的 `text` 鍵用**私有 id 指到狀態區的緩衝**（編輯頁的 drawText 鍵上機過；drawImageLayout 的 `text` 鍵用私有 id 沒有先例）；
+     換緩衝後同一影格重播會不會重畫（我們每次換影格 1↔2，避免同值）。
+  2. `Digits` 能畫哪些字：它的字圖對照在韌體裡沒讀；原廠只放過數字、`. + -`、K、s、d、P、n。**大寫字母（OG、DNG、OFF、BIT…）畫不畫得出來不知道**；
+     `×`、`=` 也不知道。13 字以上截斷。
+  3. drawText 裡的 inline 字圖**不會被上色**（live 3 上機過）→ 小字設了灰，但 `font_S` 字圖可能畫成白色；鎖頭圖同理。
+  4. 子 QS 回到原廠 id 時原廠說明書會不會重播（0.0.7 的標記本來要量這個，已拿掉）；不重播時那格會停在我們最後的內容（`String` 由 id 群組藏起來，
+     但 `Digits` 會留著我們的值）——關 QS 再開就好。
+  5. 小字 30 px 行裡放 `menu_lock_qs`／`menu_select_lock` 圖的大小與位置。
+  6. RECIPE／MB/s／QR 的私有標題圖：uishare §4.2 的私有 pack（`C05E84D8`）沒接，這三個仍是 0.0.7 的借用外觀——**剩下的工作**。
+  7. 兩份 RES 說明書沒加藏行（res-custom 共用記錄）；res-custom 同卡時的互動沒跑。
+  8. 錄影中的 QS、HDMI、觸控、fp L。
+
+### 步驟 1：8 格表
+
+- **改了什麼**：QS-Share 有自己的一份 **CINE 8 格表**（internal id，我們的功能直接放 54+i），存在本 BIN 的記錄（`QSC2`，
+  在原 `QSC1` 的位置 `rec_off`：`{magic, 2, 8 × {key[4], id}, FNV}`；key = 功能的 {sup_id, 名字}，key 為 0 = 原廠 id）。
+  - 收集時建表：有 `QSC2` → 照記錄（功能的用戶端不在 → 那格顯示用戶原廠設定、key 保留，回來就回來）；
+    有舊 `QSC1`（≤0.0.7test）→ 轉換：記錄說是我們的、那格仍是記錄的占位 → 我們的 id；其他一律用戶的原廠 id
+    （用戶改過 → `stale`；用戶端不在 → 用戶的、key 保留）；都沒有（第一次）→ 抄用戶目前 CINE 8 格（設定影像 `STORE+0x2700`，與模式無關），
+    原廠 12／21／23／25 換成註冊了 `QSC_F_REPLACE(那個值)` 的功能。表與用戶的不同 → 重發 `MV_QSMENU_QS1..8`（同 C7 的做法）。
+  - 換掉 8 條 ARM `bl`（claim 的原廠字 = `bl_to(site, 目標)`，`SL_CHAIN`，每條一個 cave veneer）：讀 `FUN_c0061b08` 的
+    `C0580490 C0580500 C0471148 C0473B40 C0477938 C048C7D8 C04CB864`、寫 `FUN_c0061ac8` 的 `C04AC860`。
+    CINE（`FUN_c0058340(FUN_c0057ae8()) == 1`）且表啟用 → 讀寫表；否則呼叫下一層（原廠）不變。
+    寫入一個 ≥54 的 id 而表沒啟用（STILL 等）→ 不交給原廠寫入（`tbl_dropped`；正常流程不會發生）。
+  - **不攔**（Bei）：QR 匯出 `C053DBF8`、匯入 `C053DB78`、恢復預設 `C04B4688` 的 16 處、shell `C0401CBC/C0401CE4`。
+  - **拿掉**：C5（存檔換占位）、C6（QR 讀取換占位：`C053DBF8` 不再 claim）、C7（開機放回）、占位與 `last[]` 快照。
+    原廠設定區（`0xC31B0ABC` CINE／`0xC31B07A4` STILL）不再有我們的 id。
+  - **存檔點 `0xC0088C60` 保留**，但只用來寫我們的記錄：原廠存檔先照跑（不換任何東西），表與 BIN 上的記錄不同才寫
+    （寫前 `file_is`、絕不建檔、錄影中不寫、收集前不寫——同 0.0.7test 的寫法，只是內容換成 `QSC2`）。
+    這是我選的時機（跟原廠存設定同一刻、0.0.7test 上機寫過的路）；**不是 Bei 定的**，要改成「編輯時立刻寫」要另議。
+  - C 自己讀格子（`qc_slot_ui`：QS 文字、子 QS、emit）改讀表（表啟用時）。`qc_qs_id`（QS 開著時原廠 12/21/23/25 當我們的）保留。
+  - cave：48 → 112 B（13 個 8 B veneer）。`struct st` 只在尾端加欄位（舊位移不動）。`build_qsct.py --settings-from` 也收 `QSC2`。
+- **寫入要不要發通知（查證，離線）**：
+  - `FUN_c0065830` 裡的 `FUN_c001a048(FUN_c0019dc0(), 0x20000, 0, 0, 0x10000001, …)` **不是通知，是 trace 紀錄**：
+    `FUN_c0019dc0` 回 `0xC303448C`（trace 物件），`FUN_c001b078` 以遮罩 `[obj] & 0x20000` 過濾、配一筆紀錄（時間、核心），
+    `FUN_c0019f68` 輸出／呼叫 trace hook；整個韌體約 900 處同一形式（`blk_c00.c` 等）。[驗：反編譯]
+  - 真正的變更通知在 `FUN_c0070a38`：值**有變**時 `vt+0x30` 與 `FUN_c00911a0(item, slot, 1)`（設定項的觀察者派送）。
+    誰觀察 8 格這個設定項：**沒查**。
+  - 編輯器的寫入來源：`UicGuiMenuQsCustom::v25` 訂閱 `ST_/CM_/MV_QSMENU_QS1..8`（`FUN_c0560fb0`）→ `FUN_c057ec70`..
+    → `FUN_c06c7bc0`（UI→internal）→ `(*obj+0x44)()` 的物件 `+0x374` → `MenuAction_w71c1 v219`（`C04AC840`，
+    vtable 0xC0CDE064：靜態物件 0xC0CDE030 的第一字，`+0x374` = 0xC0CDE3D8 → C04AC840）→ `C04AC860 bl FUN_c0061ac8`。
+    [驗：反編譯＋映像；「+0x44 回的就是這個物件」是推論]。所以**寫入發生時 GUI 的 `MV_QSMENU_QSk` 已經是新值**（是頁面寫的），
+    我們的寫入**不另外發通知、不重發**。之後 QS 建頁（C0580490/500）、編輯頁開頁（C0471148）、重發（C0477938/C048C7D8）都讀表。
+    `notes/QS_SLOT_TABLE_ACCESS.md` §3 那句「攔寫入時要照樣發這個通知」[推] 是錯的，已在該檔訂正。
+- **測試**（`test_qsct.Table`，ARM 實跑；harness 加了 `FUN_c0061ac8` 的 Python 模型，跟 `FUN_c0061b08` 一樣依模式讀寫設定影像）：
+  映像裡所有 ARM `bl` 到兩支入口 = 攔的 8 處 ＋ 不攔的 20 處、沒有字面指標；7 個讀點在 CINE 讀表（原廠 getter 一次都沒被叫）、
+  寫點寫表；STILL 時 8 處都走原廠（STILL 自己的格子）；不攔的 20 處到原廠設定區（表不變）；沒有用戶端／收集前一切原廠；
+  開 QS、編輯、轉盤、子 QS、存檔前後原廠設定區 0x4F00 B 逐位元組不變、flash = 用戶原設定；第一次建立（Sensor Lab 形式的
+  `test_api5` 用戶端：`[21,12,23,25,39,9,3,19]` → `[57,54,55,56,39,9,3,19]`、key、重發）；`QSC2` 寫入／下次開機讀回／不變不重寫；
+  用戶端不在 → 用戶的、key 保留、記錄不變、回來就回來；`QSC1` 轉換（是我們的／用戶改過／孤兒三種）；壞的記錄 → 第一次建立；
+  不建檔、錄影中延後。`Registration` 改成核對 8 個新 claim、`C053DBF8` 與其他不攔點未被 claim、關機寫回。
+  - 改掉的舊測試：`SaveSwap`（C5/C6/C7 的 13 項，功能拿掉了）整類換成 `Table`；`test_qs_page.set_cine` 改經編輯器寫點
+    `C04AC860`（以前直接寫設定 RAM＝0.0.7test 的設計），`Keys.test_ael_opens…` 與 `test_api5` 三項的「設定 = 我們放的」改成「表 = 我們放的、設定不變」。
+  - 突變（`test_qsct.py --mutate`）：C5/C6/C7 的 12 個隨程式拿掉；表的 24 個新增（見 MUTANTS 的 0.0.8test 段）。
+- **沒測（離線證明不了，要上機）**：
+  1. 相機上 `FUN_c0058340(FUN_c0057ae8())` 在這 8 處被呼叫的當下是否等於「原廠這次讀的是 CINE 那組」（§1 [推]）。
+  2. 不發 `FUN_c00911a0` 變更通知的後果：誰觀察 8 格設定項沒查；編輯器寫完後畫面是否照常（推論：頁面自己寫的，應該照常）。
+  3. 編輯頁開頁讀到取代功能（Sensor Lab 的 DC/RES/FPS/FORMAT，54..57）時的格子外觀與清單游標（E4 的影格有、清單列是被取代原廠功能那列）；
+     步驟 2（清單不列 17/20/21/22）沒做，原廠那列選得到、選了表就放原廠 id（QS 開著時 `qc_qs_id` 照 0.0.7 當我們的）。
+  4. 恢復預設在 Sensor Lab 啟用中：只重置用戶的原廠設定，QS 不變（`QS_SLOT_TABLE_ACCESS.md` §5 的預期，Bei 要確認是不是想要的）。
+  5. 開機發佈 `C04CB864` 與第一次版面載入（收集）的先後：先 → 發的是原廠值、收集後我們重發；後 → 讀到表。兩種都只在 harness 的模型下想過。
+  6. 存檔點寫記錄：關機存檔的時序、錄影中延後、`menu save`；`QSC1→QSC2` 的轉換沒有用真的舊 BIN（用測試自己做的 `QSC1`）。
+  7. cave 多要 64 B：全卡（所有 sup 一起）cave 夠不夠沒算。
+  8. QR 匯出（不攔）讀用戶的原廠設定——現在原廠設定裡不會有 ≥54，所以 C6 的「匯出表沒有 ≥54 就卡住」不會發生；沒上機。
+  9. 錄影中的 QS、HDMI、觸控、fp L（同計畫的「沒測」）。
+- **狀態（`mem get`，S = B + `state_off`，這個 build 231936）**：+66352 tbl_on、+66356 tbl_from（1 第一次、2 QSC1 轉、3 QSC2）、
+  +66360 表 8 格、+66392 各格 key（16 B 一格）、+66520 BIN 上的記錄（43 字）、+66692 8 個點的位址、+66724 下一層、
+  +66756 從表服務的次數、+66788 交給原廠的次數（各 8 字：7 讀 + 寫）、+66820 tbl_dropped；
+  +3224 saves、+3240 restored、+3244 stale、+3248 orphans、+3252 writes、+3256 write_fails、+3264 busy_skips（同舊位移）。
+
+
+## 0.0.7test（2026-11-26，Bei：「我們的功能要像是原廠的一樣」——像原廠加一個功能那樣加，離線候選，沒上機）
+
+- **設計（Bei 2026-11-25）**：我們的每個功能是 8 個原廠格子裡的新 id；格子依 id 切換要顯示什麼，跟原廠功能完全同一套。
+  不在原廠內容上面疊東西、不從外面藏或驅動原廠、不另做 QS 畫面。原廠 id 的影格／物件不變，只在旁邊加我們 id 的，用原廠的形式。
+- **原廠範本（頁面資料）**：標題＝Icon01 的外觀 clip 依 id 的影格；值＝Icon02 底下 19 個共用的值物件（Digits、Icon、TC、aperture…），
+  每個原廠功能有一個 Icon02 擁有的群組，對所有共用物件設 is-visible（用到的顯示、其他藏），由 QSMENU 裡該功能的變數事件播；
+  那些事件只在該 id 開（Icon02 群組裡 QSMENU 的 type clip）。反灰＝格子根的灰階動畫，由 QSMENU 的 ActDeactNN 事件（同樣依 id 開）播。
+  轉盤／AEL＝FR..BL、AEL 的 keys clip 依 id 開那個 id 的 keyEvent；選項列＝QSMode Footer 群組與每個 id 的 holder。
+- **對照（0.0.2–0.0.5 → 0.0.7）**：R1/R2/R3、K1/K1'、K2、I1、T2、F、go、轉盤提示保留（本來就是原廠形式）；
+  **I2（藏 Icon02 容器）拿掉**，改成每格一個我們的值群組（Icon02 擁有、19 個共用物件 is-visible 0），由 Icon02 上一個
+  `MV_QSMENU_QSk` ∈ 49..72 的事件播；文字與鎖頭圖改成 Icon02 底下的值物件；**反灰事件改到 QSMENU、用我們的 type 屬性只在我們的 id 開**；
+  修 1、M、Option 第 14 格、g_assert 拿掉；QS_AELbtn 改由我們的 holder（`dial_on` 物件）在頁面寫 1。
+- **白 K 的原因（資料，推論＋上機吻合）**：0.0.4/0.0.5 的反灰事件放在每格（包括原廠格）的標題文字物件上、沒有依 id 開關，
+  建頁時 QSC_G7=0 就把第 7 格（K）播成白的（SS3659 第二次開是白 K）；原廠只開時 AWB 下 K 是灰的（SS3662，原廠正確）。
+  0.0.7 的反灰事件只在我們的 id 開；測試 `StockForm.test_stock_k_grey_as_stock_for_every_sequence`、突變 `greyungated`。
+- **子 QS 回來（沒驗證，這版讓上機自己回答）**：我們的值群組在我們的 id 把共用物件藏起來；回到原廠 id 時要靠原廠功能的事件在 type
+  被重新打開時再跑一次才會重畫——原廠從來不在頁面活著時換 id，不知道會不會。每格 QSMENU 加一個同形式的「標記」事件
+  （type 在所有原廠 id 開、我們的 id 關，變數 `QSC_Mk` 不會變），跑了就頁面寫 `QSC_Key` = 8+k，容器計數 `mk_seen[k]`。
+  開機建頁：原廠格各 1；子 QS 來回一次之後若某格 +1 ＝重新打開會觸發（原廠值會回來）；不變＝不會（那格原廠值會空白，關 QS 再開就好，不會卡）。
+  若不會觸發的替代做法（會改變畫面，沒做）：子 QS 返回時讓 QS 重新載入版面（畫面閃一下、焦點回到原格）。
+- **文字重試**：0.0.4 的「貼 QSC_Key=7 會回呼」不成立（C0593F30 靜默，上機過）。改成貼 `QSC_Rt`（+1），我們的頁面物件對它的變化事件
+  寫 `QSC_Key ← 7`（頁面寫入才會呼叫 qc_key）。兩段都是上機過的機制，組合沒上機。`GUI_STRBUF_STOCK` 保留一半拿掉（沒有可用的重試時它只會擋住我們自己的字）。
+  測試台的 `notify` 對容器自己貼的值會報錯，模擬頁面事件用 `gui_events()`。
+- **QS_FooterGuid1 讀回寫回**（0.0.6）保留；C 不再寫 QS_AELbtn。
+- 0.0.6test（疊在原廠格上面）上機失敗，原始碼與 BIN 存在 `validation/20261125-v006test-overlay/`。
+
+## 0.0.6test（2026-11-25，Bei 的原始設計重做，離線候選，沒上機）
+
+- **上機結果（2026-11-25 晚，SS3660，Sensor Lab 0.0.16test，開機後第一次開 QS）：失敗，不用。**
+  我們的格子底下原廠格的值照樣畫出來（FORMAT 雙重 DNG、DC／RECIPE／MB/s 有原廠 OFF／LOCK、RES／FPS 只剩原廠值）；
+  QSC_V2..V4 是空白；選項列只有框和 MOV；K 格值「————」有了但 K 灰。
+  - 從我們的物件對 Icon02 設 is-visible 0 沒有把它的值物件藏起來：測試模型「藏了父物件就藏整個子樹」對這個情況是錯的（或動作沒生效；推論，沒分清）。
+  - V2..V4、選項列空白：0.0.4test 的重試靠「我們自己貼的 QSC_Key=7 會回呼 qc_key」，但 C0593F30 是靜默寫入、不回打訂閱
+    （本 README「子 QS」節，上機過）——重試從來不會發生。0.0.5test 的保留一半讓更多文字被擋下，所以第一次開就看得到。
+    （由已記錄的韌體事實推出；擋下計數 deferred/retry 沒讀。）
+  - K 灰：原因不明（這版完全不動第 7 格的記錄；我們的「顯示」事件建頁時對它的 Icon01／Icon02 設可見＝原本狀態）。
+  - Bei：「不要讓我們做的 qs 寄身在其他 qs 上面」。這版的做法（從我們的物件藏／驅動原廠格）不符合，不再沿用；
+    測試裡被推翻的兩個模型假設已在 `test_qs_page.Play`、`StrBuf` 標註 CONTRADICTED。
+
+- **設計（Bei）**：我們的格子是 sup 自己做的獨立物件；只有放了我們功能 id 的格位，才顯示我們的格子。**原廠格子本身不改。**
+  之前的版本走偏了：直接改 8 個原廠格（上表 R1/R2/R3/K1/K1'/K2/I1/I2/T1/T2/M/F 的 Option 第 14 格）。
+  上機症狀（SS3658／SS3659）：裝我們的 sup 後，開機第一次開 QS，原廠 K 格只剩灰 K、沒有值，RECIPE 也是灰的；第二次開正常。
+- **現在 QS_CINE 的原廠記錄原樣餵給解析器**。唯一改到的原廠位元組是「頁面大小的計數」：配置標頭（記錄 0：物件數、各元件數、
+  三個預算陣列在原廠項目之後附加）與 Root／QSMode／Footer 三個父物件的子物件數（+10／+1／+1）。不改就加不了任何物件。
+- **我們加的物件**（`qs_page_data.Design`，全部從同頁原廠記錄抄）：
+  - 每格一個 Root 子物件 `Image`（位置、大小同原廠格，沒有 tab-index），放在第一個原廠格之前（焦點框 `Cursor` 之後、原廠格與
+    60% 黑 `BG` 之前——「記錄越前面越晚畫」）：我們的圖示（Icon01 的形式，外觀 clip 依 `MV_QSMENU_QSk`：t(49+i) 借來的外觀，
+    其他 id 寬 0）、標題／值／小字／黃小字、兩個鎖頭圖、**自己的**反灰群組（`QSC_G<k>` 播）。
+    `MV_QSMENU_QSk` ∈ 49..72 → 原廠格的 Icon01、Icon02 `is-visible` 0（原廠 74 筆同形的動作）；∈ 0..48 → 1（原廠 66 筆同形）。
+  - 一個 Root 子物件 `Key`：五個 keyEvent（FR／FL／BR／BL／AEL 各抄最後一個，動作 `QSC_Key ←` 1/2/4/3/5），
+    用自己的 keys clip 只在 t(49) 起開（Button 的 QS_QSMode 事件＋Btn 動作與群組當範本）；
+    `QS_QSMode` ∈ 49..72 → 原廠依 id 的 Btn、FR、FL、BR、BL、QSMode Footer 群組播到 t(`QSC_D`)＝t(30)（沒有 CINE 功能用的 id：
+    資料上那裡沒有任何 keyEvent 開、沒有任何頁尾項目顯示，`check_neutral`）。
+  - 選項列、轉盤提示、go 物件：照舊（本來就是我們的物件）。
+- **原廠格在我們的 id 下畫什麼、為什麼看不見**：原廠事件範圍上限 48、區間到 t(48)，所以那格停在上一個 id 的影格
+  （開機第一次＝記錄的靜態值，例 Icon01 `menu_mode`）。原廠沒有任何 0..48 的影格是「沒有圖」（Icon01 每格都有圖），
+  而格底是 60% 黑透 LV（`BG` opacity 0.6），**不透明蓋住會改變外觀**，所以改成把原廠 Icon01／Icon02 設不可見，id 回到原廠時設回可見
+  （可見是原廠狀態：原廠沒有任何記錄動它們的 is-visible——測試釘住）。
+- **按鍵**：我們的 id 上原廠的轉盤／AEL keyEvent 全關（群組在 D），我們的五個開；原廠 id 上反之、原廠的與原廠頁逐項相同。
+  `QS_AELbtn` **不再寫**（v0.3.2 寫它是因為我們的 keyEvent 住在原廠 AEL 物件裡）。
+- **頁尾提示**：`QS_FooterGuid1` 照 v0.2.3 由我們在自己的 id 上寫（1／0），但**第一次寫之前先讀原廠值**（app 變數物件 vt+0x20），
+  焦點離開到原廠 id 或關 QS 時寫回；id 3（光圈）不寫回——原廠程式在同一個回呼裡自己寫（`FUN_c0582da0` 反編譯）。
+- **拿掉**：R1/R2/R3、K1/K1'/K2、I1/I2、T1 在原廠格內的文字與反灰配對、T2（Dial ON）、M（`QSCT_MENU_BACK` 建置選項整個移除）、
+  Option 第 14 格「MENU Back」、修 1 的 Icon02 重觸發、0.0.5test 的 `g_assert` 反灰重貼。
+- 保留：0.0.4test／0.0.5test 的文字區處理（放不下先不貼、重試、`GUI_STRBUF_STOCK` 保留一半）；API 9 不變（Sensor Lab 不用改）。
+- 新增私有變數 `QSC_D`（整數，定義時 = 30，從不貼）；`struct st` 的 `g_assert/g_asserts` 位置改成 `guid1_held/guid1_stock`，尾端加 `guid1_backs`。
+- **測試**（`test_qs_page`）：`StockUntouched`（每筆原廠記錄逐位元組＝原廠，只有記錄 0 與三個父物件子數不同；標頭只附加；附加的都是我們的；
+  我們對原廠物件的每一個引用列表核對）、`OurTiles`（位置與繪製順序、圖示只在我們的 id、任何 id 序列〔長度 1..3、第一個＝建頁〕原廠格在原廠 id
+  的影格與可見度＝原廠頁、我們的 id 不可見；容器實際走的序列在兩種事件順序下都對；反灰只播我們的群組）、`KeyRoute`（原廠頁重現 10-29 bug；
+  我們的 id 只有我們的鍵、原廠 id 只有原廠的；頁尾在 D）、`Guide`（不寫 QS_AELbtn；FooterGuid1 讀一次、寫回、id 3 不寫回、關 QS 寫回）。
+  移除並說明：`KeyClips`、`Tiles`（釘舊的原廠修改）、`GreyAssert`、`Icon02Return`、`PageStrip` 的 Option 14／MENU 開關三項、
+  `test_api5.test_ael_object_shown_on_our_tiles`（改成 `test_aelbtn_not_written`）與它的兩個突變、`test_api7` 的 QS_AELbtn 斷言改反。
+- **沒測（只能上機）**：GUI 真正怎麼派送事件（測試用的是聲明的模型：記錄順序、看不見的物件不觸發、`on-visible` 只在建頁）；
+  原廠 Icon01／Icon02 被我們設回可見時會不會重跑自己的事件（容器實際走的序列不需要它；別的序列在反序派送下需要）；
+  `changePropertyByControl` 對別的子樹物件設 `is-visible`（原廠有 285 筆跨子樹的 changeProperty，但 is-visible 跨到格子的沒有先例）；
+  我們的物件在原廠格之前的繪製順序；新群組記錄（標頭預算附加的形式 sl_lab_page 上機過，QS 頁沒有）；
+  `QSC_D` 當 apply-frame；K 格第一次開是灰的原因**沒有找到**——這版只是把我們對原廠格的修改全部拿掉，是否因此修好是推論；
+  隱藏期間原廠格子樹事件不觸發，子 QS 中改了原廠設定（例 Sensor Lab 改格率）回來後原廠值會不會重畫。
+- 位元組：0.0.5test 203 516 B → 0.0.6test 205 052 B（+1 536）。
+
+## 0.0.5test（2026-11-25，替後面貼文字的人留位置，離線候選）
+
+- Bei 11-25：「擠掉原廠的資料這是大問題」。韌體的文字區（0x400 bytes，`FUN_c055ee50`）是**貼的當下**放不下才丟，所以同一輪 GUI 裡**最後貼的人**吃虧——
+  我們先把它用到滿，之後原廠（或別的 sup）貼的文字就會被丟。0.0.4test 只保護了我們自己的文字。
+- 改動：`qc_text_fits` 多留 `GUI_STRBUF_STOCK` = 0x200（一半）給後面的人：我們的文字只用到 0x200 為止，放不下的照 0.0.4test 的做法延到下一輪。
+  用量是當場讀的，所以這個額度跟同一輪裡先貼的其他 sup 共用。`QC_RETRY_SOFT` = 4：連續 4 輪都還有文字被擋（別人一直把文字區佔在線以上），
+  第 5 輪起改用整個文字區，重貼才會結束。
+- 0x200 沒有量測依據（原廠一輪最多貼多少文字沒量過；看得到的原廠字串一筆約 110 bytes）。
+- 測試：`test_qs_page.StrBuf` 6 項、突變 19 個（0.0.4test 13 + 0.0.5test 6）。沒上機。
+- **我們的格子反灰狀態每次 QS 開啟重貼一次（`g_assert`）**：上機 11-25（SS3658／SS3659）開機後第一次開 QS，RECIPE 整格是灰的、`QSC_G5` 卻是 0，
+  第二次開（所有變數都一樣）就正常。頁面資料裡每一格的「格子根物件的反灰動畫」除了我們的 `QSC_G<k>` 之外，還會被格子裡原廠功能的排除事件播放
+  （`EXCL_ApertureQs`、`QS_ACTDEACT_ActDeact48`…，`test_qs_page.GreyAssert` 逐格核對），而我們的 id 只有 `QSC_G<k>` **變了**才播——
+  韌體對同值不通知。所以頁面建立時被別的功能弄灰的格子，換成我們的 id 之後沒有人把它弄回來。修法：QS 這一輪第一次變成我們的（版面載入後第一次焦點通知）時，
+  把我們每一格的狀態當成「變化」貼一次（先貼相反值再貼正確值，跟 `QSC_Arw` 同一個寫法）。**只動我們的格子**。
+  「第一次開就是這個原因」是從頁面資料**推論**的，沒有在相機上看過修好；原廠的 K 格（同一張截圖也是灰的、沒有值）這版**沒有修**，原因未明。
+  測試 `GreyAssert` 3 項、突變 5 個。
+- 事件佇列的另一個上限（1500 個事件，`FUN_c055e1e8`，`GUI_QUEUE_FULL`，任何種類的事件都丟）這版沒有處理：我們一輪最多約 50 個事件。
 
 ## 0.0.4test（2026-11-24，文字被 GUI 丟掉的修正，離線候選）
 
@@ -428,9 +721,9 @@ svc->provide(svc, QSC_TAG(MY_SUP_ID), &table);     // table/func 常駐在自己
 | — | 收集觸發 | `0xC05D90F0` 第一條 `push.w`（Thumb） | B.W → Thumb veneer；下一層由 `chain_next`，原廠時自己重做 `push.w` 再跳 `C05D90F5` |
 | C1 | CSV 四份 `Y2_3_CINE{,_W91C1,_angle,_angle_W91C1}.cvm` 每個功能一列 `NO,49+i,<圖名>,<標籤>,S` | 共用取檔處理器 `C05E5BEC`（entry 用 fpui_stock 的 HOOK_FV 找到或裝好；列在收集時加，照 uishare 的提交順序） | 資料 |
 | C4 | 轉換器 `[0xC37B7728]` → vtable 複本，只改 +0x344；階段 2 多 8 對 `{70+j, 65+j}`、`{77, 72}`（QS 頁的子項／空白格） | RAM 單例 | `SL_CHAIN`；下一層的表撞到 54..77 / 49..72 → RELEASE |
-| C5 | 存檔替換：序列化前把兩組 8 格裡**所有 ≥ 54** 換成占位，複製完放回 RAM | `0xC0088C60 bl FUN_c0088660` | `SL_CHAIN` |
-| C6 | QR／設定 dump 讀取：≥ 54 → 占位 | `0xC053DBF8 bl FUN_c0061b08` | `SL_CHAIN` |
-| C7 | 開機還原：記錄說是我們的、那格仍是記錄的占位、用戶端在 → 放回 54+i，重發 `MV_QSMENU_QS1..8` | 收集時 | 執行期 |
+| C5 | **0.0.8test 拿掉**（存檔點只寫表的記錄）。舊：存檔替換：序列化前把兩組 8 格裡**所有 ≥ 54** 換成占位，複製完放回 RAM | `0xC0088C60 bl FUN_c0088660` | `SL_CHAIN` |
+| C6 | **0.0.8test 拿掉**（不 claim）。舊：QR／設定 dump 讀取：≥ 54 → 占位 | `0xC053DBF8 bl FUN_c0061b08` | `SL_CHAIN` |
+| C7 | **0.0.8test 拿掉**（改成建表，見 0.0.8test 節）。舊：開機還原：記錄說是我們的、那格仍是記錄的占位、用戶端在 → 放回 54+i，重發 `MV_QSMENU_QS1..8` | 收集時 | 執行期 |
 | E2–E5 | 編輯器兩頁的修正（下節） | `Y2_3C`、`Y2_3C_ShutterAngle` 的執行期項目換成複本 | 資料（uishare FSPG 慣例的複本） |
 | Q | QS 頁 `QS_CINE` 的記錄（下節） | `0xC05E6400` 第一條 `push.w`（Thumb，記錄解譯器）| `SL_CHAIN` 套娃記錄層；收集時建好 114 筆輸出 |
 | K | `QSC_Key` 等 25 個私有 app 變數 | `C05DB309` 註冊、`C0560FB0` 訂閱 `QSC_Key`、`C0593FE0/F30` 寫 | 執行期，無 claim |

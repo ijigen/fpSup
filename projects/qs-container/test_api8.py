@@ -121,7 +121,7 @@ class DialGuide(unittest.TestCase):
         self.assertEqual((c.w(api(c)), c.w(api(c) + 4)), (0x31415351, 9))   # 0.0.2test: API 9
         self.assertEqual(c.vars['QSC_DH'][0], 2)                         # a text
         self.assertEqual(c.vars['QSC_DHB'][0], 0)                        # an int
-        self.assertEqual(QP.NAMES[-2:], ['QSC_DH', 'QSC_DHB'])           # appended: the older ids stay
+        self.assertEqual(QP.NAMES[QP.S_DH:QP.S_DH + 2], ['QSC_DH', 'QSC_DHB'])   # appended: the older ids stay (0.0.6test: QSC_D after them)
         self.assertEqual([ui_id(c, n) for n in FI], [49, 50, 51, 52, 53])
         blob = Q.cblob()[0]
         for k, t in enumerate(QP.DIAL_TEXTS):                            # the BIN's two slots, right after the go text
@@ -379,7 +379,8 @@ MUTANTS = [
     ('box never shown', '(u32)(uintptr_t)qc_name(s, S_DHB), dh ? 1u : 0u);', '(u32)(uintptr_t)qc_name(s, S_DHB), 0u);',
      'test_posted_only_on_change'),
     ('wrong text slot', 'DH_BYTES * (dh - 1u)', 'DH_BYTES * dh', 'test_shown_only_where_the_dials_act'),
-    ('box registered as text', '                     k == S_GO || k == S_DHB), def[3];', '                     k == S_GO), def[3];',
+    ('box registered as text', '                     k == S_GO || k == S_DHB || k == S_RT || k == S_MK || k - S_FRM < 8u), def[3];',
+     '                     k == S_GO || k == S_RT || k == S_MK || k - S_FRM < 8u), def[3];',   # 0.0.8test: pattern since 0.0.7test's S_RT / S_MK
      'test_api_version_and_variables'),
     ('texts not borrowed', 'svc->borrow(svc, s->block + c->names_off, s->block + c->dial_off + 2u * DH_BYTES)',
      'svc->borrow(svc, s->block + c->names_off, s->block + c->go_text_off + GO_TEXT)', 'test_texts_are_borrowed'),

@@ -118,32 +118,55 @@ class Api5(unittest.TestCase):
         c.posts.clear()
         c.layout()  # restore before the next page's body/editor can observe ids
         self.assertEqual(posted_slots(c), [c.to_ui(x) for x in STOCK])
-        self.assertEqual([c.slot(1, k) for k in range(8)], STOCK)
+        # 0.0.8test: the picks are in QS-Share's table (set_cine = the editor's write site); the settings keep the
+        # user's own slots (the harness's: all 0) through the QS and the save
+        self.assertEqual(P.table(c), STOCK)
+        self.assertEqual([c.slot(1, k) for k in range(8)], [0] * 8)
         flash = c.save()
-        self.assertEqual(list(struct.unpack_from('<8I', flash, Q.ARR[1])), STOCK)
+        self.assertEqual(list(struct.unpack_from('<8I', flash, Q.ARR[1])), [0] * 8)
         # Replacement routing is scoped to QS, not a menu's stale focused id.
         self.assertNotEqual(c.hp(23), [])
 
     def test_editor_hides_replacement_rows_and_keeps_other_functions(self):
+        """0.0.8test step 2 (Bei 2026-11-26): the replaced stock rows (UI 17 DC, 20 FORMAT, 21 RES, 22 FPS) are not
+        listed; the replacing function's row takes the stock row's place and NO (so every stock row keeps its index
+        and the editor page's stock `index` frames stay right); the others (RECIPE, QR) come after.  Before 0.0.8test
+        the stock row stayed and stood for the replacing function (README-api5)."""
         c = boot()
-        for _name, address, _size in Q.E.CSVS:
+        stock = [Q.E.csv_rows(i) for i in range(4)]
+        for f, (_name, address, _size) in enumerate(Q.E.CSVS):
             _head, rows = Q.csv_records(c.csv(address))
-            self.assertEqual(len(rows), Q.E.STOCK_ROWS + 2)
-            self.assertEqual([r[3] for r in rows[-2:]], ['RECIPE', 'QR'])
-            self.assertEqual([int(r[1]) for r in rows[-2:]], [53, 54])
-            self.assertEqual([int(r[0]) for r in rows[-2:]], [33, 34])
-        # The hidden functions keep stable runtime ids; only the list is short.
+            ids = [int(r[1]) for r in rows]
+            for ui in (17, 20, 21, 22):
+                self.assertNotIn(ui, ids, (f, ui))
+            for j, (ui, img) in enumerate(stock[f]):                   # every other stock row: same place, same NO
+                if ui in (17, 20, 21, 22):
+                    want = {17: 49, 20: 52, 21: 50, 22: 51}[ui]          # DC, FORMAT, RES, FPS (FUNCS order 54..57)
+                    self.assertEqual((int(rows[j][0]), ids[j], rows[j][3]),
+                                     (j + 1, want, {49: 'DC', 50: 'RES', 51: 'FPS', 52: 'FORMAT'}[want]), (f, j))
+                else:
+                    self.assertEqual((int(rows[j][0]), ids[j], rows[j][2]), (j + 1, ui, img), (f, j))
+            tail = rows[Q.E.STOCK_ROWS:]
+            if f in (0, 2):                                             # the fp's lists (they have UI 17)
+                self.assertEqual([(r[1], r[3]) for r in tail], [('53', 'RECIPE'), ('54', 'QR')])
+                self.assertEqual([int(r[0]) for r in tail], [33, 34])
+            else:                                                       # the W91C1 twins: 16 CropZoom, no 17 -> DC after
+                self.assertEqual([(r[1], r[3]) for r in tail], [('49', 'DC'), ('53', 'RECIPE'), ('54', 'QR')])
+            self.assertEqual(len(rows), Q.E.STOCK_ROWS + len(tail))
+        # The hidden functions keep stable runtime ids.
         self.assertEqual(c.to_int(50), 55)
         self.assertEqual(c.to_ui(55), 50)
         for p, page in enumerate(Q.E.PAGES):
             _a, data, hdr, _off = c.page_copy(p)
             _r, _o, tiles = Q.copy_tiles(data)
             _h, rows = Q.csv_records(c.csv(Q.E.CSVS[Q.E.PAGE_CSV[page]][1]))
-            for i, stock_id in enumerate((12, 23, 25, 21, None, None)):
-                row_ui = c.to_ui(stock_id) if stock_id is not None else 49 + i
-                row = next(j for j, r in enumerate(rows) if r[1] == str(row_ui))
+            for i in range(6):
+                row = next(j for j, r in enumerate(rows) if r[1] == str(49 + i))
                 for tile in tiles:
                     self.assertEqual(Q.page_build_state(tile, 49 + i)['row'], float(row), (page, i))
+            for ui in (0, 15, 23, 48):                                  # stock ids: their rows did not move
+                row = next(j for j, r in enumerate(rows) if r[1] == str(ui))
+                self.assertEqual(round(Q.page_build_state(tiles[0], ui)['row']), row, (page, ui))
             ds = Q.EditorPages.deltas(self, c, hdr)
             vm = Q.E.visible_max(page)
             shift = sum(n for at, n in ds if at <= vm)
@@ -151,6 +174,15 @@ class Api5(unittest.TestCase):
             for (pos, _old), want in zip(Q.E.total_digits(page), (3, 4)):
                 shift = sum(n for at, n in ds if at <= pos)
                 self.assertEqual(Q.E.pool_str(Q.E.be(data, pos + shift)), f'font_menu_S_{want}')
+
+    def test_still_lists_and_no_replacement_untouched(self):
+        """0.0.8test step 2: without a replacing function the CINE lists keep every stock row, ours appended.
+        (STILL's lists are not among the four the container edits: E.CSVS -- not run here.)"""
+        c = Q.ready()
+        for f, (_name, address, _size) in enumerate(Q.E.CSVS):
+            _head, rows = Q.csv_records(c.csv(address))
+            self.assertEqual([(int(r[1]), r[2]) for r in rows[:Q.E.STOCK_ROWS]], Q.E.csv_rows(f))
+            self.assertEqual([r[3] for r in rows[Q.E.STOCK_ROWS:]], ['QS Test A', 'QS Test B'])
 
     def test_sub_open_is_queued_once_and_returns_to_replacement(self):
         c = boot()
@@ -165,7 +197,8 @@ class Api5(unittest.TestCase):
         self.assertEqual(posted_slots(c)[:4], [52, 49, 50, 51])
         c.guid(23)
         self.assertEqual(P.st(c, 'sub_open'), -1, 'consumed request must not reopen')
-        self.assertEqual([c.slot(1, k) for k in range(8)], STOCK)
+        self.assertEqual(P.table(c), STOCK)                     # 0.0.8test: the table, not the settings
+        self.assertEqual([c.slot(1, k) for k in range(8)], [0] * 8)
 
     def test_absent_function_opens_standalone_sub_or_fine(self):
         c = boot(ABSENT)
@@ -187,7 +220,8 @@ class Api5(unittest.TestCase):
         self.assertEqual(P.st(c, 'fine_on'), 0)
         self.assertEqual(posted_slots(c), [c.to_ui(x) for x in ABSENT])
         self.assertEqual(c.w(Q.QSOBJ + 0xBC), ABSENT[0])
-        self.assertEqual([c.slot(1, k) for k in range(8)], ABSENT)
+        self.assertEqual(P.table(c), ABSENT)                    # 0.0.8test: the table, not the settings
+        self.assertEqual([c.slot(1, k) for k in range(8)], [0] * 8)
 
     def test_last_request_wins_and_invalid_requests_do_not_replace_it(self):
         c = boot()
@@ -337,58 +371,27 @@ class Api5(unittest.TestCase):
         self.assertEqual(u[8], max(t[8], u[9]))
 
     # ---- v0.3.2: AEL dead after boot until the focus crossed the stock K tile (live4 #8, SensorLab v1-live2 #7/#9)
-    def aelbtn(self, c):
-        """the last QS_AELbtn the container posted (None: none)"""
-        v = [x for n, x in c.posts if n == 'QS_AELbtn']
-        return v[-1] if v else None
-
-    def test_ael_object_shown_on_our_tiles(self):
-        """The stock page shows the AEL object (8514, where our keyEvent lives) only while QS_AELbtn == 1, and only
-        the stock QSMode holders write it -- nothing of ours does.  So the container posts it on every focus of ours:
-        1 where AEL acts (sub-QS, fine, back), 0 where it does not; a stock tile is left to its holder."""
-        import qs_page_data as QP
-        import editor_data as E
-        m = QP.Model(P.STOCK_RECS, E.pool_str)
-        btn = m.named('Button', 1)
-        ael = m.named('AEL', btn)
-        gate = {}
-        for lid, i in m.events(btn, 'appVariableChangeEvent').items():
-            v = m.values(i)
-            if v.get('variable-name') == 'QS_AELbtn':
-                for a in m.actions(btn, lid):
-                    av = m.values(a)
-                    self.assertEqual((av['object-id'], av['component-property']), (ael, 'is-visible'))
-                    gate[v.get('equal-value')] = av.get('formula')
-        self.assertEqual(gate, {None: None, 1.0: '1'})          # any change -> hidden, == 1 -> shown
-        cam = P.boot_c()
-        built = QP.Model(P.stream(P.parse(cam)), P.text_of(cam))       # the page as the camera parses it
-        writers = [o for o in built.objs if o >= QP.OBJ_BASE for a in built.comps(o, tag=QP.T_ACTION)
-                   if built.values(a).get('destination-variable') == 'QS_AELbtn']
-        self.assertEqual(writers, [])
-        self.assertEqual(Q.IMG[0xC2DAAD34 - 0xC0000000:][:10], b'QS_AELbtn\0')   # qsct.c AELBTN_NAME
+    # 0.0.6test: that fix (QS_AELbtn posted on our ids: our AEL keyEvent sat in the stock AEL object it shows) is gone
+    # with the keyEvent's move into our own 'Key' object (qs_page_data key_object, test_qs_page.KeyRoute: enabled on
+    # every id of ours by our own clip).  The stock variable is not written any more.
+    def test_aelbtn_not_written(self):
+        """QS_AELbtn stays the stock holders' business on every path that wrote it in v0.3.2: the first focus after
+        boot on ours, ours without AEL, the sub-QS, a stock tile, the menu's CUSTOM jumps"""
         c = boot()
         c.posts.clear()
-        c.guid(12)                                            # first focus after boot, on DC (ours, sub-items)
-        self.assertEqual(self.aelbtn(c), 1)
-        c.posts.clear()
-        c.guid(21)                                            # FORMAT (ours, nothing behind AEL)
-        self.assertEqual(self.aelbtn(c), 0)
-        c.guid(12)
-        P.press(c, 5, 54)                                     # sub-QS: AEL returns, so shown on every tile
-        c.posts.clear()
+        for x in (12, 21, 12):
+            c.guid(x)
+        P.press(c, 5, 54)
         c.guid(71)
-        self.assertEqual(self.aelbtn(c), 1)
-        c.posts.clear()
-        c.guid(4)                                             # a stock tile: its holder's business
-        self.assertIsNone(self.aelbtn(c))
-        # the menu's CUSTOM jump: QS opens straight into the sub-QS on an item / into fine mode
+        c.guid(4)
         for how, name in ((1 | 2 << 8, 'DC'), (2, 'FPS')):
-            c = boot()
-            self.assertEqual(request(c, name, how), 1)
-            c.layout()
-            c.posts.clear()
-            c.guid(STOCK[0])
-            self.assertEqual(self.aelbtn(c), 1, name)
+            c2 = boot()
+            self.assertEqual(request(c2, name, how), 1)
+            c2.layout()
+            c2.posts.clear()
+            c2.guid(STOCK[0])
+            self.assertNotIn('QS_AELbtn', [n for n, _v in c2.posts], name)
+        self.assertNotIn('QS_AELbtn', [n for n, _v in c.posts])
 
     # ---- v0.3.2: the RATIO tile's lock icon covered its small text (live4 #15)
     @staticmethod
@@ -487,10 +490,21 @@ MUTANTS = [
      '    if (!s->qs_active || i >= s->n || busy()) return 0;', 'test_client_lock_rechecked_and_rejected_request_keeps_prior'),
     ('hidden functions displace editor rows', 'fst_int_to_f32((int32_t)s->editor_row[csv][fi], &v);',
      '(void)csv; fst_int_to_f32((int32_t)(row0 + fi), &v);', 'test_editor_hides_replacement_rows_and_keeps_other_functions'),
-    ('hidden functions counted in editor total', 'u32 total = row0 + editor_count(s, n), tens = 0;',
+    ('hidden functions counted in editor total', 'u32 total = row0 + listed, tens = 0;',
      'u32 total = row0 + n, tens = 0;', 'test_editor_hides_replacement_rows_and_keeps_other_functions'),
-    ('dynamic id range shortened to visible row count', 'u32 count = x->b ? editor_count(s, n) : n;',
-     'u32 count = editor_count(s, n);', 'test_editor_hides_replacement_rows_and_keeps_other_functions'),
+    ('dynamic id range shortened to visible row count', 'u32 count = x->b ? listed : n;',
+     'u32 count = listed;', 'test_editor_hides_replacement_rows_and_keeps_other_functions'),
+    # 0.0.8test step 2: the replaced stock rows
+    ('replaced stock row still listed', 'if (mine < QSC_MAX) {\n                len += csv_row(s, b + len, no, mine);',
+     'if (0) {\n                len += csv_row(s, b + len, no, mine);', 'test_editor_hides_replacement_rows_and_keeps_other_functions'),
+    ('replacing row renumbered', 'len += csv_row(s, b + len, no, mine);', 'len += csv_row(s, b + len, no + 1u, mine);',
+     'test_editor_hides_replacement_rows_and_keeps_other_functions'),
+    # equivalent, not listed: 'replacing row taken twice' (dropping !(taken >> i & 1u)) -- a UI id is on one row of a
+    # list and two functions never replace the same id (qc_take refuses the second), so a row is never matched twice
+    ('replacing row index wrong', 's->editor_row[f][mine] = line - 1u;', 's->editor_row[f][mine] = line;',
+     'test_editor_hides_replacement_rows_and_keeps_other_functions'),
+    ('replacing function also appended', '            if (taken >> i & 1u) continue;\n', '',
+     'test_editor_hides_replacement_rows_and_keeps_other_functions'),
     ('stale native key focus not written back', 'foc = qc_qs_id(s, native);',
      'foc = native;', 'test_stock_focus_dial_and_exit_preserve_settings'),
     # API 6 (v0.3.1)
@@ -513,10 +527,8 @@ MUTANTS = [
     ('AEL opens the sub-QS before fine', '    if (s->xfine[i]) qc_fine_begin(s, i);\n    else qc_sub_open(s, i, 0, 0);',
      '    if (s->fx[i].nsub) qc_sub_open(s, i, 0, 0);\n    else qc_fine_begin(s, i);', 'test_api9_fine_and_sub_on_one_function'),
     # v0.3.2
-    ('AEL object left to the last stock tile', '            ((fn3)POST_INT)(0, AELBTN_NAME, inner || more ? 1u : 0u);\n', '',
-     'test_ael_object_shown_on_our_tiles'),
-    ('AEL object shown only with more options', '((fn3)POST_INT)(0, AELBTN_NAME, inner || more ? 1u : 0u);',
-     '((fn3)POST_INT)(0, AELBTN_NAME, more ? 1u : 0u);', 'test_ael_object_shown_on_our_tiles'),
+    # 0.0.6test: the two QS_AELbtn mutants are gone with the write (test_aelbtn_not_written; test_qs_page has the mutant
+    # that writes it again)
     ('lock text left under the icon', '                        if (sm[0] && !(sm[0] == \' \' && !sm[1])) { l = sm; sm = qc_blank(s); approx = 0; }\n',
      '', 'test_lock_icon_clear_of_the_text'),
     ('lock text over the title even without one', 'if (sm[0] && !(sm[0] == \' \' && !sm[1])) { l = sm;',

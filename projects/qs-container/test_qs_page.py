@@ -98,7 +98,7 @@ def _layout():
         names[n] = o
         o += 4
     names['qs_out'] = o
-    o += 4 * 160
+    o += 4 * 640                                           # 0.0.8test: QT_MAX 640
     names['sub_open'] = o
     o += 4
     names['sub_tile'] = o
@@ -106,12 +106,15 @@ def _layout():
     for n in ('keys', 'dials', 'aels', 'opens', 'closes', 'adjusts', 'locked', 'posts'):
         names[n] = o
         o += 4
+    names['g_last'] = o
+    names['t_sel'] = o + 4 * 8
     o += 4 * 8 + 4 * 8 * 4                                 # g_last, t_sel
     for n in ('menus', 'focus_calls', 'guid_sets', 'qs_fresh', 'sub_home', 'focus', 'fb_last', 'arw_last',
               'foot_on'):
         names[n] = o
         o += 4
     o += 4 * QP.N_SLOT * len(QP.FOOT_ROLES)                # f_sel
+    names['txt'] = o                                       # txt[8][N_ROLE 4][2][512]
     o += 8 * 4 * 2 * 512 + QP.N_SLOT * len(QP.FOOT_ROLES) * 2 * 64   # txt, ftxt (FT_BYTES 64)
     o += 4                                                 # next_guid
     o += 4 * 16 * 3                                        # xfine, leave_fn, leave_arg (v0.2.2)
@@ -122,9 +125,23 @@ def _layout():
     # widths, go_*, dh_* -- then 0.0.4test's three words (test_state_tail_is_where_the_layout_says)
     names['qs_active'] = o
     o += 4 * 4 + 4 * 4 * 16 + 4 * 16 * 7 + 4 * 4 + 4 * 12 + 4 * 8 + 4 * 8 + 4 * 6 + 4 * 2
-    for n in ('deferred', 'retry', 'retries'):
+    for n in ('deferred', 'retry', 'retries', 'retry_run', 'guid1_held', 'guid1_stock', 'guid1_backs', 'rt_seq'):
         names[n] = o
         o += 4
+    names['mk_seen'] = o
+    o += 4 * 8
+    names['mk_total'] = o
+    o += 4
+    # 0.0.8test: the CINE 8-slot table (qsct.c, appended): tbl_on, tbl_from, tbl[8], tbl_key[8][4], rec2[43],
+    # site_at / site_next / site_ours / site_stock [8 each], tbl_dropped
+    for n, size in (('tbl_on', 1), ('tbl_from', 1), ('tbl', 8), ('tbl_key', 32), ('rec2', 43), ('site_at', 8),
+                    ('site_next', 8), ('site_ours', 8), ('site_stock', 8), ('tbl_dropped', 1),
+                    ('csv_added', 4), ('csv_taken', 4), ('frm_posted', 8), ('big_cut', 1),
+                    ('dbg_tile', 1), ('dbg_len', 1), ('dbg_char', 1), ('dbg_glyph', 1), ('dbg_shown', 1), ('dbg_buf', 128),
+                    ('early_done', 1), ('early_built', 1), ('early_dropped', 1), ('collected', 1)):
+        names[n] = o
+        o += 4 * size
+    names['end'] = o
     return names
 
 
@@ -143,8 +160,16 @@ def ready(**kw):
 
 
 def set_cine(cam, slots):
+    """The user picks `slots` (internal ids) in the editor: its write site C04AC860 (MenuAction_w71c1 v219), slot by
+    slot.  0.0.8test: in CINE with the table on, the picks go into QS-Share's table, not the settings (before: the
+    test wrote the settings RAM directly -- the 0.0.7test design, where ids >= 54 lived there)."""
     for k, v in enumerate(slots):
-        cam.set_slot(1, k, v)
+        cam.site_write(Q1.W_SITE, v, k)
+
+
+def table(cam):
+    """QS-Share's CINE 8-slot table (0.0.8test)"""
+    return [cam.w(cam.st() + LAYOUT['tbl'] + 4 * k) for k in range(8)]
 
 
 def press(cam, code, focus):
@@ -156,7 +181,22 @@ def press(cam, code, focus):
 
 
 def texts(cam):
-    return {n: v[1] for n, v in cam.vars.items() if n.startswith('QSC_')}
+    """The QSC_ variables as posted; 0.0.8test: a tile's texts are no longer posted (QSC_L/V/S/Y<k> stay ' '): they are
+    the buffers of the selection QSC_F<k> shows (our value group keys them by private id) -- QSC_L<k> the title, QSC_V<k>
+    the value (Digits' plain text), QSC_S<k> the small line (font_S glyph markup), QSC_Y<k> ' ' (no yellow since
+    0.0.8test: Bei 2026-11-26, yellow -> grey, one small line)."""
+    out = {n: v[1] for n, v in cam.vars.items() if n.startswith('QSC_')}
+    if Q1.CNAME not in Q1.T.blocks(cam):                   # an older container (test_api8's deployed ones): as posted
+        return out
+    for k in range(8):
+        if not cam.w(cam.st() + LAYOUT['frm_posted'] + 4 * k):
+            continue
+        sel = cam.w(cam.st() + LAYOUT['t_sel'] + 16 * k)
+        for role, r in (('L', 0), ('V', 1), ('S', 2), ('Y', 3)):
+            out[f'QSC_{role}{k + 1}'] = cam.cstr(cam.st() + LAYOUT['txt'] + ((k * 4 + r) * 2 + sel) * 512, 512)
+        out[f'QSC_Sraw{k + 1}'] = out[f'QSC_S{k + 1}']           # the markup as the buffer holds it
+        out[f'QSC_S{k + 1}'] = plain(out[f'QSC_S{k + 1}'])     # read back to characters (tests compare text)
+    return out
 
 
 # --------------------------------------------------------------------------------
@@ -202,6 +242,11 @@ class Layer(unittest.TestCase):
         looks = QP.qs_icon_looks(info()['icons'])
         values = {(QP.P_STR, k): names_at + 12 * k - 0x80000000 for k in range(len(QP.NAMES))}
         values[(QP.P_GO, 0)] = c.block_of(Q1.CNAME) + info()['go_text_off'] - 0x80000000   # v0.3.7: the go request
+        for k in range(8):                                     # 0.0.8test: the tile text buffers txt[k][role][sel]
+            for role in range(4):                              # 0.0.10test: + the yellow small line
+                for sel in range(2):
+                    values[(QP.P_TXT, k * 8 + role * 2 + sel)] = (c.st() + LAYOUT['txt'] + ((k * 4 + role) * 2 + sel) * 512
+                                                                - 0x80000000)
         icons = [info()['icons'].index(n) for n in ('menu_crop', 'menu_lock')]
         default = info()['icons'].index(E.DEFAULT_ICON)
         for i in range(16):
@@ -258,14 +303,17 @@ class Layer(unittest.TestCase):
         self.assertEqual(set(info()['qs']['targets']) & theirs, set())
 
     def test_new_local_ids_are_unique_per_object(self):
-        """events and clips share an object's local numbering (fp-native-ui §8b:
-        a collision hangs the camera)."""
+        """components, draws, events and clips share an object's local numbering (fp-native-ui §8b: a collision hangs
+        the camera; stock QS_CINE: no overlap in any of its 955 objects).  0.0.11test: draws and controls are in it too --
+        <= 0.0.10test checked events and clips only, and the member's drawText 3 / 4 sat on its clips 3 / 4 (0.0.9test:
+        the colour clip lost -- white small lines, SS3672; 0.0.10test: our group's clip lost -- an empty member, SS3673).
+        (Stock does not keep every local below n_local -- 367 objects do not -- so that is not checked.)"""
         m = self.model
         for oid in m.objs:
             seen = {}
             for i in m.own.get(oid, []):
                 t = E.be(m.recs[i], 0)
-                if t in (QP.T_EVENT, QP.T_CLIP):
+                if t in QP.LOCAL:
                     lid = E.be(m.recs[i], QP.LOCAL[t])
                     self.assertNotIn(lid, seen, (oid, lid))
                     seen[lid] = i
@@ -348,9 +396,11 @@ class KeyClips(unittest.TestCase):
                         hits.append((oid, acts))
         self.assertEqual(len(hits), 1)
         _oid, acts = hits[0]
-        self.assertEqual(len(acts), 1)
+        self.assertEqual(len(acts), 2)
         self.assertEqual((acts[0]['animationset-owner'], acts[0]['animationset'], acts[0]['interval']),
                          (dial, 'Dial', 'ON'))
+        # 0.0.7test: QS_AELbtn <- 1 on our ids from the page, as a stock holder writes it (was qsct.c v0.3.2..0.0.6)
+        self.assertEqual((acts[1]['destination-variable'], acts[1]['value']), ('QS_AELbtn', '1'))
 
 
 @SKIP
@@ -393,12 +443,10 @@ class Tiles(unittest.TestCase):
                 t = Fraction(x * 100, 3)
                 self.assertEqual(m.prop_at(ob, cid, 'size', 0, t), 0.0)
                 self.assertEqual(m.prop_at(ob, cid, 'rect', 2, t), 0.0)
-            hide = [p for p in m.group(i2, 'Icon02')['pairs'] if p[0] == i2]
-            self.assertEqual(len(hide), 1, k)
-            for x in CINE_IDS:
-                self.assertEqual(m.prop_at(*hide[0], 'is-visible', 0, Fraction(x * 100, 3)), 1)
-            for x in NEW_IDS:
-                self.assertEqual(m.prop_at(*hide[0], 'is-visible', 0, Fraction(x * 100, 3)), 0)
+            # 0.0.7test: Icon02 itself is never hidden (no pair of its own in any group, as in stock)
+            for gs in m.groups.values():
+                for g in gs:
+                    self.assertNotIn(i2, [ob for ob, _c in g['pairs']], (k, g['group']))
 
     def test_stock_ids_draw_as_before(self):
         """Every prop of the tiles' id groups, the footer and the key groups at
@@ -424,78 +472,42 @@ class Tiles(unittest.TestCase):
                         t = Fraction(x * 100, 3)
                         self.assertEqual(QP.prop_value_at(q[0], t), QP.prop_value_at(p, t), (pair, p.name, x))
 
-    def test_native_qs_lock_position_and_binding(self):
-        """Inspect actual ARM-emitted page records, not a manually centred drawing.
-        All eight tiles get an image at x=53, hidden by width=0 until QSC_LWk=150.
-        The SS__2900 inline origin x=128 would extend beyond the right edge.
-        """
-        m = self.model
-        for k in range(1, 9):
-            root, _, _ = self.tile(m, k)
-            nodes = [i for i in m.children(root) if i >= QP.OBJ_BASE and m.comps(i, 'drawImage')]
-            self.assertEqual(len(nodes), 2)
-            oid = min(nodes); di, = m.comps(oid, 'drawImage')
-            val = m.values(di)
-            self.assertEqual(val['image'], 'menu_lock_qs')
-            x, y, w, h = struct.unpack('>4f', val['rect'])
-            self.assertEqual((x, y, w, h), (53., 42., 0., 74.))
-            self.assertEqual(x + 150 / 2, 256 / 2)
-            self.assertLessEqual(x + 150, 256)
-            binds = [m.values(i) for i in m.events(oid, 'appVariableEvent').values()]
-            self.assertEqual(binds, [{'type': 0, 'variable-name': f'QSC_LW{k}', 'component-id': 1,
-                                     'property-name': 'rect', 'property-subindex': 2, 'decimal-places': 6}])
-            self.assertIn((oid, 3), m.group(root, 'Color')['pairs'])
-            self.assertTrue(all(p.name == 'color' for p in m.clips[(oid, 3)].props))
-
-    def test_small_qs_lock_position_and_binding(self):
-        m = self.model
-        for k in range(1, 9):
-            root, _, _ = self.tile(m, k)
-            nodes = [i for i in m.children(root) if i >= QP.OBJ_BASE and m.comps(i, 'drawImage')]
-            oid = max(nodes); di, = m.comps(oid, 'drawImage')
-            val = m.values(di)
-            self.assertEqual(val['image'], 'menu_lock_qs')
-            rect = struct.unpack('>4f', val['rect'])
-            for actual, expected in zip(rect, (68., 147., 0., 59.2)):
-                self.assertAlmostEqual(actual, expected, places=4)
-            binds = [m.values(i) for i in m.events(oid, 'appVariableEvent').values()]
-            self.assertEqual(binds, [{'type': 0, 'variable-name': f'QSC_SW{k}', 'component-id': 1,
-                                     'property-name': 'rect', 'property-subindex': 2, 'decimal-places': 6}])
-            self.assertIn((oid, 3), m.group(root, 'Color')['pairs'])
-
-    def test_title_value_and_small_text_objects(self):
+    def test_one_object_of_ours_per_tile(self):
+        """0.0.8test step 3 (Bei 2026-11-26): inside a tile exactly one object of ours -- the small-line member, a child
+        of Icon02 (a member of the shared value set, like TC / HeadphoneVol): hidden at build, drawText 1 = the small
+        line (grey), drawText 2 = a text title, no binding event (its texts are keys of our value group), its title
+        colour a pair of the tile's Color group.  (<= 0.0.7test: six -- T1's four texts and two lock images.)"""
         m = self.model
         for k in range(1, 9):
             root, i1, i2 = self.tile(m, k)
-            mine = sorted(i for i in m.children(root) if i >= QP.OBJ_BASE)
-            self.assertEqual(len(mine), 6, k)
-            color = m.group(root, 'Color')
-            for oid, role in zip(mine, ('L', 'V', 'S', 'Y')):
-                dt, = m.comps(oid, 'drawText')
-                dlid = E.be(m.recs[dt], 24)
-                binds = [m.values(i) for i in m.events(oid, 'appVariableEvent').values()]
-                self.assertEqual(binds, [{'type': 0, 'variable-name': f'QSC_{role}{k}', 'component-id': dlid,
-                                          'property-name': 'text', 'decimal-places': 6}], (k, role))
-                rect = struct.unpack('>4f', m.values(dt)['rect'])
-                self.assertEqual(rect, QP.TEXT_RECT[role])
-                self.assertEqual(m.values(dt)['font-size'], QP.TEXT_SIZE[role])
-                self.assertIn((oid, 3), color['pairs'])
-                cl = m.clips[(oid, 3)]
-                self.assertEqual({(p.name, p.c) for p in cl.props}, {('color', dlid)})
-            label = mine[0]
-            ev = [m.values(i) for i in m.events(label, 'appVariableChangeEvent').values()]
-            self.assertEqual(ev, [{'variable-name': f'QSC_G{k}'}])
-            lid = list(m.events(label, 'appVariableChangeEvent'))[0]
-            act, = [m.values(a) for a in m.actions(label, lid)]
-            self.assertEqual((act['animationset-owner'], act['apply-frame']), (root, f'QSC_G{k}'))
-            # the small lines: grey and yellow, darker than the title's white at every grey frame
-            white = m.clips[(mine[0], 3)]
-            for oid, tint in ((mine[2], QP.TEXT_TINT['S']), (mine[3], QP.TEXT_TINT['Y'])):
-                for p in m.clips[(oid, 3)].props:
-                    q = [x for x in white.props if x.dim == p.dim][0]
-                    for t in (0, 33, 66):
-                        want = QP.prop_value_at(q, t) * (tint[p.dim] if p.dim < 3 else 1)
-                        self.assertAlmostEqual(QP.prop_value_at(p, t), want, 5)
+            sub, grew = {root}, True
+            while grew:
+                grew = False
+                for i, o in m.objs.items():
+                    if o['parent'] in sub and i not in sub:
+                        sub.add(i)
+                        grew = True
+            mine = sorted(i for i in sub if i not in self.stock.objs)
+            self.assertEqual(len(mine), 1, k)
+            oid = mine[0]
+            self.assertEqual((m.objs[oid]['name'], m.objs[oid]['parent']), (QP.SMALL_NAME, i2))
+            self.assertEqual(m.objs[i2]['n_children'], self.stock.objs[i2]['n_children'] + 1)
+            base, = m.comps(oid, 'objectBase')
+            self.assertEqual(m.values(base)['is-visible'], 0)
+            dts = {E.be(m.recs[i], 24): m.values(i) for i in m.comps(oid, 'drawText')}
+            self.assertEqual(sorted(dts), [1, 2, 3, 4])                    # 0.0.9test: + the value; 0.0.10: + yellow
+            for local, role in QP.MEMBER_TEXTS:
+                self.assertEqual((struct.unpack('>4f', dts[local]['rect']), dts[local]['font-size']),
+                                 (QP.TEXT_RECT[role], QP.TEXT_SIZE[role]), (k, role))
+                self.assertEqual(dts[local].get('color'), QP.SMALL_RGBA.get(role), (k, role))   # small: their own colour
+            self.assertEqual(QP.TEXT_RECT['V'][1], 96.0)                    # the value high, as stock tiles with a small line
+            self.assertEqual(m.events(oid), {})
+            self.assertIn((oid, QP.CLIP_COLOR), m.group(root, 'Color')['pairs'])
+            # the colours: the tile Color clip for the title and the value; the small lines their own field (0.0.10test:
+            # the Color clip times 0.62 left the 0.0.9test small line white on the camera, SS3671/72)
+            self.assertEqual({p.c for p in m.clips[(oid, QP.CLIP_COLOR)].props}, {2, 3})
+            g1 = 1.0 * 0.62 * 255
+            self.assertEqual(QP.SMALL_RGBA['S'] >> 24, round(g1) & 0xFF)
 
 
 @SKIP
@@ -568,9 +580,10 @@ class Release(unittest.TestCase):
 
 # the glyph markup the container writes, back to text (build_qsct.GLYPHS)
 _MARK = {}
+_UNIT_TEXT = {1: 'mm', 2: 'cm', 3: 'm', 4: 's', 5: 'min', 6: 'h', 7: 'MB', 8: 'GB', 9: 'TB', 10: 'm', 11: '°', 12: '±'}
 for _font in Q1.Q.GLYPHS:
     for _c, _n in _font.items():
-        _MARK[f'<!{_n},CENTER>'] = '×' if _c == 128 else chr(_c)
+        _MARK[f'<!{_n},CENTER>'] = '×' if _c == 128 else _UNIT_TEXT[_c] if _c in _UNIT_TEXT else chr(_c)
 
 
 def plain(t):
@@ -580,7 +593,8 @@ def plain(t):
 
 
 def big(text):
-    """What the container posts for `text` in the stock bold value glyphs."""
+    """The value as tile buffer V holds it: inline font_menu_LB glyph markup (the member's drawText 3, 0.0.9test; as
+    0.0.4..0.0.7test's text objects; 0.0.8test gave Digits plain text -- SS3670: no letters / x there)."""
     inv = {}
     for mk, ch in _MARK.items():
         if mk.startswith('<!font_menu_LB'):
@@ -616,85 +630,79 @@ def foot(cam):
 class StrBuf(unittest.TestCase):
     """0.0.4test: the GUI's 0x400-byte pending-text arena (firmware FUN_c055ee50: a text post that does not fit is
     dropped).  The harness models it (test_qsct.Cam.strbuf_on): a text the GUI would drop is held back -- not posted,
-    not noted as posted -- a CODE_RETRY goes through the key variable, and the texts go out once the GUI has run.
-    Camera 2026-11-24: the FPS value missing at the first QS open after boot (the first layout's ~750 bytes of
-    texts and the tiles' in one GUI cycle)."""
+    not noted as posted.  0.0.7test: the retry is a post of QSC_Rt; the GUI runs our page object's event on it, whose
+    page write of QSC_Key <- 7 calls qc_key (Cam.gui_events: a declared model, each link camera-shown elsewhere).
+    Our own post of QSC_Key never calls qc_key (camera: C0593F30 is silent) -- Cam.notify refuses to pretend it does.
+    No reserve (0.0.5test's GUI_STRBUF_STOCK removed until the retry is seen working)."""
     SLOTS = (21, 54, 23, 25, 39, 9, 55, 19)
 
+    # 0.0.8test: a tile's texts are no longer text posts (buffers keyed by our value group, the frame QSC_F<k> an int
+    # post): the arena matters for the footer's texts only -- these tests use the focused tile's option strip.
+
+    def focused(self, room=None):
+        c = ready()
+        set_cine(c, self.SLOTS)
+        c.put(Q1.QSOBJ + 0xBC, 54)                                               # QS opens on QS Test A
+        if room is not None:
+            c.strbuf_on()
+            c.put(Q1.STRBUF_AT + Q1.STRBUF_USED, Q1.STRBUF_MAX - room)
+        c.posts.clear()
+        c.layout()
+        return c
+
     def test_no_blank_posts_at_the_first_layout(self):
-        """the text variables are defined as the blank: the first layout posts none of them (it posted ~180
-        blanks, 2 bytes each of the arena)"""
         c = Q1.std()
         c.posts.clear()
         c.layout()
         self.assertEqual([n for n, v in c.posts if n.startswith('QSC_') and v == ' '], [])
         self.assertEqual(st(c, 'qs_ready'), 1)
-        self.assertEqual({texts(c)[f'QSC_{r}{k}'] for r in 'LVSY' for k in range(1, 9)}, {' '})
-        set_cine(c, self.SLOTS)                              # and a text that is not the blank is posted as before
+        set_cine(c, self.SLOTS)
         c.posts.clear()
         c.layout()
-        self.assertIn(('QSC_V2', big('N=0')), c.posts)
+        self.assertEqual([x for n, x in c.posts if n == 'QSC_F2'], [2])          # the frame of the new buffers
+        self.assertEqual([n for n, _x in c.posts if n[:5] in ('QSC_L', 'QSC_V', 'QSC_S', 'QSC_Y')], [])
+        self.assertEqual(texts(c)['QSC_V2'], big('N=0'))
 
-    def test_a_text_the_gui_would_drop_is_held_back_and_posted_after_the_gui_ran(self):
-        c = ready()
-        set_cine(c, self.SLOTS)
-        c.strbuf_on()
-        c.put(Q1.STRBUF_AT + Q1.STRBUF_USED, Q1.STRBUF_MAX - 20)    # 20 bytes left: "STEP 1" fits, the value does not
-        c.posts.clear()
-        c.layout()                                           # QS opens
-        v = texts(c)
-        self.assertEqual(c.dropped, [])                      # nothing was handed to the GUI to be dropped
-        self.assertEqual((v['QSC_V2'], v['QSC_S2']), (' ', 'STEP 1'))
-        self.assertEqual([x for n, x in c.posts if n == 'QSC_Key'], [7])     # one retry asked for, however many texts
-        self.assertGreaterEqual(c.w(c.st() + LAYOUT['deferred']), 1)
+    def test_held_back_then_posted_through_the_page_event(self):
+        c = self.focused(room=0)
+        self.assertEqual(c.dropped, [])
+        self.assertEqual(foot(c)[0], {})                                         # every footer text held back
+        self.assertEqual([x for n, x in c.posts if n == 'QSC_Rt'], [1])         # one retry asked for
+        self.assertNotIn(7, [x for n, x in c.posts if n == 'QSC_Key'])          # never by posting the key itself
         self.assertEqual(c.w(c.st() + LAYOUT['retry']), 1)
-        c.gui_cycle()                                        # the GUI takes the queue; the key variable's callback
-        c.posts.clear()
-        c.notify('QSC_Key', 7)
-        v = texts(c)
-        self.assertEqual((v['QSC_V2'], v['QSC_S2']), (big('N=0'), 'STEP 1'))
-        self.assertEqual((c.w(c.st() + LAYOUT['retry']), c.w(c.st() + LAYOUT['retries'])), (0, 1))
-        self.assertIn(('QSC_Key', 0), c.posts)               # the variable is back at 0: the next key is a change
-        self.assertEqual(c.w(c.st() + LAYOUT['keys']), 0)    # and it was not counted (or acted on) as a key
-        c.posts.clear()
-        c.layout()                                           # unchanged from here on: nothing more is posted
-        self.assertEqual([n for n, _v in c.posts if n.startswith('QSC_V')], [])
-
-    def test_one_retry_for_a_whole_batch_of_held_back_texts(self):
-        c = ready()
-        set_cine(c, self.SLOTS)
-        c.strbuf_on()
-        c.put(Q1.STRBUF_AT + Q1.STRBUF_USED, Q1.STRBUF_MAX - 2)     # neither the value nor "STEP 1" fits
-        c.posts.clear()
-        c.layout()
-        v = texts(c)
-        self.assertEqual((v['QSC_V2'], v['QSC_S2'], v['QSC_V7']), (' ', ' ', ' '))
-        self.assertGreaterEqual(c.w(c.st() + LAYOUT['deferred']), 3)
-        self.assertEqual([x for n, x in c.posts if n == 'QSC_Key'], [7])      # asked once
+        self.assertEqual(texts(c)['QSC_V2'], big('N=0'))                        # the tiles: not text posts
         c.gui_cycle()
+        c.posts.clear()
+        self.assertEqual(c.gui_events(), 1)                                      # the page event -> qc_key
+        self.assertEqual({j: x[0] for j, x in foot(c)[0].items()}, dict(zip(SLOTS, ['C0', 'C1', 'C2', 'C3', 'C4'])))
+        self.assertEqual((c.w(c.st() + LAYOUT['retry']), c.w(c.st() + LAYOUT['retries'])), (0, 1))
+        self.assertIn(('QSC_Key', 0), c.posts)
+        self.assertEqual(c.w(c.st() + LAYOUT['keys']), 0)
+        self.assertEqual(c.gui_events(), 0)                                      # nothing more asked
+
+    def test_one_retry_for_a_batch_and_again_while_held(self):
+        c = self.focused(room=0)
+        self.assertEqual([x for n, x in c.posts if n == 'QSC_Rt'], [1])
+        c._rt_seen = c.vars['QSC_Rt'][1]                     # the GUI ran the event (the arena is still as full):
         c.notify('QSC_Key', 7)
-        v = texts(c)
-        self.assertEqual((v['QSC_V2'], v['QSC_S2'], v['QSC_V7']), (big('N=0'), 'STEP 1', 'QS Test B'))
+        self.assertEqual([x for n, x in c.posts if n == 'QSC_Rt'], [1, 2])   # asked again: a change, so the event runs
+        c.gui_cycle()
+        c.gui_events()
+        self.assertEqual(len(foot(c)[0]), 5)
 
     def test_the_fit_test_is_the_firmwares(self):
-        """strlen + used <= 0x400 goes out, one byte more is held back; without a buffer pointer: as before.  (At a
-        QS open the value of tile 2 is the first text that is not the blank.)"""
-        want = big('N=0')
-        for room, posted in ((len(want), True), (len(want) - 1, False)):
-            c = ready()
-            set_cine(c, self.SLOTS)
-            c.strbuf_on()
-            c.put(Q1.STRBUF_AT + Q1.STRBUF_USED, Q1.STRBUF_MAX - room)
-            c.posts.clear()
-            c.layout()
-            self.assertEqual([x for n, x in c.posts if n == 'QSC_V2'], [want] if posted else [], room)
+        for room, posted in ((2, True), (1, False)):                             # 'C0': the first text posted
+            c = self.focused(room=room)
+            self.assertEqual([x for n, x in c.posts if n == f'QSC_FP{SLOTS[0]}'], ['C0'] if posted else [], room)
             self.assertEqual(c.dropped, [])
+
+    def test_the_harness_refuses_a_callback_for_our_own_post(self):
         c = ready()
         set_cine(c, self.SLOTS)
-        c.put(Q1.STRBUF_AT + Q1.STRBUF_USED, Q1.STRBUF_MAX)   # a full arena nobody points at: not looked at
-        c.posts.clear()
         c.layout()
-        self.assertEqual([x for n, x in c.posts if n == 'QSC_V2'], [want])
+        press(c, 1, 54)                                                          # a page write: fine
+        with self.assertRaises(AssertionError):
+            c.notify('QSC_Key', 0)                                               # our own reset: no callback exists
 
 
 @SKIP
@@ -715,7 +723,7 @@ class Keys(unittest.TestCase):
         v = texts(c)
         self.assertEqual((v['QSC_V2'], v['QSC_L2'], v['QSC_S2']), (big('N=0'), ' ', 'STEP 1'))   # v0.2.2: plain small
         # v0.2.2 (live run 3: CUSTOM filled the tile): wider than VALUE_W in the bold glyphs -> the plain font
-        self.assertEqual((v['QSC_V7'], v['QSC_L7'], v['QSC_S7']), ('QS Test B', ' ', ' '))
+        self.assertEqual((v['QSC_V7'], v['QSC_L7'], v['QSC_S7']), ('QS TEST B', ' ', ' '))   # 0.0.8test: upper case
         for k in (1, 3, 4, 5, 6, 8):
             self.assertEqual([v[f'QSC_{r}{k}'] for r in 'LVSY'], [' '] * 4)
         c.posts.clear()
@@ -723,15 +731,15 @@ class Keys(unittest.TestCase):
         self.assertEqual([n for n, _v in c.posts if n.startswith('QSC_') and n != 'QSC_Arw'], [])   # unchanged
 
     def test_value_is_drawn_in_the_stock_bold_glyphs(self):
-        """Fix 4: the value line is the stock values' glyph set (font_menu_LB, the images the stock
-        tiles draw '2500' / 'DNG' with); characters it lacks stay text in the same line."""
+        """0.0.9test (Bei after SS3670): the value is the stock values' glyph set (font_menu_LB) inline in the member's
+        value drawText, characters it lacks stay text; the small line is the client's text in the plain font.  (0.0.8test:
+        plain text into Digits -- its drawImageLayout drew boxes for letters / x; the small line in font_S glyphs.)"""
         c = self.boot()
         v = texts(c)
         self.assertEqual(v['QSC_V2'], '<!font_menu_LB_id_N,CENTER>=<!font_menu_LB_0,CENTER>')
         self.assertEqual(plain(v['QSC_V2']), 'N=0')
-        # live run 3: the small glyph images are not tinted (white, the stock line is grey) -> the plain font
-        self.assertEqual(v['QSC_S2'], 'STEP 1')
-        self.assertNotIn('<!font_menu_SB', ''.join(str(x) for x in v.values()))
+        self.assertEqual(v['QSC_Sraw2'], 'STEP 1')
+        self.assertNotIn('<!font_S', ''.join(str(x) for x in v.values()))
 
     def test_dial_adjusts_the_focused_function_only(self):
         c = self.boot()
@@ -742,7 +750,7 @@ class Keys(unittest.TestCase):
         press(c, 2, 54)
         self.assertEqual(plain(texts(c)['QSC_V2']), 'N=999')   # wraps
         press(c, 1, 55)                                        # QS Test B: no adjust
-        self.assertEqual(plain(texts(c)['QSC_V7']), 'QS Test B')
+        self.assertEqual(plain(texts(c)['QSC_V7']), 'QS TEST B')
         before = texts(c)
         press(c, 1, 23)                                        # a stock tile (RES): nothing of ours
         self.assertEqual({k: v for k, v in texts(c).items() if not k.startswith('QSC_F') and k != 'QSC_Arw'},
@@ -781,16 +789,18 @@ class Keys(unittest.TestCase):
         v = texts(c)
         self.assertEqual(plain(v['QSC_V1']), 'N=0')                       # tile 1: the function
         self.assertEqual((v['QSC_L2'], plain(v['QSC_V2'])), ('Count', 'N=0'))
-        self.assertEqual((v['QSC_L3'], plain(v['QSC_V3'])), ('Toggle', 'Off'))
-        self.assertEqual((v['QSC_L4'], v['QSC_V4']), ('Ratio', '<!menu_select_lock,CENTER>'))   # API 4: icon as the value
+        self.assertEqual((v['QSC_L3'], plain(v['QSC_V3'])), ('Toggle', 'OFF'))   # 0.0.8test: upper case
+        # API 4: the icon as the value (0.0.9test: the member's value drawText; 0.0.8test had it in the small line)
+        self.assertEqual((v['QSC_L4'], v['QSC_V4'], v['QSC_S4']), ('Ratio', '<!menu_select_lock,CENTER>', ' '))
         for k in (5, 6, 7, 8):
             self.assertEqual((v[f'QSC_L{k}'], v[f'QSC_V{k}']), (' ', ' '))
-        self.assertEqual([c.slot(1, k) for k in range(8)], [21, 54, 23, 25, 39, 9, 55, 19])   # settings untouched
+        self.assertEqual(table(c), [21, 54, 23, 25, 39, 9, 55, 19])   # the table unchanged by the sub-QS
+        self.assertEqual([c.slot(1, k) for k in range(8)], [0] * 8)    # 0.0.8test: the settings never got the picks
         press(c, 1, 70)                                        # dial on tile 1: the function
         press(c, 1, 71)                                        # dial on "Count"
         press(c, 2, 72)                                        # dial on "Toggle"
         v = texts(c)
-        self.assertEqual((plain(v['QSC_V1']), plain(v['QSC_V2']), plain(v['QSC_V3'])), ('N=2', 'N=2', 'On'))
+        self.assertEqual((plain(v['QSC_V1']), plain(v['QSC_V2']), plain(v['QSC_V3'])), ('N=2', 'N=2', 'ON'))   # 0.0.8test: upper case
         posts = press(c, 5, 72)                                # AEL on a sub tile: back
         self.assertEqual([(n, val) for n, val in posts if n.startswith('MV_QSMENU')],
                          [(f'MV_QSMENU_QS{k + 1}', c.to_ui(v0)) for k, v0 in
@@ -800,7 +810,10 @@ class Keys(unittest.TestCase):
         self.assertEqual(c.w(Q1.QSOBJ + 0xBC), 54)
         self.assertEqual(st(c, 'sub_open'), -1)
         v = texts(c)
-        self.assertEqual((v['QSC_L1'], v['QSC_V1'], v['QSC_V3']), (' ', ' ', ' '))
+        # 0.0.8test: tiles 1 / 3 are stock ids again: their buffers are not posted (our frame event is off there and
+        # our member hidden by the id group); before, blanks were posted to our text objects
+        self.assertNotIn('QSC_F1', [n for n, _x in posts])
+        self.assertNotIn('QSC_F3', [n for n, _x in posts])
         self.assertEqual(plain(v['QSC_V2']), 'N=2')
 
     def test_menu_is_the_stock_one_by_default(self):
@@ -933,7 +946,7 @@ class Footer(unittest.TestCase):
         press(c, 1, 72)
         self.assertEqual(foot(c)[1], 8)
         v = texts(c)
-        self.assertEqual((v['QSC_S3'], plain(v['QSC_Y3'])), (' ', 'STEP 1'))   # approximate -> the yellow line
+        self.assertEqual((v['QSC_S3'], v['QSC_Y3']), (' ', 'STEP 1'))   # 0.0.10test: approximate -> the yellow line again
 
 
 @SKIP
@@ -949,62 +962,372 @@ class SubTiles(unittest.TestCase):
         self.assertEqual(v['QSC_L1'], 'QS Test A')
         self.assertNotEqual(v['QSC_L1'], f'<!{E.pool_str(look)},CENTER>')
         self.assertEqual(v['QSC_V2'], big('N=0'))
-        self.assertEqual((v['QSC_L3'], v['QSC_V3'], v['QSC_S3']), ('Toggle', big('Off'), 'STEP 1'))
-        # API 4: the title stays, the lock icon is the value (live run 3: over the title it overlapped LOCK)
-        self.assertEqual((v['QSC_L4'], v['QSC_V4']), ('Ratio', '<!menu_select_lock,CENTER>'))
+        self.assertEqual((v['QSC_L3'], v['QSC_V3'], v['QSC_S3']), ('Toggle', big('OFF'), 'STEP 1'))
+        # API 4: the title stays, the lock icon is the value (0.0.9test: the member's value drawText)
+        self.assertEqual((v['QSC_L4'], v['QSC_V4'], v['QSC_S4']), ('Ratio', '<!menu_select_lock,CENTER>', ' '))
         press(c, 1, 73)                                        # the dial flips the ratio lock
         v = texts(c)
-        self.assertEqual((v['QSC_L4'], v['QSC_V4']), ('Ratio', '<!menu_select_unlock,CENTER>'))
+        self.assertEqual((v['QSC_L4'], v['QSC_V4'], v['QSC_S4']), ('Ratio', '<!menu_select_unlock,CENTER>', ' '))
+
+
+class Play:
+    """A DECLARED model of the GUI running a page's appVariableChangeEvents (not the firmware).  Each assumption and its
+    evidence:
+      * an event of an invisible object (or under one) does not fire -- camera v0.2.1 (Icon02 hidden by its own clip);
+      * a group played at frame t sets every pair prop to its value at t, incl. is-visible and an event's type --
+        camera (the stock QS page itself; v0.2.0 key clips);
+      * the build: every event with the on-visible bit fires once, in record order -- UNVERIFIED (order);
+      * an event fires on a change when its type has value-change; range / equal filter -- camera (10-29 live D);
+      * an event whose type is re-enabled by a clip does NOT fire for that (the conservative reading) -- UNVERIFIED:
+        0.0.7test's markers measure it on the camera;
+      * an unnamed controlAnimation (ActDeactNN) plays the owner's 'Color' group -- UNVERIFIED (inferred: the only group
+        of a tile root with grey frames);
+      * hiding a parent hides its subtree's drawing -- CONTRADICTED for changePropertyByControl (camera 0.0.6test
+        SS3660); not used here: the value group hides each shared object itself, as the stock groups do."""
+
+    def __init__(self, m, init=None):
+        self.m, self.vars, self.frames, self.types, self.fired = m, dict(init or {}), {}, {}, []
+        self.evs = []
+        for i, r in enumerate(m.recs):
+            if E.be(r, 0) == QP.T_EVENT and m.comp(i) == 'appVariableChangeEvent':
+                v = m.values(i)
+                self.evs.append((E.be(r, 24), E.be(r, 28), v.get('variable-name') or m.text(E.be(r, 20)), v))
+        self.vis = {}
+        for oid in m.objs:
+            b = m.comps(oid, 'objectBase')
+            self.vis[oid] = m.values(b[0]).get('is-visible', 1) if b else 1
+
+    def visible(self, oid):
+        while oid in self.m.objs:
+            if not self.vis[oid]:
+                return False
+            oid = self.m.objs[oid]['parent']
+        return True
+
+    def admits(self, owner, lid, v, x, build):
+        ty = self.types.get((owner, lid), v.get('type', 3))
+        if not ty & (1 if build else 2):
+            return False
+        if ty & 0x20 and not v.get('range-lowerlimit-value', 0.0) <= x <= v.get('range-upperlimit-value', 0.0):
+            return False
+        if ty & 0x04 and x != v.get('equal-value', 0.0):
+            return False
+        return True
+
+    def apply(self, owner, group, value):
+        m = self.m
+        gs = [g for g in m.groups.get(owner, []) if g['group'] == group]
+        if len(gs) != 1 or not any(e['a'] <= t_of(value) <= e['b'] for e in gs[0]['entries']):
+            return
+        t = Fraction(value * 100, 3)
+        self.frames[(owner, group)] = t
+        for ob, cid in gs[0]['pairs']:
+            for p in m.clips[(ob, cid)].props:
+                if p.name == 'is-visible':
+                    self.vis[ob] = QP.prop_value_at(p, t)
+                elif p.name == 'type':
+                    self.types[(ob, p.c)] = QP.prop_value_at(p, t)
+
+    def fire(self, owner, lid):
+        m = self.m
+        self.fired.append((owner, lid))
+        for a in m.actions(owner, lid):
+            av = m.values(a)
+            if m.comp(a) == 'controlAnimation' and av.get('apply-frame'):
+                val = self.vars.get(av['apply-frame'])
+                o = av.get('animationset-owner', owner)
+                if val is not None:
+                    self.apply(o, av.get('animationset') or 'Color', val)
+            elif m.comp(a) == 'changePropertyByControl' and av.get('component-property') == 'is-visible':
+                self.vis[av['object-id']] = 1 if av.get('formula') == '1' else 0
+
+    def build(self):
+        for owner, lid, var, v in self.evs:
+            if var in self.vars and self.visible(owner) and self.admits(owner, lid, v, self.vars[var], True):
+                self.fire(owner, lid)
+        return self
+
+    def set(self, var, x):
+        self.vars[var] = x
+        for owner, lid, name, v in self.evs:
+            if name == var and self.visible(owner) and self.admits(owner, lid, v, x, False):
+                self.fire(owner, lid)
+        return self
+
+
+def t_of(ui):
+    return ui * 100 // 3
 
 
 @SKIP
-class Icon02Return(unittest.TestCase):
-    """Fix 1 (live 2026-10-29 step 11): back from the sub-QS the stock tiles drew their titles but
-    no values.  Icon02 hides itself (is-visible 0) on our ids, and an invisible object's events do
-    not fire: its own MV_QSMENU_QSn event never brought it back.  [model: an event fires only while
-    its object is visible; Icon02's visibility is its hide clip at the frame applied last]"""
+class StockForm(unittest.TestCase):
+    """0.0.7test (Bei 2026-11-25): our functions are added the way stock adds one -- new ids in the 8 tiles.  Stock ids'
+    frames stay the stock page's (Tiles.test_stock_ids_draw_as_before, KeyClips).  0.0.8test step 3: our value group in
+    the stock form, our one member hidden by every stock value group, the frame event gated to our ids; the stock K tile's
+    grey under AWB for every slot sequence.  (0.0.7test's markers and their tests are gone with them.)"""
 
     @classmethod
     def setUpClass(cls):
         cls.cam = ready()
         cls.model = QP.Model(stream(parse(cls.cam)), text_of(cls.cam))
+        cls.stock = QP.Model(STOCK_RECS, E.pool_str)
 
-    def after(self, m, k, seq):
-        root = m.named(f'QS_CINE{k}')
-        i2 = m.named('Icon02', root)
-        hide, = [p for p in m.group(i2, 'Icon02')['pairs'] if p[0] == i2]
-        var = f'MV_QSMENU_QS{k}'
-        triggers = []
-        for oid in m.objs:
-            for lid, i in m.events(oid, 'appVariableChangeEvent').items():
-                v = m.values(i)
-                if v.get('variable-name') != var:
-                    continue
-                for a in m.actions(oid, lid):
-                    av = m.values(a)
-                    if av.get('animationset-owner') == i2 and av.get('animationset') == 'Icon02':
-                        triggers.append((oid, v))
-        frame, visible = None, True
-        for ui in seq:
-            fired = any((oid != i2 or visible) and v.get('range-lowerlimit-value', 0.0) <= ui <=
-                        v.get('range-upperlimit-value', 0.0) for oid, v in triggers)
-            if fired and m.interval_admits(i2, 'Icon02', ui):
-                frame = Fraction(ui * 100, 3)
-                visible = bool(m.prop_at(*hide, 'is-visible', 0, frame))
-        return frame, visible
+    def member(self, m, k):
+        i2 = m.named('Icon02', m.named(f'QS_CINE{k}'))
+        mine, = [i for i in m.children(i2) if i not in self.stock.objs]
+        return i2, mine
 
-    def test_values_come_back_after_the_sub_qs(self):
-        m = self.model
+    def test_every_stock_value_group_hides_our_member(self):
+        """0.0.8test: each stock value group of Icon02 (the 42 that set a shared value object's is-visible) gets one pair:
+        our member is-visible 0 (a key at 0: every frame) -- the stock form of a shared member (TC, HeadphoneVol); its
+        stock pairs and their clips unchanged.  Not the two RES groups uishare's QS recipe serves (res-custom's record
+        layer): the id group hides our member at every stock id instead."""
+        m, st_ = self.model, self.stock
         for k in range(1, 9):
-            for stock in (20, 21, 23, 25):
-                for sub in range(QP.UI_SUB0, QP.UI_LAST + 1):
-                    self.assertEqual(self.after(m, k, [stock, sub, stock]), (Fraction(stock * 100, 3), True),
-                                     (k, stock, sub))
+            i2, mine = self.member(m, k)
+            shared = {ob for g in st_.groups[i2] if g['group'] != 'Icon02' for ob, cid in g['pairs']
+                      if any(p.name == 'is-visible' for p in st_.clips[(ob, cid)].props)
+                      and not self._under(st_, ob, st_.named('QSMENU', i2))}
+            n = 0
+            for sg in st_.groups[i2]:
+                if sg['group'] == 'Icon02' or not any(ob in shared for ob, _c in sg['pairs']):
+                    continue
+                g = m.group(i2, sg['group'])
+                self.assertEqual(g['pairs'][:len(sg['pairs'])], sg['pairs'], (k, sg['group']))
+                ours = g['pairs'][len(sg['pairs']):]
+                if sg['group'] in ('20_MV_Resolution', '21_MV_Resolution'):
+                    self.assertEqual(ours, [], (k, sg['group']))
+                    continue
+                self.assertEqual(len(ours), 1, (k, sg['group']))
+                self.assertEqual(ours[0][0], mine)
+                self.assertEqual([(p.name, [(kk[2], kk[3]) for kk in p.keys]) for p in m.clips[ours[0]].props],
+                                 [('is-visible', [(0, 0)])])
+                n += 1
+            self.assertEqual(n, 40, k)
+            # the id group: hidden at every stock id, shown at ours
+            idg = m.group(i2, 'Icon02')
+            (pair,) = [p for p in idg['pairs'] if p[0] == mine]
+            vis = m.clips[pair].props[0]
+            for x in CINE_IDS:
+                self.assertEqual(QP.prop_value_at(vis, Fraction(x * 100, 3)), 0, (k, x))
+            for x in NEW_IDS:
+                self.assertEqual(QP.prop_value_at(vis, Fraction(x * 100, 3)), 1, (k, x))
 
-    def test_the_hide_itself_stays(self):
-        """Our ids still hide Icon02 (the stale stock values must not show on our tiles)."""
-        for x in QP.UI_FN0, QP.UI_SUB0, QP.UI_LAST:
-            self.assertEqual(self.after(self.model, 2, [20, x])[1], False)
+    def test_our_value_group_is_the_stock_form(self):
+        """Our value group (Icon02's, one per tile): every shared value object hidden (0.0.9test: Digits too -- its
+        drawImageLayout has no letters / x, SS3670); our member shown, its three texts = the small / title / value buffers
+        of frame 1 / 2;
+        QSMENU 118 / 119 / 150 off (every stock value group's 118 / 119; 150 for the live id change)."""
+        m, c = self.model, self.cam
+        for k in range(1, 9):
+            i2, mine = self.member(m, k)
+            g = m.group(i2, QP.VALUE_GROUP)
+            qm = m.named('QSMENU', i2)
+            digits = m.named(QP.BIG_OBJECT, i2)
+            shared = StockForm.shared(self.stock, i2)
+            self.assertEqual({ob for ob, _c in g['pairs']}, shared | {mine, qm}, k)
+            self.assertEqual([(e['a'], e['b']) for e in g['entries']], [(0, 66)])
+            for ob, cid in g['pairs']:
+                props = {(p.name, p.c): p for p in m.clips[(ob, cid)].props}
+                if ob == qm:
+                    self.assertEqual({(n, cc): [(kk[2], kk[3]) for kk in p.keys] for (n, cc), p in props.items()},
+                                     {('type', 118): [(0, 0)], ('type', 119): [(0, 0)], ('type', 150): [(0, 0)]})
+                    continue
+                self.assertEqual([(kk[2], kk[3]) for kk in props[('is-visible', 0)].keys],
+                                 [(0, 1 if ob == mine else 0)], (k, ob))       # 0.0.9test: Digits hidden too
+                texts_ = {cc: [(kk[2], text_of(c)(kk[3])) for kk in p.keys] for (n, cc), p in props.items()
+                          if n == 'text'}
+                if ob == mine:
+                    self.assertEqual(set(texts_), {1, 2, 3, 4})
+                else:
+                    self.assertEqual(texts_, {})
+            # the text keys are the buffers: frame 1 / 2 = selection 0 / 1 of txt[k][role]
+            for ob, cid, cc, role in ((mine, QP.CLIP_OURS, 3, 1), (mine, QP.CLIP_OURS, 1, 2), (mine, QP.CLIP_OURS, 2, 0), (mine, QP.CLIP_OURS, 4, 3)):
+                cl = [m.clips[p] for p in g['pairs'] if p[0] == ob][0]
+                p, = [x for x in cl.props if x.name == 'text' and x.c == cc]
+                want = [(33, c.st() + LAYOUT['txt'] + (((k - 1) * 4 + role) * 2 + sel) * 512 - 0x80000000)
+                        if sel == 0 else (66, c.st() + LAYOUT['txt'] + (((k - 1) * 4 + role) * 2 + sel) * 512 - 0x80000000)
+                        for sel in (0, 1)]
+                self.assertEqual([(kk[2], kk[3]) for kk in p.keys], want, (k, ob, cc))
+
+    def test_id_change_into_ours_plays_our_group(self):
+        """0.0.10test (SS3671: stock FHD / OFF / 29.97p on our tiles): a tile built on a stock id (the boot publish's)
+        whose id then becomes ours, QSC_F<k> unchanged -- our Icon02 event (range 49..72) plays our value group: our
+        member shown, every shared object hidden, QSMENU 118 / 119 / 150 off, so a later MV_DNGQuality / MV_Resolution /
+        CM_WBFIX_ColorTemp change plays no stock group on our tile.  (Play: a DECLARED model.)"""
+        m = self.model
+        for k in (1, 3):
+            i2, mine = self.member(m, k)
+            qm = m.named('QSMENU', i2)
+            shared = StockForm.shared(self.stock, i2)
+            for stock_id in (20, 21, 17):                              # FORMAT, RES, DC (UI)
+                p = Play(m, {f'MV_QSMENU_QS{k}': stock_id, f'QSC_F{k}': 1, 'MV_RecordingFormat': 0, 'MV_DNGQuality': 2,
+                              'MV_Resolution': 1, 'MV_FrameRate': 3, 'CM_DCCrop': 0, 'CM_WBFIX_ColorTemp': 8}).build()
+                p.set(f'MV_QSMENU_QS{k}', 49)
+                self.assertEqual(p.vis[mine], 1, (k, stock_id))
+                self.assertEqual({ob for ob in shared if p.vis[ob]}, set(), (k, stock_id))
+                for lid in (118, 119, 150):
+                    self.assertEqual(p.types.get((qm, lid), 0), 0, (k, stock_id, lid))
+                before = list(p.fired)
+                for var, x in (('MV_DNGQuality', 1), ('MV_Resolution', 2), ('CM_WBFIX_ColorTemp', 8), ('MV_FrameRate', 4)):
+                    p.set(var, x)
+                self.assertEqual([f for f in p.fired[len(before):] if f[0] == qm], [], (k, stock_id))
+                self.assertEqual(p.vis[mine], 1)
+            note = [n for n in info()['qs_notes']['idplay'] if n['k'] == k][0]
+            ev = m.values(m.events(i2)[note['event']])
+            self.assertEqual((ev['variable-name'], ev['range-lowerlimit-value'], ev['range-upperlimit-value']),
+                             (f'MV_QSMENU_QS{k}', 49.0, 72.0))
+            act, = [m.values(a) for a in m.actions(i2, note['event'])]
+            self.assertEqual((act['animationset'], act['apply-frame']), (QP.VALUE_GROUP, f'QSC_F{k}'))
+
+    @staticmethod
+    def shared(st_, i2):
+        qm = st_.named('QSMENU', i2)
+        return {ob for g in st_.groups[i2] if g['group'] != 'Icon02' for ob, cid in g['pairs']
+                if any(p.name == 'is-visible' for p in st_.clips[(ob, cid)].props) and not StockForm._under(st_, ob, qm)}
+
+    def test_frame_event_on_at_our_ids_only(self):
+        """our player: QSMENU's event on QSC_F<k> -> controlAnimation (owner Icon02, our group, frame QSC_F<k>); its type
+        gated by our prop in QSMENU's type clip of the id group: 0 at every stock id, on at ours (the stock form)"""
+        m = self.model
+        for n in info()['qs_notes']['qsmenu']:
+            k, qm = n['k'], n['qsmenu']
+            i2 = m.named('Icon02', m.named(f'QS_CINE{k}'))
+            self.assertEqual(m.values(m.events(qm)[n['frame']]), {'variable-name': f'QSC_F{k}'})
+            act, = [m.values(a) for a in m.actions(qm, n['frame'])]
+            self.assertEqual((act['animationset-owner'], act['animationset'], act['interval'], act['apply-frame']),
+                             (i2, QP.VALUE_GROUP, QP.VALUE_GROUP, f'QSC_F{k}'))
+            tclip = [m.clips[p] for p in m.group(i2, 'Icon02')['pairs'] if p[0] == qm][0]
+            gate, = [p for p in tclip.props if p.c == n['frame']]
+            for x in CINE_IDS:
+                self.assertEqual(QP.prop_value_at(gate, Fraction(x * 100, 3)), 0, (k, x))
+            for x in NEW_IDS:
+                self.assertEqual(QP.prop_value_at(gate, Fraction(x * 100, 3)), n['on'], (k, x))
+
+    def test_at_our_ids_only_our_events_play(self):
+        """Play (DECLARED model, Play's docstring) at a build: on our id our value group alone draws -- our member
+        shown, every other shared value object hidden, no stock value event of QSMENU fired; on a stock id (K 26,
+        FPS 25) our member hidden and our frame event not fired, the stock group's own objects as on the stock page."""
+        m, st_ = self.model, self.stock
+        for k in (1, 7):
+            i2, mine = self.member(m, k)
+            qm = m.named('QSMENU', i2)
+            note = [n for n in info()['qs_notes']['qsmenu'] if n['k'] == k][0]
+            shared = StockForm.shared(st_, i2)
+            digits = m.named(QP.BIG_OBJECT, i2)
+            for x in (49, 50, 65, 72):
+                p = Play(m, {f'MV_QSMENU_QS{k}': x, f'QSC_F{k}': 1}).build()
+                self.assertIn((qm, note['frame']), p.fired)
+                stock_fired = [lid for o, lid in p.fired if o == qm and lid not in (note['frame'], note['grey'])]
+                self.assertEqual(stock_fired, [], (k, x))
+                self.assertEqual({ob: p.vis[ob] for ob in shared | {mine}},
+                                 {ob: 1 if ob == mine else 0 for ob in shared | {mine}}, (k, x))
+            for x in (26, 25):
+                p = Play(m, {f'MV_QSMENU_QS{k}': x, f'QSC_F{k}': 1}).build()
+                self.assertNotIn((qm, note['frame']), p.fired)
+                self.assertEqual(p.vis[mine], 0, (k, x))
+                q = Play(st_, {f'MV_QSMENU_QS{k}': x}).build()
+                self.assertEqual({ob: p.vis[ob] for ob in shared}, {ob: q.vis[ob] for ob in shared}, (k, x))
+
+    @staticmethod
+    def _under(m, o, top):
+        while o in m.objs:
+            if o == top:
+                return True
+            o = m.objs[o]['parent']
+        return False
+
+    AWB = {'QS_ACTDEACT_ActDeact26': 0, 'QS_ACTDEACT2_ActDeact26': 1, 'QS_ACTDEACT_ActDeact48': 1,
+           'EXCL_Recording': 0}               # camera 2026-11-25 (0.0.6test first open): the WB colour temperature n/a
+
+    def grey_after(self, m, k, seq):
+        init = dict(self.AWB, **{f'QSC_G{j}': 0 for j in range(1, 9)}, **{f'MV_QSMENU_QS{k}': seq[0]})
+        p = Play(m, init).build()
+        for x in seq[1:]:
+            p.set(f'MV_QSMENU_QS{k}', x)
+        return p.frames.get((m.named(f'QS_CINE{k}'), 'Color'))
+
+    def test_stock_k_grey_as_stock_for_every_sequence(self):
+        """the stock K tile (26) under AWB: its grey is what the stock page gives for the same sequence (the camera:
+        grey at every open, SS3662); nothing of ours plays a stock tile's grey on a stock id.  <= 0.0.5test's ungated
+        grey event of ours played it white (SS3659) -- mutant greyungated."""
+        import itertools
+        m, s = self.model, self.stock
+        ids = (26, 25, 49, 65, 72)
+        for k in (7, 2):
+            for n in (1, 2, 3):
+                for seq in itertools.product(ids, repeat=n):
+                    # a page is built with the slot's stock id (a slot of ours stays ours while the page lives); a slot
+                    # built on our id and later showing a stock id is no path of the container's and would need the
+                    # re-enabled stock events to fire (UNVERIFIED: the markers measure it)
+                    if seq[-1] >= QP.UI_FN0 or seq[0] >= QP.UI_FN0:
+                        continue
+                    self.assertEqual(self.grey_after(m, k, seq), self.grey_after(s, k, seq), (k, seq))
+        self.assertEqual(self.grey_after(s, 7, (26,)), Fraction(100, 3))       # the model's stock K: grey (camera)
+
+    def test_retry_object(self):
+        """the retry's page side: an object of ours whose any-change event on QSC_Rt writes QSC_Key <- 7 (what
+        Cam.gui_events stands for)"""
+        m = self.model
+        oid = info()['qs_notes']['retry']
+        ev, = m.events(oid, 'appVariableChangeEvent').items()
+        self.assertEqual(m.values(ev[1]), {'variable-name': 'QSC_Rt', 'type': 3})
+        self.assertEqual([(m.comp(a), m.values(a)) for a in m.actions(oid, ev[0])],
+                         [('controlAppVariable', {'destination-variable': 'QSC_Key', 'value': str(QP.CODE_RETRY)})])
+        p = Play(m, {'QSC_Rt': 0}).build()
+        p.set('QSC_Rt', 1)
+        self.assertIn((oid, ev[0]), p.fired)
+
+
+@SKIP
+class Guide(unittest.TestCase):
+    """QS_AELbtn not written from C (0.0.7test: our page holder writes it on our ids); QS_FooterGuid1 read before our
+    first write and given back when the focus leaves our ids (0.0.6test), not for id 3 (the stock code writes it)."""
+    SLOTS = (21, 54, 23, 25, 39, 9, 55, 19)
+
+    def boot(self):
+        c = ready()
+        c.mu.mem_write(0xC057F310, struct.pack('<I', 0xE12FFF1E))   # FUN_c057f310 (ARM) returns: no lens in the harness
+        set_cine(c, self.SLOTS)
+        c.layout()
+        return c
+
+    def test_no_aelbtn_from_c(self):
+        c = self.boot()
+        c.posts.clear()
+        for x in (54, 55, 23, 54):
+            c.guid(x)
+        press(c, 5, 54)
+        c.guid(71)
+        press(c, 5, 71)
+        c.layout()
+        self.assertNotIn('QS_AELbtn', [n for n, _v in c.posts])
+
+    def test_given_back(self):
+        c = self.boot()
+        c.appvars['QS_FooterGuid1'] = 5
+        hint = lambda: [v for n, v in c.posts if n == 'QS_FooterGuid1']
+        c.posts.clear()
+        c.guid(54)
+        self.assertEqual(hint(), [QP.HINT_MORE])
+        c.guid(55)
+        self.assertEqual(hint(), [QP.HINT_MORE, 0])
+        self.assertEqual(c.av_gets, ['QS_FooterGuid1'])
+        c.posts.clear()
+        c.guid(23)
+        self.assertEqual(hint(), [5])
+        c.posts.clear()
+        c.guid(21)
+        self.assertEqual(hint(), [])
+        c.appvars['QS_FooterGuid1'] = 4
+        c.guid(54)
+        c.posts.clear()
+        c.guid(3)
+        self.assertEqual(hint(), [])
+        c.guid(54)
+        c.posts.clear()
+        c.layout()
+        self.assertEqual(hint(), [4])
 
 
 @SKIP
@@ -1025,6 +1348,8 @@ class PageStrip(unittest.TestCase):
         for oid in m.children(cont):
             if m.comps(oid, 'drawText'):
                 b, = [m.values(i) for i in m.events(oid, 'appVariableEvent').values()]
+                dt, = m.comps(oid, 'drawText')
+                self.assertEqual((b['component-id'], b['property-name']), (E.be(m.recs[dt], 24), 'text'))
                 pos = struct.unpack('>ff', m.values(m.comps(oid, 'objectBase')[0])['position'])
                 texts_.append((b['variable-name'], pos[0]))
             else:
@@ -1055,22 +1380,6 @@ class PageStrip(unittest.TestCase):
         self.assertEqual((evs[3]['variable-name'], evs[3].get('equal-value', 0.0), acts[3]),
                          ('QSC_Arw', 0.0, [('Arrow', 'OFF')]))
 
-    def test_hint_frame_menu_back(self):
-        """The footer hint at frame 14 is the stock key Footer03_K ('MENU Back'); frames 0..13 as stock."""
-        m = self.model
-        opt = m.named('Option')
-        g = m.group(opt, 'Option')
-        (ob, cid), = [p for p in g['pairs'] if p[0] == opt]
-        p, = m.clips[(ob, cid)].props
-        self.assertEqual(m.text(QP.prop_value_at(p, Fraction(QP.HINT_BACK * 100, 3))), 'Footer03_K')
-        self.assertEqual(m.text(QP.prop_value_at(p, Fraction(100, 3))), 'Footer14_K')
-        self.assertTrue(m.interval_admits(opt, 'Option', QP.HINT_BACK))
-        stock = QP.Model(STOCK_RECS, E.pool_str)
-        sp, = stock.clips[(ob, cid)].props
-        for f in range(QP.HINT_BACK):
-            t = Fraction(f * 100, 3)
-            self.assertEqual(QP.prop_value_at(p, t), QP.prop_value_at(sp, t), f)
-
     def test_no_menu_switch_by_default(self):
         """v0.2.2 (live run 3): the stock 'Menu' keyEvent of every tile is as stock -- no clip of ours, no
         keyEvent of ours -- so MENU is the stock MENU at every id."""
@@ -1083,31 +1392,6 @@ class PageStrip(unittest.TestCase):
             self.assertEqual(sorted(m.events(root, 'keyEvent')), sorted(stock.events(root, 'keyEvent')), k)
             g1 = m.group(m.named('Icon01', root), 'Icon01_CINE')
             self.assertEqual([p for p in g1['pairs'] if p[0] == root], [], k)
-
-    @unittest.skipUnless(QP.MENU_BACK, 'QSCT_MENU_BACK=1 only (the v0.2.1 MENU switch)')
-    def test_menu_key_switches_at_the_sub_ids(self):
-        """§10: on every tile the stock 'Menu' keyEvent (closes QS) is on at every stock and function
-        id and off at 65..72, where ours (QSC_Key <- 6) is on."""
-        m = self.model
-        for k in range(1, 9):
-            root = m.named(f'QS_CINE{k}')
-            i1 = m.named('Icon01', root)
-            g1 = m.group(i1, 'Icon01_CINE')
-            sw, = [p for p in g1['pairs'] if p[0] == root]
-            keys = {m.text(E.be(m.recs[i], 20)): lid for lid, i in m.events(root, 'keyEvent').items()}
-            ours = [lid for lid, i in m.events(root, 'keyEvent').items() if m.text(E.be(m.recs[i], 20)) == 'QSC_Key']
-            self.assertEqual(len(ours), 1)
-            acts = [m.values(a) for a in m.actions(root, ours[0])]
-            self.assertEqual(acts, [{'destination-variable': 'QSC_Key', 'value': '6'}])
-            for x in CINE_IDS + list(range(QP.UI_FN0, QP.UI_SUB0)):
-                t = Fraction(x * 100, 3)
-                self.assertEqual((m.prop_at(*sw, 'type', 0, t) if False else
-                                  [QP.prop_value_at(p, t) for p in m.clips[sw].props]), [2, 0], (k, x))
-            for x in range(QP.UI_SUB0, QP.UI_LAST + 1):
-                t = Fraction(x * 100, 3)
-                self.assertEqual([QP.prop_value_at(p, t) for p in m.clips[sw].props], [0, 2], (k, x))
-            self.assertEqual([p.c for p in m.clips[sw].props], [keys['Menu'], ours[0]])
-
 
 # ---- mutations: each must make at least one test fail ----------------------------------
 FUNCS_C = Q1.QT.FUNCS + [('C', 'QS Test C', 'menu_cine_fps', Q1.QT.Q_FINE)]
@@ -1288,7 +1572,93 @@ class Recipe024(unittest.TestCase):
         funcs = Q1.QT.FUNCS + [('D', '3[1;2]', '', 0)]
         c = boot_t(funcs=funcs, slots=(21, 54, 56, 25, 39, 9, 55, 19))
         v = texts(c)['QSC_V3']
-        self.assertEqual(v, '<!font_menu_LB_3,CENTER>[1;2]')
+        self.assertEqual(v, '<!font_menu_LB_3,CENTER>[1;2]')     # 0.0.9test: the bold glyphs again (0.0.8: Digits)
+
+
+def _s(*parts):
+    """font_S markup: a string of plain characters / ('unit', image tail) pieces"""
+    out = ''
+    for p in parts:
+        if isinstance(p, tuple):
+            out += f'<!font_S_{p[1]},CENTER>'
+        else:
+            for ch in p:
+                if ch == ' ':
+                    out += ' '
+                elif ch.isdigit():
+                    out += f'<!font_S_{ch},CENTER>'
+                elif ch.isalpha():
+                    out += f'<!font_S_id_{ch},CENTER>'
+                else:
+                    out += {'.': '<!font_S_kigou_01,CENTER>', '/': '<!font_S_kigou_05,CENTER>',
+                            '+': '<!font_S_kigou_07,CENTER>', '×': '<!font_S_kigou_09,CENTER>',
+                            '-': '<!font_S_kigou_04,CENTER>'}[ch]
+    return out
+
+
+@SKIP
+class TextRule(unittest.TestCase):
+    """0.0.9test, Bei 2026-11-26 (QS_TILE_DRAWING.md §7, after SS3670): the small line is the client's text as written,
+    in the plain font (grey by the tile's Color clip) -- '·', '~', lower case, yellow -> the one grey line; the value
+    (§4d): upper case except a unit after a number, 'x' between digits -> ×, '·' / '~' dropped, in the font_menu_LB
+    glyphs inline (characters the set lacks stay text), too wide for the tile -> the plain font (live 3), no cut.
+    Through the ARM qc_norm / qc_expand (QSTest's strings replaced: A's small 'STEP 1', the Toggle's value 'Off')."""
+    SMALL = ['12bit', '9 recipes', 'LL ~132', '3008×1994 · 1x2+RW', '35.9 × 24.0 mm', 'RS 12.6 ms']
+    BIG = [('12bit', big('12BIT')), ('3K', big('3K')), ('29.97', big('29.97')), ('OG', big('OG')),
+           ('DNG', big('DNG')), ('12b 1x2', '12B 1×2'),   # wider than VALUE_W in the bold glyphs: plain (live 3)
+            ('2.5s', big('2.5') + 's'), ('x2', big('X2')),
+           ('LL ~132', 'LL 132'),                           # too wide in the bold glyphs (a space counts 40 px): plain
+ ('3[1;2]', big('3') + '[1;2]'),
+           ('h min', big('H MIN')), ('3K \u00b7 2', big('3K 2')),
+           ('abcdefghijklmnop', 'ABCDEFGHIJKLMNOP')]          # wider than the tile: the plain font, not cut
+
+    def test_small_line_is_the_clients_text(self):
+        for src in self.SMALL:
+            c = boot_t({'STEP 1': src})
+            self.assertEqual(texts(c)['QSC_Sraw2'], src, src)
+
+    def test_value_table(self):
+        for src, want in self.BIG:
+            c = boot_t({'Off': src})
+            c.guid(54)
+            press(c, 5, 54)                                    # the sub-QS: tile 3 = Toggle, its value 'Off'
+            self.assertEqual(texts(c)['QSC_V3'], want, src)
+            self.assertEqual(st(c, 'big_cut'), 0, src)
+
+    def test_a_change_in_the_yellow_line_alone_is_posted(self):
+        """0.0.10test: the yellow (approximate) small line is compared like the others -- a change in it alone posts the
+        tile's next frame (the probe changes the Toggle tile's approximate line; nothing else changes)"""
+        c = boot_c()
+        c.guid(54)
+        press(c, 5, 54)                                        # the sub-QS
+        press(c, 1, 72)                                        # Toggle -> On: its small line approximate (yellow)
+        self.assertEqual(texts(c)['QSC_Y3'], 'STEP 1')
+        base = c.st() + LAYOUT['dbg_tile']
+        for i, w in enumerate((3, 5, ord('W'), 0)):
+            c.put(base + 4 * i, w)
+        c.posts.clear()
+        c.guid(72)
+        self.assertEqual(texts(c)['QSC_Y3'], 'WWWWW')
+        self.assertEqual(texts(c)['QSC_S3'], ' ')
+        self.assertEqual(len([n for n, _x in c.posts if n == 'QSC_F3']), 1)
+
+    def test_development_small_line_probe(self):
+        """qc_dbg_small (development only, state words set with the shell): tile k's small line replaced by a string of
+        dbg_len bytes -- plain characters, or the font_S glyph markup of 0.0.8test; off by default."""
+        c = boot_t()
+        self.assertEqual(texts(c)['QSC_Sraw2'], 'STEP 1')
+        base = c.st() + LAYOUT['dbg_tile']
+        for words, want in (((2, 30, ord('W'), 0), 'W' * 30), ((2, 25, 0, 0), ('0123456789' * 3)[:25]),
+                            ((2, 66, ord('1'), 1), '<!font_S_1,CENTER>' * 3)):
+            for i, w in enumerate(words):
+                c.put(base + 4 * i, w)
+            c.guid(54)
+            self.assertEqual(texts(c)['QSC_Sraw2'], want, words)
+            self.assertEqual(texts(c)['QSC_Sraw7'], ' ')                      # other tiles: their own
+        self.assertEqual(c.w(c.st() + LAYOUT['dbg_shown']) > 0, True)
+        c.put(base, 0)
+        c.guid(54)
+        self.assertEqual(texts(c)['QSC_Sraw2'], 'STEP 1')
 
 
 @SKIP
@@ -1358,22 +1728,66 @@ class MainQS(unittest.TestCase):
         posts = press(c, 5, 70)                                # back on A: ours again
         self.assertEqual([v for n, v in posts if n == 'QS_FooterGuid1'][-1], QP.HINT_MORE)
         c.posts.clear()
-        c.guid(23)                                             # a stock tile: left to the stock code
-        self.assertEqual(hint(), [])
+        c.guid(23)                                             # a stock tile: the stock value back (0.0.6test)
+        self.assertEqual(hint(), [c.appvars['QS_FooterGuid1']])
 
 
 MUTANTS = [
+    # 0.0.8test step 3 (one object per tile, the stock value-group form, texts by frame) -- the 0.0.7test mutants of the
+    # value-group hiding, the markers, T1 (texts in our objects, posted text roles, bold / wide value rules) are gone
+    # with that code (removed from this list, not survived)
+    ('data: one stock value group shows our member', 'qs', 'stockshows'),
+    ('data: our group shows Digits (0.0.8test)', 'qs', 'digitsshown'),
+    ('data: small lines without their colour', 'qs', 'smallwhite'),
+    ('data: no replay of our group on an id change', 'qs', 'noidplay'),
+    ('data: member clips on its drawText locals (0.0.10test, SS3673)', 'qs', 'clipclash'),
+    ('data: our group does not show our member', 'qs', 'nosmallshow'),
+    ('data: QSMENU 150 not off', 'qs', 'no150'),
+    ('data: 118 / 119 / 150 not off', 'qs', 'noformatoff'),
+    ('data: frame event not type-gated', 'qs', 'frameungated'),
+    ('data: the id group does not hide our member', 'qs', 'noidhide'),
+    ('approximate small line not yellow', 'qsct.c', 'qc_expand(s, ts, TXT_BYTES, approx ? qc_blank(s) : small, FONT_PLAIN);',
+     'qc_expand(s, ts, TXT_BYTES, small, FONT_PLAIN);'),
+    ('yellow buffer not compared', 'qsct.c', ' || !qc_same(ty, s->txt[k][R_Y][sel])) {', ') {'),
+    ('frame not posted', 'qsct.c', '                ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_FRM + k), 1u + sel);\n', ''),
+    ('buffers not switched', 'qsct.c', '                sel ^= 1u;\n', ''),
+    ('texts posted for stock ids', 'qsct.c', '        if (ui[k] >= UI_BASE) {', '        if (1) {'),
+    ('value not normalised', 'qsct.c', 'qc_norm(tmp, TXT_BYTES, v, 0, &s->big_cut);', 'qc_expand(s, tmp, TXT_BYTES, v, FONT_PLAIN);'),
+    ('small line in the glyphs (0.0.8test)', 'qsct.c', 'qc_expand(s, ts, TXT_BYTES, approx ? qc_blank(s) : small, FONT_PLAIN);',
+     'qc_expand(s, ts, TXT_BYTES, approx ? qc_blank(s) : small, FONT_BIG);'),
+    ('wide values stay bold', 'qsct.c', 'qc_value_width(s, tmp) > VALUE_W ? FONT_PLAIN : FONT_BIG', 'FONT_BIG'),
+    ('lock image normalised', 'qsct.c', "if (v[0] == '<' && v[1] == '!') qc_expand(s, tv, TXT_BYTES, v, FONT_PLAIN);", 'if (0) {}'),
+    ('probe always off', 'qsct.c', 'if (s->dbg_tile != k + 1u || !s->dbg_len) return sm;', 'return sm;'),
+    ('probe on every tile', 'qsct.c', 'if (s->dbg_tile != k + 1u || !s->dbg_len) return sm;', 'if (!s->dbg_tile || !s->dbg_len) return sm;'),
+    ('probe glyph mode ignored', 'qsct.c', '    if (s->dbg_glyph) {', '    if (0) {'),
+    ('units anywhere', 'qsct.c', 'if (u && (dig || (prev == \'/\' && u == 4u))) {', 'if (u) {'),
+    ('x always the times sign', 'qsct.c', "(c | 0x20u) == 'x' && i && (u8)t[i - 1] >= '0'", "(c | 0x20u) == 'x' && 1"),
+    ('middle dot kept', 'qsct.c', '        if (c == 0xC2u && (u8)t[i + 1] == 0xB7u) { i += 2; continue; }         /* U+00B7 */\n', ''),
+    ('tilde kept', 'qsct.c', "        if (c == '~') { i++; continue; }\n", ''),
+    ('lower case kept', 'qsct.c', "d[n++] = (char)(x >= 'a' && x <= 'z' ? x - 0x20u : x);", 'd[n++] = (char)x;'),
+    ('value cut again (0.0.8test)', 'qsct.c', '#define BIG_MAX 0xFFFFu', '#define BIG_MAX 13u'),
+    ('text keys on one buffer', 'qsct.c', '&s->txt[arg >> 3][(arg >> 1) & 3u][arg & 1u][0] - SL_ALIAS;', '&s->txt[arg >> 3][(arg >> 1) & 3u][0][0] - SL_ALIAS;'),
+    # 0.0.7test (Bei 2026-11-25: ours the way stock adds a function)
+    ('data: our grey not type-gated -- the white K (<= 0.0.5test)', 'qs', 'greyungated'),
+    ('data: no retry event (0.0.7test)', 'qs', 'noretry'),
+    ('data: no QS_AELbtn write on our ids (0.0.7test)', 'qs', 'noaelbtn'),
+    ('retry by posting the key itself (<= 0.0.6test)', 'qsct.c', '((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_RT), ++s->rt_seq);',
+     '((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_KEY), CODE_RETRY);'),
+    ('retry asked with the same value (0.0.7test)', 'qsct.c', '++s->rt_seq);', 's->rt_seq);'),
+    ('half reserve back (0.0.5test)', 'qsct.c', '    return n + W(cur + GUI_STRBUF_USED) <= GUI_STRBUF_MAX;',
+     '    return n + W(cur + GUI_STRBUF_USED) <= GUI_STRBUF_MAX - 0x200u;'),
+    ('guide text not given back (0.0.6test)', 'qsct.c', '        if (!ours_qs(s, id)) qc_guid1_back(s, id);', '        (void)0;'),
+    ('guide text given back for id 3 too (0.0.6test)', 'qsct.c', '    if (id == GUID1_STOCK_ID) return;\n', ''),
+    ('guide text read at every write (0.0.6test)', 'qsct.c', '    if (!s->guid1_held) {', '    if (1) {'),
+    ('guide text not given back at the QS close (0.0.6test)', 'qsct.c', '        qc_guid1_back(s, 0xFFFFFFFFu);', ''),
+    ('QS_AELbtn written from C again (v0.3.2 form)', 'qsct.c', '            qc_guid1(s, h ? (inner ? HINT_BACK : HINT_MORE) : 0u);',
+     '            qc_guid1(s, h ? (inner ? HINT_BACK : HINT_MORE) : 0u); ((fn3)POST_INT)(0, 0xC2DAAD34u, 1u);'),
     # 0.0.4test: the GUI's pending-text arena (StrBuf)
-    ('a text the GUI would drop is posted anyway (0.0.4test)', 'qsct.c', '    if (!qc_text_fits(t)) {', '    if (0) {'),
-    ('held-back text noted as posted (0.0.4test)', 'qsct.c',
-     '            ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_KEY), CODE_RETRY);\n        }\n        return;',
-     '            ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_KEY), CODE_RETRY);\n        }\n        *sel ^= 1u; cur = buf + cap * *sel; for (i = 0; i < cap; i++) { cur[i] = t[i]; if (!t[i]) break; }\n        return;'),
-     ('no retry asked for a held-back text (0.0.4test)', 'qsct.c',
-     '            ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_KEY), CODE_RETRY);', '            ;'),
+    ('a text the GUI would drop is posted anyway (0.0.4test)', 'qsct.c', '    if (!qc_text_fits(s, t)) {', '    if (0) {'),
     ('a retry asked for every held-back text (0.0.4test)', 'qsct.c', '        if (!s->retry) {  ', '        if (1) {          '),
     ('the retry posts no texts (0.0.4test)', 'qsct.c',
-     'if (s->phase == PH_READY && s->qs_ready) { qc_texts(s); qc_focus(s, s->focus, 0); }\n        return 0;',
-     'return 0;'),
+     'if (s->phase == PH_READY && s->qs_ready) { qc_texts(s); qc_focus(s, s->focus, 0); }\n        (void)held;',
+     '(void)held;'),
     ('the retry is handled as a key (0.0.4test)', 'qsct.c', '    if (code == CODE_RETRY) {    ', '    if (0) {                     '),
     ('retry flag never cleared (0.0.4test)', 'qsct.c', '        s->retry = 0;      ', '        ;                  '),
     ('fit test off by one (0.0.4test)', 'qsct.c', 'return n + W(cur + GUI_STRBUF_USED) <= GUI_STRBUF_MAX;',
@@ -1383,8 +1797,8 @@ MUTANTS = [
     ('arena read at the wrong word (0.0.4test)', 'qsct.c', '#define GUI_STRBUF_USED 0x14C28u', '#define GUI_STRBUF_USED 0x14C2Cu'),
     ('arena read without the buffer pointer check (0.0.4test)', 'qsct.c',
      '    if (cur < 0xC0000000u || (cur & 3u)) return 1;', '    if (cur & 3u) return 1;'),
-    ('blank posted for the variables just defined (0.0.4test)', 'qsct.c',
-     "        for (u32 r = 0; r < N_ROLE; r++) { s->txt[k][r][0][0] = ' '; s->txt[k][r][0][1] = 0; s->t_sel[k][r] = 0; }", ''),
+    # equivalent since 0.0.8test, not listed: 'blank posted for the variables just defined' (the tile buffers' blank init)
+    # -- a tile's texts are no text posts now; its first frame is always posted (frm_posted) before the page can show it
     ('footer blanks posted for the variables just defined (0.0.4test)', 'qsct.c',
      "        for (u32 r = 0; r < N_FROLE; r++) { s->ftxt[j][r][0][0] = ' '; s->ftxt[j][r][0][1] = 0; s->f_sel[j][r] = 0; }", ''),
     # v0.2.3 (live run 4, main QS)
@@ -1396,12 +1810,9 @@ MUTANTS = [
      't[0] = (const char *)(s->block + s->cfg->arrow_off[j == 9u]);'),
     ('title function keeps the borrowed icon (v0.2.3)', 'qsct.c',
      'if (fi < n && (s->fx[fi].flags & QSC_F_TITLE) && (sel == 1u || sel == 2u)) *v = 0;', ''),
-    ('hint text left to the stock (v0.2.3)', 'qsct.c', '((fn3)POST_INT)(0, GUID1_NAME, h ? (inner ? HINT_BACK : HINT_MORE) : 0u);', ''),
-    ('hint text always "more" (v0.2.3)', 'qsct.c', '((fn3)POST_INT)(0, GUID1_NAME, h ? (inner ? HINT_BACK : HINT_MORE) : 0u);',
-     '((fn3)POST_INT)(0, GUID1_NAME, HINT_MORE);'),
-    ('data: MENU switch built although MENU_BACK is off (live 3)', 'qs', 'menuswitch'),
-    ('data: no MENU Back hint frame', 'qs', 'nohint'),
-    ('data: Icon02 triggered only by itself (fix 1)', 'qs', 'notrigger'),
+    ('hint text left to the stock (v0.2.3)', 'qsct.c', '            qc_guid1(s, h ? (inner ? HINT_BACK : HINT_MORE) : 0u);', ''),
+    ('hint text always "more" (v0.2.3)', 'qsct.c', 'qc_guid1(s, h ? (inner ? HINT_BACK : HINT_MORE) : 0u);',
+     'qc_guid1(s, HINT_MORE);'),
     # 'nomenu' / 'menuopen' (v0.2.1's MENU switch) and the MENU-return / hint-switch mutants of qsct.c are equivalent
     # while MENU_BACK is off (v0.2.2 default): not listed
     ('data: stock footer cursor not switched off (fix 2)', 'qs', 'nocursoroff'),
@@ -1411,7 +1822,6 @@ MUTANTS = [
     ('data: dial controlValue keeps max 48', 'qs', 'nodialmax'),
     ('data: key intervals end at 1600', 'qs', 'nointerval'),
     ('data: our keyEvent never enabled', 'qs', 'noourkey'),
-    ('data: Icon02 not hidden', 'qs', 'nohide'),
     ('data: text bound to the wrong component', 'qs', 'nobind'),
     ('data: header not updated', 'qs', 'noheader'),
     ('data: no Dial ON for our ids', 'qs', 'nodialon'),
@@ -1430,7 +1840,7 @@ MUTANTS = [
     ('released every time', 'qsct.c', '    s->qs_boot = 1;\n    s->qs_inreload = 1;', '    s->qs_inreload = 1;'),
     ('fresh parse not counted (fix 6)', 'qsct.c', 's->qs_boot = 1; s->qs_fresh++; return;', 's->qs_boot = 1; return;'),
     ('QS layer failure still offers functions', 'qsct.c', '    if (n && (s->qs_result = qc_qs_build(s, n)) != 0) { s->freeze = F_QS; n = 0; }', '    if (n) s->qs_result = qc_qs_build(s, n);'),
-    ('key not reset', 'qsct.c', '    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_KEY), 0);\n    if (code == CODE_RETRY)', '    if (code == CODE_RETRY)'),
+    ('key not reset', 'qsct.c', '    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_KEY), 0);\n    /* 0.0.8test', '    /* 0.0.8test'),
     ('dial direction', 'qsct.c', 'code == CODE_UP || code == CODE_RUP ? 1 : -1', 'code == CODE_UP || code == CODE_RUP ? -1 : 1'),
     ('lock ignored', 'qsct.c', '    if (qc_locked(s, (u32)i)) { s->locked++; return; }\n    u32 fp = item', '    u32 fp = item'),
     ('sub-QS keeps the function in place (§10)', 'qsct.c', 'u32 id = k == 0 ? UI_MAIN :', 'u32 id = k == k0 ? UI_BASE + i :'),
@@ -1440,12 +1850,9 @@ MUTANTS = [
     ('return leaves the focus stale', 'qsct.c', '        ((fn3)POST_INT)(0, s->cfg->qsmode_name, fui);', ''),
     ('layout load keeps the sub-QS', 'qsct.c', '        if (s->sub_open >= 0) qc_sub_close(s, 0);', ''),
     ('texts posted every time', 'qsct.c', '    if (i < cap && t[i] == cur[i]) return;                       /* unchanged */', ''),
-    ('grey never posted', 'qsct.c', '            ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_G + k), g);', '            (void)g;'),
+    ('grey never posted', 'qsct.c', '            s->g_last[k] = g;\n            ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_G + k), g);', '            s->g_last[k] = g;'),
     ('sub ids not converted', 'qsct.c', 's->tab_n = n + s->n + extra(s);', 's->tab_n = n + s->n;'),
     ('headphone guard: functions only', 'qsct.c', 'ours_qs(s, W(((fn0)QS_STATE)() + QS_FOCUS))', 'ours(s, W(((fn0)QS_STATE)() + QS_FOCUS))'),
-    ('value in the plain font (fix 4)', 'qsct.c', 'qc_post_text(s, k, R_V, v, vfont);', 'qc_post_text(s, k, R_V, v, FONT_PLAIN);'),
-    ('small line not drawn (fix 5)', 'qsct.c', 'qc_post_text(s, k, R_S, approx ? qc_blank(s) : sm, FONT_PLAIN);', 'qc_post_text(s, k, R_S, qc_blank(s), FONT_PLAIN);'),
-    ('approximate line ignored', 'qsct.c', 'qc_post_text(s, k, R_Y, approx ? sm : qc_blank(s), FONT_PLAIN);', 'qc_post_text(s, k, R_Y, qc_blank(s), FONT_PLAIN);'),
     ('lock icon ignored (fix 5)', 'qsct.c', '                if (x->slock[j]) {', '                if (0) {'),
     ('tile 1 without the function look (fix 5)', 'qsct.c', '                    l = mk;\n                }\n            } else {', '                }\n            } else {'),
     ('footer not following the dial (fix 2)', 'qsct.c', '        qc_focus(s, foc, 1);                                        /* the footer follows the dial */', ''),
@@ -1468,8 +1875,6 @@ MUTANTS = [
     ('API 3 footer bits honoured', 'qsct.c', '    if (!v4) f.mark = f.custom = f.grey = 0;', ''),
     ('leave never called', 'qsct.c', '            ((void (*)(void *))s->leave_fn[j])((void *)(uintptr_t)s->leave_arg[j]);', ''),
     ('title flag ignored', 'qsct.c', '                if (x->flags & QSC_F_TITLE) l = s->f[i].label;', ''),
-    ('small lines in the glyphs again (live 3)', 'qsct.c', 'qc_post_text(s, k, R_S, approx ? qc_blank(s) : sm, FONT_PLAIN);', 'qc_post_text(s, k, R_S, approx ? qc_blank(s) : sm, FONT_SMALL);'),
-    ('wide values stay bold (live 3)', 'qsct.c', '    if (font == FONT_BIG && qc_value_width(s, t) > VALUE_W) font = FONT_PLAIN;', ''),
     ('API 4 lock over the title (live 3)', 'qsct.c', 'if ((lk == QSC_LOCK_OPEN || lk == QSC_LOCK_SHUT) && (x->flags & FX_API4))', 'if (0)'),
     ('API 4 tile 1 keeps the inline look (live 3)', 'qsct.c', '                else if (id == INT_MAIN && (x->flags & FX_API4)) l = s->f[i].label;', ''),
     ('MENU returns by default (live 3)', 'qsct.c', '        if (s->cfg->flags & CF_MENU_BACK) { qc_fine_end(s, 1); if (s->sub_open >= 0) qc_sub_close(s, 1); }',
@@ -1485,7 +1890,6 @@ MUTANTS = [
     ('v0.2.4: window not re-centred for fewer options', 'qsct.c', '            lo = f.cur > m / 2u ? f.cur - m / 2u : 0u;',
      '            lo = f.cur > 3u ? f.cur - 3u : 0u;'),
     ('v0.2.4: the bracket part bold', 'qsct.c', "        if (c == '[') font = FONT_PLAIN;", ''),
-    ('v0.2.4: the bracket part measured as glyphs', 'qsct.c', "        if (c == '[') return w + 22u * qc_chars(t + i);", ''),
 ]
 
 

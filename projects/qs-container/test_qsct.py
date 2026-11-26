@@ -84,6 +84,15 @@ GUI_QUEUE, GUI_QUEUE_CUR, STRBUF_USED, STRBUF_MAX = 0xC378BF30, 0x2986C, 0x14C28
 STRBUF_AT = F6.FAKE + 0x20000          # the harness's stand-in for that buffer
 F_SEEK, MEMCPY, CSUM, ASSERT = 0xC03661E0, 0xC0014DAC, 0xC00228D0, 0xC0011100
 GUARD_ACQ, GUARD_REL, SETTINGS_GET, IS_CINE, QS_GET = 0xC0013090, 0xC00131E4, 0xC0057AE8, 0xC0058340, 0xC0061B08
+QS_SET = 0xC0061AC8                       # FUN_c0061ac8(settings, internal, slot, 0): the stock 8-slot writer
+# 0.0.8test: the call sites of the two 8-slot entries (tools/blscan.py, notes/QS_SLOT_TABLE_ACCESS.md §2/§3/§5).
+# Replaced (QS-Share's table in CINE): seven reads and the editor's write.  Stock (Bei 2026-11-26): the QR export
+# read / import write, reset defaults' 16 writes, the shell's read / write.
+R_SITES = [0xC0580490, 0xC0580500, 0xC0471148, 0xC0473B40, 0xC0477938, 0xC048C7D8, 0xC04CB864]
+W_SITE = 0xC04AC860
+STOCK_R_SITES = [0xC053DBF8, 0xC0401CE4]
+STOCK_W_SITES = [0xC053DB78, 0xC0401CBC] + [0xC04B480C + 0x14 * i for i in range(8)] + \
+    [0xC04B48CC + 0x14 * i for i in range(8)]
 SETTINGS = F6.FAKE + 0xA000
 USERSET = F6.FAKE + 0xA100
 QSOBJ = F6.FAKE + 0xB000                  # FUN_c05666a0's object; +0xBC = the focused tile's internal id
@@ -98,6 +107,8 @@ RESOLVE = 0xC05E5B58
 # v0.2.1: the hint's value (QS state +0x44 -> vt +0x74) and its setter (FUN_c054dd38 -> vt +0x2C)
 GUID_SITE, GUID_STOCK, APPVARS = 0xC0582DB4, 0xEBFFF155, 0xC054DD38
 GVT, GUID_GET, AVOBJ, AVVT, GUID_SETV = (F6.FAKE + o for o in (0xB800, 0xB900, 0xB980, 0xB9C0, 0xBA00))
+# 0.0.6test: the app variable object's getter (vt + 0x20 (obj, name, &value)): QS_FooterGuid1 read before ours
+AV_GETV = F6.FAKE + 0xBA40
 NAMES = ['MV_QSMENU_QS%d' % k for k in range(1, 9)]
 STOCK_CINE = [struct.unpack_from('<2I', IMG, 0x2E431A4 + 8 * i) for i in range(51)] if IMG else []
 CNAME, TNAME = Q.file_name(), QT.file_name()
@@ -139,9 +150,11 @@ class Cam(U.Cam):
             super().__init__(files, dirs)
         self.cine = cine
         self.created, self.copies, self.hp_sets, self.lay_bodies = [], [], [], 0
+        self.qs_gets, self.qs_sets = [], []       # the stock getter's / writer's calls (declared models)
         for a, n in ((GUARD_ACQ, 'G_ACQ'), (GUARD_REL, 'G_REL'), (SETTINGS_GET, 'SET_GET'),
                      (IS_CINE, 'IS_CINE'), (QS_GET, 'QS_GET'), (F_SEEK, 'F_SEEK'), (MEMCPY, 'MEMCPY'),
-                     (CSUM, 'CSUM'), (ASSERT, 'ASSERT'), (HP_SET, 'HP_SET'), (QS_STATE, 'QS_STATE')):
+                     (CSUM, 'CSUM'), (ASSERT, 'ASSERT'), (HP_SET, 'HP_SET'), (QS_STATE, 'QS_STATE'),
+                     (QS_SET, 'QS_SET')):
             self.by_addr[a] = n
             if a in (HP_SET, QS_STATE):
                 self.mu.mem_write(a, struct.pack('<I', 0xE12FFF1E))
@@ -161,7 +174,9 @@ class Cam(U.Cam):
         self.mu.mem_write(QSOBJ, bytes(0x100))
         # the QS state's hint copy and the app variable object (declared models)
         self.guid_cur, self.guid_sets = 1, []
-        for a, n in ((GUID_GET, 'GUID_GET'), (APPVARS, 'APPVARS'), (GUID_SETV, 'GUID_SETV')):
+        # 0.0.6test: the stock app variables the getter reads (declared: the value the stock code left)
+        self.appvars, self.av_gets = {'QS_FooterGuid1': 1}, []
+        for a, n in ((GUID_GET, 'GUID_GET'), (APPVARS, 'APPVARS'), (GUID_SETV, 'GUID_SETV'), (AV_GETV, 'AV_GETV')):
             self.mu.mem_write(a, struct.pack('<I', 0xE12FFF1E))
             self.by_addr[a] = n
         self.mu.mem_write(GVT, bytes(0x80))
@@ -170,6 +185,7 @@ class Cam(U.Cam):
         self.mu.mem_write(AVVT, bytes(0x40))
         self.put(AVOBJ, AVVT)
         self.put(AVVT + 0x2C, GUID_SETV)
+        self.put(AVVT + 0x20, AV_GETV)
         # FUN_c05e6400 past its first instruction: the record is taken (Python),
         # then movs r0, #1; pop.w {r4-r11, pc}
         self.mu.mem_write(REC_BODY, bytes.fromhex('0120') + bytes.fromhex('bde8f08f'))
@@ -218,7 +234,13 @@ class Cam(U.Cam):
             return self._ret(1 if self.cine else 0)
         if name == 'QS_GET':
             assert r[0] == SETTINGS and r[1] < 8
+            self.qs_gets.append((self.r(T3.UC_ARM_REG_LR), r[1]))
             return self._ret(self.slot(1 if self.cine else 0, r[1]))
+        if name == 'QS_SET':                                # FUN_c0061ac8: the mode's set, slot r2 = r1
+            assert r[0] == SETTINGS and r[2] < 8
+            self.qs_sets.append((self.r(T3.UC_ARM_REG_LR), r[1], r[2]))
+            self.set_slot(1 if self.cine else 0, r[2], r[1])
+            return self._ret(0)
         if name == 'QS_STATE':
             return self._ret(QSOBJ)
         if addr == 0xC0593FE0:                                # POST_STR: texts longer than ft6's 256
@@ -242,6 +264,12 @@ class Cam(U.Cam):
             return self._ret(self.guid_cur)
         if name == 'APPVARS':
             return self._ret(AVOBJ)
+        if name == 'AV_GETV':
+            assert r[0] == AVOBJ
+            n = self.cstr(r[1])
+            self.av_gets.append(n)
+            self.put(r[2], self.appvars.get(n, 0))
+            return self._ret(0)
         if name == 'GUID_SETV':
             assert r[0] == AVOBJ
             self.guid_sets.append((self.cstr(r[1]), r[2]))
@@ -286,6 +314,29 @@ class Cam(U.Cam):
 
     def slot(self, a, k):
         return self.w(self.image() + ARR[a] + 4 * k)
+
+    def notify(self, var, value):
+        """`var` changed to `value` by the PAGE (a keyEvent's / our page object's controlAppVariable), as the GUI tells
+        its C subscriber.  0.0.7test: the firmware never calls a subscriber for a value the container posted itself
+        (C0593F30 is queued and silent: README "子 QS", camera) -- a test that "notifies" the container's own last post
+        is refused here, so no test can pass on that callback again."""
+        own = [v for n, v in self.posts if n == var]
+        if own and own[-1] == value:
+            raise AssertionError(f'{var} = {value!r} is the container\'s own post: the firmware does not call back')
+        return super().notify(var, value)
+
+    def gui_events(self):
+        """The GUI running our page objects' events on what the container posted (declared model; each link camera-
+        shown elsewhere: page events fire on ints we post -- QSC_Arw / QSC_G / QSC_Go -- and a page write of QSC_Key
+        reaches qc_key): every new QSC_Rt -> our retry object writes QSC_Key <- 7.  Returns the retries run."""
+        run = 0
+        while self.vars.get('QSC_Rt', (0, 0))[1] != getattr(self, '_rt_seen', 0):   # a change: the event runs
+            self._rt_seen = self.vars['QSC_Rt'][1]
+            self.notify('QSC_Key', 7)
+            run += 1
+            if run > 64:
+                raise AssertionError('the retry never ends')
+        return run
 
     def strbuf_on(self):
         """model the GUI's 0x400-byte pending-text arena from here on (see the POST_STR hook)"""
@@ -356,6 +407,14 @@ class Cam(U.Cam):
 
     def rec_read(self, k):
         return self.run(REC_SITE, REC_SITE + 4, r0=SETTINGS, r1=k)
+
+    def site_read(self, site, k):
+        """A stock caller of FUN_c0061b08 at its `bl` (site): slot k, what comes back"""
+        return self.run(site, site + 4, r0=SETTINGS, r1=k)
+
+    def site_write(self, site, v, k):
+        """A stock caller of FUN_c0061ac8 at its `bl` (site): internal id v into slot k"""
+        self.run(site, site + 4, r0=SETTINGS, r1=v, r2=k, r3=0)
 
     def hp(self, focused, volume=7):
         """The QS GUI's headphone callback at its setter call, the QS tile `focused`."""
@@ -519,6 +578,10 @@ def page_build_state(tile, ui):
     return out
 
 
+def IMG_WORD(a):
+    return struct.unpack_from('<I', IMG, a - 0xC0000000)[0]
+
+
 def f32(w):
     return struct.unpack('<f', struct.pack('<I', w))[0]
 
@@ -534,13 +597,18 @@ class Registration(unittest.TestCase):
         self.assertEqual(st_word(c, 'result'), 0)
         self.assertEqual(st_word(c, 'phase'), 0)                     # not collected yet
         j = {a: d for a, n, d in c.journal()}
-        for site, stock in ((SAVE_SITE, SAVE_STOCK), (REC_SITE, REC_STOCK), (HP_SITE, HP_STOCK),
-                            (LAY_SITE, LAY_STOCK), (CONV_VT, VT_STOCK)):
+        # 0.0.8test: + the table's seven read sites and the editor's write site; C6's QR read site (REC_SITE) is
+        # no longer claimed (Bei 2026-11-26: the QR export reads the user's stock settings)
+        sites = [(SAVE_SITE, SAVE_STOCK), (HP_SITE, HP_STOCK), (LAY_SITE, LAY_STOCK), (CONV_VT, VT_STOCK)] + \
+            [(a, IMG_WORD(a)) for a in R_SITES + [W_SITE]]
+        for site, stock in sites:
             self.assertEqual(j[site], struct.pack('<I', stock), hex(site))
-        self.assertNotEqual(c.w(LAY_SITE), LAY_STOCK)
+            self.assertNotEqual(c.w(site), stock, hex(site))
+        for site in [REC_SITE] + STOCK_R_SITES + STOCK_W_SITES:
+            self.assertNotIn(site, j, hex(site))
+            self.assertEqual(c.w(site), IMG_WORD(site), hex(site))
         c.power_off()
-        for site, stock in ((SAVE_SITE, SAVE_STOCK), (REC_SITE, REC_STOCK), (HP_SITE, HP_STOCK),
-                            (LAY_SITE, LAY_STOCK), (CONV_VT, VT_STOCK)):
+        for site, stock in sites:
             self.assertEqual(c.w(site), stock, hex(site))
 
     def test_nothing_new_before_collection(self):
@@ -886,158 +954,323 @@ class EditorPages(unittest.TestCase):
                 self.assertEqual(diff, [])
 
 
+def tp():
+    import test_qs_page as P                 # the struct st layout (imported late: it imports this module)
+    return P
+
+
+def table(cam):
+    return [cam.w(cam.st() + tp().LAYOUT['tbl'] + 4 * k) for k in range(8)]
+
+
+def tword(cam, name, i=0):
+    return cam.w(cam.st() + tp().LAYOUT[name] + 4 * i)
+
+
+def put_cine(cam, slots):
+    """the user's stock CINE 8 slots in the settings image (before boot: what flash gave)"""
+    for k, v in enumerate(slots):
+        cam.put(STORE + IMG_A + ARR[1] + 4 * k, v)
+
+
+USER = [21, 12, 23, 25, 39, 9, 3, 19]
+
+
 @SKIP
-class SaveSwap(unittest.TestCase):
-    def flash_ids(self, flash):
-        return [struct.unpack_from('<I', flash, ARR[a] + 4 * k)[0] for a in (0, 1) for k in range(8)]
+class Table(unittest.TestCase):
+    """0.0.8test (notes/PLAN_0.0.8.md step 1): QS-Share's own CINE 8-slot table.  Replaced (C04AC860 and seven
+    reads): in CINE with the table on they read / write the table; STILL, no client, before collection: stock.  Not
+    replaced: QR export / import, reset defaults, shell -- they reach the stock getter / writer.  The stock settings
+    area never changes.  Replaces SaveSwap (0.0.7test's C5 save swap, C6 QR placeholder, C7 restore: removed)."""
+
+    def boot(self, user=USER, client=True, card=None, cine=True, **kw):
+        c = std(client=client, cfile=card, cine=cine, prepare=lambda cam: put_cine(cam, user), **kw)
+        c.layout()
+        return c
+
+    def test_the_site_list_is_every_caller(self):
+        """Every ARM bl to FUN_c0061b08 / FUN_c0061ac8 in the image is either replaced or left stock by name; no
+        literal pointer to either (tools/blscan.py also finds no Thumb caller)."""
+        calls, ptrs = {}, []
+        for i, (w,) in enumerate(struct.iter_unpack('<I', IMG[:0xB00000])):
+            if (w & 0x0F000000) == 0x0B000000 and (w >> 28) != 0xF:
+                imm = w & 0xFFFFFF
+                t = (0xC0000000 + 4 * i + 8 + ((imm - (1 << 24) if imm & 0x800000 else imm) << 2)) & 0xFFFFFFFF
+                if t in (QS_GET, QS_SET):
+                    calls[0xC0000000 + 4 * i] = t
+            elif w & ~1 in (QS_GET, QS_SET):
+                ptrs.append(0xC0000000 + 4 * i)
+        self.assertEqual(ptrs, [])
+        self.assertEqual({a for a, t in calls.items() if t == QS_GET}, set(R_SITES + STOCK_R_SITES))
+        self.assertEqual({a for a, t in calls.items() if t == QS_SET}, {W_SITE, *STOCK_W_SITES})
+        self.assertEqual(len(STOCK_W_SITES), 18)
+
+    def test_first_creation_copies_the_user_and_takes_the_replaced(self):
+        import test_api5 as A5
+        # SensorLab-like: DC 12, RES 23, FPS 25, FORMAT 21 replaced (test_api5.FUNCS: 54..57), RECIPE, QR
+        c = boot([(CNAME, cblob()[0]), (TNAME, A5.client())], prepare=lambda cam: put_cine(cam, USER))
+        c.layout()
+        self.assertEqual(tword(c, 'tbl_from'), 1)
+        self.assertEqual(table(c), [57, 54, 55, 56, 39, 9, 3, 19])
+        self.assertEqual([c.slot(1, k) for k in range(8)], USER)          # the user's settings as they were
+        e = tp().LAYOUT['tbl_key']
+        self.assertEqual(c.w(c.st() + e + 16 * 1), self._id('QSTS'))      # slot 2 keyed on its function
+        self.assertEqual(c.w(c.st() + e + 16 * 4), 0)                     # a stock id: no key
+        mv = [(n, v) for n, v in c.posts if n.startswith('MV_QSMENU_QS')]
+        self.assertEqual(mv, [(f'MV_QSMENU_QS{k + 1}', c.to_ui(v)) for k, v in enumerate([57, 54, 55, 56, 39, 9, 3, 19])])
+
+    def _id(self, s):
+        return int.from_bytes(s.encode(), 'little')
+
+    def test_first_creation_plain_functions_copy_the_user(self):
+        c = self.boot()
+        self.assertEqual((tword(c, 'tbl_on'), tword(c, 'tbl_from')), (1, 1))
+        self.assertEqual(table(c), USER)
+        self.assertEqual([n for n, v in c.posts if n.startswith('MV_QSMENU_QS')], [])   # nothing differs: no re-post
+
+    def test_each_replaced_read_site_reads_the_table_in_cine(self):
+        c = self.boot()
+        for k, v in enumerate([54, 55, 21, 3, 40, 2, 9, 27]):
+            c.site_write(W_SITE, v, k)
+        c.qs_gets.clear()
+        for j, site in enumerate(R_SITES):
+            self.assertEqual([c.site_read(site, k) for k in range(8)], [54, 55, 21, 3, 40, 2, 9, 27], hex(site))
+            self.assertEqual(tword(c, 'site_ours', j), 8, hex(site))
+        self.assertEqual(c.qs_gets, [])                                   # the stock getter never asked
+        self.assertEqual(c.qs_sets, [])
+        self.assertEqual(tword(c, 'site_ours', 7), 8)
+        self.assertEqual([c.slot(1, k) for k in range(8)], USER)
+
+    def test_each_replaced_site_is_stock_in_still(self):
+        c = self.boot()
+        c.site_write(W_SITE, 54, 1)                                       # CINE: the table
+        c.cine = False
+        c.put(STORE + IMG_A + ARR[0] + 4 * 2, 11)
+        for site in R_SITES:
+            c.qs_gets.clear()
+            self.assertEqual(c.site_read(site, 2), 11, hex(site))
+            self.assertEqual([k for _lr, k in c.qs_gets], [2], hex(site))  # the stock getter (through our layer)
+        c.site_write(W_SITE, 20, 3)
+        self.assertEqual([x[1:] for x in c.qs_sets], [(20, 3)])
+        self.assertEqual(c.slot(0, 3), 20)                                # STILL's own slot, the stock way
+        self.assertEqual(table(c)[3], USER[3])
+        self.assertEqual(tword(c, 'site_stock', 7), 1)
+        c.site_write(W_SITE, 54, 4)                                       # an id of ours never reaches the writer
+        self.assertEqual(len(c.qs_sets), 1)
+        self.assertEqual((c.slot(0, 4), tword(c, 'tbl_dropped')), (0, 1))
+        c.cine = True
+        self.assertEqual(c.site_read(R_SITES[0], 1), 54)
+
+    def test_not_replaced_sites_hit_the_stock_area(self):
+        c = self.boot()
+        for k, v in enumerate([54, 55, 21, 3, 40, 2, 9, 27]):
+            c.site_write(W_SITE, v, k)
+        for site in STOCK_R_SITES:
+            c.qs_gets.clear()
+            self.assertEqual([c.site_read(site, k) for k in range(8)], USER, hex(site))
+            self.assertEqual(c.qs_gets, [(site + 4, k) for k in range(8)])
+        for site in STOCK_W_SITES:
+            c.qs_sets.clear()
+            c.site_write(site, 2, 5)
+            self.assertEqual(c.qs_sets, [(site + 4, 2, 5)], hex(site))
+        self.assertEqual(c.slot(1, 5), 2)                                 # the user's settings: reset / QR import
+        self.assertEqual(table(c), [54, 55, 21, 3, 40, 2, 9, 27])        # ours: untouched by them
+
+    def test_no_client_or_before_collection_everything_stock(self):
+        # 0.0.10test: with a client, a read before the collection already answers from the table (qc_early, below)
+        for c in (std(client=False, prepare=lambda cam: put_cine(cam, USER)),   # entry done, not collected, no client
+                  self.boot(client=False)):                              # collected, nothing registered
+            self.assertEqual(tword(c, 'tbl_on'), 0)
+            for site in R_SITES:
+                c.qs_gets.clear()
+                self.assertEqual(c.site_read(site, 6), 3)
+                self.assertEqual([k for _lr, k in c.qs_gets], [6])
+            c.site_write(W_SITE, 20, 6)
+            self.assertEqual((c.slot(1, 6), [x[1:] for x in c.qs_sets]), (20, [(20, 6)]))
+
+    def test_boot_publish_answers_from_the_table_before_collection(self):
+        """0.0.10test: the boot publish (C04CB864) reads the 8 slots before the first layout load (camera 0.0.8test:
+        MV_QSMENU_QS1..8 were the stock 20 17 21 22 ... until the collection).  The first replaced read builds the table
+        there (qc_early: the clients collected, the record or "learn my layout"), the converter knows our ids already;
+        the collection then keeps it -- the same functions, no second collection."""
+        import test_api5 as A5
+        c = boot([(CNAME, cblob()[0]), (TNAME, A5.client())], prepare=lambda cam: put_cine(cam, USER))
+        self.assertEqual((tword(c, 'early_done'), tword(c, 'tbl_on')), (0, 0))
+        c.qs_gets.clear()
+        self.assertEqual([c.site_read(0xC04CB864, k) for k in range(8)], [57, 54, 55, 56, 39, 9, 3, 19])
+        self.assertEqual(c.qs_gets, [])                                   # the stock getter never asked
+        self.assertEqual((tword(c, 'early_done'), tword(c, 'early_built'), tword(c, 'tbl_from')), (1, 1, 1))
+        self.assertEqual([c.to_ui(i) for i in (54, 57)], [49, 52])        # the converter's pairs already
+        c.layout()                                                        # the collection
+        self.assertEqual((stw(c, ST_N), stw(c, 44), tword(c, 'collected')), (6, 0, 1))   # n, bad: no double collection
+        self.assertEqual(table(c), [57, 54, 55, 56, 39, 9, 3, 19])
+        self.assertEqual(tword(c, 'early_dropped'), 0)
+
+    def test_no_early_table_while_entries_run_or_with_zqs(self):
+        c = std(prepare=lambda cam: put_cine(cam, USER))
+        c.put(0xC072F6FC, 1)                                              # SL_SVC_AT: entries still running
+        self.assertEqual(c.site_read(0xC04CB864, 1), USER[1])
+        self.assertEqual(tword(c, 'early_done'), 0)
+        zqs = QT.build(funcs=[('T', 'Touch', None)], sup_id='QSN1')
+        d = boot([(CNAME, cblob()[0]), (TNAME, tblob()), ('ZQS.BIN', zqs)], prepare=lambda cam: put_cine(cam, USER))
+        self.assertEqual(d.site_read(0xC04CB864, 1), USER[1])
+        self.assertEqual((tword(d, 'early_done'), tword(d, 'early_built'), tword(d, 'tbl_on')), (1, 0, 0))
+
+    def test_early_table_dropped_when_the_functions_fail(self):
+        """the collection refuses the functions (here: an editor page that is not the stock bytes) -> the early table
+        goes off, the stock ids are posted again"""
+        _a, off, _n = E.O.resource_set('Y2_3C')
+        pos = next(e[0] for e in E.page_edits('Y2_3C') if e[1] == E.K_SET_END)
+
+        def prep(cam):
+            put_cine(cam, USER)
+            v = cam.mu.mem_read(_a + pos + 3, 1)[0]
+            cam.mu.mem_write(_a + pos + 3, bytes([v ^ 0x40]))
+        c = std(prepare=prep)
+        self.assertEqual(c.site_read(0xC04CB864, 1), USER[1])             # the table (no replacement: the user's)
+        self.assertEqual(tword(c, 'tbl_on'), 1)
+        c.posts.clear()
+        c.layout()
+        self.assertEqual((st_word(c, 'freeze'), tword(c, 'tbl_on'), tword(c, 'early_dropped')), (3, 0, 1))
+        c.qs_gets.clear()
+        self.assertEqual(c.site_read(0xC04CB864, 1), USER[1])
+        self.assertEqual(len(c.qs_gets), 1)                               # stock again
+        self.assertEqual([n for n, _v in c.posts if n.startswith('MV_QSMENU_QS')], NAMES)
+
+    def test_stock_area_never_changes_through_qs_open_edit_save(self):
+        P = tp()
+        c = self.boot()
+        before = bytes(c.mu.mem_read(STORE + IMG_A, 0x4F00))
+        P.set_cine(c, (21, 54, 23, 25, 39, 9, 55, 19))                   # edit (the editor's write site)
+        c.layout()                                                        # QS opens
+        c.guid(54)
+        P.press(c, 1, 54)                                                 # dial
+        P.press(c, 5, 54)                                                 # AEL: the sub-QS
+        P.press(c, 5, 70)                                                 # back
+        c.layout()                                                        # QS closes
+        flash = c.save()
+        c.layout()
+        self.assertEqual(bytes(c.mu.mem_read(STORE + IMG_A, 0x4F00)), before)
+        self.assertEqual(flash, before)                                   # flash = the user's settings
+        self.assertEqual(c.qs_sets, [])
+        self.assertEqual(table(c), [21, 54, 23, 25, 39, 9, 55, 19])
 
     def record(self, c):
-        data = c.written[CPATH]
-        off = cblob()[1]['rec_off']
-        return struct.unpack_from(f'<{REC_WORDS}I', data, off)
+        return struct.unpack_from('<43I', c.written[CPATH], cblob()[1]['rec_off'])
 
-    def pick(self, c, k, ui):
-        """The editor puts UI `ui` into CINE slot k: its conversion, then the setter."""
-        internal = c.to_int(ui)
-        c.set_slot(1, k, internal)
-        return internal
-
-    def test_flash_gets_the_slots_previous_stock_function(self):
-        c = ready()
-        c.set_slot(1, 1, 12)
-        self.assertEqual(self.pick(c, 1, 49), 54)
+    def test_record_written_at_save_and_read_next_boot(self):
+        P = tp()
+        c = self.boot()
+        P.set_cine(c, (21, 54, 23, 25, 39, 9, 55, 19))
         flash = c.save()
-        ids = self.flash_ids(flash)
-        self.assertEqual(ids[9], 12)                                 # not 0: what the slot held before
-        self.assertFalse([v for v in ids if v >= 54])
-        self.assertEqual(c.slot(1, 1), 54)                           # RAM put back
+        self.assertEqual(counter(c, 'writes'), 1)
         rec = self.record(c)
-        self.assertEqual(rec[0], 0x31435351)
-        e = rec[2 + 5 * 9:2 + 5 * 10]
-        self.assertEqual(e[0], Q.B._id('QSTS'))
-        self.assertEqual(struct.pack('<3I', *e[1:4]).rstrip(b'\0'), b'A')
-        self.assertEqual(e[4], 12)
+        self.assertEqual(rec[:2], (0x32435351, 2))
+        self.assertEqual(rec[2 + 5 + 4], 0)                              # a keyed slot: the key is the function
+        self.assertEqual(rec[2 + 5], self._id('QSTS'))
+        self.assertEqual(struct.pack('<3I', *rec[2 + 5 + 1:2 + 5 + 4]).rstrip(b'\0'), b'A')
+        self.assertEqual(rec[2:7], (0, 0, 0, 0, 21))
         self.assertNotIn(CPATH, c.created)
-        new = c.written[CPATH]
-        self.assertEqual(new[:cblob()[1]['rec_off']], cblob()[0][:cblob()[1]['rec_off']])
-
-    def test_every_id_from_54_is_cleaned_not_only_ours(self):
-        c = ready()
-        c.set_slot(1, 3, 70); c.set_slot(0, 2, 55)                  # nobody's / ours in the STILL set
-        flash = c.save()
-        ids = self.flash_ids(flash)
-        self.assertFalse([v for v in ids if v >= 54], ids)
-        self.assertEqual(ids[8 + 3], Q.DEFAULTS[8 + 3])              # no history: the stock default
-        self.assertEqual(c.slot(1, 3), 70)
-
-    def next_boot(self, c, flash, client=True, prepare=None, card=None):
-        new_bin = card if card is not None else c.written[CPATH]
-
-        def from_flash(cam):
-            cam.mu.mem_write(STORE + IMG_A, flash)
-            cam.mu.mem_write(STORE + SEL, b'\0')
-            if prepare:
-                prepare(cam)
-        d = std(client=client, cfile=new_bin, prepare=from_flash)
+        self.assertEqual(c.written[CPATH][:cblob()[1]['rec_off']], cblob()[0][:cblob()[1]['rec_off']])
+        c.save()
+        self.assertEqual(counter(c, 'writes'), 1)                         # unchanged: not written again
+        d = std(cfile=c.written[CPATH], prepare=lambda cam: cam.mu.mem_write(STORE + IMG_A, flash))
         d.layout()
-        return d
-
-    def test_restored_next_boot_and_reposted(self):
-        c = ready()
-        c.set_slot(1, 1, 12); self.pick(c, 1, 50)
-        c.set_slot(1, 6, 9); self.pick(c, 6, 49)
-        d = self.next_boot(c, c.save())
-        self.assertEqual((d.slot(1, 1), d.slot(1, 6)), (55, 54))
-        posts = [(n, v) for n, v in d.posts if n.startswith('MV_QSMENU_QS')]
-        self.assertIn(('MV_QSMENU_QS2', 50), posts)
-        self.assertIn(('MV_QSMENU_QS7', 49), posts)
+        self.assertEqual(tword(d, 'tbl_from'), 3)
+        self.assertEqual(table(d), [21, 54, 23, 25, 39, 9, 55, 19])
         self.assertEqual(counter(d, 'restored'), 2)
+        self.assertIn(('MV_QSMENU_QS2', 49), d.posts)
+        d.save()
+        self.assertEqual(counter(d, 'writes'), 0)                         # the same record: no write
 
-    def test_client_away_shows_the_placeholder_and_comes_back(self):
-        c = ready()
-        c.set_slot(1, 1, 12); self.pick(c, 1, 49)
-        flash = c.save()
+    def test_client_away_shows_the_user_and_comes_back(self):
+        P = tp()
+        c = self.boot()
+        P.set_cine(c, (21, 54, 23, 25, 39, 9, 55, 19))
+        c.save()
         card = c.written[CPATH]
-        d = self.next_boot(c, flash, client=False)                   # SupManager disabled QSTest
-        self.assertEqual(d.slot(1, 1), 12)
-        self.assertEqual(counter(d, 'orphans'), 1)
-        flash2 = d.save()                                            # the orphan survives a save
-        self.assertEqual(self.flash_ids(flash2)[9], 12)
-        self.assertEqual(d.written.get(CPATH, card), card)           # record unchanged, not rewritten
-        e = self.next_boot(d, flash2, client=True, card=card)
-        self.assertEqual(e.slot(1, 1), 54)                           # back automatically
-        self.assertEqual(counter(e, 'restored'), 1)
+        d = self.boot(client=False, card=card)                           # SupManager disabled QSTest: no table
+        self.assertEqual(tword(d, 'tbl_on'), 0)
+        other = QT.build(funcs=[('X', 'Other X', 'menu_wb')], sup_id='QSTB')
+        e = boot([(CNAME, card), ('ZOther_v0.1.0.BIN', other)], prepare=lambda cam: put_cine(cam, USER))
+        e.layout()                                                        # another client: the table, A / B away
+        self.assertEqual(table(e), [21, 12, 23, 25, 39, 9, 3, 19])
+        self.assertEqual(counter(e, 'orphans'), 2)
+        e.save()
+        self.assertEqual(counter(e, 'writes'), 0)                         # keys kept: the same record
+        f = self.boot(card=card)
+        self.assertEqual(table(f)[1], 54)                                 # back
 
-    def test_a_slot_changed_while_away_is_not_overwritten(self):
-        c = ready()
-        c.set_slot(1, 1, 12); self.pick(c, 1, 49)
-        flash = c.save()
-        d = self.next_boot(c, flash, prepare=lambda cam: cam.put(STORE + IMG_A + ARR[1] + 4, 25))
-        self.assertEqual(d.slot(1, 1), 25)
-        self.assertEqual(counter(d, 'stale'), 1)
-        self.assertEqual([n for n, v in d.posts if n.startswith('MV_QSMENU')], [])
+    def test_qsc1_record_converted(self):
+        """0.0.7test's record (QSC1, 16 x {key, placeholder}): CINE slot 2 ours (placeholder 12 still there) -> ours;
+        slot 7 ours but the user changed it since (placeholder 3, now 9) -> the user's; slot 4 an orphan -> the user's."""
+        words = [0x31435351, 1]
+        ent = [[0, 0, 0, 0, 0xFFFFFFFF]] * 16
+        ent = [list(e) for e in ent]
+        ent[8 + 1] = [self._id('QSTS'), int.from_bytes(b'A', 'little'), 0, 0, 12]
+        ent[8 + 6] = [self._id('QSTS'), int.from_bytes(b'B', 'little'), 0, 0, 3]
+        ent[8 + 3] = [self._id('QSTX'), int.from_bytes(b'Z', 'little'), 0, 0, 25]
+        for e in ent:
+            words += e
+        h = 2166136261
+        for b in struct.pack(f'<{len(words)}I', *words):
+            h = ((h ^ b) * 16777619) & 0xFFFFFFFF
+        words.append(h)
+        ro = cblob()[1]['rec_off']
+        card = bytearray(cblob()[0])
+        card[ro:ro + 4 * len(words)] = struct.pack(f'<{len(words)}I', *words)
+        c = self.boot(user=[21, 12, 23, 25, 39, 9, 9, 19], card=bytes(card))
+        self.assertEqual(tword(c, 'tbl_from'), 2)
+        self.assertEqual(table(c), [21, 54, 23, 25, 39, 9, 9, 19])
+        self.assertEqual((counter(c, 'restored'), counter(c, 'stale'), counter(c, 'orphans')), (1, 1, 1))
+        self.assertEqual([c.slot(1, k) for k in range(8)], [21, 12, 23, 25, 39, 9, 9, 19])
+        c.save()
+        rec = self.record(c)
+        self.assertEqual(rec[0], 0x32435351)
+        self.assertEqual(rec[2 + 5 * 3:2 + 5 * 4], (self._id('QSTX'), int.from_bytes(b'Z', 'little'), 0, 0, 0))
 
-    def test_a_damaged_record_restores_nothing(self):
-        c = ready()
-        c.set_slot(1, 1, 12); self.pick(c, 1, 49)
-        flash = c.save()
+    def test_a_damaged_record_is_a_first_creation(self):
+        P = tp()
+        c = self.boot()
+        P.set_cine(c, (21, 54, 23, 25, 39, 9, 55, 19))
+        c.save()
         bad = bytearray(c.written[CPATH])
         ro = cblob()[1]['rec_off']
-        e9 = bad[ro + 8 + 20 * 9:ro + 8 + 20 * 10]                  # slot CINE 2's entry ...
-        e12 = bytearray(e9)
-        struct.pack_into('<I', e12, 16, struct.unpack_from('<I', flash, ARR[1] + 16)[0])
-        bad[ro + 8 + 20 * 12:ro + 8 + 20 * 13] = e12                 # ... copied to CINE 5 (its flash value): only the sum tells
-        c.written[CPATH] = bytes(bad)
-        d = self.next_boot(c, flash)
-        self.assertEqual((d.slot(1, 1), d.slot(1, 4)), (12, struct.unpack_from('<I', flash, ARR[1] + 16)[0]))
-        self.assertEqual(counter(d, 'restored'), 0)
-
-    def test_record_written_only_when_it_changes(self):
-        c = ready()
-        c.set_slot(1, 2, 3); self.pick(c, 2, 49)
-        c.save(); c.save()
-        self.assertEqual(counter(c, 'writes'), 1)
-        c.set_slot(1, 2, 21)
-        c.save()
-        self.assertEqual(counter(c, 'writes'), 2)
-        self.assertEqual(self.record(c)[2 + 5 * 10], 0)
+        bad[ro + 8 + 20 * 6 + 16] ^= 1                                     # slot 7's id: only the sum tells
+        d = self.boot(card=bytes(bad))
+        self.assertEqual(tword(d, 'tbl_from'), 1)
+        self.assertEqual(table(d), USER)
 
     def test_never_creates_or_writes_a_file_that_is_not_ours(self):
-        c = ready()
+        P = tp()
+        c = self.boot()
         c.files[CPATH] = b'FSB4 something else entirely'.ljust(128, b'\0')
-        c.set_slot(1, 2, 3); self.pick(c, 2, 49)
-        flash = c.save()
+        P.set_cine(c, (21, 54, 23, 25, 39, 9, 55, 19))
+        c.save()
         self.assertNotIn(CPATH, c.written)
-        self.assertNotIn(CPATH, c.created)
-        self.assertEqual(self.flash_ids(flash)[10], 3)
         del c.files[CPATH]
         c.save()
         self.assertNotIn(CPATH, c.created)
 
-    def test_recording_defers_the_record_not_the_swap(self):
-        c = ready()
+    def test_recording_defers_the_record(self):
+        P = tp()
+        c = self.boot()
         c.put(0xC35A952C, 1)
-        c.set_slot(1, 2, 3); self.pick(c, 2, 49)
-        flash = c.save()
-        self.assertEqual(self.flash_ids(flash)[10], 3)
+        P.set_cine(c, (21, 54, 23, 25, 39, 9, 55, 19))
+        c.save()
         self.assertNotIn(CPATH, c.written)
         self.assertEqual(counter(c, 'busy_skips'), 1)
+        c.put(0xC35A952C, 0)
+        c.save()
+        self.assertEqual(counter(c, 'writes'), 1)
 
-    def test_no_record_written_before_collection(self):
+    def test_no_record_before_collection(self):
         c = std()
-        c.set_slot(1, 2, 3)
         c.save()
         self.assertNotIn(CPATH, c.written)
 
-    def test_recommended_setting_reader_sees_the_placeholder(self):
-        c = ready()
-        c.set_slot(1, 4, 23); self.pick(c, 4, 50)
-        c.set_slot(1, 5, 9)
-        self.assertEqual(c.rec_read(4), 23)
-        self.assertEqual(c.rec_read(5), 9)
-
     def test_only_one_call_site_feeds_the_flash_buffer(self):
-        callers, readers = [], []
+        callers = []
         for off in range(0, 0xB00000, 4):
             w = struct.unpack_from('<I', IMG, off)[0]
             if (w & 0x0E000000) == 0x0A000000 and (w >> 28) != 0xF:
@@ -1045,10 +1278,7 @@ class SaveSwap(unittest.TestCase):
                 t = 0xC0000000 + off + 8 + ((imm - (1 << 24) if imm & 0x800000 else imm) << 2)
                 if t == 0xC0088660:
                     callers.append(0xC0000000 + off)
-                if t == 0xC0061B08 and 0xC053D000 <= 0xC0000000 + off < 0xC053F000:
-                    readers.append(0xC0000000 + off)
         self.assertEqual(callers, [SAVE_SITE])
-        self.assertEqual(readers, [REC_SITE])
 
 
 @SKIP
@@ -1117,22 +1347,45 @@ MUTANTS = [
     ('builder: title without its header budget', 'env', 'QSCT_MUTATE', 'notitlehdr'),
     ('builder: title without the parent child count', 'env', 'QSCT_MUTATE', 'notitlechild'),
     ('builder: title not in the group', 'env', 'QSCT_MUTATE', 'notitlepair'),
-    ('save does not sanitise', 'qsct.c', 'W(image + arr(i)) = ph[i];', '(void)0;'),
-    ('save does not put RAM back', 'qsct.c', '{ W(image + arr(i)) = was[i]; s->sanitized++; }', '{ s->sanitized++; }'),
-    ('placeholder is the stock default', 'qsct.c', 'if (ours(s, v) && !foreign_id(s->last[i])) return s->last[i];', ''),
-    ('only our ids cleaned', 'qsct.c', 'if (mine && foreign_id(was[i])) {', 'if (mine && ours(s, was[i])) {'),
-    ('no snapshot before the setter', 'qsct.c', 'if (s->phase == PH_READY) qc_snapshot(s);', ''),
-    ('record never written', 'qsct.c', 'u32 why = qc_write(s, rec);', 'u32 why = 0;'),
-    ('orphans dropped', 'qsct.c', '                used |= 1u << i;\n            }\n        }\n    }', '            }\n        }\n    }'),
-    ('restore ignores the placeholder check', 'qsct.c', 'if (v != s->rec_ph[i]) { s->stale++;', 'if (0) { s->stale++;'),
-    ('record checksum not checked', 'qsct.c', ' || tmp[REC_SUM] != fnv_words(tmp, REC_SUM)) return;', ') return;'),
+    # 0.0.8test: 0.0.7test's C5 / C6 / C7 mutants (save swap, placeholders, QSC1 restore, QR reader) went with the
+    # code; the table's (class Table, Registration)
+    ('read sites serve stock in CINE', 'qsct.c', 'if (k < 8u && qc_live(s)) { s->site_ours[j]++; return s->tbl[k]; }', ''),
+    ('write site writes stock in CINE', 'qsct.c',
+     'if (k < 8u && qc_live(s)) { s->site_ours[N_RSITE]++; qc_tbl_put(s, k, v); return 0; }', ''),
+    ('table regardless of the mode', 'qsct.c', 'return s->tbl_on && ((fn1)IS_CINE)(((fn0)SETTINGS_GET)()) == 1u;',
+     'return s->tbl_on;'),
+    ('table never on', 'qsct.c', '    s->tbl_on = 1;\n', '\n'),
+    ('an id >= 54 reaches the stock writer', 'qsct.c', 'if (foreign_id(v)) { s->tbl_dropped++; return 0; }', ''),
+    ('first creation ignores the replaced', 'qsct.c', 'if (replacement(s->fx[i].flags) == v) v = INT_BASE + i;', ''),
+    ("first creation from STILL's slots", 'qsct.c', 'user[k] = W(img + QS_ARR1 + 4u * k);', 'user[k] = W(img + QS_ARR0 + 4u * k);'),
+    ('QSC2 not read', 'qsct.c', 'if (tmp[0] == REC2_MAGIC &&', 'if (0 &&'),
+    ('QSC2 checksum not checked', 'qsct.c', ' && tmp[REC2_SUM] == fnv_words(tmp, REC2_SUM)) {', ') {'),
+    ('QSC2 orphan key dropped', 'qsct.c', 's->tbl_key[k][j] = e[0] ? e[j] : 0u;', 's->tbl_key[k][j] = 0u;'),
+    ('QSC1 not converted', 'qsct.c', '} else if (tmp[0] == REC_MAGIC &&', '} else if (0 &&'),
+    ('QSC1 changed slot taken as ours', 'qsct.c', 'if (user[k] != e[4]) { s->stale++; continue; }', ''),
+    ('QSC1 orphan key dropped', 'qsct.c', 'for (u32 q = 0; q < 4u; q++) s->tbl_key[k][q] = e[q];', ''),
+    ('pick keeps no key', 'qsct.c', 's->tbl_key[k][j] = ours(s, v) ? s->f[v - INT_BASE].key[j] : 0u;', 's->tbl_key[k][j] = 0u;'),
+    ('record written at every save', 'qsct.c', '    if (same) return;\n    if (busy())', '    if (busy())'),
+    ('record never written', 'qsct.c', 'u32 why = qc_write(s, rec, REC2_WORDS);', 'u32 why = 0;'),
     ('file_is skipped', 'qsct.c', 'if (svc->file_is(svc, s->path, s->block, SL4_HEADER_LEN) != SL_OK) return 2;', ''),
     ('recording not deferred', 'qsct.c', 'if (busy()) { s->busy_skips++; return; }', ''),
-    # equivalent, not listed: 'record written before collection' (before it the record
-    # is not loaded and nothing is ours, so the computed record equals the empty one)
-    ('QR reader not mapped', 'qsct.c', 'if (!foreign_id(v)) return v;\n    s->rec_hits++;', 'return v;\n    s->rec_hits++;'),
+    ('save hook drops the stock save', 'qsct.c', 'u32 r = ((fn2)s->next_save)(store, image);', 'u32 r = 0;'),
+    ('read sites not replaced', 'qsct.c',
+     'for (u32 j = 0; j < N_RSITE; j++) W(s->site_at[j]) = bl_to(s->site_at[j], v + 48u + 8u * j);', ''),
+    ('write site not replaced', 'qsct.c', '    W(W_SITE) = bl_to(W_SITE, v + 8u);\n', '\n'),
+    ('a read site on the wrong veneer', 'qsct.c', 'static USED u32 qc_r3(u32 a, u32 k) { return qc_read(3, a, k); }',
+     'static USED u32 qc_r3(u32 a, u32 k) { return qc_read(2, a, k); }'),
+    ("C's own slot reads stock", 'qsct.c', 'return qc_live(s) ? s->tbl[k] : ((fn2)QS_GET)(((fn0)SETTINGS_GET)(), k);',
+     'return ((fn2)QS_GET)(((fn0)SETTINGS_GET)(), k);'),
+    ('no re-post after creation', 'qsct.c', '        if (diff) qc_emit(s);\n', '\n'),
+    # 0.0.10test: the early table (the boot publish)
+    ('no early table', 'qsct.c', '    if (s->early_done || s->phase != PH_ENTRY || W(SL_SVC_AT)) return;', '    return;'),
+    ('early table while entries run', 'qsct.c', 's->early_done || s->phase != PH_ENTRY || W(SL_SVC_AT)) return;',
+     's->early_done || s->phase != PH_ENTRY) return;'),
+    ('early table with ZQS', 'qsct.c', '    s->early_done = 1;\n    if (qc_zqs(s)) return;', '    s->early_done = 1;'),
+    ('collected twice', 'qsct.c', '    if (!s->collected) { qc_collect(s); s->collected = 1; }', '    qc_collect(s);'),
+    ('early table kept after a failure', 'qsct.c', '    if (!n && s->tbl_on) {', '    if (0) {'),
     ('headphone guard off', 'qsct.c', '{ s->hp_blocks++; return 0; }', '{ s->hp_blocks++; }'),
-    ('no re-post after restore', 'qsct.c', '((fn3)POST_INT)(0, QS_NAME0 + 0x10u * k, qc_slot_ui(s, k));', '(void)k;'),
     ('builder: no total digits', 'env', 'QSCT_MUTATE', 'nodigits'),
     ('builder: no interval end', 'env', 'QSCT_MUTATE', 'noend'),
     ('builder: no range / Visible maximum', 'env', 'QSCT_MUTATE', 'norange'),

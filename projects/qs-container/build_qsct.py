@@ -48,8 +48,12 @@ STATE_RESERVE = 69632                      # sizeof(struct st) is checked by the
 DMA_BYTES = 0x800 + 0x600                  # qsct.c FO_BYTES + buffers
 REC_WORDS = 2 + 5 * 16 + 1
 SETTINGS_CFG_VERSION = 4
-SETTINGS_REC_MAGIC = 0x31435351             # "QSC1"
+SETTINGS_REC_MAGIC = 0x31435351             # "QSC1" (<= 0.0.7test: 16 x {key, placeholder}; converted on load)
 SETTINGS_REC_VERSION = 1
+# 0.0.8test: "QSC2" (qsct.c REC2_*): the CINE 8-slot table, 8 x {key[4], id} + FNV, in the same room (REC_WORDS)
+SETTINGS_REC2_MAGIC = 0x32435351
+SETTINGS_REC2_VERSION = 2
+REC2_WORDS = 2 + 5 * 8 + 1
 ICON_NAME = 28
 QP_NAME = 12                               # qsct.c NAME_BYTES
 # FUN_c04b4688's defaults (internal ids): STILL's eight, then CINE's
@@ -67,11 +71,20 @@ def _glyphs(prefix, letters, kigou, extra=()):
     return g
 
 
+SMALL_UNITS = {1: 'tex_length_3', 2: 'tex_length_2', 3: 'tex_length_1', 4: 'tex_time_3', 5: 'tex_time_4',
+               6: 'tex_time_1', 7: 'tex_fileSize_3', 8: 'tex_fileSize_2', 9: 'tex_fileSize_1', 10: 'tex_time_2',
+               11: 'kigou_11', 12: 'kigou_08'}
+SMALL_GLYPHS = _glyphs('font_S', True, [('.', '01'), (':', '02'), (';', '03'), ('-', '04'), ('/', '05'), ('+', '07'),
+                                        ('x', '09')],
+                       [(chr(c), n) for c, n in SMALL_UNITS.items()])
 GLYPHS = [_glyphs('font_menu_LB', True, [('.', '01'), (':', '02'), (';', '03'), ('-', '04'), ('/', '05'),
                                           ('+', '07'), ('x', '09'), ('#', '16'), ('%', '17')]),
-          _glyphs('font_menu_SB', False, [('.', '01'), (':', '02'), ('-', '04'), ('/', '05'), ('+', '07'),
-                                           ('x', '09')],
-                  [('K', 'tex_kelvin'), ('F', 'tex_iris_F'), ('T', 'tex_iris_T'), ('s', 'tex_time_3')])]
+          # 0.0.8test step 3: the small line (qsct.c FONT_SMALL) in font_S -- A-Z (font_S_id_*), the kigou read from
+          # notes/glyphs/unit_symbol_glyphs.png, and qsct.c qc_norm's pseudo characters 1..12 for the unit images
+          # (1 mm, 2 cm, 3 m, 4 s, 5 min, 6 h, 7 MB, 8 GB, 9 TB, 10 the minute m of 'ms', 11 degree, 12 plus-minus).
+          # No '%' / '#' in font_S: they stay plain text.  (v0.2.1..0.0.7test: font_menu_SB, unused since live 3.)
+          SMALL_GLYPHS]
+
 LOCK_ICONS = ['menu_select_unlock', 'menu_select_lock']    # qsc.h QSC_LOCK_OPEN, QSC_LOCK_SHUT
 ARROWS = ['menu_arrow_M_left', 'menu_arrow_M_right']       # the stock footer spinner's (colour temperature)
 
@@ -144,12 +157,16 @@ def settings_record(source):
         raise BuildError('settings source record range is invalid')
     record = data[off:off + size]
     words = struct.unpack(f'<{REC_WORDS}I', record)
-    if words[:2] != (SETTINGS_REC_MAGIC, SETTINGS_REC_VERSION):
+    if words[:2] == (SETTINGS_REC_MAGIC, SETTINGS_REC_VERSION):
+        n_sum = REC_WORDS - 1
+    elif words[:2] == (SETTINGS_REC2_MAGIC, SETTINGS_REC2_VERSION):
+        n_sum = REC2_WORDS - 1
+    else:
         raise BuildError('settings source record magic/version is unsupported or blank')
     checksum = 2166136261
-    for byte in record[:-4]:
+    for byte in record[:4 * n_sum]:
         checksum = ((checksum ^ byte) * 16777619) & 0xFFFFFFFF
-    if checksum != words[-1]:
+    if checksum != words[n_sum]:
         raise BuildError('settings source record FNV checksum mismatch')
     manifest = dict(source_file=str(path), source_bytes=len(data),
                     source_sha256=hashlib.sha256(data).hexdigest(), source_sup_id=SUP_ID,

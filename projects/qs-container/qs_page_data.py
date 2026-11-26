@@ -48,6 +48,24 @@ The edits (all through the C05E6400 record layer, qsct.c; stock coordinates):
   H  the allocation header 0x10002: object/component counts, and budget for
      every added pair / prop / key (the arena is sized from these sums)
 
+0.0.7test (Bei 2026-11-25: our functions are added the way stock adds one -- new ids inside the 8 tiles):
+  removed  I2 (the Icon02 hide clip: a container hidden), fix 1's Icon02 re-trigger, T1's grey event on a text object
+           (ungated: on stock slots it played the tile's grey white -- the white K, SS3659), M, the Option frame 14
+  changed  T1's texts and lock images are value objects under Icon02 (colours in the tile Color group, as stock's);
+           our grey is an ActDeact-form event in QSMENU gated by our type prop (on at our ids only)
+  added    per tile a value group of Icon02 (the stock per-function form) hiding the 19 shared value objects, played by
+           an Icon02 event on MV_QSMENU_QSk in 49..72; a re-enable marker in QSMENU (type on at the stock ids) that
+           writes QSC_Key 8 + k - 1 (the camera answer to "does a re-enabled event fire"); the retry object (QSC_Rt ->
+           QSC_Key 7); QS_AELbtn <- 1 in our holder (dial_on) on our ids
+  kept     R1 R2 R3 K1 K1' K2 I1 T2 F, the go object, the dial guide
+
+0.0.8test step 3 (Bei 2026-11-26: inside a tile no object of ours but ONE shared small-line member; nothing stock hidden):
+  added    per tile the member 'String' (Icon02's child: drawText 1 the small line, 2 a text title), a pair hiding it in every
+           stock value group (40: not the two RES groups uishare's QS recipe serves) and in the id group at stock ids; our
+           value group (the stock per-function form: every shared value object, Digits shown with its text keyed to our
+           buffers, our member shown, QSMENU 118 / 119 / 150 off) played by a QSMENU event on QSC_F<k>, type-gated to our ids
+  removed  T1 (4 texts + 2 lock images per tile), 0.0.7test's value group (hiding the shared objects), the markers
+
 Every new record is copied from a QS_CINE record (fp-native-ui §8b: donors
 from the same page)."""
 import os
@@ -72,10 +90,12 @@ N_FN, N_SUB = 16, 6
 UI_LAST = UI_BLANK
 INT_SUB0, INT_BLANK = 70, 77
 D_FRAME = 30                     # neutral: no CINE function uses UI 30 (Y2_3_CINE.cvm)
+VALUE_GROUP = 'NoDisp'           # 0.0.7test: our value group's name (a stock pool string no Icon02 group uses)
 OBJ_BASE = 30000                 # our object ids (stock max 11686)
 CODE_UP, CODE_DOWN, CODE_AEL, CODE_MENU = 1, 2, 5, 6
 CODE_REAR = 2            # v0.2.2: the rear dial's codes are the front's + 2 (BL 3 = +1, BR 4 = -1)
-MENU_BACK = os.environ.get('QSCT_MENU_BACK') == '1'   # v0.2.1's M (MENU returns from the sub-QS); off: live run 3
+# 0.0.7test: QSCT_MENU_BACK (v0.2.1's MENU switch M) is gone; MENU is the stock one everywhere (live run 3 default).
+MENU_BACK = False
 T_OBJECT, T_COMP, T_DRAW, T_EVENT, T_ACTION, T_CLIP, T_GROUP, T_CTRL = (
     0x10003, 0x10004, 0x10005, 0x10006, 0x10009, 0x1000A, 0x1000B, 0x1000E)
 OWNER = {T_COMP: 20, T_DRAW: 20, T_EVENT: 24, T_ACTION: 20, T_CLIP: 20, T_CTRL: 20, T_GROUP: 24, 0x10007: 20,
@@ -92,7 +112,8 @@ NAMES = ['QSC_Key'] + [f'QSC_L{k}' for k in range(1, 9)] + [f'QSC_V{k}' for k in
         [f'QSC_Y{k}' for k in range(1, 9)] + [f'QSC_FL{j}' for j in range(N_SLOT)] + \
         [f'QSC_FS{j}' for j in range(N_SLOT)] + [f'QSC_FY{j}' for j in range(N_SLOT)] + \
         [f'QSC_F{r}{j}' for r in 'GCNMPQR' for j in range(N_SLOT)] + ['QSC_FB', 'QSC_Arw'] + \
-        [f'QSC_LW{k}' for k in range(1, 9)] + [f'QSC_SW{k}' for k in range(1, 9)] + ['QSC_Go'] + ['QSC_DH', 'QSC_DHB']
+        [f'QSC_LW{k}' for k in range(1, 9)] + [f'QSC_SW{k}' for k in range(1, 9)] + ['QSC_Go'] + ['QSC_DH', 'QSC_DHB'] + ['QSC_Rt', 'QSC_Mk'] + \
+        [f'QSC_F{k}' for k in range(1, 9)]
 S_KEY, S_L, S_V, S_G, S_S, S_Y = 0, 1, 9, 17, 25, 33
 S_FL, S_FS, S_FY = 41, 41 + N_SLOT, 41 + 2 * N_SLOT
 S_FG, S_FC, S_FN, S_FM = (41 + r * N_SLOT for r in range(3, 7))   # v0.2.2 roles
@@ -103,9 +124,23 @@ S_LW = S_ARW + 1  # native QS LOCK image width: 0 hidden / 150 shown; append, pr
 S_SW = S_LW + 8   # same asset in the small line: 0 hidden / 120 shown
 S_GO = S_SW + 8   # v0.3.7 (API 7): QSC_Go, the go counter; its change event sends the go request
 S_DH, S_DHB = S_GO + 1, S_GO + 2   # v0.3.8 (API 8): the dial guide's text (a BIN text or blank), its box (1 = shown)
-INT_NAMES = {S_KEY, S_FB, S_ARW, S_GO, S_DHB} | set(range(S_G, S_G + 8)) | set(range(S_LW, S_SW + 8))
+# 0.0.7test: QSC_Rt -- name: the retry request.  purpose: a text held back (the GUI's text arena full) is posted again
+# when the GUI runs a page event of ours on this int (our object's change event writes QSC_Key <- CODE_RETRY from the page,
+# and a page write is what calls qc_key; our own C0593F30 post never does: README "子 QS", camera).  basis: page events on
+# ints we post fire (QSC_Arw / QSC_G / QSC_Go, camera) and a page controlAppVariable of QSC_Key reaches qc_key (every dial
+# and AEL since v0.2.0, camera).  The arena being free at that moment is inferred, not measured.
+# QSC_Mk -- name: the re-enable marker's variable (never posted).  purpose: our marker event in each tile's QSMENU is
+# type-gated like the stock value events (on at every stock id, off on ours); whether it fires when a stock id comes back
+# after the sub-QS is the open question it answers on the camera (qsct.c mk_seen).  basis: no recorded basis -- a probe.
+S_RT, S_MK = S_DHB + 1, S_DHB + 2
+CODE_RETRY, CODE_MARK0 = 7, 8      # qsct.c: QSC_Key codes from our page objects (the retry; 8.. = 0.0.7test's markers, gone)
+# 0.0.8test step 3: QSC_F<k> (int) -- tile k's frame: our value group (one per tile, the stock per-function form) is played
+# by our QSMENU event on it; frame 1 / 2 shows the text buffers of selection 0 / 1 (qsct.c S_FRM, P_TXT).
+S_FRM = S_MK + 1
+INT_NAMES = {S_KEY, S_FB, S_ARW, S_GO, S_DHB, S_RT, S_MK} | set(range(S_G, S_G + 8)) | set(range(S_LW, S_SW + 8)) | \
+    set(range(S_FRM, S_FRM + 8))
 # patch kinds (qsct.c P_*); P_GO: the go request text's private id (a buffer in the BIN, not a name)
-P_STR, P_LOOK, P_GO = 1, 2, 3
+P_STR, P_LOOK, P_GO, P_TXT = 1, 2, 3, 4   # P_TXT (0.0.8test): arg k*8 + role*2 + sel, a tile text buffer
 # v0.3.7 (API 7, QSC_F_GO): AEL on a function's tile opens a stock page through the stock state machine.
 # The request text is a private string the container fills only for a go (empty otherwise: the change
 # event also fires whenever the QS page is built, and an empty request asks for nothing -- loader v4's
@@ -151,6 +186,30 @@ TEXT_SIZE = {'L': 40, 'V': 54, 'S': 30, 'Y': 30}
 # colour of the small lines: the tile's white/grey Color clip scaled (RGB) -- grey, and "approximate" yellow
 TEXT_TINT = {'L': None, 'V': None, 'S': (0.62, 0.62, 0.62), 'Y': (0.94, 0.71, 0.30)}
 TILE_SIZE = (256.0, 223.0)
+# 0.0.8test step 3 (Bei 2026-11-26, notes/QS_TILE_DRAWING.md §4c option (b) for the small line only): per tile ONE object of
+# ours, a member of the shared value set like TC / HeadphoneVol: SMALL_NAME under Icon02, drawText 1 = the small line
+# (font_S glyph images, grey), drawText 2 = a text title (API 4 QSC_F_TITLE / sub-items / a lock image), hidden by every
+# stock value group (a pair is-visible 0 in each), shown only by ours.  The big value: the stock shared drawImageLayout
+# BIG_OBJECT (13 glyph slots), its text keyed by our group.
+SMALL_NAME = 'String'               # a stock pool string (0.0.7test's text objects had it)
+BIG_OBJECT = 'Digits'
+BIG_X = 0x421C0000                  # 39.0: the x every stock group showing Digits sets
+R_L, R_V, R_S, R_Y = 0, 1, 2, 3    # qsct.c roles (txt[k][role][sel])
+# 0.0.9test (Bei 2026-11-26 after SS3670, QS_TILE_DRAWING.md §7): the member's three drawTexts -- 1 the small line (the
+# plain font, grey: 0.0.7test's tint, camera-seen), 2 a text title, 3 the big value (inline font_menu_LB glyph markup,
+# the 0.0.4..0.0.7 look; Digits' drawImageLayout has no letters / ×: its glyph list in seg0 0xC2E06508..).  Digits hidden.
+MEMBER_TEXTS = ((1, 'S'), (2, 'L'), (3, 'V'), (4, 'Y'))
+# 0.0.10test (Bei after SS3671/72): the Color group clip times 0.62 did not grey the drawText (camera: white) -> the two
+# small drawTexts carry their own colour field (the drawText 'color', the footer's form, camera-seen): 1 grey (0.0.7test's
+# 0.62 of white), 4 yellow (0.0.7test's approximate tint of white) -- the yellow is Sensor Lab's warning (QSC_T_APPROX:
+# a short recipe, MB/s over 75 % of the card); no Color clip props for them.  The title / value keep the tile Color clip.
+SMALL_RGBA = {'S': 0x9E9E9EFF, 'Y': 0xF0B54CFF}
+# 0.0.11test: the member's local ids -- components and clips share ONE numbering (stock: no object has a clip id equal to a
+# component / event local, 955 objects of QS_CINE; fp-native-ui §8b).  0.0.9test's colour clip 3 sat on drawText 3 (the
+# small line stayed white, SS3672), 0.0.10test's group clip 4 on drawText 4 (no texts, no member: SS3673).  objectBase 0,
+# drawTexts 1..4, then the clips.
+CLIP_COLOR, CLIP_OURS, CLIP_STOCK0 = 5, 6, 7
+FRAMES = (1, 2)                     # QSC_F<k> = 1 + sel
 TITLE_LOCK_IMAGE = 'menu_lock_qs'
 TITLE_LOCK_RECT = (53.0, 42.0, 150.0, 74.0)  # exact native image bounds centred in a 256 px tile
 SMALL_LOCK_RECT = (68.0, 147.0, 120.0, 59.2)  # 0.8 scale; opaque y 158.2..186.2 within the small row
@@ -314,6 +373,9 @@ class Page:
     def records_of(self, owner, comp=None, tag=None):
         return [o for o in self.by_owner.get(owner, []) if (tag is None or self.at[o][0] == tag)
                 and (comp is None or (self.at[o][0] != T_CLIP and self.comp(o) == comp))]
+
+    def recs_of_comp(self, comp):
+        return [o for o, t, s in self.recs if t in (T_ACTION, T_EVENT, T_COMP, T_DRAW, T_CTRL) and self.comp(o) == comp]
 
     def local_max(self, owner):
         m = -1
@@ -480,14 +542,21 @@ def shared_recipe_records(page):
 
 
 MUTATIONS = (
-    'lockright','menuswitch', 'nohint', 'notrigger', 'nomenu', 'menuopen', 'nocursoroff', 'nostrip', 'noclose', 'norange', 'nodialmax', 'nointerval', 'noourkey', 'nohide', 'nobind', 'noheader',
-             'nodialon', 'aelcode', 'nolook', 'footershared', 'footertop', 'fatmark',
-             # v0.3.7 (API 7 go): no go object; the request is a variable name; the event watches QSC_Key;
-             # the private machine without the transition / with it from live view
-             'nogo', 'goreqname', 'gowatchkey', 'gonotrans', 'gotransfrom',
-             # v0.3.8 (API 8 dial guide): no guide object; right-aligned (over the stock guide); the stock guide's
-             # line (y 8: the glyphs run into the option strip); the box bound to the text; the box always shown
-             'nodialhint', 'dialright', 'dialline', 'dialboxbind', 'dialboxalways')
+    'nocursoroff', 'nostrip', 'noclose', 'norange', 'nodialmax', 'nointerval', 'noourkey', 'nobind',
+    'noheader', 'nodialon', 'aelcode', 'nolook', 'footershared', 'footertop', 'fatmark',
+    # 0.0.7test (Bei 2026-11-25: ours the way stock adds a function): no value group; the value group leaves one shared
+    # object shown; our grey not type-gated (0.0.5's form: it played stock tiles' grey -- the white K); the marker gated
+    # like ours; no retry event; no QS_AELbtn write on our ids; our texts outside Icon02
+    'greyungated', 'noretry', 'noaelbtn',
+    # 0.0.8test step 3: one stock value group without our member's hide; our group without Digits / without showing our
+    # member; QSMENU 150 not off; 118 / 119 / 150 not off; our frame event not type-gated
+    'stockshows', 'digitsshown', 'nosmallshow', 'no150', 'noformatoff', 'frameungated', 'noidhide', 'smallwhite', 'noidplay', 'clipclash',
+    # v0.3.7 (API 7 go): no go object; the request is a variable name; the event watches QSC_Key;
+    # the private machine without the transition / with it from live view
+    'nogo', 'goreqname', 'gowatchkey', 'gonotrans', 'gotransfrom',
+    # v0.3.8 (API 8 dial guide): no guide object; right-aligned (over the stock guide); the stock guide's
+    # line (y 8: the glyphs run into the option strip); the box bound to the text; the box always shown
+    'nodialhint', 'dialright', 'dialline', 'dialboxbind', 'dialboxalways')
 
 
 class Design:
@@ -497,9 +566,11 @@ class Design:
     def __init__(self, page=None, mutate=None):
         check(mutate is None or mutate in MUTATIONS, f'unknown mutation {mutate}')
         self.mutate = mutate
+        # 0.0.11test: the member's clip ids; 'clipclash' = 0.0.10test's (3, 4, 5: on drawTexts 3 / 4)
+        self.clip_ids = (3, 4, 5) if mutate == 'clipclash' else (CLIP_COLOR, CLIP_OURS, CLIP_STOCK0)
         self.page = P = page or Page()
         self.ed = Edits(P)
-        self.added = {'objects': 0, 'kinds': {}, 'pairs': [], 'props': [], 'keys': 0}
+        self.added = {'objects': 0, 'kinds': {}, 'pairs': [], 'props': [], 'keys': 0, 'groups': []}
         self.tiles = []
         self.notes = {}
         self.root = P.named('Root')
@@ -513,6 +584,7 @@ class Design:
         self.ael = P.children(self.button, 'AEL')
         self.qsmode = P.named('QSMode')
         self._ids = iter(range(OBJ_BASE, OBJ_BASE + 256))
+        self.extra_locals = {}                # stock object -> locals of ours added so far
         self.make()
 
     # -- bookkeeping -------------------------------------------------------
@@ -550,14 +622,14 @@ class Design:
         self.footer()
         if self.mutate != 'nostrip':
             self.footer_strip()
-        if self.mutate != 'nohint':
-            self.hint_back()
         if self.mutate != 'nodialon':
             self.dial_on()
         if self.mutate != 'nogo':
             self.go_event()
         if self.mutate != 'nodialhint':
             self.dial_hint()
+        if self.mutate != 'noretry':
+            self.retry_event()
         if self.mutate != 'noheader':
             self.header()
         self.check_neutral()
@@ -642,75 +714,273 @@ class Design:
             ed.add(c.at, p.at - c.at, len(keys))
             added += len(keys)
         self.budget_keys(g1['at'], added)
-        # R2 + K2 + I2: Icon02
+        # R2 + K2: Icon02 (its group at D from t(49): every stock value / grey event of QSMENU off, 24_CalcValue /
+        # 28_ColorEffect / the headphone exclusion hidden -- what the id of a function that is not there shows)
         g2, = P.groups_of(t['icon02'], 'Icon02')
         self.interval(g2)
         self.hold_from_d(g2)
-        cid = P.local_max(t['icon02']) + 1
-        hide = self.clip_record(t['icon02'], cid, [('is-visible', 0, 0, 0, [(0, 1), (t_of(UI_FN0), 0)])])
-        if self.mutate != 'nohide':
-            self.pair(g2, t['icon02'], cid, [2])
-        self.notes.setdefault('hide', []).append((t['icon02'], cid))
-        # T1: title, value and the two small lines (grey / approximate), appended after the tile's last record
+        # 0.0.8test step 3 (Bei 2026-11-26): no object of ours in the tile but the one small-line member; nothing stock
+        # hidden from outside.  Our function = a value group of Icon02 in the stock form (pairs on every shared value
+        # object, QSMENU 118 / 119 / 150 off), played by our QSMENU event on QSC_F<k>, enabled at our ids only.
         anchor = self.tile_anchor(t['tile'])
-        frags = [(hide, [])]
+        t['anchor'] = anchor
+        shared = self.shared_value_objects(t['icon02'])
+        oid = next(self._ids)
+        t['small'] = oid
         gc, = P.groups_of(t['tile'], 'Color')
         color = P.clip(*gc['pairs'][0])
         check(gc['pairs'][0][0] == t['icon01'] and all(p.name == 'color' for p in color.props), 'Color group')
-        t['texts'] = {}
-        for role in ('L', 'V', 'S', 'Y'):
-            oid = next(self._ids)
-            t['texts'][role] = oid
-            recs = self.text_object(oid, t['tile'], role, k, color)
-            frags += recs
-            self.pair(gc, oid, 3, [p.count for p in color.props])
-        t['lock_image'] = next(self._ids)
-        frags += self.title_lock_object(t['lock_image'], t['tile'], k, color)
-        self.pair(gc, t['lock_image'], 3, [p.count for p in color.props])
-        t['small_lock_image'] = next(self._ids)
-        frags += self.title_lock_object(t['small_lock_image'], t['tile'], k, color, small=True)
-        self.pair(gc, t['small_lock_image'], 3, [p.count for p in color.props])
+        value_groups = self.value_groups(t['icon02'])
+        # the RES groups 20_MV_Resolution / 21_MV_Resolution are uishare's QS recipe's (res-custom's record layer): a
+        # record two layers serve loses one layer's edit, so not ours (the id group below hides our member at stock ids)
+        theirs = shared_recipe_records(P) if self.mutate != 'footershared' else set()
+        t['skipped_groups'] = [g['group'] for g in value_groups if g['at'] in theirs]
+        value_groups = [g for g in value_groups if g['at'] not in theirs]
+        if self.mutate == 'stockshows':
+            value_groups = value_groups[1:]
+        frags = self.small_object(t, oid, color, n_clips=3 + len(value_groups))   # colour, ours, stock .., id group
+        self.pair(gc, oid, self.clip_ids[0], [p.count for p in color.props] * len([r for _l, r in MEMBER_TEXTS if r not in SMALL_RGBA]))
+        # every stock value group: our member is-visible 0 (each group's first frame on; a key at 0 holds for all)
+        t['stock_pairs'] = []
+        for i, g in enumerate(value_groups):
+            cid = self.clip_ids[2] + i
+            frags.append((self.clip_record(oid, cid, [('is-visible', 0, 0, 0, [(0, 0)])]), []))
+            self.pair(g, oid, cid, [1])
+            t['stock_pairs'].append((g['group'], cid))
+        frags += self.our_group(t, shared, oid)
+        if self.mutate != 'noidplay':
+            frags += self.id_player(t)
+        # the id group Icon02 (played on every id change, range 0..72): our member hidden at the stock ids, shown at ours
+        # -- the same form as its stock pairs (the Icon02 group sets QSMENU's types per id)
+        g2, = P.groups_of(t['icon02'], 'Icon02')
+        cid = self.clip_ids[2] + len(value_groups)
+        keys = [(0, 0)] if self.mutate == 'noidhide' else [(0, 0), (t_of(UI_FN0), 1)]
+        frags.append((self.clip_record(oid, cid, [('is-visible', 0, 0, 0, keys)]), []))
+        self.pair(g2, oid, cid, [len(keys)])
         for data, patches in frags:
             ed.append(anchor, data, patches)
-        ed.add(P.obj_rec[t['tile']], 16, 6)                   # four text children, title / small lock images
-        ed.add(P.obj_rec[t['icon02']], 8, 1)                  # one more clip
-        t['anchor'] = anchor
-        if (self.mutate != 'nomenu' and MENU_BACK) or self.mutate == 'menuswitch':
-            self.tile_menu(t, g1)
+        ed.add(P.obj_rec[t['icon02']], 16, 1)                       # the one new child
+        self.qsmenu_events(t)
 
-    def tile_menu(self, t, g1):
-        """MENU in the sub-QS (UI 65..72): the tile's stock 'Menu' keyEvent (closes QS) is off there and
-        a keyEvent of ours is on, writing QSC_Key = 6 (the container closes the sub-QS).  The clip that
-        switches them (their 'type', as the tile's 'Lock' clip does for the arrow keys) is a pair of the
-        tile's Icon01_CINE group, so it follows the tile's id (MV_QSMENU_QSn) like the icon."""
+    def id_player(self, t):
+        """0.0.10test: our value group played also when the tile's id becomes ours -- an event of Icon02 on MV_QSMENU_QSk,
+        range 49..72 (Icon02's own id event copied, the lower limit added; 0.0.7test's form), its action Icon02's own
+        controlAnimation with our group at frame QSC_F<k>.  Why: our QSMENU frame event runs only when QSC_F<k> changes;
+        when the id changes on a live page (the boot publish's stock ids, the sub-QS) a stock value group that played
+        before keeps its frame, our member hidden and QSMENU 118 / 119 / 150 possibly on (SS3671: FHD / OFF / 29.97p on
+        our tiles).  The stock id event plays the id group the same way on every id change."""
+        P = self.page
+        ic2, k = t['icon02'], t['k']
+        var = f'MV_QSMENU_QS{k}'
+        ev_o = [o for o, _l, _n in P.events(ic2) if P.comp(o) == 'appVariableChangeEvent'
+                and E.pool_str(be(P.data, P.field(o, 'variable-name')[0])) == var][0]
+        act_o, = P.actions_of(ic2, be(P.data, ev_o + 28))
+        lid = P.local_max(ic2) + 1 + self.extra_locals.get(ic2, 0)
+        self.extra_locals[ic2] = self.extra_locals.get(ic2, 0) + 1
+        ev = bytearray(encode(P.rec(ev_o), {'range-upperlimit-value': struct.pack('>f', float(UI_LAST))},
+                              add=[('range-lowerlimit-value', struct.pack('>f', float(UI_FN0)))]))
+        struct.pack_into('>IIII', ev, 16, 1, 0xFFFFFFFF, ic2, lid)
+        act = bytearray(encode(P.rec(act_o), {'animationset': str5(pstr(VALUE_GROUP), 0),
+                                              'interval': str5(pstr(VALUE_GROUP), 0), 'apply-frame': str5(0, 0)}))
+        struct.pack_into('>III', act, 20, ic2, lid, 1)
+        _c, af = fields(bytes(act))
+        self.ed.add(P.obj_rec[ic2], 8, 1)                            # n_local: the event
+        self.kind('appVariableChangeEvent'); self.kind('controlAnimation')
+        self.notes.setdefault('idplay', []).append(dict(k=k, event=lid))
+        return [(bytes(ev), []), (bytes(act), [(af['apply-frame'][0], P_STR, S_FRM + k - 1)])]
+
+    def value_groups(self, icon02):
+        """Every stock value group of Icon02: the groups (other than the id group 'Icon02') that set the is-visible of a
+        shared value object (42 per tile)."""
+        P = self.page
+        shared = set(self.shared_value_objects(icon02))
+        out = [g for g in P.groups_of(icon02) if g['group'] != 'Icon02' and
+               any(ob in shared and any(p.name == 'is-visible' for p in P.clip(ob, cid).props) for ob, cid in g['pairs'])]
+        check(len(out) == 42, f'{len(out)} stock value groups')
+        return out
+
+    def small_object(self, t, oid, color, n_clips):
+        """Our one object (SMALL_NAME, a child of Icon02, hidden until our group shows it): objectBase, MEMBER_TEXTS'
+        drawTexts (1 small line, 2 title, 3 value: TEXT_RECT / TEXT_SIZE), their colour clip (cid 3, a pair of the tile
+        Color group; the small line tinted grey), cid 4 = our group's clip, 5.. = the stock groups'.
+        Donors: Icon02's object / objectBase, LockMessage's drawText (QS_CINE)."""
+        P = self.page
+        obj = self.obj_record(oid, t['icon02'], SMALL_NAME, self.clip_ids[0] + n_clips)
+        base_donor = P.rec(P.records_of(self.tiles[0]['icon02'], 'objectBase')[0])
+        ob = bytearray(encode(base_donor, {'size': struct.pack('>ff', *TILE_SIZE)},
+                              add=[('is-visible', struct.pack('>I', 0))]))
+        struct.pack_into('>II', ob, 20, oid, 0)
+        lock = P.named('LockMessage')
+        dt_donor = P.rec(P.records_of(lock, 'drawText')[0])
+        recs = [(bytes(obj), []), (bytes(ob), [])]
+        for local, role in MEMBER_TEXTS:
+            vals = {'text': str5(0, 0), 'rect': struct.pack('>4f', *TEXT_RECT[role]),
+                    'font-size': struct.pack('>I', TEXT_SIZE[role])}
+            add = [('color', struct.pack('>I', SMALL_RGBA[role]))] if role in SMALL_RGBA and self.mutate != 'smallwhite' else ()
+            dt = bytearray(encode(dt_donor, vals, add=add))
+            struct.pack_into('>II', dt, 20, oid, local)
+            recs.append((bytes(dt), []))
+            self.kind('drawText')
+        # 0.0.9test: every text's colour from the tile's Color group clip (0.0.7test's form, camera-seen): the small line
+        # tinted grey (TEXT_TINT S), the title and the value white / grey with the tile
+        props = []
+        for local, role in MEMBER_TEXTS:
+            if role in SMALL_RGBA:
+                continue                                   # 0.0.10test: their own colour field
+            for p in color.props:
+                props.append((p.name, p.dim, p.kind, local, [(kk[2], kk[3]) for kk in p.keys]))
+        cc = self.clip_record(oid, self.clip_ids[0], props, donor=P.rec(color.at))
+        recs.append((cc, []))
+        self.kind('objectBase')
+        self.added['objects'] += 1
+        return recs
+
+    def our_group(self, t, shared, oid):
+        """Tile k's value group of ours (owned by Icon02, the stock per-function form): every shared value object
+        is-visible 0 (0.0.9test: BIG_OBJECT Digits too -- 0.0.8test showed it, SS3670: no letters / x in its glyph list);
+        our member is-visible 1, its three texts = the small / title / value buffers; QSMENU's 118 / 119 (19_MV_RecordingFormat's) and
+        150 (18_CM_WhiteBalance_Value's) events off -- every stock value group sets the first two (FORMAT's own events),
+        and ours also 150: the sub-QS changes ids on a live page (QS_TILE_DRAWING.md §4b).  Frames 1 / 2 (t 33 / 66)."""
         P, ed = self.page, self.ed
-        tile = t['tile']
-        evs = {n: (o, l) for o, l, n in P.events(tile) if P.comp(o) == 'keyEvent'}
-        menu_o, menu_l = evs['Menu']
-        check(P.field(menu_o, 'type')[1] == struct.pack('>I', 2), 'tile Menu keyEvent is not type 2')
-        acts = P.actions_of(tile, menu_l)
-        lid = P.local_max(tile) + 1
-        cid = lid + 1
-        kev = bytearray(P.rec(menu_o))
-        struct.pack_into('>IIII', kev, 16, 1, 0, tile, lid)
-        cav_o = [o for o in P.records_of(self.ael, 'controlAppVariable')
-                 if E.pool_str(be(P.data, P.field(o, 'destination-variable')[0])) == 'CM_TransitionFlag'][0]
-        cav = bytearray(encode(P.rec(cav_o), {'destination-variable': str5(0, 0),
-                                              'value': str5(pstr(str(CODE_MENU)), 0)}))
-        struct.pack_into('>III', cav, 20, tile, lid, 1)
-        _c, cf = fields(bytes(cav))
-        _c, kf = fields(bytes(kev))
-        off_key = (0, 2) if self.mutate == 'menuopen' else (t_of(UI_SUB0), 0)
-        clip = self.clip_record(tile, cid, [('type', 0, 0, menu_l, [(0, 2), off_key]),
-                                            ('type', 0, 0, lid, [(0, 0), (t_of(UI_SUB0), 2)])])
-        anchor = max([menu_o] + acts)
-        ed.append(anchor, bytes(kev), [(20, P_STR, S_KEY)])
-        ed.append(anchor, bytes(cav), [(cf['destination-variable'][0], P_STR, S_KEY)])
-        ed.append(anchor, clip)
-        ed.add(P.obj_rec[tile], 8, 2)                          # a keyEvent and a clip
-        self.pair(g1, tile, cid, [2, 2])
-        self.kind('keyEvent'); self.kind('controlAppVariable')
-        self.notes.setdefault('menu', []).append((tile, menu_l, lid, cid))
+        k = t['k']
+        ic2 = t['icon02']
+        qm = P.children(ic2, 'QSMENU')
+        big = P.children(ic2, BIG_OBJECT)
+        pairs, recs = [], []
+
+        def buf(role, sel):
+            return (P_TXT, (k - 1) * 8 + role * 2 + sel)
+
+        def text_prop(c, role):
+            keys = [(t_of(f), 0) for f in FRAMES]
+            patches = [buf(role, f - 1) for f in FRAMES]
+            return ('text', 0, 2, c, keys), patches
+
+        def clip_with_patches(owner, cid, props):
+            """clip_record, and the P_TXT patches of its text keys (key value at +6 of each key)"""
+            plain = [(n, d, kd, c, keys) for (n, d, kd, c, keys), _pp in props]
+            data = self.clip_record(owner, cid, plain)
+            patches, cur = [], 28
+            for (n, d, kd, c, keys), pp in props:
+                cur += 20
+                for j in range(len(keys)):
+                    if pp:
+                        patches.append((cur + 10 * j + 6, pp[j][0], pp[j][1]))
+                cur += 10 * len(keys)
+            return data, patches
+
+        for ob in shared:
+            cid = P.local_max(ob) + 1 + self.extra_locals.get(ob, 0)
+            self.extra_locals[ob] = self.extra_locals.get(ob, 0) + 1
+            ed.add(P.obj_rec[ob], 8, 1)
+            show = ob == big and self.mutate == 'digitsshown'          # 0.0.9test: Digits hidden like the others
+            props = [(('is-visible', 0, 0, 0, [(0, 1 if show else 0)]), None)]
+            recs.append(clip_with_patches(ob, cid, props))
+            pairs.append((ob, cid))
+            self.added['pairs'].append((None, [len(pr[0][4]) for pr in props]))
+        props = [(('is-visible', 0, 0, 0, [(0, 0 if self.mutate == 'nosmallshow' else 1)]), None),
+                 text_prop(1, R_S), text_prop(2, R_L), text_prop(3, R_V), text_prop(4, R_Y)]
+        recs.append(clip_with_patches(oid, self.clip_ids[1], props))
+        pairs.append((oid, self.clip_ids[1]))
+        self.added['pairs'].append((None, [1, 2, 2, 2, 2]))
+        # QSMENU: the FORMAT / colour temperature events off (each stock value group's 118 / 119 form)
+        cid = P.local_max(qm) + 1 + self.extra_locals.get(qm, 0)
+        self.extra_locals[qm] = self.extra_locals.get(qm, 0) + 1
+        ed.add(P.obj_rec[qm], 8, 1)
+        lids = (118, 119, 150) if self.mutate != 'no150' else (118, 119)
+        if self.mutate == 'noformatoff':
+            lids = ()
+        tp = [('type', 0, 0, lid, [(0, 0)]) for lid in lids]
+        if tp:
+            recs.append((self.clip_record(qm, cid, tp), []))
+            pairs.append((qm, cid))
+            self.added['pairs'].append((None, [1] * len(tp)))
+        g2, = P.groups_of(ic2, 'Icon02')
+        head = bytearray(P.data[g2['at']:g2['pairs_at']])
+        tail = P.data[g2['pairs_end']:g2['pairs_end'] + 8]
+        struct.pack_into('>I', head, 16, len(pairs))
+        struct.pack_into('>I', head, 20, pstr(VALUE_GROUP))
+        struct.pack_into('>I', head, 28, pstr(VALUE_GROUP))          # the one interval's name
+        struct.pack_into('>I', head, 36, t_of(FRAMES[-1]))
+        grp = bytearray(head + b''.join(struct.pack('>II', ob, c) for ob, c in pairs) + tail)
+        struct.pack_into('>I', grp, 4, len(grp))
+        self.added['groups'].append((be(head, 8), be(head, 12), len(pairs)))
+        ed.add(P.obj_rec[ic2], 12, 1)                                # n_groups
+        t['value_group'] = pairs
+        self.notes.setdefault('value', []).append(dict(k=k, pairs=pairs, small=oid, big=big))
+        return recs + [(bytes(grp), [])]
+
+    def shared_value_objects(self, icon02):
+        """The objects (any depth under Icon02, outside QSMENU) whose is-visible a stock function group of Icon02 sets:
+        the shared value objects every function shows or hides (the page data; 19 per tile)."""
+        P = self.page
+        qm = P.children(icon02, 'QSMENU')
+        sub, grew = {qm}, True
+        while grew:
+            grew = False
+            for i, (_n, p) in P.objs.items():
+                if p in sub and i not in sub:
+                    sub.add(i)
+                    grew = True
+        out = set()
+        for g in P.groups_of(icon02):
+            if g['group'] == 'Icon02':
+                continue
+            for ob, cid in g['pairs']:
+                if ob not in sub and any(p.name == 'is-visible' for p in P.clip(ob, cid).props):
+                    out.add(ob)
+        check(len(out) == 19, f'{len(out)} shared value objects')
+        return sorted(out, key=lambda o: P.obj_rec[o])
+
+    def qsmenu_events(self, t):
+        """Two events of ours in the tile's QSMENU, gated per id by type props of ours in QSMENU's type clip (the Icon02
+        group's pair) -- the stock ActDeactNN / value-event form: type 0 at every stock id, on from t(49):
+          grey   QSC_G<k> -> the tile root's grey animation at t(QSC_G<k>) (ActDeact00's event and action, 0.0.7test)
+          frame  QSC_F<k> -> our value group at t(QSC_F<k>) (ActDeact00's event; its controlAnimation with our group,
+                 owner Icon02 -- stock QSMENU events play Icon02's groups the same way, e.g. 21_MV_FrameRate).
+        0.0.8test: 0.0.7test's re-enable marker (a probe) is gone."""
+        P, ed = self.page, self.ed
+        k = t['k']
+        qm = P.children(t['icon02'], 'QSMENU')
+        g2, = P.groups_of(t['icon02'], 'Icon02')
+        (ob, cid), = [p for p in g2['pairs'] if p[0] == qm]
+        clip = P.clip(ob, cid)
+        ev00 = [o for o, _l, n in P.events(qm) if n == 'ActDeact00'][0]
+        a00, = P.actions_of(qm, be(P.data, ev00 + 28))
+        p00 = [p for p in clip.props if p.c == be(P.data, ev00 + 28)][0]
+        on = p00.keys[0][3]
+        check([kk[3] for kk in p00.keys] == [on, 0] and on, 'ActDeact00 type keys')
+        base = P.local_max(qm) + 1 + self.extra_locals.get(qm, 0)
+        self.extra_locals[qm] = self.extra_locals.get(qm, 0) + 2
+        grey_lid, frame_lid = base, base + 1
+        recs = []
+        for lid, var, owner, group in ((grey_lid, S_G + k - 1, None, None),
+                                       (frame_lid, S_FRM + k - 1, t['icon02'], VALUE_GROUP)):
+            ev = bytearray(encode(P.rec(ev00), {'variable-name': str5(0, 0)}))
+            struct.pack_into('>IIII', ev, 16, 1, 0xFFFFFFFF, qm, lid)
+            vals = {'apply-frame': str5(0, 0)}
+            if group:
+                vals.update({'animationset-owner': struct.pack('>I', owner), 'animationset': str5(pstr(group), 0),
+                             'interval': str5(pstr(group), 0)})
+            act = bytearray(encode(P.rec(a00), vals))
+            struct.pack_into('>III', act, 20, qm, lid, 1)
+            _c, ef = fields(bytes(ev))
+            _c, af = fields(bytes(act))
+            recs += [(bytes(ev), [(ef['variable-name'][0], P_STR, var)]), (bytes(act), [(af['apply-frame'][0], P_STR, var)])]
+        anchor = max(P.by_owner[qm])
+        for data, patches in recs:
+            ed.append(anchor, data, patches)
+        ed.add(P.obj_rec[qm], 8, 2)
+        self.kind('appVariableChangeEvent', 2); self.kind('controlAnimation', 2)
+        grey_keys = [(0, on)] if self.mutate == 'greyungated' else [(0, 0), (t_of(UI_FN0), on)]
+        frame_keys = [(0, on)] if self.mutate == 'frameungated' else [(0, 0), (t_of(UI_FN0), on)]
+        props = b''
+        for lid, keys in ((grey_lid, grey_keys), (frame_lid, frame_keys)):
+            props += struct.pack('>5I', len(keys), 0, lid, pstr('type'), 0) + b''.join(key_bytes(tt, v) for tt, v in keys)
+            self.added['pairs'].append((g2['at'], [len(keys)]))
+        ed.ins(clip.at, clip.size, props)
+        ed.add(clip.at, 12, 2)
+        self.notes.setdefault('qsmenu', []).append(dict(k=k, qsmenu=qm, grey=grey_lid, frame=frame_lid, on=on))
 
     def tile_anchor(self, tile):
         """The last record of the tile's subtree (stock order)."""
@@ -786,110 +1056,6 @@ class Design:
         self.kind('drawText'); self.kind('appVariableEvent')
         return [(bytes(dt), []), (bytes(bind), [(bf['variable-name'][0], P_STR, var)])]
 
-    def text_object(self, oid, tile, role, k, color):
-        """A drawText object bound to QSC_<role>k, its colour clip (the tile's Color clip, tinted for the
-        small lines), the grey event (title) and, on the value object, a second trigger of the Icon02
-        animation.  Donors: Icon02's object and objectBase, LockMessage's drawText,
-        48_EXCL_HeadphoneVolume's component-bound appVariableEvent, the tile's ActDeact00 event+action,
-        Icon02's own MV_QSMENU_QSn event + action."""
-        P = self.page
-        t1 = self.tiles[0]
-        extra = role in ('L', 'V')
-        n_local = 5 if extra else 4
-        obj = self.obj_record(oid, tile, 'String', n_local)
-        ob = self.base_record(oid, TILE_SIZE)
-        var = TEXT_ROLES[role] + k - 1
-        recs = [(bytes(obj), []), (ob, [])] + self.text_records(oid, TEXT_RECT[role], TEXT_SIZE[role], var)
-        tint = TEXT_TINT[role]
-
-        def keys(p):
-            out = []
-            for kk in p.keys:
-                v = kk[3]
-                if tint and p.dim < 3:
-                    v = f32(unf32(v) * tint[p.dim])
-                out.append((kk[2], v))
-            return out
-        cc = self.clip_record(oid, 3, [(p.name, p.dim, p.kind, 1, keys(p)) for p in color.props],
-                              donor=P.rec(color.at))
-        recs.append((cc, []))
-        self.kind('objectBase')
-        self.added['objects'] += 1
-        if role == 'L':
-            mode = P.named('QSMENU', t1['icon02'])
-            ev_o = [o for o, _l, n in P.events(mode) if n == 'ActDeact00'][0]
-            act_o = P.actions_of(mode, be(P.data, ev_o + 28))
-            check(len(act_o) == 1, 'ActDeact00 has one action')
-            ev = bytearray(encode(P.rec(ev_o), {'variable-name': str5(0, 0)}))
-            struct.pack_into('>IIII', ev, 16, 1, 0xFFFFFFFF, oid, 4)
-            act = bytearray(encode(P.rec(act_o[0]), {'animationset-owner': struct.pack('>I', tile),
-                                                     'apply-frame': str5(0, 0)}))
-            struct.pack_into('>III', act, 20, oid, 4, 1)
-            g = S_G + k - 1
-            _c, ef = fields(bytes(ev))
-            _c, af = fields(bytes(act))
-            recs += [(bytes(ev), [(ef['variable-name'][0], P_STR, g)]),
-                     (bytes(act), [(af['apply-frame'][0], P_STR, g)])]
-            self.kind('appVariableChangeEvent'); self.kind('controlAnimation')
-        elif role == 'V':
-            recs += self.icon02_trigger(oid, k)
-        return recs
-
-    def title_lock_object(self, oid, tile, k, color, small=False):
-        """Native image with an explicit centred rect. SS__2900 shows inline images begin
-        at the text centre instead of subtracting half the image width. Keep the object
-        visible so its variable binding keeps receiving updates; zero rect width hides it,
-        as the stock Icon01 animation already does for the submenu/blank tiles.
-        Donors are all QS_CINE: Icon01 drawImage, Icon02 base, headphone binding.
-        """
-        P = self.page
-        donor = P.rec(P.records_of(self.tiles[0]['icon01'], 'drawImage')[0])
-        x, y, w, h = SMALL_LOCK_RECT if small else TITLE_LOCK_RECT
-        if self.mutate == 'lockright': x = TILE_SIZE[0] / 2  # SS__2900 old inline origin
-        image = bytearray(encode(donor, {'image': struct.pack('>I', pstr(TITLE_LOCK_IMAGE)),
-                                        'rect': struct.pack('>4f', x, y, 0.0, h)}))
-        struct.pack_into('>II', image, 20, oid, 1)
-        hp = P.named('48_EXCL_HeadphoneVolume', P.children(self.tiles[0]['icon02'], 'QSMENU'))
-        bd = P.rec([o for o, _l, _n in P.events(hp) if P.comp(o) == 'appVariableEvent'][0])
-        bind = bytearray(encode(bd, {'variable-name': str5(0, 0),
-                                    'component-id': struct.pack('>I', 1),
-                                    'property-name': str5(pstr('rect'), 0)},
-                               add=[('property-subindex', struct.pack('>I', 2))]))
-        struct.pack_into('>IIII', bind, 16, 0, 0xFFFFFFFF, oid, 2)
-        bf = fields(bytes(bind))[1]
-        clip = self.clip_record(oid, 3, [(p.name, p.dim, p.kind, 1,
-                                          [(kk[2], kk[3]) for kk in p.keys]) for p in color.props],
-                                donor=P.rec(color.at))
-        self.kind('objectBase'); self.kind('drawImage'); self.kind('appVariableEvent')
-        self.added['objects'] += 1
-        return [(bytes(self.obj_record(oid, tile, 'Icon', 4)), []),
-                (self.base_record(oid, TILE_SIZE), []), (bytes(image), []),
-                (bytes(bind), [(bf['variable-name'][0], P_STR, (S_SW if small else S_LW) + k - 1)]), (clip, [])]
-
-    def icon02_trigger(self, oid, k):
-        """Fix 1 (2026-10-29 step 11): Icon02 is hidden on our ids by its own is-visible, and an
-        invisible object's events do not fire -- so after the sub-QS the stock tile's MV_QSMENU_QSn
-        change never reached Icon02's event and the stock values stayed hidden.  The same event and
-        action on the value text object (never hidden) plays the Icon02 animation as well."""
-        P = self.page
-        t = self.tiles[k - 1]
-        var = f'MV_QSMENU_QS{k}'
-        ev_o = [o for o, _l, _n in P.events(t['icon02'])
-                if P.comp(o) == 'appVariableChangeEvent'
-                and E.pool_str(be(P.data, P.field(o, 'variable-name')[0])) == var][0]
-        act_o, = P.actions_of(t['icon02'], be(P.data, ev_o + 28))
-        av = fields(P.rec(act_o))[1]
-        check(be(P.data, act_o + av['animationset-owner'][0]) == t['icon02'], 'Icon02 action owner')
-        ev = bytearray(encode(P.rec(ev_o), {'range-upperlimit-value': struct.pack('>f', float(UI_LAST))}))
-        struct.pack_into('>IIII', ev, 16, 1, 0xFFFFFFFF, oid, 4)
-        act = bytearray(P.rec(act_o))
-        struct.pack_into('>III', act, 20, oid, 4, 1)
-        self.kind('appVariableChangeEvent'); self.kind('controlAnimation')
-        self.notes.setdefault('icon02_trigger', []).append(oid)
-        if self.mutate == 'notrigger':
-            struct.pack_into('>I', ev, fields(bytes(ev))[1]['variable-name'][0], pstr('QS_QSMode'))
-        return [(bytes(ev), []), (bytes(act), [])]
-
     def key_object(self, obj, name):
         """K1: one keyEvent of ours in FR/FL/BR/BL/AEL, ON from t(49); every
         stock keyEvent OFF there (the closing keys); the group's other props
@@ -951,25 +1117,6 @@ class Design:
         skip = [pr for pr in g['pairs'] if pr in self.page.clips and self.page.clips[pr] in theirs]
         self.notes['footer_skipped'] = len(skip)
         self.hold_from_d(g, skip=skip)
-
-    def hint_back(self):
-        """The hint in the sub-QS (Bei 10-29: stock strings only): the footer hint 'Option' shows the
-        stock text of frame QS_FooterGuid1 (1 = Footer14_K 'AEL Further Options').  Frame HINT_BACK
-        (14) gets the stock key Footer03_K ('MENU Back', the editor footer's), and the interval ends there."""
-        P, ed = self.page, self.ed
-        opt = P.named('Option')
-        g, = P.groups_of(opt, 'Option')
-        check(len(g['entries']) == 1 and g['entries'][0]['a'] == 0 and g['entries'][0]['b'] == t_of(HINT_BACK - 1),
-              'Option interval')
-        (ob, cid), = [p for p in g['pairs'] if p[0] == opt]
-        c = P.clip(ob, cid)
-        p, = c.props
-        check(p.name == 'text' and p.keys[-1][2] == t_of(HINT_BACK - 1), 'Option text clip')
-        ed.ins(c.at, p.end - c.at, key_bytes(t_of(HINT_BACK), pstr('Footer03_K')))
-        ed.add(c.at, p.at - c.at, 1)
-        self.budget_keys(g['at'], 1)
-        ed.set(g['at'], 36, t_of(HINT_BACK))
-        self.notes['hint'] = (opt, cid, HINT_BACK)
 
     def footer_strip(self):
         """Fix 2/3: the option strip of our functions, the stock footer's cursor and the dial arrows.
@@ -1105,7 +1252,6 @@ class Design:
         ev = bytearray(encode(P.rec(ev_o), {'variable-name': str5(pstr('QS_QSMode'), 0),
                                             'range-upperlimit-value': struct.pack('>f', float(UI_LAST))},
                               add=[('range-lowerlimit-value', struct.pack('>f', float(UI_FN0)))]))
-        struct.pack_into('>IIII', ev, 16, 1, 0xFFFFFFFF, oid, 1)
         holder = next(i for i, (n, p) in P.objs.items() if n == '0' and p == self.qsmode)
         on = P.records_of(holder, 'controlAnimation')
         on = [o for o in on if 'animationset-owner' in fields(P.rec(o))[1]
@@ -1113,12 +1259,59 @@ class Design:
               and E.pool_str(be(P.data, P.field(o, 'interval')[0])) == 'ON'][0]
         act = bytearray(P.rec(on))
         struct.pack_into('>III', act, 20, oid, 1, 1)
+        recs = [bytes(act)]
+        # 0.0.7test: QS_AELbtn <- 1 on our ids, as a stock holder writes it for its own id (FooterGuidChk's
+        # controlAppVariable QS_AELbtn <- '1', copied): our AEL keyEvent lives in the stock AEL object (K1), which is
+        # visible only while QS_AELbtn == 1.  v0.3.2 .. 0.0.5test posted it from C (qsct.c).
+        if self.mutate != 'noaelbtn':
+            w = [o for o in P.recs_of_comp('controlAppVariable')
+                 if 'destination-variable' in fields(P.rec(o))[1]
+                 and E.pool_str(be(P.data, P.field(o, 'destination-variable')[0])) == 'QS_AELbtn'
+                 and 'value' in fields(P.rec(o))[1] and E.pool_str(be(P.data, P.field(o, 'value')[0])) == '1']
+            check(w, 'a stock QS_AELbtn <- 1')
+            a2 = bytearray(P.rec(w[0]))
+            struct.pack_into('>III', a2, 20, oid, 1, 2)
+            recs.append(bytes(a2))
+            self.kind('controlAppVariable')
+        struct.pack_into('>IIII', ev, 16, len(recs), 0xFFFFFFFF, oid, 1)
         anchor = self.tiles[-1]['anchor']
-        for r in (bytes(obj), bytes(ob), bytes(ev), bytes(act)):
+        for r in [bytes(obj), bytes(ob), bytes(ev)] + recs:
             ed.append(anchor, r)
         ed.add(P.obj_rec[self.root], 16, 1)
         self.added['objects'] += 1
         self.kind('objectBase'); self.kind('appVariableChangeEvent'); self.kind('controlAnimation')
+
+    def retry_event(self):
+        """0.0.7test: the text retry.  One object of ours under Root (go_event's form): an any-change event on QSC_Rt
+        (the 45-byte {variable-name, type 3} event, loader v4's FT_Go form) whose one action writes QSC_Key <- 7 (AEL's
+        CM_TransitionFlag controlAppVariable copied, as our keyEvents' actions).  The container posts QSC_Rt when it
+        held a text back; the GUI runs this event when it takes that post, and the page write calls qc_key."""
+        P, ed = self.page, self.ed
+        oid = next(self._ids)
+        self.notes['retry'] = oid
+        t1 = self.tiles[0]
+        obj = bytearray(P.rec(P.obj_rec[t1['icon02']]))
+        struct.pack_into('>IIIIII', obj, 8, 2, 0, 0, oid, self.root, pstr('ChangeScreen'))
+        ob = bytearray(encode(P.rec(P.records_of(t1['icon02'], 'objectBase')[0]), {'size': struct.pack('>ff', 0.0, 0.0)}))
+        struct.pack_into('>II', ob, 20, oid, 0)
+        ev_o = next(o for o, t, s in P.recs if t == T_EVENT and s == 45 and P.comp(o) == 'appVariableChangeEvent'
+                    and set(fields(P.rec(o))[1]) == {'_mask0', 'type', 'variable-name'})
+        ev = bytearray(encode(P.rec(ev_o), {'variable-name': str5(0, 0), 'type': struct.pack('>I', 3)}))
+        struct.pack_into('>IIII', ev, 16, 1, 0xFFFFFFFF, oid, 1)
+        cav_o = [o for o in P.records_of(self.ael, 'controlAppVariable')
+                 if E.pool_str(be(P.data, P.field(o, 'destination-variable')[0])) == 'CM_TransitionFlag'][0]
+        cav = bytearray(encode(P.rec(cav_o), {'destination-variable': str5(0, 0), 'value': str5(pstr(str(CODE_RETRY)), 0)}))
+        struct.pack_into('>III', cav, 20, oid, 1, 1)
+        _c, ef = fields(bytes(ev))
+        _c, cf = fields(bytes(cav))
+        anchor = self.tiles[-1]['anchor']
+        ed.append(anchor, bytes(obj))
+        ed.append(anchor, bytes(ob))
+        ed.append(anchor, bytes(ev), [(ef['variable-name'][0], P_STR, S_RT)])
+        ed.append(anchor, bytes(cav), [(cf['destination-variable'][0], P_STR, S_KEY)])
+        ed.add(P.obj_rec[self.root], 16, 1)
+        self.added['objects'] += 1
+        self.kind('objectBase'); self.kind('appVariableChangeEvent'); self.kind('controlAppVariable')
 
     def go_event(self):
         """v0.3.7 (API 7): one object of ours under Root (dial_on's form) with an appVariableChangeEvent on
@@ -1254,9 +1447,15 @@ class Design:
         group_index = {o: i for i, o in enumerate(P.groups)}
         per_group = {}
         for g_at, _props in self.added['pairs']:
-            per_group[g_at] = per_group.get(g_at, 0) + 1
+            if g_at is not None:                  # None: a pair of a new group of ours (its own entry below)
+                per_group[g_at] = per_group.get(g_at, 0) + 1
         for g_at, n in sorted(per_group.items()):
             ed.add(h0, c0 + 4 + 12 * group_index[g_at] + 8, n)
+        # 0.0.7test: our new groups (the value groups) -- their (nA, nB, nC) appended to the group array
+        a0 = b''.join(struct.pack('>III', *g) for g in self.added['groups'])
+        if a0:
+            ed.ins(h0, e0, a0)
+            ed.add(h0, c0, len(self.added['groups']))
         pair_props = [len(props) for _g, props in self.added['pairs']]
         prop_keys = [k for _g, props in self.added['pairs'] for k in props]
         a1 = b''.join(struct.pack('>I', n) for n in pair_props)
@@ -1493,6 +1692,8 @@ class Model:
         evs = [i for i in self.events(owner, 'appVariableChangeEvent').values()
                if self.values(i).get('variable-name', self.text(be(self.recs[i], 20))) == var]
         # (no variable-name field: the event's instance name is the variable, as Button's 'QS_QSMode')
+        if len(evs) > 1:              # 0.0.7test: Icon02's own event and our value-group event (range from 49): the own one
+            evs = [i for i in evs if 'range-lowerlimit-value' not in self.values(i)]
         check(len(evs) == 1, f'{owner}: {len(evs)} events on {var}')
         v = self.values(evs[0])
         if not (v.get('type', 0) & self.RANGE):

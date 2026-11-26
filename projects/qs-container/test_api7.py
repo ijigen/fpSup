@@ -169,7 +169,7 @@ class Go(unittest.TestCase):
         c = boot()
         c.guid(57)
         self.assertEqual(c.guid_cur, 1)                                 # "AEL Further Options" on the GO tile
-        self.assertIn(('QS_AELbtn', 1), c.posts)                        # the AEL object (our keyEvent) visible
+        self.assertNotIn('QS_AELbtn', [n for n, _v in c.posts])        # 0.0.6test: our AEL is in our own object
         leaves = P.st(c, 'leaves')
         posts = P.press(c, 5, 57)
         self.assertEqual(demo(c, 'QR')[1], {'toggle': 1, 'fines': 1, 'unfines': 0})
@@ -360,8 +360,8 @@ MUTANTS = [
      'test_registration_refuses_unknown_target_and_go_without_fine'),
     ('open(FINE) into a GO function', '(at || !s->xfine[i] || qc_go_target(&s->fx[i]))', '(at || !s->xfine[i])',
      'test_tile_without_go_bits_keeps_fine_mode_and_open_fine_refused_on_go'),
-    ('go variable registered as text', '                     k == S_GO || k == S_DHB), def[3];',
-     '                     k == S_DHB), def[3];',
+    ('go variable registered as text', '                     k == S_GO || k == S_DHB || k == S_RT || k == S_MK || k - S_FRM < 8u), def[3];',
+     '                     k == S_DHB || k == S_RT || k == S_MK || k - S_FRM < 8u), def[3];',   # 0.0.8test: pattern since 0.0.7test's S_RT / S_MK
      'test_api_version_and_machine_installed'),
     ('request id not the go text', '        *v = (u32)(uintptr_t)(s->block + s->cfg->go_text_off) - SL_ALIAS;',
      '        *v = qc_name_id(s, S_GO);', 'test_page_carries_the_go_event_and_request'),

@@ -9,12 +9,13 @@
  *   C4 converter  [0xC37B7728] -> a vtable copy; +0x344 (CINE) = the layer
  *                 below's pairs + {54+i, 49+i} + the QS page's sub-item and
  *                 blank tiles {70+j, 65+j}, {77, 72}
- *   C5 save swap  0xC0088C60 `bl FUN_c0088660`: every id >= 54 in the image
- *                 serialised is replaced by the slot's previous stock function
- *                 (kept in this BIN's record), RAM gets it back right after
- *   C6 QR read    0xC053DBF8 `bl FUN_c0061b08`: >= 54 reads as the placeholder
- *   C7 restore    at collection: a slot the record says is ours and that still
- *                 holds its placeholder gets the function back (client present)
+ *   T  8 slots    0.0.8test (Bei 2026-11-26, notes/PLAN_0.0.8.md step 1): our own CINE 8-slot table (internal
+ *                 ids, ours directly), kept in this BIN's record (QSC2; a QSC1 record is converted at collection).
+ *                 Seven `bl FUN_c0061b08` (reads) and one `bl FUN_c0061ac8` (the editor's write) are replaced
+ *                 (notes/QS_SLOT_TABLE_ACCESS.md §5): in CINE with the table active they read / write the table,
+ *                 else the stock function.  QR export / import, reset defaults, the shell stay stock.  The stock
+ *                 settings area never holds an id of ours (0.0.7test's C5 save swap, C6 QR read, C7 restore and
+ *                 the placeholders are gone); the save site 0xC0088C60 only writes the record now.
  *   E2-E5 editor  Y2_3C / Y2_3C_ShutterAngle served from one streaming copy
  *                 each (uishare's FSPG convention), with the edit list
  *                 editor_data.py made
@@ -36,6 +37,20 @@
  *   0.0.2test     API 9 (Bei 11-07, SensorLab FPS): a function may have both fine() and a sub-QS -- AEL on its tile
  *                 runs the fine mode in place (fine() wins, as before); the sub-QS opens only through open()
  *                 (QSC_OPEN_SUB / QSC_OPEN_SUB_AT).  API <= 8 refused such a function at registration.
+ *   0.0.8test     step 2: a replaced stock row's place in the CINE lists goes to the replacing function's row.  step 3: the
+ *                 tile texts are buffers keyed by our value group (one per tile, the stock form), played on QSC_F<k>; the value
+ *                 in the stock Digits (13 glyph slots), the small line / text title in our one member per tile; T1 and
+ *                 the markers gone (qs_page_data "0.0.8test", README).
+ *   0.0.7test     (Bei 2026-11-25: ours are added the way stock adds a function -- new ids inside the 8 tiles, each
+ *                 with its frames / objects in the stock form; qs_page_data.py "0.0.7test").  Here: the text retry
+ *                 goes through a page event (QSC_Rt posted -> our page object writes QSC_Key <- CODE_RETRY: a page
+ *                 write calls qc_key, our own post never does); no GUI_STRBUF_STOCK reserve (until the retry is seen
+ *                 working); the re-enable markers (QSC_Key 8..15 from each tile's QSMENU) counted in mk_seen;
+ *                 QS_AELbtn written by our page holder, not from C; QS_FooterGuid1 given back (0.0.6test's).
+ *                 0.0.6test (an overlay of objects of ours, the stock tile hidden from outside) failed on the camera
+ *                 2026-11-25 (SS3660) and is kept only as a record (validation/20261125-v006test-overlay).
+ *   0.0.5test     our texts leave half of that arena to whoever posts after us in the cycle (stock, other sups):
+ *                 GUI_STRBUF_STOCK; QC_RETRY_SOFT bounds the retries.  Bei 2026-11-25.
  *   0.0.4test     (QS-Share) the GUI drops a text post that does not fit its 0x400-byte pending-text arena
  *                 (FUN_c055ee50): such a text is held back and posted again once the GUI has taken the queue
  *                 (qc_text_fits, CODE_RETRY); no blank posts for variables just defined as blank.  Camera
@@ -102,8 +117,6 @@ typedef uint8_t u8;
 #define TAB_MAX      96u
 #define SAVE_SITE    0xC0088C60u  /* MenuSettingStorage::v2: bl FUN_c0088660(store, image) */
 #define SAVE_STOCK   0xEBFFFE7Eu
-#define REC_SITE     0xC053DBF8u  /* FUN_c053db98 (RecommendedSetting): bl FUN_c0061b08 */
-#define REC_STOCK    0xEBEC8FC2u
 #define HP_SITE      0xC0582AE8u  /* FUN_c0582ab0 (QS: CM_HeadphoneVolume): bl FUN_c0062bb0 */
 #define HP_STOCK     0xEBEB8030u
 #define LAY_SITE     0xC05D90F0u  /* FUN_c05d90f0: load one layout (Thumb) */
@@ -122,6 +135,17 @@ typedef uint8_t u8;
 #define TICK_US      0xC002B6E0u  /* FUN_c002b6e0: the microsecond tick (SensorLab's ap_now_us) */
 #define IS_CINE      0xC0058340u
 #define QS_GET       0xC0061B08u
+/* 0.0.8test: QS_SET -- name: FUN_c0061ac8(settings, internal, slot, 0), the stock 8-slot writer.  purpose: the
+ * target of the one write site we replace (W_SITE) and the stock call it falls back to.  basis: decompiled
+ * (out/decomp/full/blk_c00.c: (*(*settings + 4) + 0x400)() -> FUN_c0065830 -> FUN_c0070a38); tools/blscan.py:
+ * 19 ARM bl callers, no Thumb caller, no literal pointer (notes/QS_SLOT_TABLE_ACCESS.md §3). */
+#define QS_SET       0xC0061AC8u
+/* 0.0.8test: the call sites replaced (ARM `bl`, each word = bl_to(site, QS_GET / QS_SET), checked by the claim).
+ * basis: notes/QS_SLOT_TABLE_ACCESS.md §2 / §5 (binary scan + decompile), Bei 2026-11-26 for which ones. */
+#define N_RSITE      7u           /* reads: C0580490, C0580500 (QS page build), C0471148 (editor open), C0473B40
+                                     (which slot holds id), C0477938 / C048C7D8 (re-publish), C04CB864 (boot) */
+#define N_SITE       (N_RSITE + 1u)  /* + the write: C04AC860 (MenuAction_w71c1 v219: the editor's pick) */
+#define W_SITE       0xC04AC860u
 #define TO_UI        0xC06C7B28u
 #define TO_INT       0xC06C7BC0u
 #define POST_INT     0xC0593F30u
@@ -163,19 +187,33 @@ typedef uint8_t u8;
 #define GUID1_NAME     0xC0D1C8C0u  /* "QS_FooterGuid1": the hint's text (frame of 'Option') */
 #define HINT_MORE      1u           /* Footer14_K "AEL Further Options" */
 #define HINT_BACK      14u          /* Footer03_K "MENU Back" (qs_page_data.hint_back) */
-#define AELBTN_NAME    0xC2DAAD34u  /* "QS_AELbtn": the Button's AEL object (8514) is visible -- its keyEvents
-                                     * fire -- only while this is 1; every stock QSMode holder writes it, our ids
-                                     * have none (v0.3.2) */
+/* 0.0.6test: AV_GET -- name: the app variable object's getter (FUN_c054dd38() -> vt + 0x20 (obj, name, &value)).
+ * purpose: read QS_FooterGuid1 before our first write, so that it can be given back.  basis: the firmware, decompiled
+ * (out/decomp/full/blk_c05.c: FUN_c0580... reads CM_ISOSensitivity / QS_SCROLL_ISOAnimeCtl this way, vt + 0x2C sets). */
+#define AV_GET         0x20u
+/* 0.0.6test: GUID1_STOCK_ID -- name: the one internal id whose focus makes the stock code write QS_FooterGuid1.
+ * purpose: no give-back post for it (ours is queued, so it would land after the stock's own value).  basis: the
+ * firmware, decompiled: FUN_c0582da0 (the QS_QSMode callback the G hook sits in) calls QS_FooterGuid1 (C057F168,
+ * values 0 / 4 / 5) right after the hooked call when the id is 3, QsMenuLensDetectObserver::v1 when the focus is 3;
+ * nothing else in the firmware writes QS_FooterGuid1 (the page has no action that writes it). */
+#define GUID1_STOCK_ID 3u
 #define QS_GUID_VT     0x44u        /* [QS state + 0x44] + 0x74: its current value (of QS state + 0x3C) */
 #define QS_GUID_CACHE  0xC0u
 
 #define CFG_MAGIC 0x30435351u     /* "QSC0" */
 #define ST_MAGIC  0x4E555251u     /* "QRUN" */
-#define REC_MAGIC 0x31435351u     /* "QSC1" */
+#define REC_MAGIC 0x31435351u     /* "QSC1": 0.0.7test and before (read once, converted) */
 #define REC_VERSION 1u
 #define NSLOT     16u
-#define REC_WORDS (2u + 5u * NSLOT + 1u)   /* magic, version, 16 x {key[4], ph}, FNV */
+#define REC_WORDS (2u + 5u * NSLOT + 1u)   /* magic, version, 16 x {key[4], ph}, FNV: the record's room in the BIN */
 #define REC_SUM   (REC_WORDS - 1u)
+/* 0.0.8test: QSC2 -- the table's record, in QSC1's room (rec_off).  name / purpose: CINE's 8 slots, each {key[4], id}:
+ * key = the function's {sup_id, name} (ids follow the registration order, so a function is kept by its key; also
+ * kept while its client is away) with id 0; key all 0 = the stock id `id`.  basis: Bei 2026-11-26 (the table lives in QS-Share's BIN). */
+#define REC2_MAGIC 0x32435351u    /* "QSC2" */
+#define REC2_VERSION 2u
+#define REC2_WORDS (2u + 5u * 8u + 1u)
+#define REC2_SUM  (REC2_WORDS - 1u)
 #define FO_BYTES  0x800u
 #define DMA_BYTES (FO_BYTES + 0x600u)
 #define NCSV      4u
@@ -190,11 +228,12 @@ typedef uint8_t u8;
 #define INT_ITEM0 (INT_SUB0 + 1u)
 #define N_EXTRA   8u              /* the open function, six sub-items, the blank */
 #define UI_BLANK  (UI_SUB0 + 7u)
-#define QT_MAX    160u            /* QS table targets */
+#define QT_MAX    640u            /* QS table targets (0.0.8test: ~620 -- 0.0.7test's 278 + the 40 stock value groups of each
+                                     tile that get our member's hide pair) */
 #define N_SLOT    15u             /* footer slot positions (qs_page_data.N_SLOT) */
 #define BOX_NONE  15u
 #define N_WIN     7u              /* footer options shown at once */
-#define N_NAMES   212u            /* qs_page_data.NAMES */
+#define N_NAMES   222u            /* qs_page_data.NAMES (0.0.8test: + QSC_F1..8) */
 #define NAME_BYTES 12u
 #define S_KEY 0u
 #define S_L   1u
@@ -220,6 +259,21 @@ typedef uint8_t u8;
 #define GO_TEXT 32u               /* qs_page_data.GO_TEXT_BYTES: the request text (private string) */
 #define S_DH  (S_GO + 1u)         /* v0.3.8: QSC_DH (text): the dial guide, a text of the BIN or blank */
 #define S_DHB (S_GO + 2u)         /* v0.3.8: QSC_DHB (int): its backing box, 1 = shown */
+/* 0.0.7test: QSC_Rt (int) -- name: the retry request.  purpose: posted (+1) when a text was held back; our page object's
+ * change event on it writes QSC_Key <- CODE_RETRY from the page, which calls qc_key (a page write does; our own post of
+ * QSC_Key never does: C0593F30 is queued and silent, README "子 QS", camera).  basis: page events on our posted ints fire
+ * (QSC_Arw, QSC_G, QSC_Go: camera); a page write of QSC_Key reaches qc_key (dials / AEL since v0.2.0: camera).
+ * QSC_Mk (int, never posted) -- the variable of each tile's re-enable marker event (qs_page_data qsmenu_events). */
+#define S_RT  (S_GO + 3u)
+#define S_MK  (S_GO + 4u)
+/* 0.0.8test step 3: QSC_F<k> (int) -- name: tile k's frame.  purpose: our value group (qs_page_data "0.0.8test") is played
+ * by our QSMENU event on it (type-gated on at our ids, the stock form); frame 1 / 2 = the text buffers of selection 0 / 1
+ * (txt[k][R_V / R_S / R_L][sel], keyed by private id in the group): the container writes the other buffer, then posts the
+ * frame -- a change, so the event runs.  basis: stock value groups key Digits3.text per frame (21_MV_FrameRate); private
+ * string ids in text keys resolve through the core (editor page E4 titles, camera 10-29). */
+#define S_FRM (S_GO + 5u)
+#define BIG_MAX 0xFFFFu           /* 0.0.9test: no cut (0.0.8test: 13, Digits' glyph slots; Digits is no longer used) */
+#define CODE_MARK0 8u             /* QSC_Key 8 + k: tile k's marker fired (its type on at the stock ids) */
 #define DH_BYTES 128u             /* qs_page_data.DIAL_TEXT_BYTES: each guide text's slot (API 4, API 3 steps) */
 #define CODE_UP 1u
 #define CODE_DOWN 2u
@@ -239,6 +293,9 @@ typedef uint8_t u8;
 #define GUI_QUEUE_CUR   0x2986Cu
 #define GUI_STRBUF_USED 0x14C28u
 #define GUI_STRBUF_MAX  0x400u
+/* 0.0.7test: 0.0.5test's GUI_STRBUF_STOCK reserve (half of the arena left to whoever posts after us) is removed until
+ * the retry is seen working on the camera: without a retry that runs, the reserve only held our own texts back
+ * (camera 2026-11-25, 0.0.6test SS3660: QSC_V2..V4 and the option strip blank at the first open). */
 #define TXT_BYTES 512u            /* a tile text after the glyph markup */
 #define FT_BYTES  64u             /* a footer text (a spinner arrow's markup is 28; v0.2.2: a greyed reason line) */
 #define N_FROLE   10u             /* footer roles: label, small, yellow small, grey label, yellow label, grey small, mark,
@@ -250,7 +307,7 @@ typedef uint8_t u8;
 enum { R_L = 0, R_V, R_S, R_Y, N_ROLE };
 enum { FONT_PLAIN = 0, FONT_BIG = 1, FONT_SMALL = 2 };
 enum { Q_SET = 1, Q_ADD = 2, Q_INS = 3, Q_APP = 4 };
-enum { P_STR = 1, P_LOOK = 2, P_GO = 3 };
+enum { P_STR = 1, P_LOOK = 2, P_GO = 3, P_TXT = 4 };   /* 0.0.8test P_TXT: arg k*8 + role*2 + sel */
 struct qt { u32 pos, len, fnv, out_len, op_first, op_n, patch_first, patch_n, n_out; };
 struct qop { u32 at; u8 kind, z0; u16 z1; u32 a, b; };
 struct qpatch { u32 out; u16 kind, arg; };
@@ -327,10 +384,10 @@ struct st {
     u32 vt[(VT_PRE + VT_BYTES) / 4u];
     u32 tab[2u * TAB_MAX];
     /* hooks */
-    u32 next_save, next_rec, next_hp, next_lay, veneer;
+    u32 next_save, next_rec, next_hp, next_lay, veneer;      /* next_rec: unused since 0.0.8test (C6) */
     /* the record: what the BIN holds (read at boot, then written) */
-    u32 rec_key[NSLOT][4], rec_ph[NSLOT], rec_used, rec_valid;
-    u32 last[NSLOT];                      /* each slot's last stock value seen */
+    u32 rec_key[NSLOT][4], rec_ph[NSLOT], rec_used, rec_valid;   /* unused since 0.0.8test (QSC1: tbl, rec2) */
+    u32 last[NSLOT];                      /* unused since 0.0.8test (the placeholders) */
     u32 saves, sanitized, rec_hits, hp_blocks, restored, stale, orphans;
     u32 writes, write_fails, write_why, busy_skips, emitted;
     u32 fv_result, csv_result, csv_rows[NCSV], page_result[NPAGE], page_at[NPAGE], page_bytes[NPAGE];
@@ -371,8 +428,8 @@ struct st {
     u32 sblur[QSC_MAX][QSC_SUB_MAX];
     u32 blur_id, blur_fn, blur_arg, blurs;
     u32 tm[12];                           /* API 6: layout timing (qsc_api.timing) */
-    u32 lock_width_last[8];                /* v0.3.4: centred native QS LOCK image, 0 / 150 */
-    u32 small_lock_width_last[8];          /* v0.3.5: same asset in the small row, 0 / 120 */
+    u32 lock_width_last[8];                /* unused since 0.0.8test (v0.3.4's lock image object) */
+    u32 small_lock_width_last[8];          /* unused since 0.0.8test (v0.3.5's) */
     /* v0.3.7 (API 7, appended): the go machine's install result (0 = in), a go text armed, QSC_Go's last value,
      * goes posted, fine(arg, 1) said no, AEL on a GO tile skipped (no machine / recording / unknown target) */
     u32 go_result, go_armed, go_seq, goes, go_refused, go_skips;
@@ -381,6 +438,33 @@ struct st {
     /* 0.0.4test (appended): texts held back because the GUI's pending-text arena could not take them, a CODE_RETRY
      * is on its way (1), the times it came */
     u32 deferred, retry, retries;
+    u32 retry_run;                        /* 0.0.5test's retry rounds; unused since 0.0.7test (no reserve) */
+    /* 0.0.6test (in 0.0.5test's g_assert / g_asserts words): QS_FooterGuid1 written by us since the focus came to our
+     * ids (1) and the stock value it had then (read with AV_GET) -- given back when the focus leaves for a stock id */
+    u32 guid1_held, guid1_stock;
+    u32 guid1_backs;                      /* 0.0.6test: give-backs posted */
+    /* 0.0.7test (appended): QSC_Rt's last value; per tile, how many times its re-enable marker fired (QSC_Key 8 + k:
+     * once at each build where the slot holds a stock id; more = the event fired again when its type was re-enabled,
+     * e.g. after the sub-QS -- the camera answer); the sub-QS closes seen when the markers were read */
+    u32 rt_seq, mk_seen[8], mk_total;
+    /* 0.0.8test (appended): the CINE 8-slot table -- on (collected with functions: the sites use it), where it came
+     * from (1 first creation, 2 a QSC1 record converted, 3 QSC2), the ids, each slot's key (0 = stock id), the record
+     * as the BIN holds it now (written at a save when the table differs), the replaced sites, their next layers, the
+     * calls served from the table / passed on, writes of an id >= 54 kept away from the stock writer */
+    u32 tbl_on, tbl_from, tbl[8], tbl_key[8][4];
+    u32 rec2[REC2_WORDS];
+    u32 site_at[N_SITE], site_next[N_SITE], site_ours[N_SITE], site_stock[N_SITE];
+    u32 tbl_dropped;
+    /* 0.0.8test step 2 (appended): per CINE list, the rows of ours appended after its rows (a replacing function's row
+     * takes the replaced stock row's place instead), the stock rows taken that way */
+    u32 csv_added[NCSV], csv_taken[NCSV];
+    /* 0.0.8test step 3 (appended): QSC_F<k> posted once (the first post always goes), values cut at BIG_MAX */
+    u32 frm_posted[8], big_cut;
+    /* 0.0.9test (appended), development only: qc_dbg_small's controls and its buffer */
+    u32 dbg_tile, dbg_len, dbg_char, dbg_glyph, dbg_shown;
+    char dbg_buf[TXT_BYTES];
+    /* 0.0.10test (appended): qc_early ran / built the table / its table dropped at the collection; clients collected */
+    u32 early_done, early_built, early_dropped, collected;
 };
 
 /* ---- the state pointer: a word in the code (writable at the cached alias) ---- */
@@ -409,19 +493,12 @@ static u32 qc_qs_id(const struct st *s, u32 v)
     return v;
 }
 static int ours_qs(const struct st *s, u32 v) { v = qc_qs_id(s, v); return ours(s, v) || v - INT_SUB0 < extra(s); }
+static u32 qc_slot(const struct st *s, u32 k);
 static u32 qc_slot_ui(const struct st *s, u32 k)
 {
-    u32 v = ((fn2)QS_GET)(((fn0)SETTINGS_GET)(), k);
-    return ((fn2)TO_UI)(CONV, qc_qs_id(s, v));
-}
-static u32 editor_count(const struct st *s, u32 n)
-{
-    u32 count = 0;
-    for (u32 i = 0; i < n; i++) if (!(s->fx[i].flags & QSC_REPLACE_MASK)) count++;
-    return count;
+    return ((fn2)TO_UI)(CONV, qc_qs_id(s, qc_slot(s, k)));   /* 0.0.8test: the table when live */
 }
 static int foreign_id(u32 v) { return v >= INT_BASE; }          /* no stock function is >= 54 */
-static u32 arr(u32 i) { return (i < 8u ? QS_ARR0 : QS_ARR1) + 4u * (i & 7u); }
 static u32 image_now(void) { return STORE + (B8(STORE + STORE_SEL) ? STORE_IMG_B : STORE_IMG_A); }
 static u32 bl_to(u32 site, u32 dest) { return 0xEB000000u | (((dest - site - 8u) >> 2) & 0xFFFFFFu); }
 static u32 thumb_bw(u32 site, u32 to)
@@ -476,22 +553,10 @@ static u32 qc_build(struct st *s, u32 prev, u32 n)
     return 1;
 }
 
-/* Every slot's last stock value: the conversion runs before the editor's setter
- * writes a slot, so the value our function replaces is seen here first. */
-static void qc_snapshot(struct st *s)
-{
-    u32 img = image_now();
-    for (u32 i = 0; i < NSLOT; i++) {
-        u32 v = W(img + arr(i));
-        if (!foreign_id(v)) s->last[i] = v;
-    }
-}
-
 static USED u32 qc_cine(u32 conv, u32 *out)
 {
     struct st *s = qc_ctx();
     u32 prev = 0, n = ((u32 (*)(u32, u32 *))s->prev_cine)(conv, &prev);
-    if (s->phase == PH_READY) qc_snapshot(s);
     if ((s->tab_ok && prev == s->src && n == s->src_n && s->tab_for == s->n && s->tab_extra == extra(s)) ||
         qc_build(s, prev, n)) {
         *out = (u32)(uintptr_t)s->tab;
@@ -501,43 +566,39 @@ static USED u32 qc_cine(u32 conv, u32 *out)
     return n;
 }
 
-/* ===== C5 / C6: the placeholder ============================================ */
+/* ===== T: the CINE 8-slot table (0.0.8test) ================================== */
 static int busy(void)
 {
     u32 sel = W(MOV_SELECTOR) == 0x21u ? MOVREC_SEL21 : MOVREC_DEFAULT;
     return B8(sel) || W(XMP_FOBJ_PTR) || B8(MOV_ACTIVE);
 }
 
-/* What flash gets for slot i holding v >= 54: the stock function the slot held
- * before (the record's, else the last seen), else the stock default. */
-static u32 qc_placeholder(const struct st *s, u32 i, u32 v)
+/* The table is what the replaced sites see: collected with functions, and the camera in CINE (IS_CINE on the settings
+ * the stock code reads with, as everywhere in this file). */
+static int qc_live(const struct st *s)
 {
-    if (ours(s, v) && (s->rec_used >> i & 1u) && key_eq(s->rec_key[i], s->f[v - INT_BASE].key))
-        return s->rec_ph[i];
-    if (!ours(s, v) && (s->rec_used >> i & 1u)) return s->rec_ph[i];
-    if (ours(s, v) && !foreign_id(s->last[i])) return s->last[i];
-    return s->cfg->def[i];
+    return s->tbl_on && ((fn1)IS_CINE)(((fn0)SETTINGS_GET)()) == 1u;
 }
 
 /* The record into this sup's own BIN, in place (open 7 = overwrite without
  * truncating), then read back.  Never creates: the file must still be this
  * sup (its 48-byte header) -- sup-writeback-must-not-create. */
-static u32 qc_write(struct st *s, const u32 *rec)
+static u32 qc_write(struct st *s, const u32 *rec, u32 n)
 {
     const struct sl_svc *svc = s->svc;
     u32 fo = (u32)(uintptr_t)svc->uncached(svc, s->block + s->cfg->dma_off);
     u32 buf = fo + FO_BYTES, back = buf + 0x200u, ok = 0, got = 0;
     if (svc->file_is(svc, s->path, s->block, SL4_HEADER_LEN) != SL_OK) return 2;
-    for (u32 i = 0; i < REC_WORDS; i++) W(buf + 4u * i) = rec[i];
+    for (u32 i = 0; i < n; i++) W(buf + 4u * i) = rec[i];
     ((fn2)F_CTOR)(fo, 1);
     if (((fn3)F_OPEN)(fo, (u32)(uintptr_t)s->path, 7)) {
         if (((fn3)F_SEEK)(fo, s->cfg->rec_off, 0) &&
-            ((fn3)F_WRITE)(fo, buf, 4u * REC_WORDS) &&
+            ((fn3)F_WRITE)(fo, buf, 4u * n) &&
             ((fn3)F_SEEK)(fo, s->cfg->rec_off, 0)) {
-            for (u32 i = 0; i < REC_WORDS; i++) W(back + 4u * i) = 0xFFFFFFFFu;
-            ((fn4)F_READ)(fo, back, 4u * REC_WORDS, (u32)(uintptr_t)&got);
-            ok = got == 4u * REC_WORDS;
-            for (u32 i = 0; ok && i < REC_WORDS; i++) if (W(back + 4u * i) != W(buf + 4u * i)) ok = 0;
+            for (u32 i = 0; i < n; i++) W(back + 4u * i) = 0xFFFFFFFFu;
+            ((fn4)F_READ)(fo, back, 4u * n, (u32)(uintptr_t)&got);
+            ok = got == 4u * n;
+            for (u32 i = 0; ok && i < n; i++) if (W(back + 4u * i) != W(buf + 4u * i)) ok = 0;
         }
         ((fn1)F_CLOSE)(fo);
     }
@@ -545,86 +606,136 @@ static u32 qc_write(struct st *s, const u32 *rec)
     return ok ? 0 : 3;
 }
 
-/* After a save: the record as it should be now (ours, and orphans whose slot
- * still shows the placeholder); written only when it changed. */
-static void qc_record(struct st *s, const u32 *was, const u32 *ph)
+/* The table as a QSC2 record; written when it differs from what the BIN holds, never while recording (the
+ * next save tries again).  Runs at the save (power off, shell `menu save`): when the stock settings go to flash. */
+static void qc_tbl_save(struct st *s)
 {
-    u32 key[NSLOT][4], used = 0, same;
-    for (u32 i = 0; i < NSLOT; i++) {
-        key[i][0] = key[i][1] = key[i][2] = key[i][3] = 0;
-        if (ours(s, was[i])) {
-            for (u32 k = 0; k < 4u; k++) key[i][k] = s->f[was[i] - INT_BASE].key[k];
-            used |= 1u << i;
-        } else if ((s->rec_used >> i & 1u) && was[i] == s->rec_ph[i]) {
-            u32 reg = 0;
-            for (u32 j = 0; j < s->n; j++) if (key_eq(s->rec_key[i], s->f[j].key)) reg = 1;
-            if (!reg) {                                   /* an orphan: its client is away */
-                for (u32 k = 0; k < 4u; k++) key[i][k] = s->rec_key[i][k];
-                used |= 1u << i;
-            }
-        }
+    u32 rec[REC2_WORDS], same = 1;
+    rec[0] = REC2_MAGIC; rec[1] = REC2_VERSION;
+    for (u32 k = 0; k < 8u; k++) {
+        u32 *e = rec + 2u + 5u * k;
+        for (u32 j = 0; j < 4u; j++) e[j] = s->tbl_key[k][j];
+        e[4] = s->tbl_key[k][0] ? 0u : s->tbl[k];     /* keyed: the key is the function (its id is per boot) */
     }
-    same = used == s->rec_used;
-    for (u32 i = 0; same && i < NSLOT; i++)
-        if ((used >> i & 1u) && (!key_eq(key[i], s->rec_key[i]) || ph[i] != s->rec_ph[i])) same = 0;
+    rec[REC2_SUM] = fnv_words(rec, REC2_SUM);
+    for (u32 i = 0; i < REC2_WORDS; i++) if (rec[i] != s->rec2[i]) same = 0;
     if (same) return;
     if (busy()) { s->busy_skips++; return; }
-    u32 rec[REC_WORDS];
-    rec[0] = REC_MAGIC; rec[1] = REC_VERSION;
-    for (u32 i = 0; i < NSLOT; i++) {
-        u32 *e = rec + 2u + 5u * i;
-        for (u32 k = 0; k < 4u; k++) e[k] = key[i][k];
-        e[4] = (used >> i & 1u) ? ph[i] : 0xFFFFFFFFu;
-    }
-    rec[REC_SUM] = fnv_words(rec, REC_SUM);
-    u32 why = qc_write(s, rec);
+    u32 why = qc_write(s, rec, REC2_WORDS);
     s->write_why = why;
     if (why) { s->write_fails++; return; }
     s->writes++;
-    s->rec_used = used;
-    for (u32 i = 0; i < NSLOT; i++) {
-        for (u32 k = 0; k < 4u; k++) s->rec_key[i][k] = key[i][k];
-        s->rec_ph[i] = (used >> i & 1u) ? ph[i] : 0xFFFFFFFFu;
-    }
+    for (u32 i = 0; i < REC2_WORDS; i++) s->rec2[i] = rec[i];
 }
 
-/* Replaces `bl FUN_c0088660(store, image)` (power-off save, shell `menu save`):
- * the image copied into the flash buffer holds no id >= 54. */
+/* Replaces `bl FUN_c0088660(store, image)` (MenuSettingStorage::v2: power-off save, shell `menu save`): the stock save
+ * runs unchanged (the settings area holds only the user's ids), then our record. */
 static USED u32 qc_save(u32 store, u32 image)
 {
     struct st *s = qc_ctx();
-    u32 was[NSLOT], ph[NSLOT], mask = 0, mine = image == STORE + STORE_IMG_A;
     s->saves++;
-    for (u32 i = 0; i < NSLOT; i++) {
-        was[i] = mine ? W(image + arr(i)) : 0;
-        ph[i] = 0xFFFFFFFFu;
-        if (mine && foreign_id(was[i])) {
-            ph[i] = qc_placeholder(s, i, was[i]);
-            W(image + arr(i)) = ph[i];
-            mask |= 1u << i;
-        }
-    }
     u32 r = ((fn2)s->next_save)(store, image);
-    for (u32 i = 0; i < NSLOT; i++)
-        if (mask >> i & 1u) { W(image + arr(i)) = was[i]; s->sanitized++; }
-    if (mine && s->phase == PH_READY) {
-        for (u32 i = 0; i < NSLOT; i++)
-            if (!(mask >> i & 1u) && (s->rec_used >> i & 1u)) ph[i] = s->rec_ph[i];
-        qc_record(s, was, ph);
-    }
+    if (s->phase == PH_READY && s->tbl_on) qc_tbl_save(s);
     return r;
 }
 
-/* Replaces `bl FUN_c0061b08(settings, k)` in the RecommendedSetting getter:
- * its export table has no entry for >= 54 (FUN_c0548208 asserts and loops). */
-static USED u32 qc_rec(u32 settings, u32 k)
+static u32 qc_key_fn(const struct st *s, const u32 *key)
+{
+    for (u32 j = 0; j < s->n; j++) if (key_eq(key, s->f[j].key)) return j;
+    return QSC_MAX;
+}
+
+static void qc_tbl_put(struct st *s, u32 k, u32 v)
+{
+    s->tbl[k] = v;
+    for (u32 j = 0; j < 4u; j++) s->tbl_key[k][j] = ours(s, v) ? s->f[v - INT_BASE].key[j] : 0u;
+}
+
+/* At collection, with s->n functions: the table from the record, else (first creation) from the user's CINE 8 slots,
+ * the stock DC / FORMAT / RES / FPS becoming the function that replaces it (QSC_F_REPLACE).  The user's slots are read
+ * from the settings image (CINE's whatever the mode now: STORE + 0x2700, camera 2026-10-28), never written. */
+static void qc_tbl_init(struct st *s)
+{
+    const u32 *r = (const u32 *)(s->block + s->cfg->rec_off);
+    u32 img = image_now(), user[8], tmp[REC_WORDS];
+    for (u32 k = 0; k < 8u; k++) {
+        user[k] = W(img + QS_ARR1 + 4u * k);
+        if (foreign_id(user[k])) user[k] = s->cfg->def[8u + k];   /* not a stock id: the stock default */
+    }
+    for (u32 i = 0; i < REC_WORDS; i++) tmp[i] = r[i];
+    for (u32 i = 0; i < REC2_WORDS; i++) s->rec2[i] = 0;
+    if (tmp[0] == REC2_MAGIC && tmp[1] == REC2_VERSION && tmp[REC2_SUM] == fnv_words(tmp, REC2_SUM)) {
+        s->tbl_from = 3;
+        for (u32 i = 0; i < REC2_WORDS; i++) s->rec2[i] = tmp[i];
+        for (u32 k = 0; k < 8u; k++) {
+            const u32 *e = tmp + 2u + 5u * k;
+            for (u32 j = 0; j < 4u; j++) s->tbl_key[k][j] = e[0] ? e[j] : 0u;
+            if (!e[0]) { s->tbl[k] = foreign_id(e[4]) ? user[k] : e[4]; continue; }
+            u32 j = qc_key_fn(s, e);
+            if (j < s->n) { s->tbl[k] = INT_BASE + j; s->restored++; }
+            else { s->tbl[k] = user[k]; s->orphans++; }               /* client away: the user's, key kept */
+        }
+    } else if (tmp[0] == REC_MAGIC && tmp[1] == REC_VERSION && tmp[REC_SUM] == fnv_words(tmp, REC_SUM)) {
+        /* 0.0.7test's record: CINE is entries 8..15 {key, the placeholder flash holds}; ours where the slot still
+         * holds that placeholder (0.0.7test's C7 rule), the user's stock id otherwise */
+        s->tbl_from = 2;
+        for (u32 k = 0; k < 8u; k++) {
+            const u32 *e = tmp + 2u + 5u * (8u + k);
+            u32 used = e[0] && !foreign_id(e[4]), j = used ? qc_key_fn(s, e) : QSC_MAX;
+            qc_tbl_put(s, k, user[k]);
+            if (!used) continue;
+            if (user[k] != e[4]) { s->stale++; continue; }               /* the user changed it since */
+            if (j < s->n) { qc_tbl_put(s, k, INT_BASE + j); s->restored++; continue; }
+            for (u32 q = 0; q < 4u; q++) s->tbl_key[k][q] = e[q];       /* client away: kept, the user's shown */
+            s->orphans++;
+        }
+    } else {
+        s->tbl_from = 1;
+        for (u32 k = 0; k < 8u; k++) {
+            u32 v = user[k];
+            for (u32 i = 0; i < s->n; i++) if (replacement(s->fx[i].flags) == v) v = INT_BASE + i;
+            qc_tbl_put(s, k, v);
+        }
+    }
+    s->tbl_on = 1;
+}
+
+/* The replaced read sites: `bl FUN_c0061b08(settings, k)`.  Live: slot k of our table; else the next layer. */
+static void qc_early(struct st *s);
+static u32 qc_read(u32 j, u32 settings, u32 k)
 {
     struct st *s = qc_ctx();
-    u32 v = ((fn2)s->next_rec)(settings, k);
-    if (!foreign_id(v)) return v;
-    s->rec_hits++;
-    u32 i = (k & 7u) + (((fn1)IS_CINE)(((fn0)SETTINGS_GET)()) == 1u ? 8u : 0u);
-    return qc_placeholder(s, i, v);
+    qc_early(s);
+    if (k < 8u && qc_live(s)) { s->site_ours[j]++; return s->tbl[k]; }
+    s->site_stock[j]++;
+    return ((fn2)s->site_next[j])(settings, k);
+}
+static USED u32 qc_r0(u32 a, u32 k) { return qc_read(0, a, k); }
+static USED u32 qc_r1(u32 a, u32 k) { return qc_read(1, a, k); }
+static USED u32 qc_r2(u32 a, u32 k) { return qc_read(2, a, k); }
+static USED u32 qc_r3(u32 a, u32 k) { return qc_read(3, a, k); }
+static USED u32 qc_r4(u32 a, u32 k) { return qc_read(4, a, k); }
+static USED u32 qc_r5(u32 a, u32 k) { return qc_read(5, a, k); }
+static USED u32 qc_r6(u32 a, u32 k) { return qc_read(6, a, k); }
+
+/* The replaced write site: `bl FUN_c0061ac8(settings, internal, k, 0)` in MenuAction_w71c1 v219, which the editor's
+ * MV/CM/ST_QSMENU_QSn subscriber (UicGuiMenuQsCustom FUN_c057ec70.., after FUN_c06c7bc0) calls: the GUI already
+ * shows the new id (the page wrote it), so the table needs no re-post.  Live: into the table.  Else the next layer --
+ * except an id >= 54 (no stock function has one), which never goes to the stock writer. */
+static USED u32 qc_w(u32 settings, u32 v, u32 k, u32 flag)
+{
+    struct st *s = qc_ctx();
+    qc_early(s);
+    if (k < 8u && qc_live(s)) { s->site_ours[N_RSITE]++; qc_tbl_put(s, k, v); return 0; }
+    if (foreign_id(v)) { s->tbl_dropped++; return 0; }
+    s->site_stock[N_RSITE]++;
+    return ((fn4)s->site_next[N_RSITE])(settings, v, k, flag);
+}
+
+/* Slot k as the QS GUI's page sees it: the table when live, else the stock getter. */
+static u32 qc_slot(const struct st *s, u32 k)
+{
+    return qc_live(s) ? s->tbl[k] : ((fn2)QS_GET)(((fn0)SETTINGS_GET)(), k);
 }
 
 /* Q4: replaces `bl FUN_c0062bb0(settings, volume, 1)` in the QS GUI's
@@ -636,39 +747,6 @@ static USED u32 qc_hp(u32 settings, u32 volume, u32 flag)
     struct st *s = qc_ctx();
     if (s->phase == PH_READY && ours_qs(s, W(((fn0)QS_STATE)() + QS_FOCUS))) { s->hp_blocks++; return 0; }
     return ((fn3)s->next_hp)(settings, volume, flag);
-}
-
-/* ===== C7: the record, read at collection ==================================== */
-static void qc_rec_load(struct st *s)
-{
-    const u32 *r = (const u32 *)(s->block + s->cfg->rec_off);
-    u32 tmp[REC_WORDS];
-    for (u32 i = 0; i < REC_WORDS; i++) tmp[i] = r[i];
-    s->rec_used = 0;
-    if (tmp[0] != REC_MAGIC || tmp[1] != REC_VERSION || tmp[REC_SUM] != fnv_words(tmp, REC_SUM)) return;
-    for (u32 i = 0; i < NSLOT; i++) {
-        const u32 *e = tmp + 2u + 5u * i;
-        for (u32 k = 0; k < 4u; k++) s->rec_key[i][k] = e[k];
-        s->rec_ph[i] = e[4];
-        if (e[0] && !foreign_id(e[4])) s->rec_used |= 1u << i;
-    }
-    s->rec_valid = 1;
-}
-
-static void qc_restore(struct st *s)
-{
-    u32 img = image_now();
-    for (u32 i = 0; i < NSLOT; i++) {
-        if (!(s->rec_used >> i & 1u)) continue;
-        u32 j = QSC_MAX;
-        for (u32 k = 0; k < s->n; k++) if (key_eq(s->rec_key[i], s->f[k].key)) j = k;
-        u32 v = W(img + arr(i));
-        if (v != s->rec_ph[i]) { s->stale++; s->rec_used &= ~(1u << i); continue; }  /* theirs now */
-        if (j == QSC_MAX) { s->orphans++; continue; }                               /* client away */
-        s->last[i] = v;
-        W(img + arr(i)) = INT_BASE + j;
-        s->restored++;
-    }
 }
 
 static void qc_emit(struct st *s)
@@ -881,26 +959,6 @@ static u32 csv_rows(uintptr_t p, u32 n)
     return lines ? lines - 1u : 0;
 }
 
-/* The first two CSV columns are numeric, even if the memo contains quoted
- * commas/newlines. Return a zero-based stock editor row, never an unseen id. */
-static u32 csv_ui_row(uintptr_t p, u32 n, u32 ui)
-{
-    u32 start = 0, line = 0, quoted = 0;
-    for (u32 end = 0; end < n; end++) {
-        u8 c = B8(p + end);
-        if (c == '"') quoted ^= 1u;
-        if (c != '\n' || quoted) continue;
-        if (line) {
-            u32 at = start, val = 0, digits = 0;
-            while (at < end && B8(p + at) != ',') at++;
-            for (at++; at < end && B8(p + at) >= '0' && B8(p + at) <= '9'; at++) { val = val * 10u + B8(p + at) - '0'; digits++; }
-            if (digits && at < end && B8(p + at) == ',' && val == ui) return line - 1u;
-        }
-        line++; start = end + 1u;
-    }
-    return 0u;   /* a hidden legacy id on an unsupported twin list: a valid row */
-}
-
 static u32 put_dec(uintptr_t p, u32 v)
 {
     u32 n = 0, started = 0;
@@ -960,22 +1018,52 @@ static u32 qc_csv_build(struct st *s, u32 n, struct rows *w)
         if (!copy || size > 0x10000u) return 3;
         uintptr_t b = fst_alloc(size + 2u + 64u * n);
         if (!b) return 4;
-        fst_move(b, copy, size);
-        u32 len = size;
+        /* 0.0.8test step 2 (Bei 2026-11-26, notes/QS_EDITOR_LISTS.md §4): a stock row whose function a registered one
+         * replaces (QSC_F_REPLACE: internal 12 / 21 / 23 / 25 = UI 17 / 20 / 21 / 22) is not listed -- the stock way of
+         * "not selectable" is the row being absent (stock lists omit, never grey).  Its place (and its NO) goes to the
+         * replacing function's row, so every stock row keeps its index: the editor page's `index` frames (row of each
+         * stock id) stay right without an edit.  The rest of the list is copied as it is (stock, or another sup's). */
+        u32 len = 0, line = 0, start = 0, quoted = 0, taken = 0;
+        for (u32 end = 0; end < size; end++) {
+            u8 ch = B8(copy + end);
+            if (ch == '"') quoted ^= 1u;
+            if ((ch != '\n' || quoted) && end + 1u < size) continue;
+            u32 stop = end + 1u, mine = QSC_MAX, no = 0;
+            if (line) {
+                u32 at = start, val = 0, digits = 0, nd = 0;
+                for (; at < stop && B8(copy + at) >= '0' && B8(copy + at) <= '9'; at++) { no = no * 10u + B8(copy + at) - '0'; nd++; }
+                if (nd && at < stop && B8(copy + at) == ',') {
+                    for (at++; at < stop && B8(copy + at) >= '0' && B8(copy + at) <= '9'; at++) { val = val * 10u + B8(copy + at) - '0'; digits++; }
+                    if (digits && at < stop && B8(copy + at) == ',')
+                        for (u32 i = 0; i < n; i++) {
+                            u32 repl = replacement(s->fx[i].flags);
+                            if (repl != 0xFFFFFFFFu && !(taken >> i & 1u) && ((fn2)TO_UI)(CONV, repl) == val) mine = i;
+                        }
+                }
+            }
+            if (mine < QSC_MAX) {
+                len += csv_row(s, b + len, no, mine);
+                taken |= 1u << mine;
+                s->editor_row[f][mine] = line - 1u;
+            } else {
+                fst_move(b + len, copy + start, stop - start);
+                len += stop - start;
+            }
+            line++; start = stop;
+        }
         if (len < 2u || B8(b + len - 1u) != '\n') { B8(b + len++) = '\r'; B8(b + len++) = '\n'; }
         u32 rows = csv_rows(b, len);
-        if (rows + editor_count(s, n) > 99u) return 5;      /* the total count has two digits */
         s->csv_rows[f] = rows;
         u32 added = 0;
         for (u32 i = 0; i < n; i++) {
-            u32 repl = replacement(s->fx[i].flags);
-            if (repl != 0xFFFFFFFFu) s->editor_row[f][i] = csv_ui_row(b, len, ((fn2)TO_UI)(CONV, repl));
-            else {
-                s->editor_row[f][i] = rows + added;
-                len += csv_row(s, b + len, rows + 1u + added, i);
-                added++;
-            }
+            if (taken >> i & 1u) continue;
+            s->editor_row[f][i] = rows + added;
+            len += csv_row(s, b + len, rows + 1u + added, i);
+            added++;
         }
+        if (rows + added > 99u) return 5;                   /* the total count has two digits */
+        s->csv_added[f] = added;
+        s->csv_taken[f] = popcount(taken);
         w->buf[f] = b; w->len[f] = len;
     }
     u32 fresh = 0;
@@ -1050,6 +1138,7 @@ static u32 src_at(const struct src *r, u32 pos)
 static u32 qc_page(struct st *s, u32 p, u32 n, u32 row0)
 {
     const struct cfg *c = s->cfg;
+    u32 listed = s->csv_added[c->page_csv[p]];        /* 0.0.8test: rows of ours after the page's list */
     uintptr_t reader = fst_reader(), e;
     struct src r;
     if (!reader || !(e = fst_find_entry(reader, (uintptr_t)(s->block + c->page_name_off[p]), c->page_name_len[p])))
@@ -1109,7 +1198,7 @@ static u32 qc_page(struct st *s, u32 p, u32 n, u32 row0)
         if (x->kind != K_ADJ && x->kind != K_ADDC && v != x->a) return 5;   /* not the bytes this was built for */
         if (x->kind == K_ADDF_N) {
             int32_t iv;
-            u32 count = x->b ? editor_count(s, n) : n;             /* list rows versus stable dynamic id range */
+            u32 count = x->b ? listed : n;                        /* list rows versus stable dynamic id range */
             if (!fst_f32_to_int(v, &iv) || !fst_int_to_f32(iv + (int32_t)count, &v)) return 6;
             wr_be(q, v);
         } else if (x->kind == K_SET_END) {
@@ -1124,7 +1213,7 @@ static u32 qc_page(struct st *s, u32 p, u32 n, u32 row0)
             B8(q) = 0; B8(q + 1u) = 0;
         } else if (x->kind == K_DIGIT) {
             if (n) {
-                u32 total = row0 + editor_count(s, n), tens = 0;
+                u32 total = row0 + listed, tens = 0;
                 while (total >= 10u) { total -= 10u; tens++; }
                 if (tens > 9u) return 6;
                 wr_be(q, c->digit[x->sel ? total : tens]);
@@ -1177,6 +1266,11 @@ static u32 qc_patch_value(const struct st *s, u32 kind, u32 arg, u32 n, u32 *v)
     if (kind == P_GO) {                                   /* v0.3.7: the go request text's private id */
         if (arg) return 0;
         *v = (u32)(uintptr_t)(s->block + s->cfg->go_text_off) - SL_ALIAS;
+        return 1;
+    }
+    if (kind == P_TXT) {                                  /* 0.0.8test: a tile text buffer's private id */
+        if (arg >= 8u * N_ROLE * 2u) return 0;
+        *v = (u32)(uintptr_t)&s->txt[arg >> 3][(arg >> 1) & 3u][arg & 1u][0] - SL_ALIAS;
         return 1;
     }
     if (kind == P_LOOK) {
@@ -1269,7 +1363,7 @@ static u32 qc_qs_build(struct st *s, u32 n)
     if (!app || (app & 3u)) return 6;
     for (u32 k = 0; k < N_NAMES; k++) {
         u32 text = !(k == S_KEY || k - S_G < 8u || k == S_FB || k == S_ARW || k - S_LW < 8u || k - S_SW < 8u ||
-                     k == S_GO || k == S_DHB), def[3];
+                     k == S_GO || k == S_DHB || k == S_RT || k == S_MK || k - S_FRM < 8u), def[3];
         def[0] = text ? VAR_TEXT : 0u;
         def[1] = (u32)(uintptr_t)qc_name(s, k);
         def[2] = text ? (u32)(uintptr_t)qc_blank(s) : k == S_FB ? BOX_NONE : 0u;
@@ -1406,11 +1500,12 @@ static void qc_expand(const struct st *s, char *d, u32 cap, const char *t, u32 f
 
 /* 0.0.4test: would the GUI take a text post of `t` now?  (GUI_QUEUE ... above.)  The firmware's own test:
  * strlen + used <= 0x400.  A buffer pointer that is not a RAM word address: as before, post. */
-static u32 qc_text_fits(const char *t)
+static u32 qc_text_fits(const struct st *s, const char *t)
 {
     u32 cur = W(GUI_QUEUE + GUI_QUEUE_CUR), n = 0;
     if (cur < 0xC0000000u || (cur & 3u)) return 1;
     while (t[n]) n++;
+    (void)s;
     return n + W(cur + GUI_STRBUF_USED) <= GUI_STRBUF_MAX;
 }
 
@@ -1422,11 +1517,11 @@ static void qc_post_buf(struct st *s, u32 var, char *buf, u32 cap, u32 *sel, con
     u32 i = 0;
     while (i < cap && t[i] == cur[i] && t[i]) i++;
     if (i < cap && t[i] == cur[i]) return;                       /* unchanged */
-    if (!qc_text_fits(t)) {                                      /* 0.0.4test: it would be dropped: not posted and */
+    if (!qc_text_fits(s, t)) {                                      /* 0.0.4test: it would be dropped: not posted and */
         s->deferred++;                                           /* not noted as posted -- the next qc_texts asks */
-        if (!s->retry) {                                         /* again, and one is asked for: the key variable's */
-            s->retry = 1;                                        /* callback runs once the GUI has taken the queue */
-            ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_KEY), CODE_RETRY);
+        if (!s->retry) {                                         /* again, and one is asked for: our page object's */
+            s->retry = 1;                                        /* event on QSC_Rt writes QSC_Key <- CODE_RETRY */
+            ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_RT), ++s->rt_seq);
         }
         return;
     }
@@ -1468,6 +1563,7 @@ static u32 qc_small_w(const char *t)
 }
 
 /* v0.2.2: the bold glyphs' width of a value (px), the plain characters counted as the widest glyph */
+static u32 qc_chars(const char *t);
 static u32 qc_value_width(const struct st *s, const char *t)
 {
     const u8 *gw = s->block + s->cfg->gwidth_off;
@@ -1481,13 +1577,110 @@ static u32 qc_value_width(const struct st *s, const char *t)
     return w;
 }
 
-static void qc_post_text(struct st *s, u32 k, u32 role, const char *t, u32 font)
+/* 0.0.9test, DEVELOPMENT ONLY (camera probe, never set by the container): a tile's small line replaced by a generated
+ * string, to tell a drawText length limit from a width limit (DC / RES small lines missing on SS3670).  Set with the
+ * shell on the state words dbg_tile (1..8; 0 = off), dbg_len (bytes of text, <= TXT_BYTES - 1), dbg_char (the ASCII
+ * character repeated: '.' narrow, 'W' wide; 0 = '0'..'9' cycling), dbg_glyph (1 = each character as the font_S glyph
+ * markup of 0.0.8test -- the byte count then grows ~22 per character); the next texts pass (a dial, a refocus, QS
+ * reopened) shows it.  dbg_shown counts the passes that used it. */
+static const char *qc_dbg_small(struct st *s, u32 k, const char *sm)
 {
-    char tmp[TXT_BYTES];
-    u32 var = role == R_L ? S_L : role == R_V ? S_V : role == R_S ? S_S : S_Y;
-    if (font == FONT_BIG && qc_value_width(s, t) > VALUE_W) font = FONT_PLAIN;   /* live 3: CUSTOM filled the tile */
-    qc_expand(s, tmp, TXT_BYTES, t, font);
-    qc_post_buf(s, var + k, &s->txt[k][role][0][0], TXT_BYTES, &s->t_sel[k][role], tmp);
+    if (s->dbg_tile != k + 1u || !s->dbg_len) return sm;
+    char *d = s->dbg_buf;
+    u32 n = 0, len = s->dbg_len < TXT_BYTES - 1u ? s->dbg_len : TXT_BYTES - 1u;
+    if (s->dbg_glyph) {
+        char one[2];
+        for (u32 i = 0; n < len; i++) {
+            one[0] = (char)(s->dbg_char ? s->dbg_char : '0' + i % 10u); one[1] = 0;
+            char tmp[64];
+            qc_expand(s, tmp, sizeof tmp, one, FONT_SMALL);
+            u32 m = 0;
+            while (tmp[m]) m++;
+            if (n + m > len) break;
+            for (u32 q = 0; q < m; q++) d[n++] = tmp[q];
+        }
+    } else
+        for (; n < len; n++) d[n] = (char)(s->dbg_char ? s->dbg_char : '0' + n % 10u);
+    d[n] = 0;
+    s->dbg_shown++;
+    return d;
+}
+
+/* 0.0.8test step 3 (Bei 2026-11-26, notes/QS_TILE_DRAWING.md §4d): a client text as the stock glyphs can draw it --
+ * letters upper case, except a unit after a number (mm cm m s ms min h MB GB TB, and s after '/'), which the small font
+ * has as its own glyph images; 'x' between digits -> U+00D7; U+00B7 and '~' dropped; runs of spaces one space; control
+ * bytes '?'.  small: units / degree / plus-minus become the config's pseudo characters 1..12 (build_qsct.GLYPHS[1]:
+ * font_S_tex_length_3 .. font_S_kigou_08), for qc_expand.  big (Digits, a drawImageLayout): units stay their letters
+ * (its own glyph map, e.g. s, K), at most BIG_MAX characters (its glyph slots; more are cut, counted). */
+static u32 qc_unit(const char *w, u32 n)
+{
+    u8 a = (u8)w[0], b = n > 1u ? (u8)w[1] : 0, c = n > 2u ? (u8)w[2] : 0;
+    if (n == 1u) return a == 'm' ? 3u : a == 's' ? 4u : a == 'h' ? 6u : 0u;
+    if (n == 2u) {
+        if (b == 'm' && (a == 'm' || a == 'c')) return a == 'm' ? 1u : 2u;
+        if (a == 'm' && b == 's') return 0x0A04u;                     /* ms: the minute m, then s */
+        if (b == 'B' && (a == 'M' || a == 'G' || a == 'T')) return a == 'M' ? 7u : a == 'G' ? 8u : 9u;
+        return 0;
+    }
+    return n == 3u && a == 'm' && b == 'i' && c == 'n' ? 5u : 0u;
+}
+static void qc_norm(char *d, u32 cap, const char *t, u32 small, u32 *cut)
+{
+    u32 n = 0, chars = 0, i = 0;
+    u8 prev = 0;                                     /* the last character kept, spaces skipped */
+    while (t && t[i] && n + 4u < cap) {
+        u8 c = (u8)t[i];
+        if (!small && chars >= BIG_MAX && c != ' ') { if (cut) (*cut)++; break; }
+        if (c == 0xC2u && (u8)t[i + 1] == 0xB7u) { i += 2; continue; }         /* U+00B7 */
+        if (c == '~') { i++; continue; }
+        if (c == ' ') { if (n && d[n - 1] != ' ') d[n++] = ' '; i++; continue; }
+        if (c == 0xC2u && ((u8)t[i + 1] == 0xB0u || (u8)t[i + 1] == 0xB1u)) {  /* degree, plus-minus */
+            if (small) d[n++] = (char)((u8)t[i + 1] == 0xB0u ? 11u : 12u);
+            else { d[n++] = (char)c; d[n++] = t[i + 1]; }
+            i += 2; chars++; prev = 0xB0u; continue;
+        }
+        if ((c | 0x20u) >= 'a' && (c | 0x20u) <= 'z') {
+            u32 e = i;
+            while (((u8)t[e] | 0x20u) >= 'a' && ((u8)t[e] | 0x20u) <= 'z') e++;
+            u32 u = qc_unit(t + i, e - i), dig = prev >= '0' && prev <= '9';
+            if (u && (dig || (prev == '/' && u == 4u))) {
+                if (small) {
+                    if (u >> 8) d[n++] = (char)(u >> 8);
+                    d[n++] = (char)(u & 0xFFu);
+                } else
+                    for (u32 j = i; j < e && n + 2u < cap; j++) d[n++] = t[j];
+                chars += u >> 8 ? 2u : 1u;
+            } else if (e - i == 1u && (c | 0x20u) == 'x' && i && (u8)t[i - 1] >= '0' && (u8)t[i - 1] <= '9' &&
+                       (u8)t[e] >= '0' && (u8)t[e] <= '9') {
+                d[n++] = (char)0xC3u; d[n++] = (char)0x97u; chars++;    /* U+00D7 */
+            } else
+                for (u32 j = i; j < e && n + 2u < cap; j++) {
+                    if (!small && chars >= BIG_MAX) { if (cut) (*cut)++; break; }
+                    u8 x = (u8)t[j];
+                    d[n++] = (char)(x >= 'a' && x <= 'z' ? x - 0x20u : x);
+                    chars++;
+                }
+            prev = (u8)t[e - 1];
+            i = e;
+            continue;
+        }
+        if (c < 0x20u || c == 0x7Fu) c = '?';
+        d[n++] = (char)c;
+        if (c < 0x80u || (c & 0xC0u) == 0xC0u) chars++;
+        prev = c;
+        i++;
+    }
+    while (n && d[n - 1] == ' ') n--;
+    if (!n) d[n++] = ' ';
+    d[n] = 0;
+}
+
+/* A string equal to the selected buffer? */
+static int qc_same(const char *a, const char *b)
+{
+    u32 i = 0;
+    while (a[i] && a[i] == b[i]) i++;
+    return a[i] == b[i];
 }
 
 static const char *qc_call_text(const struct st *s, u32 fnp, u32 arg)
@@ -1547,7 +1740,7 @@ static void qc_texts(struct st *s)
         for (u32 k = 0; k < 8u; k++) ui[k] = 0;
     for (u32 k = 0; k < 8u; k++) {
         const char *l = qc_blank(s), *v = qc_blank(s), *sm = qc_blank(s);
-        u32 g = 0, approx = 0, lock_width = 0, small_lock_width = 0, lfont = FONT_PLAIN, vfont = FONT_BIG, id = ui[k] + (INT_BASE - UI_BASE);
+        u32 g = 0, approx = 0, id = ui[k] + (INT_BASE - UI_BASE);
         int32_t item, i = ui[k] >= UI_BASE ? qc_fn_of(s, id, &item) : -1;
         if (i >= 0) {
             const struct fx *x = &s->fx[i];
@@ -1570,49 +1763,74 @@ static void qc_texts(struct st *s)
                 if (x->slock[j]) {
                     int lk = ((int (*)(void *))x->slock[j])((void *)(uintptr_t)x->sarg[j]);
                     const char *ic = (const char *)(s->block + s->cfg->lock_off[lk == QSC_LOCK_SHUT]);
+                    /* 0.0.8test: no lock image objects (T1's are gone); a lock is an inline image in our text object's
+                     * title or small line (the 0.0.4 form): title / value locks in the title row (Digits cannot draw an
+                     * image), small locks in the small row; the client's own image name when it gave one. */
                     if (lk == QSC_LOCK_TITLE_OPEN || lk == QSC_LOCK_TITLE_SHUT) {
-                        /* The native QS padlock fits above the value; no icon when unlocked.
-                         * Opt-in leaves existing API 3/4 key-icon clients unchanged. */
                         l = qc_blank(s);
-                        if (lk == QSC_LOCK_TITLE_SHUT && x->sicon[j][0]) {
-                            /* Only the stock QS LOCK uses the new native image. Other API clients keep
-                             * their supplied title icons. Fixed 28-byte registered name buffer. */
-                            if (!x->sicon[j][12] && fnv_bytes((uintptr_t)x->sicon[j], 12u) == 0x1AD6EC9Du)
-                                lock_width = 150u;    /* fnv1a("menu_lock_qs"); image rect belongs to this tile */
-                            else { qc_markup(s, mk, sizeof mk, x->sicon[j]); l = mk; }
+                        if (lk == QSC_LOCK_TITLE_SHUT) {
+                            if (x->sicon[j][0]) { qc_markup(s, mk, sizeof mk, x->sicon[j]); l = mk; }
+                            else l = ic;
                         }
                     }
                     else if (lk == QSC_LOCK_SMALL_OPEN || lk == QSC_LOCK_SMALL_SHUT) {
                         sm = qc_blank(s); approx = 0;
-                        if (lk == QSC_LOCK_SMALL_SHUT) small_lock_width = 120u;
+                        if (lk == QSC_LOCK_SMALL_SHUT) {
+                            if (x->sicon[j][0]) { qc_markup(s, mk, sizeof mk, x->sicon[j]); sm = mk; }
+                            else sm = ic;
+                        }
                     }
                     else if ((lk == QSC_LOCK_OPEN || lk == QSC_LOCK_SHUT) && (x->flags & FX_API4)) {
-                        vfont = FONT_PLAIN, v = ic;
-                        /* v0.3.2 (live4 #15): the 96 px icon drawn from the value line's top (tile y ~100, key
-                         * y 130..185) covered the small line (150..190).  A small text moves to the title row
-                         * (38..86), above the icon; the small row stays empty.  No small text: the title stays. */
+                        /* API 4: the lock icon is the value (v0.3.2; 0.0.9test: the member's value drawText draws it); a
+                         * small text of the client's moves to the title row (live4 #15) */
+                        v = ic;
                         if (sm[0] && !(sm[0] == ' ' && !sm[1])) { l = sm; sm = qc_blank(s); approx = 0; }
                     }
-                    else if (lk == QSC_LOCK_OPEN || lk == QSC_LOCK_SHUT) l = ic;   /* API 3: over the title (live 3: overlaps) */
+                    else if (lk == QSC_LOCK_OPEN || lk == QSC_LOCK_SHUT) l = ic;   /* API 3: over the title */
                 } else if (x->sicon[j][0]) {
                     qc_markup(s, mk, sizeof mk, x->sicon[j]);
                     l = mk;
                 }
             }
         }
-        if (lock_width != s->lock_width_last[k]) {
-            s->lock_width_last[k] = lock_width;
-            ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_LW + k), lock_width);
+        /* 0.0.8test step 3: the tile's three texts into the other buffers, then its frame (QSC_F<k> = 1 + sel): our value
+         * group's keys show them -- title (plain), value in Digits (plain, its glyph map), small line (font_S glyphs; a
+         * lock image's markup as it is).  Every id of ours, the blank one too (its frame shows blanks); not at a stock
+         * id (our event is off there and the buffers wait). */
+        if (ui[k] >= UI_BASE) {
+            char tl[TXT_BYTES], tv[TXT_BYTES], ts[TXT_BYTES], ty[TXT_BYTES];
+            qc_expand(s, tl, TXT_BYTES, l, FONT_PLAIN);
+            /* 0.0.9test (Bei 2026-11-26 after SS3670): the value in the member's drawText 3, the stock bold glyphs inline
+             * (0.0.7test's form; upper case per §4d, a value too wide for the tile in the plain font as live 3 asked); the
+             * small line as the client wrote it, in the plain font (grey by the tile's Color clip) */
+            if (v[0] == '<' && v[1] == '!') qc_expand(s, tv, TXT_BYTES, v, FONT_PLAIN);   /* an image (a lock) */
+            else {
+                char tmp[TXT_BYTES];
+                qc_norm(tmp, TXT_BYTES, v, 0, &s->big_cut);
+                qc_expand(s, tv, TXT_BYTES, tmp, qc_value_width(s, tmp) > VALUE_W ? FONT_PLAIN : FONT_BIG);
+            }
+            /* 0.0.10test: two small drawTexts with their own colour (the member's 1 grey, 4 yellow): an approximate small
+             * line (QSC_T_APPROX: Sensor Lab's short recipe / MB/s over 75 % of the card) is the yellow one, as 0.0.7test
+             * (0.0.9test made it grey: wrong, it is a warning) */
+            const char *small = qc_dbg_small(s, k, sm);
+            qc_expand(s, ts, TXT_BYTES, approx ? qc_blank(s) : small, FONT_PLAIN);
+            qc_expand(s, ty, TXT_BYTES, approx ? small : qc_blank(s), FONT_PLAIN);
+            u32 sel = s->t_sel[k][0];
+            if (!s->frm_posted[k] || !qc_same(tl, s->txt[k][R_L][sel]) || !qc_same(tv, s->txt[k][R_V][sel]) ||
+                !qc_same(ts, s->txt[k][R_S][sel]) || !qc_same(ty, s->txt[k][R_Y][sel])) {
+                sel ^= 1u;
+                for (u32 q = 0; q < TXT_BYTES; q++) { s->txt[k][R_L][sel][q] = tl[q]; if (!tl[q]) break; }
+                for (u32 q = 0; q < TXT_BYTES; q++) { s->txt[k][R_V][sel][q] = tv[q]; if (!tv[q]) break; }
+                for (u32 q = 0; q < TXT_BYTES; q++) { s->txt[k][R_S][sel][q] = ts[q]; if (!ts[q]) break; }
+                for (u32 q = 0; q < TXT_BYTES; q++) { s->txt[k][R_Y][sel][q] = ty[q]; if (!ty[q]) break; }
+                s->t_sel[k][0] = sel;
+                s->frm_posted[k] = 1;
+                ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_FRM + k), 1u + sel);
+                s->posts++;
+            }
         }
-        if (small_lock_width != s->small_lock_width_last[k]) {
-            s->small_lock_width_last[k] = small_lock_width;
-            ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_SW + k), small_lock_width);
-        }
-        qc_post_text(s, k, R_L, l, lfont);
-        qc_post_text(s, k, R_V, v, vfont);
-        /* live 3: the small glyph images are not tinted (white); the plain font takes the grey / yellow */
-        qc_post_text(s, k, R_S, approx ? qc_blank(s) : sm, FONT_PLAIN);
-        qc_post_text(s, k, R_Y, approx ? sm : qc_blank(s), FONT_PLAIN);
+        /* 0.0.6test: no double post (0.0.5test's g_assert): the grey group QSC_G<k> plays is our tile's own, and its
+         * event fires when the page is built (on-visible) -- no stock event plays it (qs_page_data our_tile). */
         if (g != s->g_last[k]) {
             s->g_last[k] = g;
             ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_G + k), g);
@@ -1631,6 +1849,29 @@ static void qc_guid_set(struct st *s, u32 v)
     ((fn3)W(W(o) + 0x2Cu))(o, GUID_NAME, v);
     B8(q + QS_GUID_CACHE) = (u8)v;
     s->guid_sets++;
+}
+
+/* 0.0.6test: QS_FooterGuid1 (the stock guide's text frame, which only the stock code for id 3 writes) -- ours set it
+ * on our ids (v0.2.3: 1 = "AEL Further Options", 0 = none); the stock value it had before is read first and given back
+ * when the focus leaves for a stock id or the QS closes, so a stock tile after ours shows what it would have shown
+ * (Bei 2026-11-25: stock behaviour after visiting ours).  Not for id 3: the stock code writes it there itself. */
+static void qc_guid1(struct st *s, u32 v)
+{
+    if (!s->guid1_held) {
+        u32 o = ((fn0)APPVARS)(), cur = 0;
+        ((fn3)W(W(o) + AV_GET))(o, GUID1_NAME, (u32)(uintptr_t)&cur);
+        s->guid1_stock = cur;
+        s->guid1_held = 1;
+    }
+    ((fn3)POST_INT)(0, GUID1_NAME, v);
+}
+static void qc_guid1_back(struct st *s, u32 id)
+{
+    if (!s->guid1_held) return;
+    s->guid1_held = 0;
+    if (id == GUID1_STOCK_ID) return;
+    ((fn3)POST_INT)(0, GUID1_NAME, s->guid1_stock);
+    s->guid1_backs++;
 }
 
 static void qc_foot_text(struct st *s, u32 j, u32 role, const char *t)
@@ -1759,13 +2000,10 @@ static void qc_focus(struct st *s, u32 id, u32 gui)
             /* v0.2.3 (live run 4): the hint's text is QS_FooterGuid1's frame, and only the stock K tile writes it
              * (frame 4/5 "AEL WB adjust"); QS_FooterGuidDisp alone did not hide it on our tiles.  Ours: the
              * frame of our own hint, or 0 (no text, no box). */
-            ((fn3)POST_INT)(0, GUID1_NAME, h ? (inner ? HINT_BACK : HINT_MORE) : 0u);
-            /* v0.3.2 (live4 #8, SensorLab v1-live2 #7/#9): our AEL keyEvent sits in the stock AEL object, which is
-             * shown only while QS_AELbtn == 1.  The stock holders write it per id; on our ids it kept what the last
-             * stock tile left, so after boot (or a menu jump straight into our sub-QS) AEL was dead until the focus
-             * crossed a stock tile that writes 1 (K).  Ours: 1 where AEL acts (more options, or back from the
-             * sub-QS / fine mode), 0 otherwise -- as a stock holder does. */
-            ((fn3)POST_INT)(0, AELBTN_NAME, inner || more ? 1u : 0u);
+            qc_guid1(s, h ? (inner ? HINT_BACK : HINT_MORE) : 0u);
+            /* 0.0.6test: QS_AELbtn is not written (v0.3.2 wrote it: our AEL keyEvent sat in the stock AEL object it
+             * shows).  Our AEL keyEvent is in our own 'Key' object, enabled on our ids by our own clip; the stock
+             * AEL's keys are off there (its Btn group at frame D). */
         }
     }
 }
@@ -1781,7 +2019,7 @@ static void qc_fine_end(struct st *s, u32 focus)
     u32 i = s->fine_on - 1u;
     s->fine_on = 0;
     ((int (*)(void *, int))s->xfine[i])((void *)(uintptr_t)s->fx[i].arg, 0);
-    ((fn3)POST_INT)(0, GUID1_NAME, HINT_MORE);
+    qc_guid1(s, HINT_MORE);
     if (s->standalone) qc_sub_close(s, focus);
 }
 
@@ -1790,7 +2028,7 @@ static void qc_fine_begin(struct st *s, u32 i)
     if (!((int (*)(void *, int))s->xfine[i])((void *)(uintptr_t)s->fx[i].arg, 1)) return;
     s->fine_on = i + 1u;
     s->fines++;
-    if (qc_back_hint(s)) ((fn3)POST_INT)(0, GUID1_NAME, HINT_BACK);
+    if (qc_back_hint(s)) qc_guid1(s, HINT_BACK);
     qc_focus(s, INT_BASE + i, 1);
 }
 
@@ -1820,7 +2058,10 @@ static USED void qc_guid(u32 id)
         qc_texts(s);
     }
     if (s->phase != PH_READY || !s->qs_ready || !ours_qs(s, id)) ((fn1)s->next_guid)(id);
-    if (s->phase == PH_READY && s->qs_ready) qc_focus(s, id, 1);
+    if (s->phase == PH_READY && s->qs_ready) {
+        qc_focus(s, id, 1);
+        if (!ours_qs(s, id)) qc_guid1_back(s, id);                 /* 0.0.6test: the stock guide text back */
+    }
 }
 
 /* Back to the user's layout: the eight ids from the settings; with `focus`, the
@@ -1838,7 +2079,7 @@ static void qc_sub_close(struct st *s, u32 focus)
     s->sub_open = -1;
     s->standalone = 0;
     s->closes++;
-    if (qc_back_hint(s)) ((fn3)POST_INT)(0, GUID1_NAME, HINT_MORE);
+    if (qc_back_hint(s)) qc_guid1(s, HINT_MORE);
     if (focus && home < 8u) {
         ((fn3)POST_INT)(0, s->cfg->focuspos_name, home);
         ((fn3)POST_INT)(0, s->cfg->qsmode_name, fui);              /* the focused tile is the function again */
@@ -1867,7 +2108,7 @@ static void qc_sub_open(struct st *s, u32 i, u32 allow_standalone, u32 at)
     s->sub_open = (int32_t)i;
     s->sub_home = k0;
     s->opens++;
-    if (qc_back_hint(s)) ((fn3)POST_INT)(0, GUID1_NAME, HINT_BACK);
+    if (qc_back_hint(s)) qc_guid1(s, HINT_BACK);
     if (at > s->fx[i].nsub) at = 0;
     ((fn3)POST_INT)(0, s->cfg->focuspos_name, at);
     ((fn3)POST_INT)(0, s->cfg->qsmode_name, UI_MAIN + at);
@@ -1972,10 +2213,13 @@ static USED u32 qc_key(u32 desc)
     u32 code = W(desc + 8u);
     if (!code) return 0;
     ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_KEY), 0);
+    /* 0.0.8test: 0.0.7test's re-enable markers (codes 8..15) are gone from the page; no code of theirs is handled */
     if (code == CODE_RETRY) {                                       /* 0.0.4test: the held-back texts, now that the */
         s->retry = 0;                                               /* GUI has taken the queue: tiles and footer */
         s->retries++;
+        u32 held = s->deferred;
         if (s->phase == PH_READY && s->qs_ready) { qc_texts(s); qc_focus(s, s->focus, 0); }
+        (void)held;
         return 0;
     }
     if (s->phase != PH_READY || !s->qs_ready) return 0;
@@ -1996,16 +2240,31 @@ static USED u32 qc_key(u32 desc)
 }
 
 /* ===== collection: once, at the first layout load after the entries ========= */
+/* 0.0.10test: the table at the first replaced read / write, when that comes before the first layout load (the
+ * collection) -- the boot publish (C04CB864, FUN_c04cb188 <- FUN_c0492c70) read the user's stock ids and posted them
+ * to MV_QSMENU_QS1..8 before 0.0.8 / 0.0.9 collected (camera 0.0.8test: 20 17 21 22 ... first).  Once, only after every
+ * entry ran (SL_SVC_AT 0: every client has provided its table), not with ZQS: the clients are collected (the same
+ * qc_collect the collection would run; it then uses this result), s->n = the offered count (the converter's pairs
+ * follow it), the table built from the record or "學我放".  The collection takes it as it is; if the functions then do
+ * not make it (CSV / page / QS layer refused), the table goes off and the stock ids are posted again. */
+static void qc_early(struct st *s)
+{
+    if (s->early_done || s->phase != PH_ENTRY || W(SL_SVC_AT)) return;
+    s->early_done = 1;
+    if (qc_zqs(s)) return;
+    qc_collect(s);
+    s->collected = 1;
+    if (!s->offered) return;
+    s->n = s->offered;
+    qc_tbl_init(s);
+    s->early_built = 1;
+}
+
 static void qc_freeze(struct st *s)
 {
     s->phase = PH_RUNNING;
-    qc_rec_load(s);
-    {
-        u32 img = image_now();
-        for (u32 i = 0; i < NSLOT; i++) s->last[i] = W(img + arr(i));
-    }
     if (qc_zqs(s)) { s->freeze = F_ZQS; s->phase = PH_DOWN; return; }
-    qc_collect(s);
+    if (!s->collected) { qc_collect(s); s->collected = 1; }   /* 0.0.10test: or already, by qc_early */
     u32 n = s->offered;
     struct rows rw;
     if (!n) s->freeze = F_NONE;
@@ -2025,8 +2284,17 @@ static void qc_freeze(struct st *s)
     s->qs_ready = n ? 1u : 0u;
     if (n) ((fn3)VAR_WATCH)(GUI_OBJECT, (u32)(uintptr_t)qc_name(s, S_KEY), (u32)(uintptr_t)&qc_key);
     fst_publish();
-    qc_restore(s);
-    if (s->restored) qc_emit(s);
+    if (!n && s->tbl_on) {                    /* 0.0.10test: an early table, but the functions did not make it: stock */
+        s->tbl_on = 0;
+        s->early_dropped++;
+        qc_emit(s);
+    }
+    if (n) {                                  /* 0.0.8test: the table; re-posted where it differs from the user's */
+        u32 diff = 0;
+        if (!s->tbl_on) qc_tbl_init(s);       /* 0.0.10test: qc_early may have built it (same functions, same order) */
+        for (u32 k = 0; k < 8u; k++) if (s->tbl[k] != ((fn2)QS_GET)(((fn0)SETTINGS_GET)(), k)) diff = 1;
+        if (diff) qc_emit(s);
+    }
     s->phase = PH_READY;
 }
 
@@ -2048,6 +2316,7 @@ static USED u32 qc_layout(u32 layout)
         qc_fine_end(s, 0);                                          /* QS was left in fine mode */
         if (s->sub_open >= 0) qc_sub_close(s, 0);                  /* QS was left with the sub-QS up */
         if (was_qs) qc_emit(s);                                     /* editor sees only the stock ids */
+        qc_guid1_back(s, 0xFFFFFFFFu);                              /* 0.0.6test: QS left on our id: the stock guide text */
         if (first) s->tm[3] = ((fn0)TICK_US)();
         for (u32 j = 0; j < s->n_leave; j++) {                      /* API 4 leave(): outside the key path */
             ((void (*)(void *))s->leave_fn[j])((void *)(uintptr_t)s->leave_arg[j]);
@@ -2157,9 +2426,17 @@ USED int sup_entry(void *block, const struct sl_svc *svc, const char *path)
 
     /* 1. claims (any refusal: RELEASE, nothing written) */
     ((fn0)CONV_GET)();
+    {   /* 0.0.8test: the table's sites (in state: .text only, no .rodata) */
+        u32 *a = s->site_at;
+        a[0] = 0xC0580490u; a[1] = 0xC0580500u; a[2] = 0xC0471148u; a[3] = 0xC0473B40u;
+        a[4] = 0xC0477938u; a[5] = 0xC048C7D8u; a[6] = 0xC04CB864u; a[7] = W_SITE;
+        for (u32 j = 0; j < N_SITE; j++) {
+            u32 stock = bl_to(a[j], j < N_RSITE ? QS_GET : QS_SET);
+            if (svc->claim(svc, a[j], 4, &stock, SL_CHAIN) != SL_OK) return qc_fail(s, R_CLAIM);
+        }
+    }
     if (svc->claim(svc, CONV_VT, 4, &(u32){VT_STOCK}, SL_CHAIN) != SL_OK ||
         svc->claim(svc, SAVE_SITE, 4, &(u32){SAVE_STOCK}, SL_CHAIN) != SL_OK ||
-        svc->claim(svc, REC_SITE, 4, &(u32){REC_STOCK}, SL_CHAIN) != SL_OK ||
         svc->claim(svc, HP_SITE, 4, &(u32){HP_STOCK}, SL_CHAIN) != SL_OK ||
         svc->claim(svc, LAY_SITE, 4, &(u32){LAY_STOCK}, SL_CHAIN) != SL_OK ||
         svc->claim(svc, REC_PARSE, 4, &(u32){REC_PARSE_STOCK}, SL_CHAIN) != SL_OK ||
@@ -2182,18 +2459,31 @@ USED int sup_entry(void *block, const struct sl_svc *svc, const char *path)
     }
     s->vt[(VT_PRE + VT_CINE) / 4u] = (u32)(uintptr_t)&qc_cine;
     s->next_save = svc->chain_next(svc, SAVE_SITE, 0);
-    s->next_rec = svc->chain_next(svc, REC_SITE, 0);
+    for (u32 j = 0; j < N_SITE; j++) {
+        s->site_next[j] = svc->chain_next(svc, s->site_at[j], 0);
+        if (!s->site_next[j]) return qc_fail(s, R_CHAIN);
+    }
     s->next_hp = svc->chain_next(svc, HP_SITE, 0);
     s->next_guid = svc->chain_next(svc, GUID_SITE, 0);
     s->next_lay = svc->chain_next(svc, LAY_SITE, 1);
     if (!s->next_lay) s->next_lay = (u32)(uintptr_t)&qc_lay_stock;
     s->next_qsrec = svc->chain_next(svc, REC_PARSE, 1);
     if (!s->next_qsrec) s->next_qsrec = (u32)(uintptr_t)&qc_qsrec_stock;
-    if (!s->next_save || !s->next_rec || !s->next_hp || !s->next_guid) return qc_fail(s, R_CHAIN);
-    u32 v = svc->cave_alloc(svc, 48);
+    if (!s->next_save || !s->next_hp || !s->next_guid) return qc_fail(s, R_CHAIN);
+    u32 v = svc->cave_alloc(svc, 48 + 8u * N_SITE);
     if (!v || (v & 7u)) return qc_fail(s, R_CAVE);
     W(v) = VENEER_ARM; W(v + 4u) = (u32)(uintptr_t)&qc_save;
-    W(v + 8u) = VENEER_ARM; W(v + 12u) = (u32)(uintptr_t)&qc_rec;
+    W(v + 8u) = VENEER_ARM; W(v + 12u) = (u32)(uintptr_t)&qc_w;     /* 0.0.8test: was C6's (QR read) */
+    {
+        u32 r = v + 48u;                      /* 0.0.8test: the seven reads' veneers */
+        W(r) = VENEER_ARM; W(r + 4u) = (u32)(uintptr_t)&qc_r0;
+        W(r + 8u) = VENEER_ARM; W(r + 12u) = (u32)(uintptr_t)&qc_r1;
+        W(r + 16u) = VENEER_ARM; W(r + 20u) = (u32)(uintptr_t)&qc_r2;
+        W(r + 24u) = VENEER_ARM; W(r + 28u) = (u32)(uintptr_t)&qc_r3;
+        W(r + 32u) = VENEER_ARM; W(r + 36u) = (u32)(uintptr_t)&qc_r4;
+        W(r + 40u) = VENEER_ARM; W(r + 44u) = (u32)(uintptr_t)&qc_r5;
+        W(r + 48u) = VENEER_ARM; W(r + 52u) = (u32)(uintptr_t)&qc_r6;
+    }
     W(v + 16u) = VENEER_ARM; W(v + 20u) = (u32)(uintptr_t)&qc_hp;
     W(v + 24u) = VENEER_THUMB; W(v + 28u) = (u32)(uintptr_t)&qc_layout;
     W(v + 32u) = VENEER_THUMB; W(v + 36u) = (u32)(uintptr_t)&qc_qsrec;
@@ -2213,9 +2503,10 @@ USED int sup_entry(void *block, const struct sl_svc *svc, const char *path)
     s->api.timing = s->tm;
     svc->publish(svc);
 
-    /* 3. the save swap first: before anything can hold an id >= 54 */
+    /* 3. the save (the record), the table's sites (stock until collection: tbl_on 0) */
     W(SAVE_SITE) = bl_to(SAVE_SITE, v);
-    W(REC_SITE) = bl_to(REC_SITE, v + 8u);
+    for (u32 j = 0; j < N_RSITE; j++) W(s->site_at[j]) = bl_to(s->site_at[j], v + 48u + 8u * j);
+    W(W_SITE) = bl_to(W_SITE, v + 8u);
     W(HP_SITE) = bl_to(HP_SITE, v + 16u);
     W(GUID_SITE) = bl_to(GUID_SITE, v + 40u);
     svc->publish(svc);

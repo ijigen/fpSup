@@ -51,7 +51,14 @@ SUPS = {
     'SL41': ('Sensor Lab-IMX410', 'SensorLab-IMX410', '0.0.16test'),
     # QSCT 0.0.4test (2026-11-24): a tile text the GUI would drop (its 0x400-byte pending-text arena full: the FPS value
     #   at the first QS open after boot) is held back and posted again; no blank posts at the first layout.  API 9.
-    'QSCT': ('QS-Share', 'QS-Share', '0.0.4test'),
+    # QSCT 0.0.5test (2026-11-25): its tile texts leave half of the GUI's 0x400-byte pending-text arena to whoever posts after them in the cycle (stock, other sups)
+    # QSCT 0.0.6test (2026-11-25, Bei: the original design): the stock QS page records are passed as they are; our tiles, keys and footer are objects of ours added to the page (no stock tile / key object / footer record edited)
+    # QSCT 0.0.7test (2026-11-26, Bei 2026-11-25: our functions added the way stock adds a function -- new ids in the 8 stock tiles, stock-form frames / objects; 0.0.6test's overlay failed on the camera): text retry through a page event, no half-arena reserve, re-enable markers
+    # QSCT 0.0.8test (2026-11-26, Bei: Sensor Lab's own CINE 8-slot table): the stock QS slot getter/setter calls (7 reads, 1 editor write) read / write a table of ours in CINE; the stock settings area is never written with our ids (save / QR placeholders removed); QR export/import and reset stay stock
+    # QSCT 0.0.9test (2026-11-26, Bei after SS3670): the big value in the member's own drawText (inline font_menu_LB glyphs; Digits hidden: its drawImageLayout has no letters / x), the small line in the plain font, grey, the client's text as written; a development-only small-line probe (state words)
+    # QSCT 0.0.10test (2026-11-26, after SS3671/72): small lines grey / yellow (QSC_T_APPROX) by the drawText colour field; the table answers the boot publish (built at the first replaced read); our value group also played on an id change into ours
+    # QSCT 0.0.11test (2026-11-26, after SS3673): the tile member's clip ids no longer on its drawText locals (0.0.9's colour clip and 0.0.10's group clip were lost to the collision)
+    'QSCT': ('QS-Share', 'QS-Share', '0.0.11test'),
     # 2026-11-08 (Bei): Andy_hal9000's rear-wheel decoder v6 (fpSup/dialfix/reference/v6); the v1-based
     # DIALFIX.BIN was never released.  "test" until the sup form has been on the camera.
     'DIAL': ('Dial Fix', 'DialFix', '0.2.1test'),
