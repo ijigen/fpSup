@@ -794,6 +794,21 @@ static const struct icon *icon_at(const struct st *s, u32 i)
     return (const struct icon *)(s->block + s->cfg->icons_off) + i;
 }
 
+/* 0.0.14test (Bei 2026-11-26): QS-Share's own title images (icons/build_icons.py), loaded with the go file's image
+ * pack (fpui_install, as the fpSup page's logo).  build_qsct.py marks their image word IMG_OWN | the block offset of
+ * the image's name; the record gets the name's private string id (the address at the uncached alias, as every
+ * private string of ours).  A QSC_F_TITLE function that picks one shows it instead of its text title. */
+#define IMG_OWN 0x80000000u
+static u32 qc_img(const struct st *s, u32 w)
+{
+    return (w & IMG_OWN) ? (u32)(uintptr_t)(s->block + (w & ~IMG_OWN)) - SL_ALIAS : w;
+}
+
+static int qc_own_icon(const struct st *s, u32 fi)
+{
+    return (icon_at(s, s->f[fi].icon)->image & IMG_OWN) != 0u;
+}
+
 static u32 icon_find(const struct st *s, const char *name)
 {
     if (!name) return s->cfg->icon_default;
@@ -1138,10 +1153,11 @@ static u32 sel_value(const struct st *s, u32 sel, u32 fi, u32 row0, u32 csv, u32
     if (sel == S_BLANK) return blank;
     if (fi >= n) return sel == S_TITLE ? blank : 0;
     u32 title = s->fx[fi].flags & QSC_F_TITLE;
+    if (title && qc_own_icon(s, fi)) title = 0;                       /* 0.0.14test: our image, no text */
     if (sel == S_TITLE) return title ? label_id(&s->f[fi]) : blank;   /* v0.3.6: the tile's text title */
     const struct icon *ic = icon_at(s, s->f[fi].icon);
     if (title && (sel == S_RECT || sel == S_SIZE)) return 0;           /* no borrowed icon (the QS page's rule) */
-    if (sel == S_IMAGE) return ic->image;
+    if (sel == S_IMAGE) return qc_img(s, ic->image);
     if (sel == S_RECT) return ic->rect;
     if (sel == S_SIZE) return ic->size;
     if (sel == S_POS) return ic->pos;
@@ -1304,8 +1320,10 @@ static u32 qc_patch_value(const struct st *s, u32 kind, u32 arg, u32 n, u32 *v)
         if (fi >= QSC_MAX) return 0;
         u32 icon = fi < n ? s->f[fi].icon : s->cfg->icon_default;
         *v = ((const u32 *)(s->block + s->cfg->looks_off))[4u * icon + sel];
-        /* v0.2.3: a function with a text title draws no icon (width / height 0, as the sub-QS tiles) */
-        if (fi < n && (s->fx[fi].flags & QSC_F_TITLE) && (sel == 1u || sel == 2u)) *v = 0;   /* LOOK_RECT, LOOK_SIZE */
+        if (sel == 0u) *v = qc_img(s, *v);                                                    /* LOOK_IMAGE */
+        /* v0.2.3: a function with a text title draws no icon (width / height 0, as the sub-QS tiles); 0.0.14test: unless
+         * it picked one of our own title images */
+        if (fi < n && (s->fx[fi].flags & QSC_F_TITLE) && !qc_own_icon(s, fi) && (sel == 1u || sel == 2u)) *v = 0;
         return 1;
     }
     return 0;
@@ -1774,7 +1792,8 @@ static void qc_texts(struct st *s)
             if (item < 0) {
                 v = qc_call_text(s, x->value, x->arg);
                 sm = qc_call_small(s, x->small, x->arg, &approx);
-                if (x->flags & QSC_F_TITLE) l = s->f[i].label;   /* API 4: the label as the title, no icon */
+                if (x->flags & QSC_F_TITLE)                     /* API 4: the label as the title, no icon */
+                    l = id != INT_MAIN && qc_own_icon(s, (u32)i) ? qc_blank(s) : s->f[i].label;   /* 0.0.14test: our image */
                 else if (id == INT_MAIN && (x->flags & FX_API4)) l = s->f[i].label;   /* live 3: the inline look sat off centre */
                 else if (id == INT_MAIN) {                    /* tile 1 of the sub-QS: the function's look */
                     const u32 *lk = (const u32 *)(s->block + s->cfg->looks_off) + 4u * s->f[i].icon;
@@ -2528,7 +2547,10 @@ USED int sup_entry(void *block, const struct sl_svc *svc, const char *path)
     /* the labels, texts and variable names are handed to the firmware by id or
      * pointer: it must never free them */
     if (svc->borrow(svc, s, s + 1) != SL_OK ||
-        svc->borrow(svc, s->block + c->names_off, s->block + c->dial_off + 2u * DH_BYTES) != SL_OK) return qc_fail(s, R_CAVE);
+        svc->borrow(svc, s->block + c->names_off, s->block + c->dial_off + 2u * DH_BYTES) != SL_OK ||
+        /* 0.0.14test: the icon table, whose names of our own title images are image ids (qc_img) */
+        svc->borrow(svc, s->block + c->icons_off, s->block + c->icons_off + c->n_icons * sizeof(struct icon)) != SL_OK)
+        return qc_fail(s, R_CAVE);
     s->sub_open = -1;
     s->sub_home = 8;
     s->fb_last = BOX_NONE;

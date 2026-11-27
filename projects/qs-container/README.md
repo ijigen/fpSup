@@ -1,4 +1,26 @@
-# QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.13test（離線候選）
+# QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.14test（離線候選）
+
+## 0.0.14test（候選；2026-11-27，Bei 11-26 准私有圖示；離線，沒上機；`out/fpSup/QS-Share_v0.0.14test.BIN` 281,576 B sha256 06ebec17…）
+
+- **以前**：RECIPE／MB/s／QR 是 Sensor Lab 的 `QSC_F_TITLE` 功能（`slqs.c` `FN_ICON` 空字串 → 預設圖 `menu_crop`）。QS 頁：Icon01 的
+  rect/size 由 P_LOOK 填 0（不畫圖），標題是我們 member（`String`）drawText 2 的文字（`qc_texts` 寫 label）；編輯器頁：Icon01 同樣 0，
+  標題是 v0.3.6 `editor_title.py` 加的 `String` 物件（S_TITLE = label 的私有 id）。
+- **現在**：QS-Share 帶三張自己的圖 `qss_recipe`（150×74）、`qss_mbps`（150×74）、`qss_qr`（86×74），`icons/build_icons.py` 從原廠標題圖
+  （`menu_cine_format_qs` 等）逐字切出重排，字距、基線同原廠；原廠標題字型沒有的字：`Q` = 原廠 `O` 加尾巴、小寫 `s` = 原廠 `S` 縮到 19 px。
+  預覽：`icons/qss_*.png`、`icons/sheet_with_stock_FORMAT_FPS.png`（旁邊放原廠 FORMAT、FPS 對照）。
+  - 圖包：go FT4S 檔的 logo 欄（`qs_page_data.go_file(images=)`），`fpui_install` 在頁面包之前載進 GUI app——LOADER 的 fpSup 頁 logo 同一條路；沒加 hook。
+  - 圖示表多三列；圖字 = `IMG_OWN | 名字在表裡的區塊位移`，`qc_img` 換成那個名字的私有字串 id；圖示表在 entry 多 borrow 一段（韌體不釋放）。
+  - 規則：`QSC_F_TITLE` 且圖示是我們的 → P_LOOK／編輯器 S_IMAGE 給我們的圖、rect/size 照原廠標題（150 在 x 53、86 在 x 85），標題文字給空白
+    （QS 頁 `qc_texts`、編輯器 S_TITLE）。子 QS 第 1 格（INT_MAIN）照舊用文字。用原廠圖名的標題功能不變（文字、無圖）。
+  - 物件／記錄：沒有新增物件；page_audit 跟 0.0.13test 完全一樣（每格 1 個 `String`，改到的原廠記錄種類與數量相同），只有 P_LOOK 填進的值不同。
+- **用戶端**：Sensor Lab 0.0.19test 把 `FN_ICON` 的 RECIPE／MBPS／QR 改成 `qss_recipe`／`qss_mbps`／`qss_qr`。舊 QS-Share 不認得這些名字 →
+  預設圖 + 原來的文字標題（不壞）。
+- **測試**：`test_qsct.OwnImages`（go 檔圖包只含這三張、74 高、lum = alpha；圖示表圖字指向自己的名字）、`EditorPages.test_own_title_images`
+  （兩頁 16 格：圖名可解析、已 borrow、150/86 外觀、無文字；原廠圖名的標題功能仍是文字；加的物件仍 8 個）、
+  `test_qs_page.MainQS.test_own_title_image`（QS 頁：圖、外觀 150/150/53、borrow、標題空白；物件數 = 標準開機）。
+  突變 7 個全抓到（test_qsct 4、test_qs_page 3，`--mutate "own image"`）。
+- **沒測**：上機（圖包在這個 GUI app 裡 QS 頁拿不拿得到、開機或熱重開後還在不在、跟 OG／其他 sup 的圖包同時登記）；圖的實際清晰度（只看了 2× PNG）；
+  原廠語言切換時；鎖定（錄影鎖）時標題格的樣子；子 QS 第 1 格；完整突變套件（只跑了新的 7 個）。
 
 ## 0.0.13test（候選；2026-11-27，0.0.12test 上機 MENU 檢查與 Bei 回報 QR 不生成後；離線，沒上機；`out/fpSup/QS-Share_v0.0.13test.BIN` 278,280 B sha256 b81355fb…）
 

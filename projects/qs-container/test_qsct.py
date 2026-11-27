@@ -39,7 +39,7 @@ from unittest.mock import patch
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-sys.path[:0] = [str(HERE), str(HERE / 'testclient'), str(ROOT / 'fpSup/loader-v4')]
+sys.path[:0] = [str(HERE), str(HERE / 'icons'), str(HERE / 'testclient'), str(ROOT / 'fpSup/loader-v4')]
 import build_qsct as Q                      # noqa: E402
 import build_qstest as QT                   # noqa: E402
 import editor_data as E                     # noqa: E402
@@ -122,7 +122,8 @@ def cblob():
     if 'c' not in _built:
         # the builder modules too: v0.3.6's title records come from editor_title.py, not qsct.c
         _built['c'] = TC.cached('qsct', Q.build, key=TC.file_key(
-            Q.SOURCE, Q.N.__file__, *(HERE / f for f in ('build_qsct.py', 'editor_data.py', 'editor_title.py', 'qs_page_data.py'))))
+            Q.SOURCE, Q.N.__file__, *(HERE / f for f in ('build_qsct.py', 'editor_data.py', 'editor_title.py', 'qs_page_data.py',
+                                                    'icons/build_icons.py'))))
     return _built['c']
 
 
@@ -734,6 +735,44 @@ class Header(unittest.TestCase):
         self.assertEqual(b2[struct.unpack_from('<I', b2, 44)[0]:].split(b'\0')[0], b'QSC-X')
 
 
+class OwnImages(unittest.TestCase):
+    def test_pack_in_the_go_file(self):
+        """0.0.14test: the go FT4S file carries QS-Share's own title images as its image pack (fpui_install loads it
+        before the page pack): an NBR pack with exactly qss_recipe / qss_mbps / qss_qr, 74 high, white premultiplied
+        (lum = alpha), each name in the icon table with the IMG_OWN image word pointing at that very name."""
+        import build_icons as BI
+        sys.path.insert(0, str(ROOT / 'research' / 'ui' / 'tools'))
+        import xci
+        b, info = cblob()
+        go = b[info['go_file_off']:info['go_file_off'] + info['go_file_len']]
+        w = struct.unpack_from('<13I', go)
+        logo_off, logo_len = w[9], w[10]
+        self.assertGreater(logo_len, 16)
+        pack = go[logo_off:logo_off + logo_len]
+        self.assertEqual(pack[:4], b'NBR\0')
+        found = {}
+        for name, _t, width in BI.ICONS:
+            i = pack.index((name + '.xci').encode())
+            self.assertGreater(i, 0)
+            found[name] = width
+        own = dict((n, (wd, blob)) for n, wd, blob in BI.images())
+        for name, (wd, blob) in own.items():
+            self.assertIn(blob, pack)
+            ww, h, lum, al = xci.decode(blob)
+            self.assertEqual((ww, h), (wd, 74))
+            self.assertTrue((lum == al).all())
+        self.assertEqual(set(found), set(own))
+        icons_off = info['icons_off']
+        for i, n in enumerate(info['icons']):
+            e = icons_off + i * (Q.ICON_NAME + 16)
+            self.assertEqual(b[e:e + len(n) + 1], n.encode() + b'\0')
+            img = struct.unpack_from('<I', b, e + Q.ICON_NAME)[0]
+            if n in own:
+                self.assertEqual(img, Q.IMG_OWN | e, n)
+            else:
+                self.assertFalse(img & Q.IMG_OWN, n)
+
+
 class CsvRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -837,6 +876,37 @@ class EditorPages(unittest.TestCase):
     def test_sixteen_functions_incl_the_twin_overwrites(self):
         for p in range(2):
             self.check_page(self.full, p, self.titled)
+
+    def test_own_title_images(self):
+        """0.0.14test (Bei 2026-11-26: private icons): a QSC_F_TITLE function naming one of QS-Share's own images
+        (qss_recipe / qss_mbps / qss_qr) gets that image in its editor tile's Icon01 -- the image key a string id that
+        resolves to the image's name and is borrowed (never freed), the stock title look (150 / 86 wide), no text title.
+        A title function naming a stock icon keeps v0.3.6's text title; a non-title one may name our image too.  The
+        same 8 added objects as without (no object of the images' own)."""
+        import build_icons as BI
+        width = {n: w for n, _t, w in BI.ICONS}
+        funcs = [('R', 'RECIPE', 'qss_recipe', 4), ('M', 'MB/s', 'qss_mbps', 4), ('Q', 'QR', 'qss_qr', 4),
+                 ('T', 'Text', 'menu_wb', 4), ('P', 'Plain', 'qss_mbps', 0)]
+        cam = boot([(CNAME, cblob()[0]), (TNAME, QT.build(funcs=funcs))])
+        cam.layout()
+        labels = self.labels(cam)
+        for p in range(2):
+            _a, data, _hdr, _off = cam.page_copy(p)
+            recs, _objs, ts = copy_tiles(data)
+            self.assertEqual(sum(1 for o, t, _s in recs if t == QP.T_OBJECT and self.ours(data, o, t)), 8)
+            for k, tl in enumerate(ts):
+                for i, (_n, label, icon, flags) in enumerate(funcs):
+                    got = page_build_state(tl, 49 + i)
+                    if icon in width:
+                        name = cam.call(RESOLVE, r0=F6.READER, r1=got['image'], thumb=True)[0]
+                        self.assertEqual(cstr(cam, name), icon, (p, k, i))
+                        self.assertEqual(cam.call(0xC05E61C8, r0=F6.READER, r1=name, thumb=True)[0], 1, (p, k, i))
+                        w = float(width[icon])
+                        self.assertEqual((got['rect'], got['size'], got['pos']), (w, w, float((256 - width[icon]) // 2)))
+                        self.assertEqual(self.text(cam, got['title']), ' ', (p, k, i))
+                    else:                                            # v0.3.6: text, no borrowed icon
+                        self.assertEqual((got['rect'], got['size']), (0.0, 0.0), (p, k, i))
+                        self.assertEqual(got['title'], labels[i][0], (p, k, i))
 
     def test_page_structure_and_budget(self):
         """v0.3.6: the copy's records keep the stock invariants (test_qs_page's
@@ -1400,6 +1470,14 @@ MUTANTS = [
     ('title: patch past the fragment', 'qsct.c', 'wr_be(out + frag_o + x->a, sel_value(', 'wr_be(out + o + x->a, sel_value('),
     ('title: fragment not copied', 'qsct.c', 'cp(out + o, (uintptr_t)(s->block + x->a), len);', ''),
     ('builder: no title', 'env', 'QSCT_MUTATE', 'notitle'),
+    # 0.0.14test: own title images (OwnImages, EditorPages.test_own_title_images)
+    ('own image: a title function keeps its text', 'qsct.c', 'if (title && qc_own_icon(s, fi)) title = 0;', ''),
+    ('own image: editor image word not turned into its string id', 'qsct.c', 'if (sel == S_IMAGE) return qc_img(s, ic->image);',
+     'if (sel == S_IMAGE) return ic->image;'),
+    ('own image: icon table not borrowed', 'qsct.c',
+     '        svc->borrow(svc, s->block + c->icons_off, s->block + c->icons_off + c->n_icons * sizeof(struct icon)) != SL_OK)',
+     '        0)'),
+    ('own image: no image pack in the go file', 'env', 'QSCT_MUTATE', 'noownpack'),
     ('builder: title without its header budget', 'env', 'QSCT_MUTATE', 'notitlehdr'),
     ('builder: title without the parent child count', 'env', 'QSCT_MUTATE', 'notitlechild'),
     ('builder: title not in the group', 'env', 'QSCT_MUTATE', 'notitlepair'),

@@ -50,7 +50,8 @@ SUPS = {
     #   stock digit images, "FPS" as text with a black edge, on the stock rows); no QS dial-guide box (Bei: it hid the picture)
     # SL41 0.0.17test (2026-11-25): its own text posts (menu summaries, the live-view rate) leave half of the GUI's 0x400-byte pending-text arena to whoever posts after them; what is held back is posted in a later GUI cycle
     # SL41 0.0.18test (2026-11-27): the QR tile finds its slot through QS-Share API 10 slot() (QS-Share 0.0.8+ keeps Sensor Lab's slots in its own table; the stock getter read the user's slots: no QR drawn)
-    'SL41': ('Sensor Lab-IMX410', 'SensorLab-IMX410', '0.0.18test'),
+    # SL41 0.0.19test (2026-11-27, Bei 2026-11-26: private icons): RECIPE / MB/s / QR name QS-Share's own title images (qss_recipe / qss_mbps / qss_qr; QS-Share 0.0.14test+ draws them, an older one keeps the text titles)
+    'SL41': ('Sensor Lab-IMX410', 'SensorLab-IMX410', '0.0.19test'),
     # QSCT 0.0.4test (2026-11-24): a tile text the GUI would drop (its 0x400-byte pending-text arena full: the FPS value
     #   at the first QS open after boot) is held back and posted again; no blank posts at the first layout.  API 9.
     # QSCT 0.0.5test (2026-11-25): its tile texts leave half of the GUI's 0x400-byte pending-text arena to whoever posts after them in the cycle (stock, other sups)
@@ -62,7 +63,8 @@ SUPS = {
     # QSCT 0.0.11test (2026-11-26, after SS3673): the tile member's clip ids no longer on its drawText locals (0.0.9's colour clip and 0.0.10's group clip were lost to the collision)
     # QSCT 0.0.12test (2026-11-27, after SS3676): the collection sets the 8 ids at once (app variable setter) so the first QS page is built on ours; our id event also plays the tile's grey at QSC_G (no stock grey left on our tile)
     # QSCT 0.0.13test (2026-11-27, after 0.0.12 MENU check): a stock id a registered function replaces is mapped to it in the table from every source (record, editor), so the collection sets our ids for FORMAT / DC / RES / FPS too; API 10 slot(k): a client reads QS-Share's table (Sensor Lab qr_tile)
-    'QSCT': ('QS-Share', 'QS-Share', '0.0.13test'),
+    # QSCT 0.0.14test (2026-11-27, Bei 2026-11-26: private icons): own title images (RECIPE / MB/s / QR, cut from the stock title images) in the go file's image pack; a QSC_F_TITLE function that names one (qss_recipe / qss_mbps / qss_qr) shows it in its Icon01 (QS page and editor) instead of the text title
+    'QSCT': ('QS-Share', 'QS-Share', '0.0.14test'),
     # 2026-11-08 (Bei): Andy_hal9000's rear-wheel decoder v6 (fpSup/dialfix/reference/v6); the v1-based
     # DIALFIX.BIN was never released.  "test" until the sup form has been on the camera.
     'DIAL': ('Dial Fix', 'DialFix', '0.2.1test'),

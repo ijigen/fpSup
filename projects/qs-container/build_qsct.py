@@ -25,7 +25,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 FPSUP = ROOT / 'fpSup'
-sys.path[:0] = [str(HERE), str(FPSUP / 'loader-v4'), str(FPSUP / 'uishare')]
+sys.path[:0] = [str(HERE), str(HERE / 'icons'), str(FPSUP / 'loader-v4'), str(FPSUP / 'uishare')]
 import build_v4 as B                       # noqa: E402
 import names_v4 as N                       # noqa: E402  (display name, file base, version)
 from ui import fpui, options as O          # noqa: E402
@@ -55,6 +55,7 @@ SETTINGS_REC2_MAGIC = 0x32435351
 SETTINGS_REC2_VERSION = 2
 REC2_WORDS = 2 + 5 * 8 + 1
 ICON_NAME = 28
+IMG_OWN = 0x80000000                       # 0.0.14test: an image of our own pack (qsct.c qc_img)
 QP_NAME = 12                               # qsct.c NAME_BYTES
 # FUN_c04b4688's defaults (internal ids): STILL's eight, then CINE's
 DEFAULTS = [9, 10, 11, 19, 20, 22, 24, 30, 21, 25, 40, 2, 3, 9, 27, 19]
@@ -196,13 +197,31 @@ def build(*, src=None, mutate=None, name=None, sup_id=SUP_ID, settings_from=None
         return at
 
     icons = E.icon_table()
-    names = sorted(icons)
+    # 0.0.14test (Bei 2026-11-26: private icons for the text-title functions): QS-Share's own title images
+    # (icons/build_icons.py, the stock title style) in an NBR image pack, the go FT4S file's image pack (fpui_install
+    # loads it into the GUI app, as the fpSup page's logo).  A client picks one by its icon name.  Its image word is
+    # IMG_OWN | the block offset of its name in this table (qsct.c qc_img: that name's private string id; the table is
+    # borrowed at entry); its look is a stock title's (150 wide at x 53 like FORMAT, 86 at x 85 like FPS).
+    import build_icons as BI
+    own = {n: w for n, w, _b in BI.images()}
+    names = sorted(set(icons) | set(own))
+    body.extend(bytes(-(hdr + len(body)) % 4))
+    table_at = hdr + len(body)
+    f32le = lambda v: struct.unpack('<I', struct.pack('<f', v))[0]
+    for i, n in enumerate(names):
+        if n in own:
+            if n in icons:
+                raise BuildError('an own image named as a stock one: ' + n)
+            w = own[n]
+            icons[n] = (IMG_OWN | (table_at + i * (ICON_NAME + 16)), f32le(w), f32le(w), f32le((256 - w) // 2))
     if E.DEFAULT_ICON not in icons:
         raise BuildError('the default icon has no look')
     for n in names:
         if len(n) >= ICON_NAME:
             raise BuildError('icon name too long: ' + n)
     icons_off = place(b''.join(n.encode().ljust(ICON_NAME, b'\0') + struct.pack('<4I', *icons[n]) for n in names))
+    if icons_off != table_at:
+        raise BuildError('the icon table moved')
     page_name, page_name_len, page_entry, page_len, edits_off, n_edits, page_csv, ins_max = ([] for _ in range(8))
     for p in E.PAGES:
         a, off, n = O.resource_set(p)
@@ -226,7 +245,7 @@ def build(*, src=None, mutate=None, name=None, sup_id=SUP_ID, settings_from=None
     design = QP.Design(mutate=os.environ.get('QSCT_QS_MUTATE') or None)
     qs_blob, qs = QP.table(design)
     qs_off = place(qs_blob)
-    looks = QP.qs_icon_looks(names)
+    looks = [tuple(icons[n]) if n in own else x for n, x in zip(names, QP.qs_icon_looks([x for x in names]))]
     if any(x is None for x in looks):
         raise BuildError('an icon without one QS look')
     looks_off = place(b''.join(struct.pack('<4I', *x) for x in looks))
@@ -248,7 +267,8 @@ def build(*, src=None, mutate=None, name=None, sup_id=SUP_ID, settings_from=None
     if sorted(QP.GO_TARGETS) != [1] or any(len(n) >= QP.GO_TEXT_BYTES for n in QP.GO_TARGETS.values()):
         raise BuildError('go targets: qsct.c knows QSC_GO_READQR only')
     go_page_off = place(QP.GO_TARGETS[1].encode() + b'\0', 1)
-    go_file = QP.go_file(os.environ.get('QSCT_QS_MUTATE') or None)
+    go_file = QP.go_file(os.environ.get('QSCT_QS_MUTATE') or None,
+                         [] if mutate == 'noownpack' else [(n, b) for n, _w, b in BI.images()])
     go_file_off = place(go_file, 64)
     qs_name_off = place(QP.PAGE.encode() + b'\0')
     # v0.2.1: the bold glyphs (LB: the stock values, SB: the small lines), the markup, the lock icons

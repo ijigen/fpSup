@@ -1737,6 +1737,32 @@ class MainQS(unittest.TestCase):
             self.assertEqual((m.prop_at(ob, cid, 'size', 0, c), m.prop_at(ob, cid, 'rect', 2, c)), (0.0, 0.0), k)
         self.assertEqual(texts(self.cam)['QSC_L3'], 'QS Test C')                       # the title text stays
 
+    def test_own_title_image(self):
+        """0.0.14test (Bei 2026-11-26: private icons): a QSC_F_TITLE function naming QS-Share's own image (qss_recipe)
+        shows it in its tile's Icon01 -- the image key a borrowed string id resolving to the image's name, the stock
+        FORMAT look (150 wide at x 53) -- and no text title; a title function naming a stock icon keeps its text and
+        no icon.  The page gets no object for it (the same records and objects as the standard boot)."""
+        funcs = [('A', 'RECIPE', 'qss_recipe', 4), ('B', 'Text', 'menu_wb', 4)]
+        c = Q1.boot([(Q1.CNAME, Q1.cblob()[0]), (Q1.TNAME, Q1.QT.build(funcs=funcs))])
+        c.layout()
+        set_cine(c, (21, 54, 55, 25, 39, 9, 19, 17))
+        c.layout()
+        m = QP.Model(stream(parse(c)), text_of(c))
+        self.assertEqual(len(m.objs), len(self.model.objs))
+        for k in (2, 3):
+            i1 = m.named('Icon01', m.named(f'QS_CINE{k}'))
+            (ob, cid), = [p for p in m.group(i1, 'Icon01_CINE')['pairs'] if p[0] == i1]
+            a, b = Fraction(49 * 100, 3), Fraction(50 * 100, 3)
+            img = m.prop_at(ob, cid, 'image', 0, a)
+            self.assertEqual(text_of(c)(img), 'qss_recipe', k)
+            at = (img + 0x80000000) & 0xFFFFFFFF
+            self.assertEqual(c.call(0xC05E61C8, r0=Q1.F6.READER, r1=at, thumb=True)[0], 1)   # borrowed: never freed
+            self.assertEqual(tuple(m.prop_at(ob, cid, n, d, a) for n, d in (('rect', 2), ('size', 0), ('position', 0))),
+                             (150.0, 150.0, 53.0), k)
+            self.assertEqual((m.prop_at(ob, cid, 'size', 0, b), m.prop_at(ob, cid, 'rect', 2, b)), (0.0, 0.0), k)
+        v = texts(c)
+        self.assertEqual((v['QSC_L2'], v['QSC_L3']), (' ', 'Text'))
+
     def test_hint_text_ours(self):
         c = boot_c()
         hint = lambda: [v for n, v in c.posts if n == 'QS_FooterGuid1']
@@ -1764,6 +1790,11 @@ MUTANTS = [
     # value-group hiding, the markers, T1 (texts in our objects, posted text roles, bold / wide value rules) are gone
     # with that code (removed from this list, not survived)
     ('data: one stock value group shows our member', 'qs', 'stockshows'),
+    # 0.0.14test: own title images (MainQS.test_own_title_image)
+    ('own image: QS look image word not turned into its string id', 'qsct.c', '        if (sel == 0u) *v = qc_img(s, *v);', ''),
+    ('own image: QS look of a title function still width 0', 'qsct.c', ' && !qc_own_icon(s, fi) && (sel == 1u', ' && (sel == 1u'),
+    ('own image: the text title stays over it', 'qsct.c', 'l = id != INT_MAIN && qc_own_icon(s, (u32)i) ? qc_blank(s) : s->f[i].label;',
+     'l = s->f[i].label;'),
     ('data: our group shows Digits (0.0.8test)', 'qs', 'digitsshown'),
     ('data: small lines without their colour', 'qs', 'smallwhite'),
     ('data: no replay of our group on an id change', 'qs', 'noidplay'),

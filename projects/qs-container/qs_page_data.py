@@ -1491,15 +1491,20 @@ def go_transitions(mutate=None):
     return tuple((src, page, page) for _t, page in sorted(GO_TARGETS.items()))
 
 
-def go_file(mutate=None):
+def go_file(mutate=None, images=()):
     """The FT4S file qsct.c installs at entry with fpsup-ui (fpui_install): one never-shown page (an END
-    record only) and the machine GO_MACHINE; no variables, no strings, no texts."""
+    record only) and the machine GO_MACHINE; no variables, no strings, no texts.  0.0.14test: `images`
+    [(name, xci bytes)] -- QS-Share's own title images -- as the file's image pack (the logo slot: fpui_install
+    loads it into the GUI app before the page pack, as LOADER.BIN's fpSup page logo)."""
     tab = ROOT / 'fpSup' / 'uishare' / 'tab'
     if str(tab) not in sys.path:
         sys.path.insert(0, str(tab))
     import build_fp4 as FP4
+    import nbr as NBR
     import sl_pages as SL
-    return FP4.ft4_file([(GO_PACK_PAGE, (SL.END, []))], go_transitions(mutate), GO_MACHINE, [], [])[0]
+    pack = NBR.build([NBR.Resource(n, n + '.xci', b) for n, b in images]) if images else b''
+    return FP4.ft4_file([(GO_PACK_PAGE, (SL.END, []))], go_transitions(mutate), GO_MACHINE, [], [],
+                        logo_pack=pack)[0]
 
 
 def qs_icon_looks(names, page=None):

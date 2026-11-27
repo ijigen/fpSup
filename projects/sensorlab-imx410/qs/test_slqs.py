@@ -29,7 +29,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 QSC = ROOT / 'projects' / 'qs-container'
 PREVIEW = HERE.parent / 'preview'
-sys.path[:0] = [str(HERE), str(QSC), str(PREVIEW)]
+sys.path[:0] = [str(HERE), str(QSC), str(QSC / 'icons'), str(PREVIEW)]
 if os.environ.get('SLQS_BUILD_SRC'):        # mutation runs of the build script itself
     import importlib.util
     _spec = importlib.util.spec_from_file_location('build_slqs', os.environ['SLQS_BUILD_SRC'])
@@ -154,12 +154,29 @@ def lw(c, k):
     return 150 if TP.texts(c)[f'QSC_L{k}'] == LOCK_MARK else 0
 
 
+def own_title(c, k):
+    """0.0.19test (QS-Share 0.0.14test): the text of the QS-Share title image tile k's function shows (RECIPE / MB/s / QR:
+    its icon in QS-Share's icon table is one of icons/build_icons.py's), else None.  QS-Share's own tests check that the
+    tile's Icon01 then carries that image (test_qs_page.MainQS.test_own_title_image)."""
+    import build_icons as BI
+    if TP.st(c, 'sub_open') >= 0:
+        return None
+    i = SLOTS[k] - 54
+    if not 0 <= i < 16:
+        return None
+    name = TP.info()['icons'][c.w(c.st() + 56 + 36 * i + 28)]          # struct fn: key 16, label 12, icon
+    return {n: t for n, t, _w in BI.ICONS}.get(name)
+
+
 def tile(c, k):
-    """(title, value, small, approx) of tile k (0-based), glyph markup back to text"""
+    """(title, value, small, approx) of tile k (0-based), glyph markup back to text; a blank title over one of
+    QS-Share's title images reads as that image's text"""
     t = TP.texts(c)
     y = t[f'QSC_Y{k + 1}']
-    return (plain(t[f'QSC_L{k + 1}']), plain(t[f'QSC_V{k + 1}']), plain(y if y != ' ' else t[f'QSC_S{k + 1}']),
-            y != ' ')
+    title = plain(t[f'QSC_L{k + 1}'])
+    if title == ' ':
+        title = own_title(c, k) or title
+    return (title, plain(t[f'QSC_V{k + 1}']), plain(y if y != ' ' else t[f'QSC_S{k + 1}']), y != ' ')
 
 
 def focus_int(c, k):
@@ -763,7 +780,9 @@ class Tiles(unittest.TestCase):
         self.assertEqual(Q1.stw(c, Q1.ST_N), 7)
         self.assertEqual(tile(c, 0)[1:], ('DNG', '12bit', False))       # v0.5.1test: the default HD 2K 59.94 = 12b 3x3
         self.assertEqual(tile(c, 1)[1:3], ('HD', '35.9 × 20.2 mm'))
-        self.assertEqual(tile(c, 4)[0], 'RECIPE')                       # QSC_F_TITLE: text, not an icon
+        self.assertEqual(tile(c, 4)[0], 'RECIPE')                       # QSC_F_TITLE
+        # 0.0.19test: RECIPE names QS-Share's own title image -- no text title, the image (QS-Share 0.0.14test)
+        self.assertEqual((TP.texts(c)['QSC_L5'], own_title(c, 4)), (' ', 'RECIPE'))
         self.assertTrue(tile(c, 3)[2].endswith(' recipes'))
 
     def test_first_qs_open_after_boot_equals_the_second(self):
@@ -1952,6 +1971,7 @@ def timing():
 
 
 MUTANTS = [
+    ('qs: RECIPE keeps a stock icon (its text title)', '"menu_cine_fps", "qss_recipe", "menu_cine_format"', '"menu_cine_fps", "", "menu_cine_format"'),
     ('apply: the dial does not reach ap_request', '    if (!busy()) sq_push(st);\n    return r;', '    (void)st;\n    return r;'),
     ('apply: leave() does not flush', '    sq_push(st);                                      /* v0.5.0test: leave() flushes', '    sq_apply(st);                                      /* v0.5.0test: leave() flushes'),
     ('apply: not armed at entry', '    st->ap_init_rc = ap_init(st->ap_mem, sizeof st->ap_mem, svc);', '    st->ap_init_rc = 0;'),
