@@ -165,7 +165,7 @@ def own_title(c, k):
     if not 0 <= i < 16:
         return None
     name = TP.info()['icons'][c.w(c.st() + 56 + 36 * i + 28)]          # struct fn: key 16, label 12, icon
-    return {n: t for n, t, _w in BI.ICONS}.get(name)
+    return {n: t for n, t, _g in BI.FUNCS}.get(name)
 
 
 def tile(c, k):

@@ -1754,7 +1754,7 @@ class MainQS(unittest.TestCase):
             (ob, cid), = [p for p in m.group(i1, 'Icon01_CINE')['pairs'] if p[0] == i1]
             a, b = Fraction(49 * 100, 3), Fraction(50 * 100, 3)
             img = m.prop_at(ob, cid, 'image', 0, a)
-            self.assertEqual(text_of(c)(img), 'qss_recipe', k)
+            self.assertEqual(text_of(c)(img), 'qss_recipe_qs', k)          # 0.0.15test: the tile image (the list has qss_recipe)
             at = (img + 0x80000000) & 0xFFFFFFFF
             self.assertEqual(c.call(0xC05E61C8, r0=Q1.F6.READER, r1=at, thumb=True)[0], 1)   # borrowed: never freed
             self.assertEqual(tuple(m.prop_at(ob, cid, n, d, a) for n, d in (('rect', 2), ('size', 0), ('position', 0))),

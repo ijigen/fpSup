@@ -737,12 +737,16 @@ class Header(unittest.TestCase):
 
 class OwnImages(unittest.TestCase):
     def test_pack_in_the_go_file(self):
-        """0.0.14test: the go FT4S file carries QS-Share's own title images as its image pack (fpui_install loads it
-        before the page pack): an NBR pack with exactly qss_recipe / qss_mbps / qss_qr, 74 high, white premultiplied
-        (lum = alpha), each name in the icon table with the IMG_OWN image word pointing at that very name."""
+        """0.0.14test: the go FT4S file carries QS-Share's own images as its image pack (fpui_install loads it before
+        the page pack): an NBR pack with exactly build_icons.IMAGES, 74 high, white premultiplied (lum = alpha).
+        0.0.15test: per function name (the CSV IMAGE, the list strip image) an 86-wide list image, the stock list width,
+        its letters inside the stock list rows (title face 24..49, small face 27..46); the icon table's name field holds
+        the function name, then (when they differ) the tile image's name, and the IMG_OWN image word points at the tile
+        image's name."""
         import build_icons as BI
         sys.path.insert(0, str(ROOT / 'research' / 'ui' / 'tools'))
         import xci
+        import numpy as np
         b, info = cblob()
         go = b[info['go_file_off']:info['go_file_off'] + info['go_file_len']]
         w = struct.unpack_from('<13I', go)
@@ -750,25 +754,34 @@ class OwnImages(unittest.TestCase):
         self.assertGreater(logo_len, 16)
         pack = go[logo_off:logo_off + logo_len]
         self.assertEqual(pack[:4], b'NBR\0')
-        found = {}
-        for name, _t, width in BI.ICONS:
-            i = pack.index((name + '.xci').encode())
-            self.assertGreater(i, 0)
-            found[name] = width
-        own = dict((n, (wd, blob)) for n, wd, blob in BI.images())
+        own = {n: (wd, blob) for n, wd, blob in BI.images()}
+        self.assertEqual(set(own), {x[0] for x in BI.IMAGES})
         for name, (wd, blob) in own.items():
+            self.assertGreater(pack.index((name + '.xci').encode()), 0)
             self.assertIn(blob, pack)
             ww, h, lum, al = xci.decode(blob)
             self.assertEqual((ww, h), (wd, 74))
             self.assertTrue((lum == al).all())
-        self.assertEqual(set(found), set(own))
+        stock_list = BI.stock('menu_cine_timeCode').shape[1]
+        for n, _t, tile in BI.FUNCS:
+            self.assertIn(n, own, n)                                  # the list image: what the CSV IMAGE names
+            _w, _h, _lum, al = xci.decode(own[n][1])
+            self.assertEqual(al.shape[1], stock_list, n)
+            rows = np.where((al > 0).any(1))[0]
+            self.assertGreaterEqual(rows.min(), 24, n)
+            self.assertLessEqual(rows.max(), 52, n)
+            self.assertIn(tile, own, n)
         icons_off = info['icons_off']
+        tiles = {n: g for n, _t, g in BI.FUNCS}
         for i, n in enumerate(info['icons']):
             e = icons_off + i * (Q.ICON_NAME + 16)
             self.assertEqual(b[e:e + len(n) + 1], n.encode() + b'\0')
             img = struct.unpack_from('<I', b, e + Q.ICON_NAME)[0]
-            if n in own:
-                self.assertEqual(img, Q.IMG_OWN | e, n)
+            if n in tiles:
+                at = e if tiles[n] == n else e + len(n) + 1
+                self.assertEqual(img, Q.IMG_OWN | at, n)
+                self.assertEqual(b[at:b.index(b'\0', at)].decode(), tiles[n])
+                self.assertLess(at + len(tiles[n]), e + Q.ICON_NAME)
             else:
                 self.assertFalse(img & Q.IMG_OWN, n)
 
@@ -879,12 +892,13 @@ class EditorPages(unittest.TestCase):
 
     def test_own_title_images(self):
         """0.0.14test (Bei 2026-11-26: private icons): a QSC_F_TITLE function naming one of QS-Share's own images
-        (qss_recipe / qss_mbps / qss_qr) gets that image in its editor tile's Icon01 -- the image key a string id that
-        resolves to the image's name and is borrowed (never freed), the stock title look (150 / 86 wide), no text title.
-        A title function naming a stock icon keeps v0.3.6's text title; a non-title one may name our image too.  The
-        same 8 added objects as without (no object of the images' own)."""
+        (qss_recipe / qss_mbps / qss_qr) gets the tile image in its editor tile's Icon01 -- the image key a string id
+        that resolves to the tile image's name and is borrowed (never freed), the stock title look (150 / 86 wide), no
+        text title.  0.0.15test: its CSV row's IMAGE (the list strip) is the function's name, our 86-wide list image
+        (qss_recipe; the tile draws qss_recipe_qs).  A title function naming a stock icon keeps v0.3.6's text title;
+        a non-title one may name our image too.  The same 8 added objects as without."""
         import build_icons as BI
-        width = {n: w for n, _t, w in BI.ICONS}
+        tile_of = {n: g for n, _t, g in BI.FUNCS}
         funcs = [('R', 'RECIPE', 'qss_recipe', 4), ('M', 'MB/s', 'qss_mbps', 4), ('Q', 'QR', 'qss_qr', 4),
                  ('T', 'Text', 'menu_wb', 4), ('P', 'Plain', 'qss_mbps', 0)]
         cam = boot([(CNAME, cblob()[0]), (TNAME, QT.build(funcs=funcs))])
@@ -894,15 +908,20 @@ class EditorPages(unittest.TestCase):
             _a, data, _hdr, _off = cam.page_copy(p)
             recs, _objs, ts = copy_tiles(data)
             self.assertEqual(sum(1 for o, t, _s in recs if t == QP.T_OBJECT and self.ours(data, o, t)), 8)
+            _h, rows = csv_records(cam.csv(E.CSVS[E.PAGE_CSV[E.PAGES[p]]][1]))
+            for i, (_n, label, icon, flags) in enumerate(funcs):
+                row = next(r for r in rows if r[1] == str(49 + i))
+                self.assertEqual(row[2], icon, (p, i))                  # the list strip draws the list image
             for k, tl in enumerate(ts):
                 for i, (_n, label, icon, flags) in enumerate(funcs):
                     got = page_build_state(tl, 49 + i)
-                    if icon in width:
+                    if icon in tile_of:
+                        tile = tile_of[icon]
                         name = cam.call(RESOLVE, r0=F6.READER, r1=got['image'], thumb=True)[0]
-                        self.assertEqual(cstr(cam, name), icon, (p, k, i))
+                        self.assertEqual(cstr(cam, name), tile, (p, k, i))
                         self.assertEqual(cam.call(0xC05E61C8, r0=F6.READER, r1=name, thumb=True)[0], 1, (p, k, i))
-                        w = float(width[icon])
-                        self.assertEqual((got['rect'], got['size'], got['pos']), (w, w, float((256 - width[icon]) // 2)))
+                        w = float(BI.WIDTH[tile])
+                        self.assertEqual((got['rect'], got['size'], got['pos']), (w, w, float((256 - BI.WIDTH[tile]) // 2)))
                         self.assertEqual(self.text(cam, got['title']), ' ', (p, k, i))
                     else:                                            # v0.3.6: text, no borrowed icon
                         self.assertEqual((got['rect'], got['size']), (0.0, 0.0), (p, k, i))
@@ -1478,6 +1497,9 @@ MUTANTS = [
      '        svc->borrow(svc, s->block + c->icons_off, s->block + c->icons_off + c->n_icons * sizeof(struct icon)) != SL_OK)',
      '        0)'),
     ('own image: no image pack in the go file', 'env', 'QSCT_MUTATE', 'noownpack'),
+    # 0.0.15test: list strip images
+    ('own image: the tile draws the list image', 'env', 'QSCT_MUTATE', 'ownlistintile'),
+    ('own image: no list images in the pack', 'env', 'QSCT_MUTATE', 'nolistimage'),
     ('builder: title without its header budget', 'env', 'QSCT_MUTATE', 'notitlehdr'),
     ('builder: title without the parent child count', 'env', 'QSCT_MUTATE', 'notitlechild'),
     ('builder: title not in the group', 'env', 'QSCT_MUTATE', 'notitlepair'),

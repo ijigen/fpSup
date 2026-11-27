@@ -1,4 +1,21 @@
-# QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.14test（離線候選）
+# QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.15test（離線候選）
+
+## 0.0.15test（候選；2026-11-27，0.0.14test 上機 SS3684 後，Bei 定：清單列另做小圖；離線，沒上機；`out/fpSup/QS-Share_v0.0.15test.BIN` 283,544 B sha256 17604a93…）
+
+- **問題**：編輯頁底下清單列畫的是 CSV IMAGE（功能的圖示名）；0.0.14 那個名字就是 150 寬的格子圖，被塞進 86 寬的清單格 → RECIPE、MB/s 變窄變細。
+  原廠作法：清單用 86×74 的 `menu_audio`，格子用寬的 `menu_audio_qs`。
+- **修法**：照原廠分兩張。
+  - 清單圖（名字 = 功能圖示名 = CSV IMAGE）：`qss_recipe` 86×74，用原廠清單小字（cap 20、第 27..46 列、字距 2；R/C/I 取原廠清單圖的字，
+    E/P 由標題字縮到 cap 20），寬 79，同原廠 `FOCUS`（78）；`qss_mbps` 86×74，用標題字（cap 26，同 `RES.`／`TC`／`OS`），字距 2，寬 74。
+  - 格子圖改名 `qss_recipe_qs`／`qss_mbps_qs`（內容同 0.0.14）；`qss_qr` 86 寬，清單和格子共用（同原廠 FPS）。
+  - 圖示表：名字欄放「功能名 NUL 格子圖名 NUL」（`icon_find` 只比到 NUL），圖字指向格子圖名；表本來就已 borrow。qsct.c 沒改。
+  - Sensor Lab 不用改（`FN_ICON` 名字不變；只改了測試 `own_title` 讀 `build_icons.FUNCS`）。
+- **預覽**：`icons/list_strip_vs_SS3684.png`（第 1 列 SS3684 原圖；第 2 列把我們的清單圖照相機的格子位置貼進第 8–10 格；
+  第 3 列用同一方法貼原廠 TC、FOCUS 當位置與大小對照，TC 跟相機畫的重合；第 4 列放大）。單張：`icons/qss_recipe.png`、`icons/qss_mbps.png`。
+- **測試**：`OwnImages` 改成：包內正好是 `build_icons.IMAGES` 5 張；每個功能的清單圖 86 寬（= 原廠清單圖寬）、字在原廠清單列範圍內；
+  名字欄與圖字指向格子圖名。`EditorPages.test_own_title_images`：CSV 列的 IMAGE = 清單圖名、格子 Icon01 解析成格子圖名。
+  `test_qs_page.MainQS.test_own_title_image`：QS 頁是 `qss_recipe_qs`。突變新增 2 個（格子畫清單圖 `ownlistintile`、包裡沒清單圖 `nolistimage`），連同 0.0.14 的 7 個全抓到。
+- **沒測**：上機（清單列實際樣子、選取框裡的樣子）；預覽是把圖貼進 SS3684 的模擬，不是相機畫的；熱重開、錄影中、語言切換、其他 sup 圖包同時登記；完整突變套件。
 
 ## 0.0.14test（候選；2026-11-27，Bei 11-26 准私有圖示；離線，沒上機；`out/fpSup/QS-Share_v0.0.14test.BIN` 281,576 B sha256 06ebec17…）
 
