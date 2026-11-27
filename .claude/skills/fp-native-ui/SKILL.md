@@ -13,6 +13,8 @@ description: SIGMA fp (Ver.5.02) 原生 UI 的操作知識(要和別的 sup 合�
 
 # fp 原生 UI —— 改之前先讀
 
+> **改 QS／頁面資料前先看 §5a**（2026-11-28）：用到的頁面引擎規則必須是 [實機]；不准用自己的引擎模型測自己的資料；照抄原廠最像的功能，不發明新機制。
+
 位址只對 **Ver.5.02**(`out/MAIN_c0000000.bin`)。每一條都標了證據等級:
 **[實機]** 在相機上量到、**[離線]** 反組譯或模擬執行、**[推論]** 沒驗過。
 推論不要當結論用。
@@ -158,6 +160,55 @@ QS 沒有 CSV,全在 NBU 記錄裡,而且同一群組在 `QS_CINE` 裡重複 8 �
 collapse / cursor / timeline)、配置標頭 `0x10002`,少一個圖磚就疊在一起。
 **只要不需要 QS 圖磚,成本就從 ~360 筆掉到幾個寫入。** 位元深度沒有 QS 項。
 
+### 5a. 頁面引擎（群組／事件／變數）的執行規則 —— 先量再用（Bei 2026-11-28）
+
+**第一條**：改頁面資料（新增群組、事件、在原廠物件加元件）之前，用到的每一條引擎規則都要在下表標 **[實機]**。
+標 [推論] 的規則**不准**當設計前提；離線測試若用「我們的引擎模型」檢查「照同一模型寫的資料」，
+模型錯了測試永遠過（QS-Share 0.0.17test：離線全過、上機 FPS／RES／RECIPE 底下那排消失）。
+新功能先找原廠最像的功能整套照抄、只換內容；不自己發明新機制。
+
+| 規則 | 狀態 | 證據 |
+|---|---|---|
+| 同一 GUI cycle 內同一 app 變數連貼多次會合併，只比最後的值（1→2→1 不觸發）；貼同值也不觸發 | [實機] | probe1 ring-step3 #194–197（GUI_ENGINE_RULES R3/R4） |
+| 換格子（QS_QSMode 變）時原廠 QSMode 事件重播 Footer 群組，我們 id 上收起 10 格 | **[實機]** | 2026-11-28 SS3693→SS3692：原廠 ES 的 OFF／ON 移到 QR 立刻消失（projects/qs-container/validation/20261128-p7）；抄同形 mask-0 事件不會觸發（R21 [實機]） |
+| 同一物件同一變數上多個範圍事件依**記錄順序**執行（不看 local id） | [實機] | probe1 21→22 約 30 次（R5）；mask-0 與範圍事件混排沒量 |
+| 焦點 hook 裡貼的值，在同一次換格的 QS_QSMode 頁面事件之後才處理 | [實機] | probe1 31→21/22/24→23（R6） |
+| 在 QSMode 再加一個原廠同形 mask-0 QS_QSMode 事件：不觸發 | [實機] | probe1 code 25 0 次（R21） |
+| 物件 local 編號：元件、事件、clip 共用一個空間，撞號會互吃 | [實機] | 0.0.9/0.0.10（QS_TILE_DRAWING.md） |
+| 開機發佈 C04CB864 早於所有 sup entry | [實機] | 0.0.10 計數 |
+| 每格一個 int 變數、焦點 hook 離開貼 −1／進入貼實值 → 每次進入恰好 1 個 change 事件（含經過原廠格回來）——原廠 FPS `QS_EXCL21` 的「離開設 −1」 | [實機] | probe2 ring 1/1、8/8、3/3（GUI_ENGINE_RULES R23） |
+| 我們貼值的 change 事件播的群組，在同一次換格的 Footer 重播**之後**套用（Footer 收起的格子打得開） | [實機] | probe2 SS3694–3698（R24） |
+| 關 QS（版面載入 hook）時貼的 −1 留到下次開 QS，開 QS 第一次貼值會觸發 | [實機] | probe2 P8c、SS3699（R25） |
+| 我們在 QSMode 加的 QS_QSMode 範圍 0..48 事件，換到原廠格時觸發 | [實機] | probe2 P8d 3/3（R26） |
+| 原廠 QS 底下那排：10 格 92×74 flexBox，只畫圖（drawImage），游標 92 px、位置群組只有 2/3/4/5/7/9/10 項 | [離線] | projects/qs-container 0.0.17 研究（qs_page_data.Page） |
+| USB `key QSON` 開的 QS 和手按的不同 | [實機] | 2026-11-26 |
+
+量到一條就把狀態改 [實機]、寫上截圖編號與量法；量法與結果放 `projects/qs-container/notes/GUI_ENGINE_RULES.md`。
+
+### 5b. 原廠的「重複使用」與資料驅動清單（2026-11-28，QS-Share 選項列研究）
+
+| 事實 | 等級 | 證據 |
+|---|---|---|
+| 頁面格式**沒有**「在這裡套用子樹 X」的記錄；物件只指向父物件，群組／動作用 id 指物件。QS_CINE1..8 是逐字複本（形狀相同、各 44 物件／980 記錄、id 不同） | [離線] | NBU_RECORD_FORMAT.md §4 的 tag 表；qs_page_data.Page 比對 |
+| `list` 元件（tag 0x10008）：一個樣板子物件（`ListItem`）依 CSV 每列重複；記錄裡是「CSV 欄 → 子物件屬性」對照（例：IMAGE → ListIcon.image、KEY → ListText.text） | [離線]＋顯示[實機] | 編輯頁 Y2_3C `List`（14）的 list 記錄 +0xC01B5；底下那排 35 項就是它（每天看得到） |
+| 每列的文字用字串 KEY（非數字照字面畫，數字查 .nloc），同選單列 | [實機] | 我們編輯頁的列（10-29 起） |
+| `List` 的 clip 屬性 `model` = 資料來源 CSV 名，可用動畫 key 換：Y2_3C 的 List 在影格 0/1/3/4 換 Y2_3_CINE／_angle／_W91C1／_angle_W91C1 | [離線] | Y2_3C List clip（SetList 群組） |
+| 可選範圍：`changePropertyByControl` 執行期改 `controlValue` 的 min-value／value（QS 光圈清單 QSMode/2，B1_1_4_F） | [離線] | QS_CINE holder '2'（303）事件 14、15 |
+| QS_CINE 的三個 list（快門速度／角度、光圈）沒有 drawText／drawImage：只是轉盤用的值清單，不是看得到的那排 | [離線] | QS_CINE List 9948／9955／14 |
+| 原廠「數量會變」的做法：預先畫好的幾種版面（群組或 interval），用等值事件依狀態變數挑（ISO Step1_3／Step1_1 × Full／HiExp，影格＝捲動變數；WB 同形）；原廠沒有自由算出數量的版面 | [離線] | QS_CINE holder '8'（309）、Area 1040 的事件 |
+| L1 頁面開著時 list 換 `model`（或同名 CSV 內容變）會不會重建列 | **未量** | — |
+| L2 列少於可見數時怎麼排、置不置中 | **未量** | — |
+| L3 CSV 欄能不能驅動每列顏色（灰／黃）或記號 | **未量**（原廠只見 image／text／value） | — |
+| L4 列數上限、長清單捲動 | **未量** | — |
+
+**普查（2026-11-28）**：所有原廠「會變的選項排」的比較與建議在 `projects/qs-container/notes/FOOTER_STOCK_SURVEY.md`（32 個 CINE 功能逐一、list、NBV、popup；附沒普查到的清單）。重點：
+- QS 裡只有 ISO 的選項數執行期會變；其他功能格數每 id 固定，「不能選」只用預製的反灰組合（FooterColor 20 個 interval）[離線]。
+- 原廠「進場一定重畫」= 離開時把變數設 −1、進場設實值（FPS `QS_EXCL21` @+0xfa226、WB `QS_EXCL18`、C 端關 QS 時 `QS_QSMode = -1`）[離線]；0.0.17 壞在少了這招。
+- 韌體有 app 變數表 **NBV**（0xC2D8CF40，`projects/qs-container/tools/nbv_dump.py`）：877 條 Lua「觸發→目標」計算規則，500 條產生字串；WB／COLOR／陰影的捲動視窗、ISO 的清單選擇都是它算的 [離線]，觸發語意沒量。
+- `list` 的 CSV 欄可驅動每列灰（ColorButtonMenu `enable` → `do-modulate-color`）與每列導航；回放 R2_1_02 有一個叫 `QSFooter` 的 list 選項排 [離線]；list 的選取／捲動靠焦點。
+- 任一頁的文字傾印：`projects/qs-container/tools/page_dump.py`。
+- 2026-11-28 probe2：建議 H1 用到的 U1–U4 全部 [實機]（上表、GUI_ENGINE_RULES R23–R26）；照它做的是 QS-Share 0.0.19test。
+
 ## 6. 上機量測:怎麼不被騙
 
 - **CSV / NBU 改完要退出選單再進去**;idle 畫布要半按 S1 才刷新(否則拍到舊畫面)。
@@ -168,6 +219,9 @@ collapse / cursor / timeline)、配置標頭 `0x10002`,少一個圖磚就疊在�
 - **差分優先**:一個觀察點不算證據。要回答「是哪一層」就做只差一層的兩張卡
   (`imx410_plan` 的 `WITH_RATE_NATIVE` / `WITH_RATE_UI` / `WITH_RATE_LV` 可在建卡時關掉;
   AXIS 要沿用對照卡的,否則多一個變因)。
+- **USB 方向鍵在手開的 QS 裡走跟手按一樣的路**（焦點 hook、頁面事件照常；QS-Share probe2 ring 2026-11-28 [實機]）。
+  但 QS 要 Bei **手按開**（USB `key QSON` 開的 QS 跟手按的不同，2026-11-26）。
+- **USB QS 鍵關 QS 後，ping 會連續 ERR 1–2 次再恢復**（probe2 兩次都這樣，沒凍結）：關 QS 後先等、重試 ping 幾次再判斷失聯，不要馬上當凍結。
 - **先跟使用者確認症狀本身。** 2026-09-30 我把「反灰列被拒」誤記成「連 23.98 都被拒」,
   追了一整輪不存在的問題。追之前把「哪一列、做了什麼、看到什麼」重述一次給使用者確認。
 

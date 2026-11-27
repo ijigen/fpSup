@@ -14,7 +14,7 @@ QS-Share 0.0.15test（現行、上機過）與 0.0.18test 選項列設計（停�
 | R4 | 貼值等於現值時不觸發 change 事件 | 全部 int 事件 | **[實機]** | probe1 ring-step3 #194、#196（press 30、32：貼同值 1，0 個 code 20） |
 | R5 | 同一物件、同一變數上多個（範圍）事件依**記錄順序**執行，不看 local id | 0.0.18 的重播 | **[實機]** | probe1：每次換到我們的格子都是 21 → 22（x 記錄在前、local 較大），ring-step2 #117/118 … #189/190，約 30 次、無例外 |
 | R6 | 焦點 hook（`FUN_c0582da0`）裡貼的值，在同一次換格的 QS_QSMode 頁面事件**之後**才處理（它的 change 事件排在最後） | 0.0.17／0.0.18 選項列 | **[實機]** | probe1：每次都是 31（hook）→ 21、22、24（QS_QSMode 事件）→ 23（QSC_PC 事件），例 ring-step2 #116–121、#188–193 |
-| R7 | QS_QSMode 每次變，QSMode 自己的事件（實例名 QS_QSMode、mask 0）在 t(QS_QSMode) 重播 Footer 群組；我們的 id 上（K2 保持 D）Image 9148 隱藏、格子 collapse | 0.0.15（9148 藏起原廠圖）、0.0.17/18 | [推論]（強） | 頁面 +0xD4356/+0xD437A 是唯一播 Footer 的 QSMode 事件；原廠各格底下那排每格不同（日常畫面）；0.0.17 SS3689 我們的格子被收起。**我們抄的同形事件（P4，code 25）一次都沒觸發**，所以「mask-0 事件每次變化都觸發」沒有直接量到 |
+| R7 | QS_QSMode 每次變，QSMode 自己的事件（實例名 QS_QSMode、mask 0）在 t(QS_QSMode) 重播 Footer 群組；我們的 id 上（K2 保持 D）Image 9148 隱藏、格子 collapse | 0.0.15（9148 藏起原廠圖）、0.0.17/18 | **[實機]** 2026-11-28 SS3693→SS3692（ES OFF/ON 移到 QR 立刻消失，validation/20261128-p7） | 頁面 +0xD4356/+0xD437A 是唯一播 Footer 的 QSMode 事件；原廠各格底下那排每格不同（日常畫面）；0.0.17 SS3689 我們的格子被收起。**我們抄的同形事件（P4，code 25）一次都沒觸發**，所以「mask-0 事件每次變化都觸發」沒有直接量到 |
 | R8 | 同一屬性被兩個群組在同一 cycle 套用，後套用的贏 | 0.0.17/18 選項列；0.0.12 的灰 | [推論] | 一般預期；順序見 R5／R6 |
 | R9 | flexBox 會因 clip 改 `collapse`／objectBase `size` 重排、置中 | 0.0.17/18 選項列 | [實機] | 原廠：每個功能的 Footer 群組改 collapse（各功能格數不同、置中，日常畫面）；我們的 size：0.0.17test SS3687 = SS3683（128 px 間距、7 格置中）、SS3688 轉盤框跟著走 |
 | R10 | 看不見的物件，其事件不觸發 | v0.2.1 修 1（值物件加一份 Icon02 事件） | [實機] | 2026-10-29 live 2 |
@@ -29,6 +29,10 @@ QS-Share 0.0.15test（現行、上機過）與 0.0.18test 選項列設計（停�
 | R19 | `QS_QSMode` 可以不等於焦點格的 MV_QSMENU（SS3689：焦點在 FPS 格、MV_QSMENU_QS4 = 51、QS_QSMode = 50） | 0.0.17/18 只用 49..72 範圍，影響小 | [實機] 觀察、成因未知 | SS3689 gui geti；probe1 只記了 internal focus（UI + 5，與 MV 一致），沒讀 QS_QSMode 本身，仍未解 |
 | R21 | 在 QSMode 加一個與原廠同形的 mask-0、實例名 QS_QSMode 事件（local 不同）**不會**觸發 | 不能用「再抄一個原廠 mask-0 事件」掛在同一變數 | **[實機]** | probe1 code 25：約 30 次換格 0 次 |
 | R22 | 換到原廠格（QS_QSMode 不在 49..72）時，我們的 49..72 範圍事件不觸發；hook 照樣跑、我們的貼文照樣觸發 | 全部 | **[實機]** | probe1 hook id 50（第 7 格，MV 26 = 原廠 WB/K）：只有 31 → 23，ring-step2 #128/129、#172/173、#180/181 |
+| R23 | 每格一個變數，焦點 hook 離開時貼 −1、進入時貼實值（不同變數、同一輪各一筆）→ 每次進入恰好 1 個 change 事件；含「我們的格 → 原廠格 → 我們的格」 | 0.0.19test 選項列（H1） | **[實機]** | probe2 ring-final：第一次進入 1/1、我們→我們 8/8、從原廠格回來 3/3（projects/qs-container/validation/20261128-probe2） |
+| R24 | 我們貼的值觸發的 change 事件，其群組在**同一次換格的 Footer 重播之後**套用（Footer 收起的 9148／格子 1 會被我們的群組打開） | 0.0.19test 版面群組 | **[實機]** | probe2 SS3694／3696／3698（QR：AWB 圖在）、SS3695（FPS：AWB 夾在選項間）；SS3697（K：沒有 AWB，原廠 ◀6500K▶） |
+| R25 | 關 QS 時（版面載入 hook）貼的 −1 會留到下次開 QS；開 QS 時第一次貼的實值會觸發 | 0.0.19test | **[實機]** | probe2 P8c 1/1、SS3699（重開 QR：AWB） |
+| R26 | 我們在 QSMode 加的 **QS_QSMode 範圍 0..48** 事件，換到原廠格時會觸發 | 0.0.19test 原廠格還原 | **[實機]** | probe2 P8d 3/3（我們的格 → K） |
 | R20 | 原廠 holder（如 '0'）的 QS_QSMode 事件（type 7）在焦點進入時依值變數重播游標群組（Cursor10 at CM_ShootingMode）＋Cursor ON；值變數另一個事件再播一次 | 0.0.18 照這個形式 | [離線] | 頁面 holder 301 ev 8 @+0xE00A0、ev 9 @+0xE0330 |
 
 ## 探針（一個測試用建置 `qsprobe-engine`，不上產品；不寫設定、不送 S1/S2、不 menu save）
@@ -69,3 +73,11 @@ R9（flexBox 重排）已由 0.0.17test SS3687/3688 量到，不再探。R8（�
 
 依賴 R5（我們的 QS_QSMode 事件在原廠的之後）、R6 與 R3。三條都 [推論]／未知，**不能上機前就當成立**；先跑 P1–P3。
 若 P2 顯示順序不固定或與記錄順序相反，0.0.18 的修法無效，選項列要換成不依賴順序的形式（見 C：每 id 靜態 key、像原廠）。
+
+## 量測結果（qsprobe-engine 0.0.15probe2，2026-11-28；projects/qs-container/validation/20261128-probe2/）
+
+- 設計與探針：`FOOTER_STOCK_SURVEY.md` §5（H1）、§6（P8a–P8d）。部署讀回 0.0.15test（ebba0967）帶設定建、寫入讀回相同；LOAD.LOG probe2 @C51B1C00；結束後還原 0.0.15test。
+- Bei 手按開 QS；換格用 USB 方向鍵（ring 照常記錄：USB 方向鍵在手開的 QS 裡走同一條路徑）；關 QS 用 USB QS 鍵；重開 Bei 手按。
+- R23（U2）、R24（U1）、R25（U3）、R26（U4）全部 [實機]，見上表。我們的群組沒有漏到原廠格（SS3697）。
+- 旁觀：USB QS 鍵關 QS 後 ping 連續 ERR 1–2 次後恢復（兩次），沒凍結。
+- 沒測：子 QS／AEL（U5：子 QS 開關時 8 格 id 一起換，−1 與實值是否不同輪）、熱重開、錄影中。
