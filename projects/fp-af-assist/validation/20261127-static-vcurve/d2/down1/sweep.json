@@ -1,0 +1,586 @@
+{
+ "range": [
+  6476,
+  10506
+ ],
+ "points": [
+  {
+   "target": 7431,
+   "getfpos": 7431,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 34,
+    "raw": {
+     "raw_h": 100397.0,
+     "raw_l": 150424.0,
+     "raw_y": 7630.0
+    },
+    "raw_h_spread": [
+     100032,
+     100846
+    ],
+    "H": {
+     "0": 100397.0
+    },
+    "L": {
+     "0": 150424.0
+    },
+    "H0_spread": [
+     100032,
+     100846
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 7381,
+   "getfpos": 7381,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 36,
+    "raw": {
+     "raw_h": 90104.5,
+     "raw_l": 141117.5,
+     "raw_y": 7640.0
+    },
+    "raw_h_spread": [
+     89798,
+     91164
+    ],
+    "H": {
+     "0": 90104.5
+    },
+    "L": {
+     "0": 141117.5
+    },
+    "H0_spread": [
+     89798,
+     91164
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 7331,
+   "getfpos": 7331,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 35,
+    "raw": {
+     "raw_h": 62767,
+     "raw_l": 115387,
+     "raw_y": 7534
+    },
+    "raw_h_spread": [
+     62343,
+     63348
+    ],
+    "H": {
+     "0": 62767
+    },
+    "L": {
+     "0": 115387
+    },
+    "H0_spread": [
+     62343,
+     63348
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 7281,
+   "getfpos": 7281,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 36,
+    "raw": {
+     "raw_h": 33640.0,
+     "raw_l": 85415.5,
+     "raw_y": 7287.0
+    },
+    "raw_h_spread": [
+     33427,
+     33982
+    ],
+    "H": {
+     "0": 33640.0
+    },
+    "L": {
+     "0": 85415.5
+    },
+    "H0_spread": [
+     33427,
+     33982
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 7231,
+   "getfpos": 7231,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 36,
+    "raw": {
+     "raw_h": 16835.0,
+     "raw_l": 64074.0,
+     "raw_y": 7163.0
+    },
+    "raw_h_spread": [
+     16685,
+     16937
+    ],
+    "H": {
+     "0": 16835.0
+    },
+    "L": {
+     "0": 64074.0
+    },
+    "H0_spread": [
+     16685,
+     16937
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 7181,
+   "getfpos": 7181,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 36,
+    "raw": {
+     "raw_h": 8009.0,
+     "raw_l": 48346.0,
+     "raw_y": 7007.5
+    },
+    "raw_h_spread": [
+     7910,
+     8076
+    ],
+    "H": {
+     "0": 8009.0
+    },
+    "L": {
+     "0": 48346.0
+    },
+    "H0_spread": [
+     7910,
+     8076
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 7131,
+   "getfpos": 7131,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 34,
+    "raw": {
+     "raw_h": 3673.0,
+     "raw_l": 36313.0,
+     "raw_y": 6878.0
+    },
+    "raw_h_spread": [
+     3589,
+     3735
+    ],
+    "H": {
+     "0": 3673.0
+    },
+    "L": {
+     "0": 36313.0
+    },
+    "H0_spread": [
+     3589,
+     3735
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 7081,
+   "getfpos": 7081,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 36,
+    "raw": {
+     "raw_h": 1484.5,
+     "raw_l": 26433.0,
+     "raw_y": 6804.5
+    },
+    "raw_h_spread": [
+     1430,
+     1548
+    ],
+    "H": {
+     "0": 1484.5
+    },
+    "L": {
+     "0": 26433.0
+    },
+    "H0_spread": [
+     1430,
+     1548
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 7031,
+   "getfpos": 7031,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 36,
+    "raw": {
+     "raw_h": 579.0,
+     "raw_l": 18478.0,
+     "raw_y": 6682.5
+    },
+    "raw_h_spread": [
+     534,
+     626
+    ],
+    "H": {
+     "0": 579.0
+    },
+    "L": {
+     "0": 18478.0
+    },
+    "H0_spread": [
+     534,
+     626
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 6981,
+   "getfpos": 6981,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 37,
+    "raw": {
+     "raw_h": 270,
+     "raw_l": 12273,
+     "raw_y": 6551
+    },
+    "raw_h_spread": [
+     229,
+     298
+    ],
+    "H": {
+     "0": 270
+    },
+    "L": {
+     "0": 12273
+    },
+    "H0_spread": [
+     229,
+     298
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 6931,
+   "getfpos": 6931,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 35,
+    "raw": {
+     "raw_h": 151,
+     "raw_l": 8012,
+     "raw_y": 6445
+    },
+    "raw_h_spread": [
+     121,
+     180
+    ],
+    "H": {
+     "0": 151
+    },
+    "L": {
+     "0": 8012
+    },
+    "H0_spread": [
+     121,
+     180
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 6881,
+   "getfpos": 6881,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 36,
+    "raw": {
+     "raw_h": 78.5,
+     "raw_l": 4972.0,
+     "raw_y": 6356.5
+    },
+    "raw_h_spread": [
+     59,
+     99
+    ],
+    "H": {
+     "0": 78.5
+    },
+    "L": {
+     "0": 4972.0
+    },
+    "H0_spread": [
+     59,
+     99
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 6831,
+   "getfpos": 6831,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 36,
+    "raw": {
+     "raw_h": 39.0,
+     "raw_l": 2897.5,
+     "raw_y": 6304.5
+    },
+    "raw_h_spread": [
+     25,
+     53
+    ],
+    "H": {
+     "0": 39.0
+    },
+    "L": {
+     "0": 2897.5
+    },
+    "H0_spread": [
+     25,
+     53
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 6781,
+   "getfpos": 6781,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 56,
+    "raw": {
+     "raw_h": 17.0,
+     "raw_l": 1788.5,
+     "raw_y": 6302.0
+    },
+    "raw_h_spread": [
+     5,
+     30
+    ],
+    "H": {
+     "0": 17.0
+    },
+    "L": {
+     "0": 1788.5
+    },
+    "H0_spread": [
+     5,
+     30
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 6731,
+   "getfpos": 6731,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 35,
+    "raw": {
+     "raw_h": 8,
+     "raw_l": 1215,
+     "raw_y": 6342
+    },
+    "raw_h_spread": [
+     2,
+     15
+    ],
+    "H": {
+     "0": 8
+    },
+    "L": {
+     "0": 1215
+    },
+    "H0_spread": [
+     2,
+     15
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 6681,
+   "getfpos": 6681,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 37,
+    "raw": {
+     "raw_h": 4,
+     "raw_l": 888,
+     "raw_y": 6373
+    },
+    "raw_h_spread": [
+     0,
+     9
+    ],
+    "H": {
+     "0": 4
+    },
+    "L": {
+     "0": 888
+    },
+    "H0_spread": [
+     0,
+     9
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  },
+  {
+   "target": 6631,
+   "getfpos": 6631,
+   "reply": "REPLY lens setfpos OK\\n",
+   "gaps": {},
+   "summary": {
+    "n": 35,
+    "raw": {
+     "raw_h": 3,
+     "raw_l": 704,
+     "raw_y": 6391
+    },
+    "raw_h_spread": [
+     0,
+     6
+    ],
+    "H": {
+     "0": 3
+    },
+    "L": {
+     "0": 704
+    },
+    "H0_spread": [
+     0,
+     6
+    ],
+    "callers": [
+     "AfContinuousObserver::v1"
+    ],
+    "route": [
+     14
+    ]
+   }
+  }
+ ]
+}
