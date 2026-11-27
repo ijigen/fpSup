@@ -968,3 +968,252 @@ class KneeNativeTests(unittest.TestCase):
         CN.ClistNativeTests.pick_row(self, c, 16)
         self.assertEqual(self.words(c), a)                                     # back: the first record again
         c.run(c.w(0xC0D11A00), r0=0)
+
+
+# ---------------------------------------------------------------- 0.1.5test: RAW-View's gain rule on CinemaDNG 12-bit
+GS_SITE, GS_WORD = 0xC0313244, 0xE595200C          # ldr r2, [r5, #0xc]   (FUN_c03131e0: gain_state)
+DG_SITE, DG_WORD = 0xC032F728, 0xE59C6000          # ldr r6, [ip]         (the final RAW_CORR digital gain, Q10)
+GN_MAGIC = 0x314E4147
+SEL, BANK_A, BANK_B = 0xC31B954C, 0xC31B32BC, 0xC31B8B84
+PQ_LASTCMD = 0xC3413CF4
+
+
+@unittest.skipIf(U.N.T4.Uc is None or not U.N.T3.IMAGE.exists() or not SEG1.exists(),
+                 'requires Unicorn, firmware and seg1; skipped is unverified')
+class GainNativeTests(unittest.TestCase):
+    """lvb.c lvb_gs_stub / lvb_dg_stub (RAW-View rv_resident.S stub_gs / stub_dg, COLS): run through the real veneers
+    and stub bytes, the firmware's state as memory words.  On = a LUT set shown (root+0x08) && COLOR OFF && CinemaDNG
+    && 12-bit && not playback; then standby's gain state 0 -> 7 and bank 0's RAW_CORR -> 0x400.  What this does NOT
+    show: that the camera runs FUN_c03131e0 again soon after a change (RAW-View's camera run says it does), the
+    picture, AE, the recorded DNG."""
+
+    @classmethod
+    def setUpClass(cls):
+        import os
+        if os.environ.get('LUT_MUTANT_SOURCE'):                    # mutate_gain.py: a mutated native/ copy
+            LN.MUTANT_SOURCE = os.environ['LUT_MUTANT_SOURCE']
+        JftNativeTests.setUpClass.__func__(cls)
+
+    @classmethod
+    def tearDownClass(cls): cls.temp.cleanup()
+
+    cam_of = JftNativeTests.cam_of
+    cursor_to_m = JftNativeTests.cursor_to_m
+    unpick = LvbNativeTests.unpick
+    setter = CN.ClistNativeTests.setter
+    HELPER = U.U.F6.FAKE + 0xA800                     # r5 at site A: [r5 + 0xc] = gain_state
+    GAINW = U.U.F6.FAKE + 0xA900                      # ip at site B: the clamped gain word
+
+    def setUp(self):
+        Camera.lvb_fw = []
+
+    def cam(self, files=None, before=None):
+        class C(Camera):
+            def page_entries(cam):
+                super().page_entries()
+                if before:
+                    before(cam)
+        c = C(files or self.jfiles, self.ar)
+        self.fmt(c)
+        return c
+
+    def fmt(self, c, color=0xC, fmt=0, bits=0, sel=0, last=2):
+        bank = BANK_A if sel == 0 else BANK_B
+        c.mu.mem_write(SEL, bytes([sel]))
+        c.put(bank + 0x12C, color); c.put(bank + 0x784, fmt); c.put(bank + 0x788, bits)
+        c.put(PQ_LASTCMD, last)
+
+    def veneer(self, c, site):
+        w = c.w(site)
+        self.assertEqual(w >> 24, 0xEB, hex(w))
+        v = c.stub_at(site)
+        self.assertEqual((c.w(v), c.w(v + 4)), (0xE59F0000, 0xE59FF000))   # ldr r0, [pc]; ldr pc, [pc]
+        return v, c.w(v + 8)
+
+    def gn(self, c):
+        _v, g = self.veneer(c, GS_SITE)
+        w = struct.unpack('<6I', bytes(c.mu.mem_read(g, 24)))
+        return dict(magic=w[0], eff=w[1], p08=list(w[2:4]), na=w[4], nb=w[5])
+
+    def gain_result(self, c):
+        _api, state = c.lut()
+        blob = bytes(c.mu.mem_read(state, 4096))
+        at = next(i for i in range(0, 4096, 4) if struct.unpack_from('<I', blob, i)[0] == MAGIC)
+        return struct.unpack_from('<I', blob, at + 4 * 72)[0]       # lut4.c: after c2x[9] (words 63..71)
+
+    def regs(self, c, **kw):
+        from unicorn import arm_const as A
+        names = dict(r3=A.UC_ARM_REG_R3, r4=A.UC_ARM_REG_R4, r5=A.UC_ARM_REG_R5, r6=A.UC_ARM_REG_R6,
+                     r7=A.UC_ARM_REG_R7, r8=A.UC_ARM_REG_R8, r9=A.UC_ARM_REG_R9, r10=A.UC_ARM_REG_R10,
+                     r11=A.UC_ARM_REG_R11, ip=A.UC_ARM_REG_R12)
+        for k, v in kw.items():
+            c.mu.reg_write(names[k], v & 0xFFFFFFFF)
+        return {k: c.mu.reg_read(r) for k, r in names.items()}
+
+    KEEP = dict(r4=0x44444444, r7=0x77777777, r8=0x88888888, r9=0x99999999, r10=0xAAAAAAAA, r11=0xBBBBBBBB)
+
+    def watch_writes(self, c):
+        from unicorn import UC_HOOK_MEM_WRITE
+        log = []
+        h = c.mu.hook_add(UC_HOOK_MEM_WRITE, lambda mu, acc, a, sz, v, d: log.append(a))
+        return log, lambda: c.mu.hook_del(h)
+
+    def site_a(self, c, state=0, sp=None):
+        """FUN_c03131e0 at 0xC0313244 (through its bl's veneer): the r2 it goes on with"""
+        v, _g = self.veneer(c, GS_SITE)
+        c.put(self.HELPER + 0xC, state)
+        self.regs(c, r5=self.HELPER, r6=936, **self.KEEP)
+        kw = {} if sp is None else dict(sp=sp)
+        c.call(v, r0=0x0BADF00D, r2=0x12345678, **kw)
+        after = self.regs(c)
+        self.assertEqual({k: after[k] for k in self.KEEP}, self.KEEP)           # r4..r11 kept
+        self.assertEqual((after['r5'], after['r6']), (self.HELPER, 936))
+        return c.r(U.N.T3.UC_ARM_REG_R2)
+
+    def site_b(self, c, gain=0x2000, bank=0, sp=None):
+        """0xC032F728 (through its bl's veneer): the r6 the RAW_CORR write goes on with"""
+        v, g = self.veneer(c, DG_SITE)
+        c.put(self.GAINW, gain)
+        self.regs(c, r5=bank, ip=self.GAINW, r6=0x5A5A5A5A, **self.KEEP)
+        sp = sp if sp is not None else (U.N.T3.STACK - 0x1000) & ~7 | 4          # sp = 4 (mod 8) there
+        log, done = self.watch_writes(c)
+        r0, sp_after = c.call(v, r0=0x0BADF00D, sp=sp)
+        done()
+        self.assertEqual(sp_after, sp)
+        self.assertTrue(set(log) <= {g + 20}, [hex(a) for a in log])          # leaf: only its own count, no stack
+        after = self.regs(c)
+        self.assertEqual({k: after[k] for k in self.KEEP}, self.KEEP)
+        self.assertEqual(after['r5'], bank)
+        return after['r6']
+
+    # ---------------------------------------------------------------- install
+    def test_both_sites_are_bl_to_veneers_with_the_gain_block(self):
+        c = self.cam()
+        self.assertEqual(self.gain_result(c), 0)
+        g = self.gn(c)
+        self.assertEqual((g['magic'], g['eff'], g['p08']), (GN_MAGIC, 0, [0, 0]))
+        (va, ga), (vb, gb) = self.veneer(c, GS_SITE), self.veneer(c, DG_SITE)
+        self.assertEqual(ga, gb)
+        self.assertEqual(vb, va + 16)
+        self.assertTrue(U.N.T3.CAVE_LOW <= va < 0xC0730000, hex(va))
+        self.assertEqual(c.lvb()['ready'], 1)
+
+    def test_stock_until_a_lut_is_shown(self):
+        c = self.cam()
+        self.assertEqual(self.site_a(c, 0), 0)
+        self.assertEqual(self.site_b(c, 0x2000), 0x2000)
+        self.assertEqual(self.gn(c)['eff'], 0)
+
+    # ---------------------------------------------------------------- on
+    def test_a_picked_lut_on_cinemadng_12_bit_takes_the_12_bit_rule_and_1x(self):
+        c = self.cam()
+        self.cursor_to_m(c)
+        self.assertEqual(c.lvb()['installed'], 1)
+        g = self.gn(c)
+        self.assertEqual(g['p08'][0], c.w(P08))                       # the held set is what root+0x08 shows
+        self.assertEqual(self.site_a(c, 0), 7)
+        self.assertEqual(self.gn(c)['eff'], 1)
+        self.assertEqual(self.site_b(c, 0x2000, bank=0), 0x400)
+        self.assertEqual(self.site_b(c, 0x2000, bank=1), 0x2000)       # stills (bank 1): stock
+        self.assertEqual(self.site_b(c, 0x400 * 5, bank=2), 0x400 * 5)
+        self.assertEqual(self.site_a(c, 1), 1)                         # not standby: the firmware's own state ...
+        self.assertEqual(self.site_a(c, 7), 7)
+        self.assertEqual(self.gn(c)['eff'], 1)                         # ... and eff kept (recording: B stays 1x)
+        self.assertEqual(self.site_b(c, 0x2000), 0x400)
+        self.assertGreaterEqual(self.gn(c)['na'], 1); self.assertGreaterEqual(self.gn(c)['nb'], 1)
+
+    def test_settings_bank_b_is_read_when_selected(self):
+        c = self.cam()
+        self.cursor_to_m(c)
+        self.fmt(c, sel=0)
+        c.put(BANK_B + 0x784, 1)                                       # bank B: MOV -- not read with sel 0
+        self.assertEqual(self.site_a(c, 0), 7)
+        self.fmt(c, sel=1)                                             # bank B CinemaDNG 12 ...
+        c.put(BANK_A + 0x784, 1)                                       # ... bank A MOV: not read with sel 1
+        self.assertEqual(self.site_a(c, 0), 7)
+        c.put(BANK_B + 0x788, 1)
+        self.assertEqual(self.site_a(c, 0), 0)
+
+    # ---------------------------------------------------------------- off: every other case is stock
+    def test_mov_other_bit_depths_and_other_colour_modes_are_stock(self):
+        c = self.cam()
+        self.cursor_to_m(c)
+        for kw in (dict(fmt=1), dict(bits=1), dict(bits=2), dict(bits=3), dict(bits=4), dict(color=0), dict(color=0xB)):
+            self.fmt(c, **kw)
+            self.assertEqual(self.site_a(c, 0), 0, kw)
+            self.assertEqual(self.gn(c)['eff'], 0, kw)
+            self.assertEqual(self.site_b(c, 0x2000), 0x2000, kw)
+            self.fmt(c)
+            self.assertEqual(self.site_a(c, 0), 7, kw)                 # back: on at the next standby run
+
+    def test_playback_keeps_the_clips_gain_and_live_view_takes_it_again(self):
+        c = self.cam()
+        self.cursor_to_m(c)
+        self.assertEqual(self.site_a(c, 0), 7)
+        c.put(PQ_LASTCMD, 0xC)                                         # CinemaDNG playback, no standby run yet
+        self.assertEqual(self.site_b(c, 0x2000), 0x2000)               # B itself: the clip's ISO gain
+        for last in (0xB, 0xC, 0xD):
+            c.put(PQ_LASTCMD, last)
+            self.assertEqual(self.site_a(c, 0), 0, hex(last))
+            self.assertEqual(self.site_b(c, 0x2000), 0x2000, hex(last))
+        for last in (0xA, 0xE, 2):                                     # live / anything else: on again
+            c.put(PQ_LASTCMD, last)
+            self.assertEqual(self.site_a(c, 0), 7, hex(last))
+            self.assertEqual(self.site_b(c, 0x2000), 0x400, hex(last))
+
+    def test_a_stock_mode_turns_it_off(self):
+        c = self.cam()
+        self.cursor_to_m(c)
+        self.assertEqual(self.site_a(c, 0), 7)
+        self.unpick(c)
+        self.assertEqual(c.roots(), STOCK)
+        self.assertEqual(self.gn(c)['p08'], [0, 0])
+        self.assertEqual(self.site_a(c, 0), 0)
+        self.assertEqual(self.site_b(c, 0x2000), 0x2000)
+
+    def test_the_cursors_preview_is_on_while_it_shows(self):
+        """menu open, nothing picked: the cursor on M (COL-Share's preview, lvb_preview) -- the shown set; on a stock
+        mode -- off"""
+        c = self.cam()
+        self.assertEqual(self.site_a(c, 0), 0)
+        c.run(c.w(0xC0D119FC), r0=0)
+        CN.ClistNativeTests.pick_row(self, c, 16)
+        self.assertNotEqual(c.roots(), STOCK)
+        self.assertIn(c.w(P08), self.gn(c)['p08'])
+        self.assertEqual(self.site_a(c, 0), 7)
+        CN.ClistNativeTests.pick_row(self, c, 6)
+        self.assertEqual(c.roots(), STOCK)
+        self.assertEqual(self.site_a(c, 0), 0)
+        c.run(c.w(0xC0D11A00), r0=0)
+        self.assertEqual(self.site_a(c, 0), 0)
+
+    # ---------------------------------------------------------------- refused / not stock: only this is off
+    def test_a_refused_claim_leaves_both_sites_stock_and_the_lut_working(self):
+        src = Path(self.temp.name) / 'gainhold.c'
+        src.write_text('#include "sloader4.h"\nint sup_entry(void *b, const struct sl_svc *svc, const char *p) {\n'
+                       '    (void)b; (void)p; uint32_t w = 0xE59C6000u;\n'
+                       '    return svc->claim(svc, 0xC032F728u, 4u, &w, SL_EXCL) == SL_OK ? SL_KEEP : SL_RELEASE; }\n')
+        files = dict(self.jfiles); files['\\fpSup\\AAHOLD.BIN'] = P.B.c_sup(src, 'HOLD', name='Holder')
+        c = self.cam(files)
+        self.assertEqual(self.gain_result(c), 5)
+        self.assertEqual((c.w(GS_SITE), c.w(DG_SITE)), (GS_WORD, DG_WORD))
+        self.assertEqual(c.lvb()['ready'], 1)
+        self.cursor_to_m(c)
+        self.assertEqual(c.lvb()['installed'], 1)                      # the LUT itself as before
+        self.assertNotEqual(c.roots(), STOCK)
+        self.assertEqual((c.w(GS_SITE), c.w(DG_SITE)), (GS_WORD, DG_WORD))
+
+    def test_a_site_that_is_not_stock_is_not_touched(self):
+        c = self.cam(before=lambda cam: cam.put(GS_SITE, 0xE1A00000))
+        self.assertEqual(self.gain_result(c), 4)
+        self.assertEqual((c.w(GS_SITE), c.w(DG_SITE)), (0xE1A00000, DG_WORD))
+        self.cursor_to_m(c)
+        self.assertEqual(c.lvb()['installed'], 1)
+
+    def test_power_off_puts_both_sites_back(self):
+        c = self.cam()
+        self.cursor_to_m(c)
+        self.assertEqual(self.site_a(c, 0), 7)
+        for o in [o for o, _ in c.registered]:                         # COL-Share's routine and the loader's journal
+            c.call(c.w(c.w(o) + 12), r0=o, r1=4)
+        self.assertEqual((c.w(GS_SITE), c.w(DG_SITE)), (GS_WORD, DG_WORD))

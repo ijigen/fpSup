@@ -91,6 +91,7 @@ struct lut4_state {
         u32 sets, set_returns;         /* sets made (borrowed) / given back */
         u32 previews, preview_fail;    /* cursor previews built from a .JFT / not possible (no current .JFT, recording, memory) */
         i32 c2x[9];                    /* lvb_c2x: camera RGB -> XYZ D65 (Q20) by the colour matrix of the entry being rendered; [4] 0 = Standard */
+        u32 gain_result;               /* 0.1.5test lvb_gain_install: 0 = the two gain sites are ours; 4 not stock, 5 refused (RAW-View), 6 no cave; 0x99 bisect */
     } lvb;
     u32 lvb_result;                    /* lvb_install: 0 = the root words and DNG sites are ours */
     struct {                           /* conv.c: one conversion at a time */
@@ -454,7 +455,7 @@ static USED int lut4_render(struct lut4_state *s,const i32 *xyz,i32 *out,u32 cou
 #include "color_ui.c"
 #include "import.c"
 #ifndef LUT_BISECT
-#define LUT_BISECT 0                         /* diagnostic builds only (MOV freeze, 2026-11-06): 1 no COL-Share client, 2 + no DNG / lvb, 3 + no lvb */
+#define LUT_BISECT 0                         /* diagnostic builds only (MOV freeze, 2026-11-06): 1 no COL-Share client, 2 + no DNG / lvb, 3 + no lvb, 4 no gain rule (0.1.5test) */
 #endif
 #include "cols.c"
 #include "dng.c"

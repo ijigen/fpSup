@@ -152,6 +152,30 @@ struct lvb_set {
 };
 _Static_assert(sizeof(struct lvb_set) % 32u == 0, "lvb_set keeps the tone tables aligned");
 
+/* LUT 0.1.5test: on CinemaDNG 12-bit with a LUT set shown, the RAW-View gain rule (projects/rawview/build/
+ * rv_resident.S stub_gs / stub_dg, COLS; README「增益 hook 設計」): the standby gain state 0 becomes 7 (12-bit
+ * recording's analog / digital split) and bank 0's final RAW_CORR digital gain 1x, so the sensor's saturation is
+ * tone index 1918 = the cube's 1.0 (stock clips at 1/1.067 of it).  Tone tables, the conversion, .JFT: unchanged.
+ *   site A 0xC0313244 `ldr r2, [r5, #0xc]` (FUN_c03131e0; r0 r1 r3 ip free, sp 8-aligned) -> lvb_gs_stub
+ *   site B 0xC032F728 `ldr r6, [ip]` (RAW_CORR Q10; r0..r3 free, ip the input, sp NOT 8-aligned: leaf) -> lvb_dg_stub
+ * Each through a cave veneer `ldr r0, [pc]; ldr pc, [pc]; &M->gn; stub`.  eff (lvb_gs_stub, standby only, every
+ * FUN_c03131e0 run -- the next run after a change, as RAW-View) = root+0x08 is one of our two sets' (p08[]: lvb_cur's
+ * test, lvb_gain_sync) && COLOR OFF (0xC) && CinemaDNG && 12-bit && the PQ manager's last command not playback /
+ * develop (0xB..0xD).  B: eff == 1 && bank 0 && not playback -> 0x400.  Claimed SL_EXCL; a refusal (RAW-View holds
+ * them) or a site that is not stock leaves both stock: gain_result says why, the rest of LUT runs as before. */
+struct lvb_gain {
+    u32 magic;                              /* LVB_GN_MAGIC once the two sites are ours */
+    u32 eff;                                /* +4: lvb_gs_stub's last standby answer (B reads it) */
+    u32 p08[2];                             /* +8 / +12: the held set's and the preview set's mat08, 0 = none */
+    u32 na, nb;                             /* +16 / +20: times A gave 7 / B gave 1x (host / tests) */
+};
+#define LVB_GN_MAGIC  0x314E4147u           /* "GAN1" */
+#define LVB_GS_SITE   0xC0313244u
+#define LVB_GS_W      0xE595200Cu           /* ldr r2, [r5, #0xc] */
+#define LVB_DG_SITE   0xC032F728u
+#define LVB_DG_W      0xE59C6000u           /* ldr r6, [ip] */
+#define VENEER_R0     0xE59F0000u           /* ldr r0, [pc] */
+
 /* The lvb region of the block (cfg->lvb_off): what the ISP / DNG hooks read at any time.  The set and a
  * .JFT being read (s->b_jbuf, lvb_jbuf) are borrowed. */
 struct lvb_mem {
@@ -168,6 +192,7 @@ struct lvb_mem {
         u32 rec[2][4];                      /* the record the ISP reads; a new one goes into the other */
         u32 enables, switches, offs, restores;   /* counts (tests) */
     } kn;
+    struct lvb_gain gn;                     /* 0.1.5test: the RAW-View gain rule (lvb_gs_stub / lvb_dg_stub read it) */
 };
 _Static_assert(sizeof(struct lvb_mem) <= LVB_CAP, "lvb region");
 /* lvb_fit's samples: borrowed for a fit (borrow.c, s->b_fit), never resident (2026-11-07) */
@@ -578,6 +603,109 @@ __asm__(
 "   .thumb\n");
 extern const u8 lvb_ygam_stub[], lvb_ygam_words[];
 
+/* The gain rule's two stubs (struct lvb_gain above): entered by `bl` -> veneer (r0 = &M->gn), the original
+ * instruction redone first.  Data only, no call, no stack (B's sp is not 8-aligned).  Constants by movw / movt:
+ *   root+0x08 0xC2F1A06C; settings bank selector byte 0xC31B954C (0 -> A 0xC31B32BC, else B 0xC31B8B84),
+ *   +0x12C COLOR (OFF 0xC), +0x784 format (0 CinemaDNG), +0x788 CinemaDNG bits (0 = 12); PQ_LASTCMD 0xC3413CF4. */
+__asm__(
+"   .arm\n"
+"   .global lvb_gs_stub\n"
+"lvb_gs_stub:\n"
+"   ldr     r2, [r5, #0xc]\n"           /* the original: gain_state */
+"   cmp     r2, #0\n"
+"   bxne    lr\n"                       /* not standby (recording...): untouched, eff kept */
+"   mov     r1, #0\n"
+"   movw    ip, #0xA06C\n"
+"   movt    ip, #0xC2F1\n"
+"   ldr     ip, [ip]\n"                 /* root+0x08 */
+"   ldr     r3, [r0, #8]\n"
+"   cmp     ip, r3\n"
+"   ldrne   r3, [r0, #12]\n"
+"   cmpne   ip, r3\n"
+"   bne     1f\n"                       /* not one of our sets: stock */
+"   movw    ip, #0x954C\n"
+"   movt    ip, #0xC31B\n"
+"   ldrb    ip, [ip]\n"
+"   cmp     ip, #0\n"
+"   movweq  r3, #0x32BC\n"
+"   movwne  r3, #0x8B84\n"
+"   movt    r3, #0xC31B\n"
+"   ldr     ip, [r3, #0x12C]\n"
+"   cmp     ip, #0xC\n"
+"   bne     1f\n"
+"   ldr     ip, [r3, #0x784]\n"
+"   cmp     ip, #0\n"
+"   bne     1f\n"
+"   ldr     ip, [r3, #0x788]\n"
+"   cmp     ip, #0\n"
+"   bne     1f\n"
+"   movw    ip, #0x3CF4\n"
+"   movt    ip, #0xC341\n"
+"   ldr     ip, [ip]\n"
+"   sub     ip, ip, #0xB\n"
+"   cmp     ip, #2\n"
+"   movhi   r1, #1\n"                   /* not playback / develop */
+"1: str     r1, [r0, #4]\n"
+"   cmp     r1, #0\n"
+"   bxeq    lr\n"                       /* stock gain state (0) */
+"   ldr     r3, [r0, #16]\n"
+"   add     r3, r3, #1\n"
+"   str     r3, [r0, #16]\n"
+"   mov     r2, #7\n"                   /* movie_raw_12bit */
+"   bx      lr\n"
+"   .global lvb_dg_stub\n"
+"lvb_dg_stub:\n"
+"   ldr     r6, [ip]\n"                 /* the original: the clamped RAW_CORR digital gain, Q10 */
+"   ldr     r1, [r0, #4]\n"
+"   cmp     r1, #1\n"
+"   bxne    lr\n"
+"   cmp     r5, #0\n"
+"   bxne    lr\n"                       /* bank 1 (stills): untouched */
+"   movw    r1, #0x3CF4\n"
+"   movt    r1, #0xC341\n"
+"   ldr     r1, [r1]\n"
+"   sub     r1, r1, #0xB\n"
+"   cmp     r1, #2\n"
+"   bxls    lr\n"                       /* CinemaDNG playback: the clip's own ISO gain */
+"   ldr     r1, [r0, #20]\n"
+"   add     r1, r1, #1\n"
+"   str     r1, [r0, #20]\n"
+"   mov     r6, #0x400\n"               /* 1.0x */
+"   bx      lr\n"
+"   .thumb\n");
+extern const u8 lvb_gs_stub[], lvb_dg_stub[];
+
+/* The sets lvb_cur would answer (root+0x08 = their mat08) for lvb_gs_stub; after every record move. */
+static void lvb_gain_sync(struct lut4_state *s) {
+    struct lvb_mem *M = lvb_mem(s);
+    if (!M || M->gn.magic != LVB_GN_MAGIC) return;
+    struct lvb_set *S = lvb_held(s), *V = lvb_prevset(s);
+    M->gn.p08[0] = S && S->ok ? (u32)(uintptr_t)S->mat08 : 0;
+    M->gn.p08[1] = V && V->ok ? (u32)(uintptr_t)V->mat08 : 0;
+}
+
+/* From lvb_install, after its own sites: the gain rule's two (0 = ours; 4 a site not stock, 5 refused -- RAW-View
+ * holds them --, 6 no cave).  Nothing is written unless both are claimed. */
+static u32 lvb_gain_install(struct lut4_state *s, struct lvb_mem *M) {
+    const struct sl_svc *svc = s->svc;
+    u32 stock[1];
+    M->gn.magic = 0; M->gn.eff = 0; M->gn.p08[0] = M->gn.p08[1] = 0; M->gn.na = M->gn.nb = 0;
+    if (lvb_rd(LVB_GS_SITE) != LVB_GS_W || lvb_rd(LVB_DG_SITE) != LVB_DG_W) return 4;
+    stock[0] = LVB_GS_W; if (svc->claim(svc, LVB_GS_SITE, 4u, stock, SL_EXCL) != SL_OK) return 5;
+    stock[0] = LVB_DG_W; if (svc->claim(svc, LVB_DG_SITE, 4u, stock, SL_EXCL) != SL_OK) return 5;
+    u32 v = svc->cave_alloc(svc, 32u);
+    if (!v || (v & 7u)) return 6;
+    u32 g = (u32)(uintptr_t)&M->gn;
+    lvb_wr(v, VENEER_R0); lvb_wr(v + 4u, VENEER_PC); lvb_wr(v + 8u, g); lvb_wr(v + 12u, (u32)(uintptr_t)lvb_gs_stub & ~1u);
+    lvb_wr(v + 16u, VENEER_R0); lvb_wr(v + 20u, VENEER_PC); lvb_wr(v + 24u, g); lvb_wr(v + 28u, (u32)(uintptr_t)lvb_dg_stub & ~1u);
+    M->gn.magic = LVB_GN_MAGIC;
+    lvb_gain_sync(s);
+    svc->publish(svc);
+    lvb_wr(LVB_GS_SITE, cl_bl(LVB_GS_SITE, v)); lvb_wr(LVB_DG_SITE, cl_bl(LVB_DG_SITE, v + 16u));
+    svc->publish(svc);
+    return 0;
+}
+
 static u32 lvb_bw(u32 site, u32 to) {                  /* Thumb B.W site -> to (fpui_stock fst_hook_fv) */
     u32 off = to - (site + 4u), s = off >> 31, i1 = (off >> 23) & 1u, i2 = (off >> 22) & 1u;
     u32 j1 = (1u ^ i1) ^ s, j2 = (1u ^ i2) ^ s;
@@ -728,6 +856,7 @@ static int lvb_install(struct lut4_state *s) {
     lvb_wr(LVB_YGW, lvb_bw(LVB_YGW, v + 64u));
     svc->publish(svc);
     s->lvb.ready = 1;
+    s->lvb.gain_result = LUT_BISECT == 4 ? 0x99u : lvb_gain_install(s, M);   /* a refusal: only the gain rule is off */
     return 0;
 }
 
@@ -787,7 +916,8 @@ static int lvb_borrow_fit(struct lut4_state *s) {               /* the largest f
     return 0;
 }
 static void lvb_refresh_sets(struct lut4_state *s);
-static void lvb_refresh(struct lut4_state *s) { lvb_refresh_sets(s); lvb_knee(s); }   /* the CKNEE after the records */
+static void lvb_gain_sync(struct lut4_state *s);
+static void lvb_refresh(struct lut4_state *s) { lvb_refresh_sets(s); lvb_knee(s); lvb_gain_sync(s); }   /* the CKNEE, the gain rule's sets after the records */
 static void lvb_refresh_sets(struct lut4_state *s) {
     struct lvb_mem *M = lvb_mem(s);
     struct lut_cols *L = &s->cols;
@@ -875,7 +1005,7 @@ static void lvb_refresh_sets(struct lut4_state *s) {
  * most: the active row's set + this one (+ the new one while it is made).  Cost a step: one .JFT read (12.8 KB)
  * and ~26 KB of table copies (test_capacity counts the instructions). */
 static void lvb_preview_set(struct lut4_state *s, u32 key);
-static void lvb_preview(struct lut4_state *s, u32 key) { lvb_preview_set(s, key); lvb_knee(s); }
+static void lvb_preview(struct lut4_state *s, u32 key) { lvb_preview_set(s, key); lvb_knee(s); lvb_gain_sync(s); }
 static void lvb_preview_set(struct lut4_state *s, u32 key) {
     struct lvb_mem *M = lvb_mem(s);
     struct lut_cols *L = &s->cols;

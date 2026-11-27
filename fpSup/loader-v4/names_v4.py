@@ -79,7 +79,9 @@ SUPS = {
     # (what Resolve does with a camera that is not Blackmagic's); Extended Video is gone from the list
     # LUT 0.1.3test (2026-11-24): the picture follows the cube's Color matrix -- Off renders camera RGB as Rec.709, as
     # Resolve decodes the Off DNG it writes; until now every setting rendered as Standard (Off looks ~1/5 more saturated)
-    'LUT4': ('LUT', 'LUT', '0.1.4test'),
+    # LUT 0.1.5test (2026-11-28): on CinemaDNG 12-bit with a LUT shown, RAW-View's gain rule (standby gain state 7,
+    # bank 0 RAW_CORR 1x; sites 0xC0313244 / 0xC032F728, SL_EXCL): sensor saturation = tone 1918 = the cube's 1.0
+    'LUT4': ('LUT', 'LUT', '0.1.5test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]
