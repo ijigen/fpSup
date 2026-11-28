@@ -236,8 +236,10 @@ def build(*, src=None, mutate=None, name=None, sup_id=SUP_ID, settings_from=None
     for p in E.PAGES:
         a, off, n = O.resource_set(p)
         ed = edits_for(p, mutate)
-        if mutate != 'notitle':                # v0.3.6: text titles for QSC_F_TITLE functions (editor_title.py)
-            title = ET.title_edits(p, mutate)
+        # 0.0.16test (Bei: no added objects): v0.3.6's text title objects (editor_title.py) are no longer built; the
+        # build puts them back only as the mutant that proves the editor's added-object test can fail
+        if mutate == 'addtitle':
+            title = ET.title_edits(p)
             ed = ET.merged(ed, title, place(title[1]))
         page_name.append(place(p.encode() + b'\0'))
         page_name_len.append(len(p))

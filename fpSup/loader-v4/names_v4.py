@@ -65,7 +65,11 @@ SUPS = {
     # QSCT 0.0.13test (2026-11-27, after 0.0.12 MENU check): a stock id a registered function replaces is mapped to it in the table from every source (record, editor), so the collection sets our ids for FORMAT / DC / RES / FPS too; API 10 slot(k): a client reads QS-Share's table (Sensor Lab qr_tile)
     # QSCT 0.0.14test (2026-11-27, Bei 2026-11-26: private icons): own title images (RECIPE / MB/s / QR, cut from the stock title images) in the go file's image pack; a QSC_F_TITLE function that names one (qss_recipe / qss_mbps / qss_qr) shows it in its Icon01 (QS page and editor) instead of the text title
     # QSCT 0.0.15test (2026-11-27, Bei after SS3684): the editor's list strip gets 86x74 list images of ours (qss_recipe in the stock list face, qss_mbps in the title face, as stock menu_audio / menu_cine_resolution); the tiles keep the wide images (qss_recipe_qs / qss_mbps_qs, as stock menu_audio_qs); QR's one image serves both
-    'QSCT': ('QS-Share', 'QS-Share', '0.0.15test'),
+    # QSCT 0.0.16test (2026-11-27, Bei: no added objects): the custom-QS editor's 8 text title objects (v0.3.6 String, S_TITLE) are no longer added -- title functions show their images; the editor page copy holds only stock records
+    # QSCT 0.0.17test (2026-11-28, Bei: footer option B2; folds in the never-deployed 0.0.16test): the QS option strip is drawn in the stock footer's ten slots (our drawTexts in them, our groups / events on QSMode, the stock cursor) -- no object of ours in the strip (168 removed); same geometry as before
+    # QSCT 0.0.18test (2026-11-28, camera 0.0.17test SS3689: FPS / RES / sometimes RECIPE lost their strip options): our QS_QSMode event replays the strip's frames after the stock Footer replay at every focus change (the 0.0.17test sentinel was coalesced away); the box's visibility in our Position frame
+    # QSCT 0.0.19test (2026-11-28, survey H1 after probe2 measured R23-R26): the strip's frames are per id of ours, set to -1 when the focus leaves the id or QS is left on it (the stock FPS QS_EXCL21 form), so each entry fires its events after the Footer replay; no QS_QSMode replay; a QS_QSMode 0..48 event restores the stock slot / cursor size
+    'QSCT': ('QS-Share', 'QS-Share', '0.0.19test'),
     # 2026-11-08 (Bei): Andy_hal9000's rear-wheel decoder v6 (fpSup/dialfix/reference/v6); the v1-based
     # DIALFIX.BIN was never released.  "test" until the sup form has been on the camera.
     'DIAL': ('Dial Fix', 'DialFix', '0.2.1test'),

@@ -36,8 +36,9 @@ class DialStops(unittest.TestCase):
         foot = S.footer(c, S.focus_int(c, 1))
         self.assertEqual((foot['spin'], foot['items'][0][0], foot['items'][0][3]),
                          (1, str(expected), marked))
-        # Check the container actually posts the visible dotted marker too.
-        self.assertEqual(bool(S.TP.texts(c)['QSC_FM7'].strip()), marked)
+        # Check the container actually posts the visible dotted marker too (QS-Share 0.0.17test+: the spinner's value
+        # is in stock footer slot 1 -- before, slot 7 of the 15-slot grid).
+        self.assertEqual(bool(S.TP.texts(c)['QSC_FM1'].strip()), marked)
 
     def route(self, locked):
         c = open_width(locked=locked)

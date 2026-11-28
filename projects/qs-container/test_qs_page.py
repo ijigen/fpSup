@@ -139,7 +139,7 @@ def _layout():
                     ('csv_added', 4), ('csv_taken', 4), ('frm_posted', 8), ('big_cut', 1),
                     ('dbg_tile', 1), ('dbg_len', 1), ('dbg_char', 1), ('dbg_glyph', 1), ('dbg_shown', 1), ('dbg_buf', 128),
                     ('early_done', 1), ('early_built', 1), ('early_dropped', 1), ('collected', 1), ('emit_sets', 1),
-                    ('api_slots', 1)):
+                    ('api_slots', 1), ('ft_ui', 1), ('ft_sets', 1), ('ft_resets', 1)):
         names[n] = o
         o += 4 * size
     names['end'] = o
@@ -219,7 +219,8 @@ class Layer(unittest.TestCase):
         self.assertEqual({n for n in c.vars if n.startswith('QSC_')}, set(QP.NAMES))
         for k, n in enumerate(QP.NAMES):
             self.assertEqual(c.vars[n][0], 0 if k in QP.INT_NAMES else 2, n)
-        self.assertEqual(c.vars['QSC_FB'][1], QP.BOX_NONE)
+        for n in FRAME_VARS:                                       # 0.0.19test: per-id frames registered -1
+            self.assertEqual(c.vars[n][1], QP.FRAME_RESET, n)
         self.assertEqual([n for _o, n, _f in c.subs if n.startswith('QSC_')], ['QSC_Key'])
 
     def test_untouched_records_pass_as_they_are(self):
@@ -611,20 +612,53 @@ def small(text):
     return ''.join(inv.get(ch, ch) for ch in text)
 
 
+# 0.0.19test: the strip's frames are per id of ours (QSC_W/K/B<ui>), posted while the focus is on ui, -1 otherwise
+FRAME_VARS = tuple(f'QSC_{r}{ui}' for r in 'WKB' for ui in range(QP.UI_FN0, QP.UI_LAST + 1))
+
+
+def frames(cam):
+    """(pitch, shown, box) frames of the id the container holds frames for (its ft_ui), None: none (a stock id)"""
+    ui = st(cam, 'ft_ui')
+    if not ui:
+        return None
+    v = cam.vars
+    return tuple(v[f'QSC_{r}{ui}'][1] for r in 'WKB')
 SLOTS = [(8 - 5 + 2 * q) for q in range(5)]              # QS Test A's five options: slots 3, 5, 7, 9, 11
 
 
+def grid(cam, q):
+    """0.0.17test: stock footer slot q's place on v0.2.1's 64 px grid (centre 64 (j + 1)), from the posted frames:
+    the flex box centres the QSC_FK shown slots, 64 QSC_FW px each, so slot q's centre is 512 + 32 p (2 q + 1 - m)
+    (StripLayout checks that geometry on the page data)."""
+    p, m, _b = frames(cam)
+    twice = 14 + p * (2 * q + 1 - m)
+    assert twice % 2 == 0 and q < m, (p, m, q)
+    return twice // 2
+
+
+def box_grid(cam):
+    """the stock cursor's place on the 64 px grid (FB: its centre at 32 FB px), BOX_NONE when off or at a stock id"""
+    fr = frames(cam)
+    fb = fr[2] if fr else QP.FB_NONE
+    if fb in (QP.FB_STOCK, QP.FB_NONE):
+        return QP.BOX_NONE
+    assert fb % 2 == 0, fb
+    return fb // 2 - 1
+
+
 def foot(cam):
-    """{slot: (label, small, approx)} of the non-blank footer slots, and the box (the label: top or, v0.2.3,
+    """{grid place: (label, small, approx)} of the non-blank footer slots, and the box (the label: top or, v0.2.3,
     centred when the option has no second line)."""
     v = texts(cam)
     out = {}
-    for j in range(QP.N_SLOT):
-        lab = v[f'QSC_FL{j}'] if v[f'QSC_FL{j}'] != ' ' else v[f'QSC_FP{j}']
-        x = (lab, v[f'QSC_FS{j}'], v[f'QSC_FY{j}'])
+    for q in range(QP.STOCK_SLOTS):
+        lab = v[f'QSC_FL{q}'] if v[f'QSC_FL{q}'] != ' ' else v[f'QSC_FP{q}']
+        x = (lab, v[f'QSC_FS{q}'], v[f'QSC_FY{q}'])
         if x != (' ', ' ', ' '):
-            out[j] = x
-    return out, v['QSC_FB']
+            out[grid(cam, q)] = x
+    for q in range(QP.STOCK_SLOTS, QP.N_SLOT):                 # never posted
+        assert all(v[f'QSC_{r}{q}'] == ' ' for r in QP.FOOT_ROLES), q
+    return out, box_grid(cam)
 
 
 @SKIP
@@ -694,7 +728,7 @@ class StrBuf(unittest.TestCase):
     def test_the_fit_test_is_the_firmwares(self):
         for room, posted in ((2, True), (1, False)):                             # 'C0': the first text posted
             c = self.focused(room=room)
-            self.assertEqual([x for n, x in c.posts if n == f'QSC_FP{SLOTS[0]}'], ['C0'] if posted else [], room)
+            self.assertEqual([x for n, x in c.posts if n == 'QSC_FP0'], ['C0'] if posted else [], room)   # stock slot 0
             self.assertEqual(c.dropped, [])
 
     def test_the_harness_refuses_a_callback_for_our_own_post(self):
@@ -729,7 +763,7 @@ class Keys(unittest.TestCase):
             self.assertEqual([v[f'QSC_{r}{k}'] for r in 'LVSY'], [' '] * 4)
         c.posts.clear()
         c.layout()
-        self.assertEqual([n for n, _v in c.posts if n.startswith('QSC_') and n != 'QSC_Arw'], [])   # unchanged
+        self.assertEqual([n for n, _v in c.posts if n.startswith('QSC_') and n not in ('QSC_Arw',) + FRAME_VARS], [])   # unchanged
 
     def test_value_is_drawn_in_the_stock_bold_glyphs(self):
         """0.0.9test (Bei after SS3670): the value is the stock values' glyph set (font_menu_LB) inline in the member's
@@ -911,6 +945,11 @@ class Footer(unittest.TestCase):
         c.guid(54)
         c.guid(23)                                             # a stock tile: ours cleared
         self.assertEqual(foot(c), ({}, QP.BOX_NONE))
+        self.assertIsNone(frames(c))                           # 0.0.19test: a stock id: no frames of ours, ...
+        for n in FRAME_VARS:                                   # ... every id's frames -1 (the page restores stock)
+            self.assertEqual(c.vars[n][1], QP.FRAME_RESET, n)
+        c.guid(55)                                             # ours without options: no box, nothing shown
+        self.assertEqual(frames(c)[1:], (0, QP.FB_NONE))
 
     def test_arrows_only_with_adjust_and_hint_only_with_sub_items(self):
         c = self.boot()
@@ -1367,45 +1406,86 @@ class PageStrip(unittest.TestCase):
         cls.cam = ready()
         cls.model = QP.Model(stream(parse(cls.cam)), text_of(cls.cam))
 
-    def test_strip_objects(self):
+    def strip(self):
         m = self.model
         qsmode = m.named('QSMode')
-        cont, = [i for i in m.children(qsmode) if i >= QP.OBJ_BASE]
-        texts_, tog = [], None
-        for oid in m.children(cont):
-            if m.comps(oid, 'drawText'):
-                b, = [m.values(i) for i in m.events(oid, 'appVariableEvent').values()]
-                dt, = m.comps(oid, 'drawText')
-                self.assertEqual((b['component-id'], b['property-name']), (E.be(m.recs[dt], 24), 'text'))
-                pos = struct.unpack('>ff', m.values(m.comps(oid, 'objectBase')[0])['position'])
-                texts_.append((b['variable-name'], pos[0]))
-            else:
-                tog = oid
-        want = sorted((f'QSC_{r}{j}', 64.0 * j) for j in range(QP.N_SLOT) for r in QP.FOOT_ROLES)
+        flex = m.named('Image', m.named('Image', qsmode))
+        slots = sorted(m.children(flex), key=lambda o: m.objs[o]['rec'])
+        return m, qsmode, slots, m.named('Cursor', qsmode)
+
+    def test_strip_in_the_stock_slots(self):
+        """0.0.17test (Bei: option B2): no object of ours under QSMode; each of the ten stock slots carries the ten role
+        drawTexts (FOOT_RECT / FOOT_SIZE / FOOT_COLOR) bound to QSC_<role><q>; the four groups of QSMode pair the
+        slots and the stock Cursor with clips of ours."""
+        m, qsmode, slots, cursor = self.strip()
+        sub, grew = {qsmode}, True
+        while grew:
+            grew = False
+            for i, o in m.objs.items():
+                if o['parent'] in sub and i not in sub:
+                    sub.add(i)
+                    grew = True
+        self.assertEqual([i for i in sub if i >= QP.OBJ_BASE], [])
+        self.assertEqual([m.objs[o]['name'] for o in slots], [str(j) for j in range(1, 11)])
         self.assertEqual(QP.FOOT_ROLES, ('FL', 'FS', 'FY', 'FG', 'FC', 'FN', 'FM', 'FP', 'FQ', 'FR'))
-        self.assertEqual(sorted(texts_), want)
-        b, = [m.values(i) for i in m.events(tog, 'appVariableEvent').values()]
-        self.assertEqual((b['variable-name'], b['property-name']), ('QSC_FB', 'select-value'))
-        boxes = m.children(tog)
-        self.assertEqual(len(boxes), QP.N_SLOT + 1)
-        for j, oid in enumerate(sorted(boxes)[:QP.N_SLOT]):
-            pos = struct.unpack('>ff', m.values(m.comps(oid, 'objectBase')[0])['position'])
-            self.assertEqual(pos[0] + QP.BOX_W / 2, 64.0 * (j + 1))
-            self.assertEqual(len(m.comps(oid, 'drawRect')), 1)
-        self.assertEqual(m.comps(sorted(boxes)[-1], 'drawRect'), [])
+        for q, slot in enumerate(slots):
+            binds = {m.values(i)['component-id']: m.values(i) for i in m.events(slot, 'appVariableEvent').values()}
+            got = {}
+            for i in m.comps(slot, 'drawText'):
+                lt = E.be(m.recs[i], 24)
+                d = m.values(i)
+                got[binds[lt]['variable-name']] = (struct.unpack('>4f', d['rect']), d['font-size'], d['color'],
+                                                   binds[lt]['property-name'])
+            want = {f'QSC_{r}{q}': (QP.FOOT_RECT[r], QP.FOOT_SIZE[r], QP.FOOT_COLOR[r], 'text') for r in QP.FOOT_ROLES}
+            self.assertEqual(got, want, q)
+        for name, members in ((QP.GS_SIZE, slots), (QP.GS_SHOW, slots), (QP.GS_CPOS, [cursor]), (QP.GS_CSIZE, [cursor])):
+            g = m.group(qsmode, name)
+            self.assertEqual([ob for ob, _c in g['pairs']], members, name)
 
     def test_cursor_off_and_arrow_events(self):
-        m = self.model
-        cont, = [i for i in m.children(m.named('QSMode')) if i >= QP.OBJ_BASE]
-        evs = {lid: m.values(i) for lid, i in m.events(cont, 'appVariableChangeEvent').items()}
-        acts = {lid: [(m.values(a).get('animationset'), m.values(a).get('interval')) for a in m.actions(cont, lid)]
-                for lid in evs}
-        self.assertEqual((evs[1]['variable-name'], evs[1]['range-lowerlimit-value'], evs[1]['range-upperlimit-value']),
-                         ('QS_QSMode', 49.0, 72.0))
-        self.assertEqual(acts[1], [('Cursor', 'OFF')])
-        self.assertEqual((evs[2]['variable-name'], evs[2].get('equal-value'), acts[2]), ('QSC_Arw', 1.0, [('Arrow', 'ON')]))
-        self.assertEqual((evs[3]['variable-name'], evs[3].get('equal-value', 0.0), acts[3]),
-                         ('QSC_Arw', 0.0, [('Arrow', 'OFF')]))
+        """v0.2.1's events, now QSMode's own (our former container's): QS_QSMode in 49..72 -> Cursor OFF, QSC_Arw 1 / 0 ->
+        Arrow ON / OFF; 0.0.17test: the frame events."""
+        m, qsmode, _slots, _cursor = self.strip()
+        stock = QP.Model(STOCK_RECS, E.pool_str)
+        ours = {lid: i for lid, i in m.events(qsmode, 'appVariableChangeEvent').items()
+                if lid not in stock.events(qsmode, 'appVariableChangeEvent')}
+
+        def act(lid):
+            return [(m.values(a).get('animationset'), m.values(a).get('interval'), m.values(a).get('apply-frame'))
+                    for a in m.actions(qsmode, lid)]
+        got = []
+        for lid, i in sorted(ours.items()):
+            v = m.values(i)
+            cond = (v.get('range-lowerlimit-value'), v.get('range-upperlimit-value')) if 'range-upperlimit-value' in v \
+                else ('==', v.get('equal-value', 0.0))
+            got.append((v['variable-name'], cond, act(lid)))
+        want = [('QSC_Arw', ('==', 1.0), [('Arrow', 'ON', None)]),
+                ('QSC_Arw', ('==', 0.0), [('Arrow', 'OFF', None)]),
+                ('QS_QSMode', (0.0, 48.0), [(QP.GS_SIZE, 'OFF', None), (QP.GS_CSIZE, 'OFF', None)])]
+        for ui in range(QP.UI_FN0, QP.UI_LAST + 1):        # 0.0.19test: per id of ours, its own three frame variables
+            want += [(f'QSC_W{ui}', (0.0, 7.0), [(QP.GS_SIZE, QP.GS_SIZE, f'QSC_W{ui}')]),
+                     (f'QSC_K{ui}', (0.0, 7.0), [(QP.GS_SHOW, QP.GS_SHOW, f'QSC_K{ui}')]),
+                     (f'QSC_B{ui}', (1.0, 32.0), [(QP.GS_CPOS, QP.GS_CPOS, f'QSC_B{ui}'), (QP.GS_CSIZE, QP.GS_CSIZE, f'QSC_B{ui}')])]
+        self.assertEqual(got, want)
+
+    def test_off_intervals_are_the_stock_geometry(self):
+        """Width / Size: two intervals like the stock 'Cursor' group; 'OFF' = the stock slot / cursor geometry"""
+        m, qsmode, slots, cursor = self.strip()
+        stock = QP.Page()
+        for name, off in ((QP.GS_SIZE, QP.W_OFF), (QP.GS_CSIZE, QP.B_OFF)):
+            g = m.group(qsmode, name)
+            self.assertEqual([(e['name'], e['a']) for e in g['entries']], [(name, 0), ('OFF', QP.t_of(off))])
+        g = m.group(qsmode, QP.GS_SIZE)
+        t = Fraction(QP.t_of(QP.W_OFF))
+        for slot in slots:
+            cid, = [cc for ob, cc in g['pairs'] if ob == slot]
+            di_o, = stock.records_of(slot, 'drawImage')
+            want = struct.unpack('>4f', stock.field(di_o, 'rect')[1])
+            self.assertEqual((m.prop_at(slot, cid, 'size', 0, t), m.prop_at(slot, cid, 'rect', 2, t),
+                              m.prop_at(slot, cid, 'rect', 3, t)), (92.0, want[2], want[3]))
+        g = m.group(qsmode, QP.GS_CSIZE)
+        (ob, cid), = g['pairs']
+        self.assertEqual(m.prop_at(ob, cid, 'size', 0, Fraction(QP.t_of(QP.B_OFF))), 92.0)
 
     def test_no_menu_switch_by_default(self):
         """v0.2.2 (live run 3): the stock 'Menu' keyEvent of every tile is as stock -- no clip of ours, no
@@ -1419,6 +1499,289 @@ class PageStrip(unittest.TestCase):
             self.assertEqual(sorted(m.events(root, 'keyEvent')), sorted(stock.events(root, 'keyEvent')), k)
             g1 = m.group(m.named('Icon01', root), 'Icon01_CINE')
             self.assertEqual([p for p in g1['pairs'] if p[0] == root], [], k)
+
+@SKIP
+class StripLayout(unittest.TestCase):
+    """0.0.17test (Bei: option B2): today's strip geometry out of the stock slots, from the page data.  The flex box
+    (layoutFlexBox 9149) lays the uncollapsed slots side by side, centred on the 1024 px strip -- the stock data's own
+    rule: Cursor2 / Cursor7 / Cursor10 put the box at 92 px steps centred on 512 (not the firmware, which is not
+    modelled: the camera checklist has it)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cam = ready()
+        cls.model = QP.Model(stream(parse(cls.cam)), text_of(cls.cam))
+        m = cls.model
+        qsmode = m.named('QSMode')
+        cls.flex = m.named('Image', m.named('Image', qsmode))
+        cls.slots = sorted(m.children(cls.flex), key=lambda o: m.objs[o]['rec'])
+        cls.cursor = m.named('Cursor', qsmode)
+        cls.qsmode = qsmode
+
+    def clip(self, owner, group):
+        g = self.model.group(self.qsmode, group)
+        cid, = [c for ob, c in g['pairs'] if ob == owner]
+        return self.model.clips[(owner, cid)]
+
+    def at(self, clip, name, dim, t, c=None):
+        p, = [pp for pp in clip.props if pp.name == name and pp.dim == dim and (c is None or pp.c == c)]
+        return QP.prop_value_at(p, Fraction(t))
+
+    def test_the_stock_flex_rule(self):
+        """the stock cursor groups: n boxes of 92 px centred on 512 (the rule the layout below relies on)"""
+        stock = QP.Model(STOCK_RECS, E.pool_str)
+        cur = stock.named('Cursor', stock.named('QSMode'))
+        for n, name in ((2, 'Cursor2'), (7, 'Cursor7'), (10, 'Cursor10')):
+            g = stock.group(stock.named('QSMode'), name)
+            (ob, cid), = g['pairs']
+            xs = [stock.prop_at(ob, cid, 'position', 0, QP.t_of(i)) for i in range(n)]
+            self.assertEqual(xs, [512 - 46 * n + 92 * i for i in range(n)], name)
+
+    def layout(self, p, m):
+        """the slot centres when QSC_FW = p and QSC_FK = m, by the flex rule; the texts' rect centres in each slot"""
+        widths, shown, centres = [], [], []
+        for q, slot in enumerate(self.slots):
+            c = self.clip(slot, QP.GS_SIZE)
+            w = self.at(c, 'size', 0, QP.t_of(p), 0)
+            collapsed = self.at(self.clip(slot, QP.GS_SHOW), 'collapse', 0, QP.t_of(m))
+            if not collapsed:
+                widths.append(w)
+                shown.append(q)
+        x = 512 - sum(widths) / 2
+        for w in widths:
+            centres.append(x + w / 2)
+            x += w
+        return shown, widths, centres
+
+    def test_today_geometry(self):
+        """every pitch p and count m the container posts (the v0.2.4 rule): m slots shown, 64 p wide, slot q centred
+        at 512 + 32 p (2 q + 1 - m) = v0.2.1's grid place; each text's rect centred on its slot; the drawImage hidden"""
+        for p in QP.PITCHES:
+            mx = 7 if p == 2 else 5 if p == 3 else 4 if p == 4 else 3
+            for m in range(0, mx + 1):
+                if p > 2 and m == 0:
+                    continue
+                shown, widths, centres = self.layout(p, m)
+                self.assertEqual(shown, list(range(m)), (p, m))
+                self.assertEqual(widths, [64.0 * p] * m, (p, m))
+                self.assertEqual(centres, [512 + 32 * p * (2 * q + 1 - m) for q in range(m)], (p, m))
+                for slot in self.slots:
+                    c = self.clip(slot, QP.GS_SIZE)
+                    di = [pp for pp in c.props if pp.name == 'rect' and pp.dim in (2, 3) and pp.c == 1]
+                    self.assertEqual([QP.prop_value_at(pp, Fraction(QP.t_of(p))) for pp in di], [0.0, 0.0])
+                    for pp in c.props:
+                        if pp.name == 'rect' and pp.dim == 0:          # a text: x so that its 128 px rect is centred
+                            self.assertEqual(QP.prop_value_at(pp, Fraction(QP.t_of(p))) + QP.SLOT_W / 2, 32.0 * p)
+
+    def test_stock_frame_restores_the_stock_slot(self):
+        """frame 0 (posted on stock ids): every slot 92 wide, its drawImage rect the stock one; the cursor 92 wide"""
+        stock = QP.Page()
+        for slot in self.slots:
+            c = self.clip(slot, QP.GS_SIZE)
+            self.assertEqual(self.at(c, 'size', 0, 0, 0), 92.0)
+            di_o, = stock.records_of(slot, 'drawImage')
+            want = struct.unpack('>4f', stock.field(di_o, 'rect')[1])
+            self.assertEqual((self.at(c, 'rect', 2, 0, 1), self.at(c, 'rect', 3, 0, 1)), want[2:])
+        cz = self.clip(self.cursor, QP.GS_CSIZE)
+        self.assertEqual((self.at(cz, 'size', 0, 0), self.at(cz, 'rect', 2, 0)), (92.0, 92.0))
+        self.assertEqual((self.at(cz, 'size', 0, QP.t_of(1)), self.at(cz, 'rect', 2, QP.t_of(31))), (QP.BOX_W, QP.BOX_W))
+
+    def test_cursor_on_the_shown_slot(self):
+        """the container's FB for option q (16 + p (2 q + 1 - m)) puts the stock cursor's 120 px box centred on slot q"""
+        cp = self.clip(self.cursor, QP.GS_CPOS)
+        for p in QP.PITCHES:
+            for m in range(1, 8):
+                if p * (m - 1) > 14:
+                    continue
+                _shown, _w, centres = self.layout(p, m)
+                for q in range(m):
+                    fb = 16 + p * (2 * q + 1 - m)
+                    self.assertTrue(1 <= fb < QP.FB_NONE, (p, m, q))
+                    self.assertEqual(self.at(cp, 'position', 0, QP.t_of(fb)) + QP.BOX_W / 2, centres[q], (p, m, q))
+
+    def test_strip_parent_shown_on_our_ids(self):
+        """the stock strip's Image (9148, hidden at D) is shown from t(49): the Footer group's clip of it"""
+        m = self.model
+        img = m.named('Image', self.qsmode)
+        g = m.group(self.qsmode, 'Footer')
+        (ob, cid), = [pc for pc in g['pairs'] if pc[0] == img]
+        for ui in range(QP.UI_FN0, QP.UI_LAST + 1):
+            self.assertEqual(m.prop_at(ob, cid, 'is-visible', 0, Fraction(ui * 100, 3)), 1, ui)
+
+    # -- 0.0.19test (H1): the strip across focus changes, on a GUI model made of camera-measured rules only ------------
+    # GUI_ENGINE_RULES.md: R3 (posts to one variable within a cycle coalesce, the final value counts), R4 (no change, no
+    # event), R5 (QSMode's events on one variable in record order), R6 (the focus hook's posts are taken after that focus
+    # change's QS_QSMode page events), R7 (the stock Footer group replays at t(QS_QSMode) at every change, ours too),
+    # R13 (a range event plays its group at t(apply-frame)), R23-R26 (probe2: the -1 / value chain fires every entry,
+    # its group lands after the Footer replay, -1 at QS close lasts, our 0..48 event fires on stock ids).  Not modelled:
+    # the stock holders' own events (cursor place / ON-OFF, FooterColor on stock ids) -- stock ids are checked only on
+    # what the Footer and our restore set.  The posts are the C harness's own (qsct.c under the emulator).
+    def gui(self):
+        m, qsmode = self.model, self.qsmode
+        evs = sorted(m.events(qsmode, 'appVariableChangeEvent').items(), key=lambda kv: kv[1])
+        state, vars_ = {}, {}
+
+        def apply(group, t):
+            g = m.group(qsmode, group)
+            for ob, cid in g['pairs']:
+                for pp in m.clips[(ob, cid)].props:
+                    state[(ob, pp.name, pp.dim, pp.c)] = QP.prop_value_at(pp, Fraction(t))
+
+        def fire(changed, only=None):
+            """QSMode's events (R5: record order) on the variables in `changed` ({name: value})"""
+            for lid, i in evs:
+                v = m.values(i)
+                var = v.get('variable-name') or m.text(E.be(m.recs[i], 20))
+                if var not in changed or (only and var not in only):
+                    continue
+                x = changed[var]
+                if x >= 1 << 31:
+                    x -= 1 << 32
+                if 'range-upperlimit-value' in v:
+                    if not v.get('range-lowerlimit-value', -1e9) <= x <= v['range-upperlimit-value']:
+                        continue
+                elif x != v.get('equal-value', 0.0):
+                    continue
+                if var == 'QS_QSMode' and lid in self.stock_lids:
+                    continue                                                    # the stock Footer: replay() below
+                for a in m.actions(qsmode, lid):
+                    av = m.values(a)
+                    if not av.get('animationset') or av['animationset'] not in [g['group'] for g in m.groups[qsmode]]:
+                        continue                                                # Arrow (Root's), not modelled
+                    if av.get('apply-frame'):
+                        apply(av['animationset'], QP.t_of(x if av['apply-frame'] == var else vars_[av['apply-frame']]))
+                    else:                                                       # a named interval (the 'OFF' play)
+                        e, = [e for e in m.group(qsmode, av['animationset'])['entries'] if e['name'] == av['interval']]
+                        apply(av['animationset'], e['a'])
+
+        def focus(ui):
+            """R6 / R7 / R24: the focus change's page events -- the Footer replay, our QS_QSMode events -- then (cycle)"""
+            vars_['QS_QSMode'] = ui
+            apply('Footer', Fraction(ui * 100, 3))
+            fire({'QS_QSMode': ui})
+
+        def cycle(posts):
+            """R3 / R4: the posts of one cycle, coalesced per variable; events for the changed ones"""
+            final = {}
+            for n, v in posts:
+                final[n] = v
+            changed = {n: v for n, v in final.items() if vars_.get(n, QP.FRAME_RESET if n in FRAME_VARS else 0) != v}
+            vars_.update(final)
+            fire(changed)
+        return state, vars_, focus, cycle
+
+    def shown(self, state):
+        out = []
+        for q, slot in enumerate(self.slots):
+            fl, = [E.be(self.model.recs[i], 24) for i in self.model.comps(slot, 'flexBoxItem')]
+            if not state.get((slot, 'collapse', 0, fl), 1):
+                out.append((q, state.get((slot, 'size', 0, 0), 92.0)))
+        cur = self.cursor
+        return out, (state.get((cur, 'position', 0, 0)), state.get((cur, 'size', 0, 0), 92.0),
+                     state.get((cur, 'is-visible', 0, 0)))
+
+    def walk(self, steps):
+        """steps: ('focus', internal) / ('close',) / ('open',) / ('dial', internal); yields (step, ui, cam, state)"""
+        c = Keys().boot()
+        self.stock_lids = set(QP.Model(STOCK_RECS, E.pool_str).events(self.qsmode, 'appVariableChangeEvent'))
+        state, vars_, focus, cycle = self.gui()
+        foc = None
+        for stp in steps:
+            c.posts.clear()
+            if stp[0] == 'focus':
+                foc = stp[1]
+                c.guid(foc)
+                focus(c.to_ui(foc))
+                cycle(list(c.posts))
+            elif stp[0] == 'dial':
+                cycle(press(c, 1, stp[1]))
+            elif stp[0] == 'close':                       # the stock code writes QS_QSMode -1; our layout load posts
+                c.layout()
+                vars_['QS_QSMode'] = -1
+                cycle([p for p in c.posts if p[0] != 'QS_QSMode'])
+            elif stp[0] == 'open':                        # QS opens on the tile it was left on: layout load, the hook
+                c.layout()
+                posts = list(c.posts)
+                c.posts.clear()
+                c.guid(foc)
+                focus(c.to_ui(foc))
+                cycle(posts + list(c.posts))
+            yield stp, (c.to_ui(foc) if foc else None), c, state
+
+    def check_step(self, stp, ui, c, state):
+        if stp[0] == 'close':                             # no QS page on screen
+            return
+        shown, box = self.shown(state)
+        if ui is not None and QP.UI_FN0 <= ui <= QP.UI_LAST:
+            p, m, fb = frames(c)
+            want = [(q, 64.0 * p) for q in range(m)]
+            self.assertEqual(shown, want, (stp, ui))
+            if 1 <= fb < QP.FB_NONE:
+                self.assertEqual(box, (32.0 * fb - QP.BOX_W / 2, QP.BOX_W, 1), (stp, ui))
+            else:
+                self.assertEqual(box[2], 0, (stp, ui))
+        else:                                             # a stock id: the Footer's own slots, stock sizes back (R26)
+            foot = QP.Model(STOCK_RECS, E.pool_str)
+            g = foot.group(foot.named('QSMode'), 'Footer')
+            t = Fraction(ui * 100, 3)
+            want = []
+            for q, slot in enumerate(self.slots):
+                cid, = [cc for ob, cc in g['pairs'] if ob == slot]
+                if not foot.prop_at(slot, cid, 'collapse', 0, t):
+                    want.append((q, 92.0))
+            self.assertEqual(shown, want, (stp, ui))
+            self.assertEqual(box[1], 92.0, (stp, ui))
+
+    WALK = [('focus', 54), ('focus', 55), ('focus', 54), ('focus', 25), ('focus', 54), ('dial', 54), ('focus', 23),
+            ('focus', 25), ('focus', 54), ('close',), ('open',), ('dial', 54), ('focus', 55), ('focus', 54),
+            ('close',), ('open',), ('focus', 21)]
+
+    def test_focus_walk_shows_each_tiles_strip(self):
+        """QS Test A (54: five options) and B (55: none) with stock tiles (23 RES, 25 FPS, 21 FORMAT) between them,
+        the dial on A, QS closed on A and opened again: every step shows the focused id's frames -- or, on a stock id,
+        the Footer's slots at the stock size.  (0.0.17test's single variables: SS3689's empty FPS; here A -> stock -> A
+        posts A's same frames, which fire only because they were -1 meanwhile.)"""
+        for stp, ui, c, state in self.walk(self.WALK):
+            self.check_step(stp, ui, c, state)
+
+    def test_frames_reset_when_leaving(self):
+        """the container's side of R23 / R25: after leaving an id of ours (to any id, or QS closed on it) its three
+        frame variables are -1; only the focused id of ours holds frames"""
+        for stp, ui, c, _state in self.walk(self.WALK):
+            for u in range(QP.UI_FN0, QP.UI_LAST + 1):
+                vals = [c.vars[f'QSC_{r}{u}'][1] for r in 'WKB']
+                if stp[0] != 'close' and u == ui:
+                    self.assertNotIn(QP.FRAME_RESET, vals, (stp, u))
+                else:
+                    self.assertEqual(vals, [QP.FRAME_RESET] * 3, (stp, u))
+
+    def test_strip_adds_no_object(self):
+        """page_audit's count: the objects of ours on QS_CINE are the 8 tile members and the 7 outside the strip
+        (Check, 2 x ChangeScreen, the dial guide's String / BG x 3) -- none under QSMode"""
+        m = self.model
+        ours = sorted((m.objs[i]['name'], m.text(E.be(m.recs[m.objs[m.objs[i]['parent']]['rec']], 28)))
+                      for i in m.objs if i >= QP.OBJ_BASE)
+        want = sorted([('String', 'Icon02')] * 8 + [('Check', 'Root'), ('ChangeScreen', 'Root'), ('ChangeScreen', 'Root'),
+                                                   ('String', 'Footer'), ('BG', 'String'), ('BG', 'BG'), ('BG', 'BG')])
+        self.assertEqual(ours, want)
+
+    def test_stock_values_at_stock_ids_unchanged(self):
+        """every stock clip's every prop, at every stock id t(0..48), has its stock value; every stock group keeps its
+        pairs (ours only add groups, clips, and keys from t(49))"""
+        stock = QP.Model(STOCK_RECS, E.pool_str)
+        m = self.model
+        for (ob, cid), sc in stock.clips.items():
+            oc = m.clips[(ob, cid)]
+            for sp in sc.props:
+                op, = [pp for pp in oc.props if (pp.name, pp.dim, pp.c) == (sp.name, sp.dim, sp.c)]
+                for ui in range(0, 49):
+                    t = Fraction(ui * 100, 3)
+                    self.assertEqual(QP.prop_value_at(op, t), QP.prop_value_at(sp, t), (ob, cid, sp.name, sp.dim, ui))
+        for owner, gs in stock.groups.items():
+            for g in gs:
+                og = m.group(owner, g['group'])
+                self.assertEqual(og['pairs'][:len(g['pairs'])], g['pairs'], (owner, g['group']))
+
 
 # ---- mutations: each must make at least one test fail ----------------------------------
 FUNCS_C = Q1.QT.FUNCS + [('C', 'QS Test C', 'menu_cine_fps', Q1.QT.Q_FINE)]
@@ -1439,10 +1802,10 @@ def roles(cam):
     """{slot: {role: text}} of the footer's non-blank role texts (v0.2.2: seven roles)"""
     v = texts(cam)
     out = {}
-    for j in range(QP.N_SLOT):
+    for q in range(QP.N_SLOT):
         for r in QP.FOOT_ROLES:
-            if v[f'QSC_{r}{j}'] != ' ':
-                out.setdefault(j, {})[r] = v[f'QSC_{r}{j}']
+            if v[f'QSC_{r}{q}'] != ' ':
+                out.setdefault(grid(cam, q), {})[r] = v[f'QSC_{r}{q}']
     return out
 
 
@@ -1461,7 +1824,7 @@ class Api4(unittest.TestCase):
         self.assertEqual(r[5], {'FG': 'C1', 'FN': 'Off'})
         self.assertEqual(r[7], {'FR': 'C2'})
         self.assertEqual(r[9], {'FP': 'C3', 'FM': QP.MARK_TEXT})
-        self.assertEqual(texts(c)['QSC_FB'], 3)
+        self.assertEqual(box_grid(c), 3)
 
     def test_fine_mode(self):
         c = boot_c()
@@ -1537,7 +1900,7 @@ class Recipe024(unittest.TestCase):
     "[...]" part is plain (bold "3", thin "[1,2,1]")."""
 
     def slots(self, c):
-        return sorted(roles(c)), texts(c)['QSC_FB'], st(c, 'foot_pitch')
+        return sorted(roles(c)), box_grid(c), st(c, 'foot_pitch')
 
     def test_short_lines_keep_the_128_px_pitch(self):
         c = boot_t()
@@ -1699,20 +2062,20 @@ class MainQS(unittest.TestCase):
         cls.model = QP.Model(stream(parse(cls.cam)), text_of(cls.cam))
 
     def drawn(self, var):
-        """(rect, font size) of the strip's drawText bound to `var`"""
+        """(rect, font size) of the strip's drawText bound to `var` (0.0.17test: in a stock footer slot)"""
         m = self.model
-        cont, = [i for i in m.children(m.named('QSMode')) if i >= QP.OBJ_BASE]
-        for oid in m.children(cont):
-            if not m.comps(oid, 'drawText'):
-                continue
-            b, = [m.values(i) for i in m.events(oid, 'appVariableEvent').values()]
-            if b['variable-name'] == var:
-                d = m.values(m.comps(oid, 'drawText')[0])
-                return struct.unpack('>4f', d['rect']), d['font-size']
+        flex = m.named('Image', m.named('Image', m.named('QSMode')))
+        for slot in m.children(flex):
+            binds = {m.values(i)['component-id']: m.values(i)['variable-name']
+                     for i in m.events(slot, 'appVariableEvent').values()}
+            for i in m.comps(slot, 'drawText'):
+                if binds.get(E.be(m.recs[i], 24)) == var:
+                    d = m.values(i)
+                    return struct.unpack('>4f', d['rect']), d['font-size']
         raise AssertionError(var)
 
     def test_one_line_label_centred_and_mark_thin(self):
-        for j in (0, 7, 14):
+        for j in (0, 4, 9):
             top, size = self.drawn(f'QSC_FL{j}')
             for r in ('FP', 'FQ', 'FR'):
                 rect, rsize = self.drawn(f'QSC_{r}{j}')
@@ -1865,16 +2228,17 @@ MUTANTS = [
     ('data: the v0.2.2 mark (v0.2.3)', 'qs', 'fatmark'),
     ('one-line label in the top role (v0.2.3)', 'qsct.c', 'else if (f.label[o]) t[grey ? 8 : cu ? 9 : 7] = f.label[o];',
      'else if (f.label[o]) t[grey ? 3 : cu ? 4 : 0] = f.label[o];'),
-    ('spinner arrows in the top role (v0.2.3)', 'qsct.c', 't[7] = (const char *)(s->block + s->cfg->arrow_off[j == 9u]);',
-     't[0] = (const char *)(s->block + s->cfg->arrow_off[j == 9u]);'),
+    ('spinner arrows in the top role (v0.2.3)', 'qsct.c', 't[7] = (const char *)(s->block + s->cfg->arrow_off[j == 2u]);',
+     't[0] = (const char *)(s->block + s->cfg->arrow_off[j == 2u]);'),
     ('title function keeps the borrowed icon (v0.2.3)', 'qsct.c',
-     'if (fi < n && (s->fx[fi].flags & QSC_F_TITLE) && (sel == 1u || sel == 2u)) *v = 0;', ''),
+     'if (fi < n && (s->fx[fi].flags & QSC_F_TITLE) && !qc_own_icon(s, fi) && (sel == 1u || sel == 2u)) *v = 0;', ''),
     ('hint text left to the stock (v0.2.3)', 'qsct.c', '            qc_guid1(s, h ? (inner ? HINT_BACK : HINT_MORE) : 0u);', ''),
     ('hint text always "more" (v0.2.3)', 'qsct.c', 'qc_guid1(s, h ? (inner ? HINT_BACK : HINT_MORE) : 0u);',
      'qc_guid1(s, HINT_MORE);'),
     # 'nomenu' / 'menuopen' (v0.2.1's MENU switch) and the MENU-return / hint-switch mutants of qsct.c are equivalent
     # while MENU_BACK is off (v0.2.2 default): not listed
-    ('data: stock footer cursor not switched off (fix 2)', 'qs', 'nocursoroff'),
+    # 0.0.19test: 'nocursoroff' retired -- its target (0.0.18's QS_QSMode 49..72 event) is gone; our box is off by
+    # the Position frame FB_NONE ('cursornoon' covers the Position play)
     ('data: no footer strip (fix 2)', 'qs', 'nostrip'),
     ('data: no headphone closing key', 'qs', 'noclose'),
     ('data: tile events keep range 48', 'qs', 'norange'),
@@ -1915,9 +2279,31 @@ MUTANTS = [
     ('lock icon ignored (fix 5)', 'qsct.c', '                if (x->slock[j]) {', '                if (0) {'),
     ('tile 1 without the function look (fix 5)', 'qsct.c', '                    l = mk;\n                }\n            } else {', '                }\n            } else {'),
     ('footer not following the dial (fix 2)', 'qsct.c', '        qc_focus(s, foc, 1);                                        /* the footer follows the dial */', ''),
-    ('footer not centred (fix 2)', 'qsct.c', 'u32 j0 = 7u - (p * (m ? m - 1u : 0u)) / 2u;', 'u32 j0 = 8u - m;'),
-    ('footer box never drawn (fix 2)', 'qsct.c', '            if (o == f.cur) box = j;', ''),
-    ('spinner ignored', 'qsct.c', 'u32 box = BOX_NONE, spin = n && f.spin,', 'u32 box = BOX_NONE, spin = 0,'),
+    ('footer box never drawn (fix 2)', 'qsct.c', '            if (o == f.cur) box = 16u + p * (2u * j + 1u) - p * m;', ''),
+    ('spinner ignored', 'qsct.c', 'u32 box = FB_NONE, spin = n && f.spin,', 'u32 box = FB_NONE, spin = 0,'),
+    # 0.0.17test: the strip in the stock slots (StripLayout, Footer, PageStrip)
+    ('strip: box off by one slot', 'qsct.c', '            if (o == f.cur) box = 16u + p * (2u * j + 1u) - p * m;',
+     '            if (o == f.cur) box = 16u + p * (2u * j + 3u) - p * m;'),
+    ('strip: shown count not posted', 'qsct.c', '    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_IDK + o), m);\n', '\n'),
+    ('strip: pitch frame not posted', 'qsct.c', '    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_IDW + o), p);\n', '\n'),
+    # 0.0.19test (H1; R23-R26)
+    ('H1: no -1 when the focus leaves an id (0.0.17test SS3689)', 'qsct.c', '    if (s->ft_ui && s->ft_ui != ui) qc_frame_reset(s);\n', '\n'),
+    ('H1: no -1 when QS is left on an id', 'qsct.c', '        if (was_qs) qc_frame_reset(s);', '        (void)0;'),
+    ('H1: the -1 at QS left posted before the frames (the cycle keeps the frames)', 'qsct.c',
+     '        qc_focus(s, W(((fn0)QS_STATE)() + QS_FOCUS), 0);          /* the strip of the tile QS opens on */\n        if (was_qs) qc_frame_reset(s);',
+     '        if (was_qs) qc_frame_reset(s);\n        qc_focus(s, W(((fn0)QS_STATE)() + QS_FOCUS), 0);'),
+    ('H1: the box frame of the id before', 'qsct.c', '    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_IDB + o), box);', '    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_IDB + (o ? o - 1u : 1u)), box);'),
+    ('H1: frames registered 0, not -1', 'qsct.c', 'k - S_IDW < 3u * N_IDS ? FRAME_RESET : 0u;', 'k - S_IDW < 3u * N_IDS ? 0u : 0u;'),
+    ('data: H1 events on one shared variable (0.0.17test)', 'qs', 'h1sharedvar'),
+    ('data: H1 no stock-geometry restore on stock ids', 'qs', 'h1norestore'),
+    ('data: H1 frame events admit -1', 'qs', 'h1minus1'),
+    ('data: H1 no OFF frame', 'qs', 'h1nooff'),
+    ('data: an object of ours in the strip', 'qs', 'stripobject'),
+    ('data: slots not resized', 'qs', 'stripnoresize'),
+    ('data: slots never collapsed', 'qs', 'stripnocollapse'),
+    ('data: cursor on the 64 px grid', 'qs', 'cursorgrid'),
+    ('data: cursor never switched on', 'qs', 'cursornoon'),
+    ('data: the strip image hidden on our ids', 'qs', 'stripimagehidden'),
     ('arrows always on (fix 3)', 'qsct.c', '((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_ARW), adj);', '((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_ARW), 1u);'),
     ('hint for every function (fix 3)', 'qsct.c', 'u32 inner = s->sub_open >= 0 || s->fine_on, h = inner ? qc_back_hint(s) : more;',
      'u32 inner = s->sub_open >= 0 || s->fine_on, h = 1u;'),
@@ -1933,7 +2319,7 @@ MUTANTS = [
     ('mark never drawn', 'qsct.c', '            if (f.mark >> o & 1u) t[6] =', '            if (0) t[6] ='),
     ('API 3 footer bits honoured', 'qsct.c', '    if (!v4) f.mark = f.custom = f.grey = 0;', ''),
     ('leave never called', 'qsct.c', '            ((void (*)(void *))s->leave_fn[j])((void *)(uintptr_t)s->leave_arg[j]);', ''),
-    ('title flag ignored', 'qsct.c', '                if (x->flags & QSC_F_TITLE) l = s->f[i].label;', ''),
+    ('title flag ignored', 'qsct.c', '                if (x->flags & QSC_F_TITLE)                     /* API 4', '                if (0)                     /* API 4'),   # 0.0.14test: the pattern follows the own-image rule
     ('API 4 lock over the title (live 3)', 'qsct.c', 'if ((lk == QSC_LOCK_OPEN || lk == QSC_LOCK_SHUT) && (x->flags & FX_API4))', 'if (0)'),
     ('API 4 tile 1 keeps the inline look (live 3)', 'qsct.c', '                else if (id == INT_MAIN && (x->flags & FX_API4)) l = s->f[i].label;', ''),
     ('MENU returns by default (live 3)', 'qsct.c', '        if (s->cfg->flags & CF_MENU_BACK) { qc_fine_end(s, 1); if (s->sub_open >= 0) qc_sub_close(s, 1); }',

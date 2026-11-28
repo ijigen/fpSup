@@ -105,6 +105,12 @@ WIDTH = {0: 4, 1: 4, 2: 4, 3: 4, 4: 16, 5: 16, 6: 8, 7: 12, 8: 16, 9: 4, 10: 4, 
 # the footer option strip (v0.2.1): 15 slot positions on a 64 px grid, a slot 128 px wide, so n <= 7
 # options are centred whatever n's parity (slot of option j = 8 - n + 2j); box child 15 = no box
 N_SLOT, SLOT_GRID, SLOT_W, FOOT_H, BOX_NONE = 15, 64.0, 128.0, 74.0, 15
+# 0.0.17test (Bei: option B2): the strip lives in the stock footer's ten slots (footer_strip); the QSC_<role><j>
+# variables keep their 15 names, j now the stock slot (0..9; 10..14 are never posted).  QSC_FB: the cursor's frame
+# (0 = a stock id: the stock cursor size; 1..31 = its centre at 32 FB px; FB_NONE = no box); QSC_FW: the pitch frame
+# (0 = stock, 2..7 = 64 p px slots); QSC_FK: how many slots show (0..QSC_FOOT_SHOWN).
+STOCK_SLOTS, PITCHES, QSC_FOOT_SHOWN, FB_STOCK, FB_NONE = 10, (2, 3, 4, 5, 6, 7), 7, 0, 32
+GS_SIZE, GS_SHOW, GS_CPOS, GS_CSIZE = 'Width', 'Count', 'Position', 'Size'   # stock pool strings, no group of QSMode
 HINT_MORE, HINT_BACK = 1, 14     # QS_FooterGuid1: Footer14_K 'AEL Further Options', ours: Footer03_K 'MENU Back'
 # private strings (the container's names; the record fields get their ids at boot)
 NAMES = ['QSC_Key'] + [f'QSC_L{k}' for k in range(1, 9)] + [f'QSC_V{k}' for k in range(1, 9)] + \
@@ -113,7 +119,8 @@ NAMES = ['QSC_Key'] + [f'QSC_L{k}' for k in range(1, 9)] + [f'QSC_V{k}' for k in
         [f'QSC_FS{j}' for j in range(N_SLOT)] + [f'QSC_FY{j}' for j in range(N_SLOT)] + \
         [f'QSC_F{r}{j}' for r in 'GCNMPQR' for j in range(N_SLOT)] + ['QSC_FB', 'QSC_Arw'] + \
         [f'QSC_LW{k}' for k in range(1, 9)] + [f'QSC_SW{k}' for k in range(1, 9)] + ['QSC_Go'] + ['QSC_DH', 'QSC_DHB'] + ['QSC_Rt', 'QSC_Mk'] + \
-        [f'QSC_F{k}' for k in range(1, 9)]
+        [f'QSC_F{k}' for k in range(1, 9)] + ['QSC_FW', 'QSC_FK'] + \
+        [f'QSC_{r}{ui}' for r in 'WKB' for ui in range(49, 73)]
 S_KEY, S_L, S_V, S_G, S_S, S_Y = 0, 1, 9, 17, 25, 33
 S_FL, S_FS, S_FY = 41, 41 + N_SLOT, 41 + 2 * N_SLOT
 S_FG, S_FC, S_FN, S_FM = (41 + r * N_SLOT for r in range(3, 7))   # v0.2.2 roles
@@ -137,8 +144,19 @@ CODE_RETRY, CODE_MARK0 = 7, 8      # qsct.c: QSC_Key codes from our page objects
 # 0.0.8test step 3: QSC_F<k> (int) -- tile k's frame: our value group (one per tile, the stock per-function form) is played
 # by our QSMENU event on it; frame 1 / 2 shows the text buffers of selection 0 / 1 (qsct.c S_FRM, P_TXT).
 S_FRM = S_MK + 1
+S_FW, S_FK = S_FRM + 8, S_FRM + 9   # 0.0.17test: the strip's pitch / shown-count frames (ints)
+# 0.0.19test (H1, FOOTER_STOCK_SURVEY.md §5; GUI_ENGINE_RULES R23-R26 camera-measured): the strip's frames are per id --
+# QSC_W<ui> (pitch frame 2..7), QSC_K<ui> (shown count 0..7), QSC_B<ui> (box frame 1..32) for ui = 49..72 -- posted by the
+# container when the focus enters that id and set to -1 (FRAME_RESET) when it leaves it or QS is left on it (the stock
+# FPS holder's QS_EXCL21 <- -1 form), so every entry is a change (R23) and its event plays after the Footer replay (R24).
+# QSC_FW / QSC_FK (0.0.17/18) stay registered, unposted (variable ids unchanged).
+N_IDS = 72 - 49 + 1
+S_IDW = S_FK + 1                       # QSC_W49..72, then QSC_K49..72, then QSC_B49..72
+S_IDK, S_IDB = S_IDW + N_IDS, S_IDW + 2 * N_IDS
+FRAME_RESET = 0xFFFFFFFF
+W_OFF, B_OFF = 8, 33                   # the 'OFF' intervals of Width / Size: the stock geometry (played on stock ids)
 INT_NAMES = {S_KEY, S_FB, S_ARW, S_GO, S_DHB, S_RT, S_MK} | set(range(S_G, S_G + 8)) | set(range(S_LW, S_SW + 8)) | \
-    set(range(S_FRM, S_FRM + 8))
+    set(range(S_FRM, S_FRM + 8)) | {S_FW, S_FK} | set(range(S_IDW, S_IDW + 3 * N_IDS))
 # patch kinds (qsct.c P_*); P_GO: the go request text's private id (a buffer in the BIN, not a name)
 P_STR, P_LOOK, P_GO, P_TXT = 1, 2, 3, 4   # P_TXT (0.0.8test): arg k*8 + role*2 + sel, a tile text buffer
 # v0.3.7 (API 7, QSC_F_GO): AEL on a function's tile opens a stock page through the stock state machine.
@@ -542,7 +560,7 @@ def shared_recipe_records(page):
 
 
 MUTATIONS = (
-    'nocursoroff', 'nostrip', 'noclose', 'norange', 'nodialmax', 'nointerval', 'noourkey', 'nobind',
+    'nostrip', 'stripobject', 'stripnoresize', 'stripnocollapse', 'cursorgrid', 'cursornoon', 'stripimagehidden', 'h1sharedvar', 'h1norestore', 'h1minus1', 'h1nooff', 'noclose', 'norange', 'nodialmax', 'nointerval', 'noourkey', 'nobind',
     'noheader', 'nodialon', 'aelcode', 'nolook', 'footershared', 'footertop', 'fatmark',
     # 0.0.7test (Bei 2026-11-25: ours the way stock adds a function): no value group; the value group leaves one shared
     # object shown; our grey not type-gated (0.0.5's form: it played stock tiles' grey -- the white K); the marker gated
@@ -1131,16 +1149,32 @@ class Design:
         theirs = shared_recipe_records(self.page) if self.mutate != 'footershared' else set()
         skip = [pr for pr in g['pairs'] if pr in self.page.clips and self.page.clips[pr] in theirs]
         self.notes['footer_skipped'] = len(skip)
-        self.hold_from_d(g, skip=skip)
+        # 0.0.17test: the strip is drawn in the stock slots, so their parent Image (9148, is-visible 0 at D) is shown on
+        # our ids (its Footer clip is not one of the shared recipe's)
+        img = self.page.children(self.qsmode, 'Image')
+
+        def show_image(ob, _cid, p):
+            return 1 if ob == img and p.name == 'is-visible' and self.mutate not in ('nostrip', 'stripimagehidden') else None
+        self.hold_from_d(g, override=show_image, skip=skip)
 
     def footer_strip(self):
-        """Fix 2/3: the option strip of our functions, the stock footer's cursor and the dial arrows.
-        One object of ours under QSMode (where the stock footer holders live, so the holders' actions
-        resolve the same way): its events -- QS_QSMode in 49..72 -> 'Cursor' OFF (the empty stock box);
-        QSC_Arw == 1 / == 0 -> Root 'Arrow' ON / OFF (the container posts it per function: arrows only
-        with adjust).  Its children: N_SLOT label / small / approximate-small drawTexts on a 64 px grid
-        (QSC_FL/FS/FY<j>), and a toggleVisible (48_EXCL_HeadphoneVolume's form) whose child QSC_FB is
-        visible: boxes 0..14 (the stock cursor's drawRect) at the slots, 15 = none."""
+        """0.0.17test (Bei: option B2 -- the stock footer's own slots, today's geometry, no object of ours).
+        The stock strip: QSMode > Image 9148 > Image 9149 (layoutFlexBox: its children side by side, centred) > the ten
+        slots '1'..'10' (objectBase 92 x 74, drawImage, flexBoxItem), the stock Cursor 9113 (drawRect 92 x 74) under
+        QSMode.  Ours, all records in stock objects:
+          * every slot q: N_FROLE drawTexts (FOOT_RECT / FOOT_SIZE / FOOT_COLOR, 128 wide) bound to QSC_<role><q>;
+          * group Width (QSMode) at t(QSC_FW): frame 0 = the stock geometry (92 wide, the stock drawImage rect: posted on
+            stock ids), frame p = 2..7 = our pitch: every slot 64 p wide, its drawImage 0 x 0, the texts centred
+            (x 32 p - 64);
+          * group Count (QSMode) at t(QSC_FK): slot q collapsed unless q < QSC_FK (the options shown) -- the flex box
+            centres them, so slot q's centre is 512 + 32 p (2 q - m + 1), today's 64 px grid;
+          * groups Position / Size (QSMode): the stock Cursor at t(QSC_FB): x = 32 FB - 60 (1..31), 120 wide (FB >= 1;
+            92, its stock size, at FB 0);
+          * QSMode events (0.0.18test): QS_QSMode in 49..72 -> our four frames replayed from QSC_FK / QSC_FW / QSC_FB
+            (after the stock QS_QSMode event's Footer replay, which collapses the slots on our ids); QSC_Arw 1 / 0 ->
+            Arrow ON / OFF (v0.2.1's); QSC_FW / QSC_FK in 0..7 -> the two slot groups; QSC_FB in 1..31 or == 32 -> the
+            cursor groups (Position carries the box's is-visible: off at 0 and 32), == 0 -> the stock cursor size.
+        The Footer group itself holds D from t(49) (footer()), with the Image 9148 visible there."""
         P, ed = self.page, self.ed
         qsmode = self.qsmode
         holder = P.named('19', qsmode)
@@ -1156,100 +1190,210 @@ class Design:
                     if 'animationset' in fields(P.rec(a))[1]
                     and E.pool_str(be(P.data, P.field(a, 'animationset')[0])) == 'Arrow']
         check(len(on_arrow) == 1, 'EXCLChk: one Arrow ON')
+        on_cursor = [a for a in P.actions_of(excl, be(P.data, on_ev + 28))
+                     if 'animationset' in fields(P.rec(a))[1]
+                     and E.pool_str(be(P.data, P.field(a, 'animationset')[0])) == 'Cursor'
+                     and E.pool_str(be(P.data, P.field(a, 'interval')[0])) == 'ON']
+        check(len(on_cursor) == 1, 'EXCLChk: one Cursor ON (the named-interval play form)')
         eq_o = [o for o, _l, _n in P.events(excl) if P.comp(o) == 'appVariableChangeEvent'][0]
         check('equal-value' in fields(P.rec(eq_o))[1], 'EXCLChk equal event')
-        cont = next(self._ids)
-        self.notes['footer'] = dict(container=cont)
-        recs = [(bytes(self.obj_record(cont, qsmode, 'Image', 4)), []),
-                (self.base_record(cont, (1024.0, FOOT_H), (0.0, 0.0)), [])]
-        # QS_QSMode in [49, 72] -> Cursor OFF (local 1)
-        ev_o = [o for o, _l, _n in P.events(self.tiles[0]['icon01']) if P.comp(o) == 'appVariableChangeEvent'][0]
-        ev = bytearray(encode(P.rec(ev_o), {'variable-name': str5(pstr('QS_QSMode'), 0),
-                                            'range-upperlimit-value': struct.pack('>f', float(UI_LAST))},
-                              add=[('range-lowerlimit-value', struct.pack('>f', float(UI_FN0)))]))
-        act = bytearray(P.rec(off_acts[0]))
-        struct.pack_into('>III', act, 20, cont, 1, 1)
-        if self.mutate == 'nocursoroff':
-            struct.pack_into('>IIII', ev, 16, 0, 0xFFFFFFFF, cont, 1)
-            recs.append((bytes(ev), []))
-        else:
-            struct.pack_into('>IIII', ev, 16, 1, 0xFFFFFFFF, cont, 1)
-            recs += [(bytes(ev), []), (bytes(act), [])]
-        # QSC_Arw == 1 -> Arrow ON (local 2), == 0 -> Arrow OFF (local 3)
-        for lid, want, act_o in ((2, 1, on_arrow[0]), (3, 0, off_acts[1])):
-            e = bytearray(encode(P.rec(eq_o), {'variable-name': str5(0, 0)},
-                                 drop=() if want else ('equal-value',)))
-            if want:
-                e = bytearray(encode(bytes(e), {'equal-value': struct.pack('>f', 1.0)}))
-            struct.pack_into('>IIII', e, 16, 1, 0xFFFFFFFF, cont, lid)
-            a = bytearray(P.rec(act_o))
-            struct.pack_into('>III', a, 20, cont, lid, 1)
-            _c, ef = fields(bytes(e))
-            recs += [(bytes(e), [(ef['variable-name'][0], P_STR, S_ARW)]), (bytes(a), [])]
-        self.kind('appVariableChangeEvent', 3)
-        self.kind('controlAnimation', 2 if self.mutate == 'nocursoroff' else 3)
-        self.kind('objectBase')
-        self.added['objects'] += 1
-        n_child = 0
-        for j in range(N_SLOT):
-            for role in FOOT_ROLES:
-                oid = next(self._ids)
-                var = S_FL + N_SLOT * FOOT_ROLES.index(role) + j
-                recs.append((bytes(self.obj_record(oid, cont, 'String', 3)), []))
-                recs.append((self.base_record(oid, (SLOT_W, FOOT_H), (SLOT_GRID * j, 0.0)), []))
+        foot_play = [o for o in P.records_of(qsmode, 'controlAnimation')
+                     if E.pool_str(be(P.data, P.field(o, 'animationset')[0])) == 'Footer'
+                     and 'apply-frame' in fields(P.rec(o))[1]]
+        check(len(foot_play) == 1, "QSMode's Footer play (apply-frame QS_QSMode)")
+        img = P.children(qsmode, 'Image')
+        flex = P.children(img, 'Image')
+        slots = sorted([i for i, (_n, par) in P.objs.items() if par == flex], key=lambda o: P.obj_rec[o])
+        check([P.objs[o][0] for o in slots] == [str(j) for j in range(1, 11)], 'the ten stock footer slots')
+        check(len(slots) == STOCK_SLOTS, 'ten stock slots')
+        cursor = P.named('Cursor', qsmode)
+        rect_o, = P.records_of(cursor, 'drawRect')
+        donor_g = [g for g in P.groups_of(qsmode) if g['group'] == 'Cursor2'][0]
+        check(len(donor_g['entries']) == 1, 'Cursor2: one interval')
+        self.notes['footer'] = dict(slots=slots, cursor=cursor, groups={}, events={}, texts={})
+        lock = P.named('LockMessage')
+        dt_donor = P.rec(P.records_of(lock, 'drawText')[0])
+        hp = P.named('48_EXCL_HeadphoneVolume', P.children(self.tiles[0]['icon02'], 'QSMENU'))
+        bind_donor = P.rec([o for o, _l, _n in P.events(hp) if P.comp(o) == 'appVariableEvent'][0])
+        groups = {GS_SIZE: [], GS_SHOW: [], GS_CPOS: [], GS_CSIZE: []}
+        for q, slot in enumerate(slots):
+            base = P.local_max(slot) + 1
+            recs, txt_locals = [], []
+            for r, role in enumerate(FOOT_ROLES):
+                lt, lb = base + r, base + len(FOOT_ROLES) + r
                 rect, size = FOOT_RECT[role], FOOT_SIZE[role]
                 if self.mutate == 'footertop' and role in ('FP', 'FQ', 'FR'):
                     rect = FOOT_RECT['FL']                       # v0.2.2: one-line labels at the top
                 if self.mutate == 'fatmark' and role == 'FM':
                     rect, size = (0.0, 34.0, SLOT_W, 16.0), 16    # v0.2.2's mark
-                recs += self.text_records(oid, rect, size, var, FOOT_COLOR[role])
-                self.kind('objectBase')
-                self.added['objects'] += 1
-                n_child += 1
-        # the box: a toggleVisible bound to QSC_FB; children 0..14 boxes, 15 none
-        hp = P.named('48_EXCL_HeadphoneVolume', P.children(self.tiles[0]['icon02'], 'QSMENU'))
-        tv_o, = P.records_of(hp, tag=T_CTRL)
-        bind_o, = [o for o, _l, _n in P.events(hp) if P.comp(o) == 'appVariableEvent']
-        tog = next(self._ids)
-        self.notes['footer']['toggle'] = tog
-        recs.append((bytes(self.obj_record(tog, cont, 'Cursor', 3)), []))
-        recs.append((self.base_record(tog, (1024.0, FOOT_H), (0.0, 0.0)), []))
-        tv = bytearray(P.rec(tv_o))
-        struct.pack_into('>II', tv, 20, tog, 1)
-        bind = bytearray(encode(P.rec(bind_o), {'variable-name': str5(0, 0), 'component-id': struct.pack('>I', 1)}))
-        struct.pack_into('>III', bind, 16, 0, 0xFFFFFFFF, tog)
-        struct.pack_into('>I', bind, 28, 2)
-        _c, bf = fields(bytes(bind))
-        recs += [(bytes(tv), []), (bytes(bind), [(bf['variable-name'][0], P_STR, S_FB)])]
-        self.kind('objectBase'); self.kind(E.pool_str(be(P.data, tv_o + 8))); self.kind('appVariableEvent')
-        self.added['objects'] += 1
-        n_child += 1
-        cur = P.named('Cursor', qsmode)
-        rect_o, = P.records_of(cur, 'drawRect')
-        boxes = []
-        for j in range(N_SLOT + 1):
-            oid = next(self._ids)
-            boxes.append(oid)
-            last = j == BOX_NONE
-            recs.append((bytes(self.obj_record(oid, tog, 'Cursor', 1 if last else 2)), []))
-            x = 0.0 if last else SLOT_GRID * j + (SLOT_W - BOX_W) / 2
-            recs.append((self.base_record(oid, (0.0, 0.0) if last else (BOX_W, FOOT_H), (x, 0.0)), []))
-            self.kind('objectBase')
-            self.added['objects'] += 1
-            if not last:
-                dr = bytearray(encode(P.rec(rect_o), {'rect': struct.pack('>4f', 0.0, 0.0, BOX_W, FOOT_H)}))
-                struct.pack_into('>II', dr, 20, oid, 1)
-                recs.append((bytes(dr), []))
-                self.kind('drawRect')
-        self.notes['footer']['boxes'] = boxes
-        # children counts: the container's (texts + toggle), the toggle's (16); QSMode +1
-        o = bytearray(recs[0][0]); struct.pack_into('>I', o, 16, n_child); recs[0] = (bytes(o), [])
-        i_tog = [i for i, (r, _p) in enumerate(recs) if be(r, 0) == T_OBJECT and be(r, 20) == tog][0]
-        o = bytearray(recs[i_tog][0]); struct.pack_into('>I', o, 16, N_SLOT + 1); recs[i_tog] = (bytes(o), [])
-        anchor = self.tile_anchor(qsmode)
-        for data, patches in recs:
+                dt = bytearray(encode(dt_donor, {'text': str5(0, 0), 'rect': struct.pack('>4f', *rect),
+                                                 'font-size': struct.pack('>I', size)},
+                                      add=[('color', struct.pack('>I', FOOT_COLOR[role]))]))
+                struct.pack_into('>II', dt, 20, slot, lt)
+                var = S_FL + N_SLOT * r + q
+                bind = bytearray(encode(bind_donor, {'variable-name': str5(0, 0),
+                                                     'component-id': struct.pack('>I', 0 if self.mutate == 'nobind' else lt),
+                                                     'property-name': str5(pstr('text'), 0)}))
+                struct.pack_into('>III', bind, 16, 0, 0xFFFFFFFF, slot)
+                struct.pack_into('>I', bind, 28, lb)
+                _c, bf = fields(bytes(bind))
+                recs += [(bytes(dt), []), (bytes(bind), [(bf['variable-name'][0], P_STR, var)])]
+                self.kind('drawText'); self.kind('appVariableEvent')
+                txt_locals.append(lt)
+                self.notes['footer']['texts'][var] = (slot, lt)
+            c_size, c_show = base + 2 * len(FOOT_ROLES), base + 2 * len(FOOT_ROLES) + 1
+            di_o, = P.records_of(slot, 'drawImage')
+            di_rect = struct.unpack('>4f', P.field(di_o, 'rect')[1])
+            di_local = be(P.data, di_o + 24)
+            fb_o, = [o for o in P.records_of(slot) if P.at[o][0] != T_CLIP and P.comp(o) == 'flexBoxItem']
+            fb_local = be(P.data, fb_o + 24)
+            # the size group: frame 0 stock, frame p ours
+            # 0.0.19test: + frame W_OFF = the stock geometry again (the 'OFF' interval, played on stock ids)
+            frames = [0] + list(PITCHES) + ([] if self.mutate == 'h1nooff' else [W_OFF])
+            stockf = (0, W_OFF)
+            props = [('size', 0, 1, 0, [(t_of(f), f32(92.0 if f in stockf else 64.0 * f)) for f in frames]),
+                     ('rect', 2, 1, di_local, [(t_of(f), f32(di_rect[2] if f in stockf else 0.0)) for f in frames]),
+                     ('rect', 3, 1, di_local, [(t_of(f), f32(di_rect[3] if f in stockf else 0.0)) for f in frames])]
+            for lt, role in zip(txt_locals, FOOT_ROLES):
+                x0 = FOOT_RECT[role][0]
+                props.append(('rect', 0, 1, lt, [(t_of(f), f32(x0 if f in stockf else x0 + 32.0 * f - SLOT_W / 2))
+                                                 for f in frames]))
+            if self.mutate == 'stripnoresize':
+                props = props[:1]
+            recs.append((self.clip_record(slot, c_size, [pp for pp in props]), []))
+            groups[GS_SIZE].append(((slot, c_size), [len(pp[4]) for pp in props]))
+            # the shown group: slot q collapsed at frames m <= q
+            show = [(0, 1)] + ([(t_of(q + 1), 0)] if q + 1 <= QSC_FOOT_SHOWN else [])
+            if self.mutate == 'stripnocollapse':
+                show = [(0, 0)]
+            recs.append((self.clip_record(slot, c_show, [('collapse', 0, 0, fb_local, show)]), []))
+            groups[GS_SHOW].append(((slot, c_show), [len(show)]))
+            anchor = max(P.by_owner[slot])
+            for data, patches in recs:
+                ed.append(anchor, data, patches)
+            ed.add(P.obj_rec[slot], 8, 2 * len(FOOT_ROLES) + 2)            # n_local
+        # the cursor: position and size clips
+        cb = P.local_max(cursor) + 1
+        c_pos, c_sz = cb, cb + 1
+        pos_keys = [(t_of(b), f32(32.0 * b - BOX_W / 2)) for b in range(1, FB_NONE)]
+        if self.mutate == 'cursorgrid':
+            pos_keys = [(t_of(b), f32(64.0 * b - BOX_W / 2)) for b in range(1, FB_NONE)]
+        # 0.0.18test: the box's visibility is the Position frame's too (0 / FB_NONE: off, 1..31: on), so replaying the
+        # frame (the QS_QSMode event below) restores it -- no stock Cursor ON / OFF interval on our ids
+        vis_keys = [(0, 0), (t_of(1), 1), (t_of(FB_NONE), 0)]
+        rect = struct.unpack('>4f', P.field(rect_o, 'rect')[1])
+        sz = [(0, f32(92.0)), (t_of(1), f32(BOX_W))] + ([] if self.mutate == 'h1nooff' else [(t_of(B_OFF), f32(92.0))])
+        rr = [(0, f32(rect[2])), (t_of(1), f32(BOX_W))] + ([] if self.mutate == 'h1nooff' else [(t_of(B_OFF), f32(rect[2]))])
+        rl = be(P.data, rect_o + 24)
+        crecs = [(self.clip_record(cursor, c_pos, [('position', 0, 1, 0, pos_keys), ('is-visible', 0, 0, 0, vis_keys)]), []),
+                 (self.clip_record(cursor, c_sz, [('size', 0, 1, 0, sz), ('rect', 2, 1, rl, rr)]), [])]
+        groups[GS_CPOS].append(((cursor, c_pos), [len(pos_keys), len(vis_keys)]))
+        groups[GS_CSIZE].append(((cursor, c_sz), [len(sz), len(rr)]))
+        for data, patches in crecs:
+            ed.append(max(P.by_owner[cursor]), data, patches)
+        ed.add(P.obj_rec[cursor], 8, 2)
+        # the four groups of QSMode
+        ends = {GS_SIZE: t_of(max(PITCHES)), GS_SHOW: t_of(QSC_FOOT_SHOWN), GS_CPOS: t_of(FB_NONE), GS_CSIZE: t_of(FB_NONE)}
+        # 0.0.19test: Width / Size get a second interval 'OFF' at W_OFF / B_OFF (the stock geometry) -- the stock 'Cursor'
+        # group's form (OFF 0..33, ON 66..100), played by name like the stock 'Cursor ON' action
+        offs = {GS_SIZE: W_OFF, GS_CSIZE: B_OFF}
+        two_g = [g for g in P.groups_of(qsmode) if g['group'] == 'Cursor'][0]
+        check([e['name'] for e in two_g['entries']] == ['OFF', 'ON'], "QSMode's Cursor group: OFF / ON")
+        grecs = []
+        for name, members in groups.items():
+            pairs = [pc for pc, _k in members]
+            dg = two_g if name in offs else donor_g
+            head = bytearray(P.data[dg['at']:dg['pairs_at']])
+            tail = P.data[dg['pairs_end']:dg['pairs_end'] + 8]
+            struct.pack_into('>I', head, 16, len(pairs))
+            struct.pack_into('>I', head, 20, pstr(name))
+            struct.pack_into('>I', head, 28, pstr(name))
+            struct.pack_into('>I', head, 32, 0)
+            struct.pack_into('>I', head, 36, ends[name])
+            if name in offs:                                              # entry 2 (21 bytes on): 'OFF'
+                struct.pack_into('>III', head, 49, pstr('OFF'), t_of(offs[name]), t_of(offs[name] + 1))
+            grp = bytearray(head + b''.join(struct.pack('>II', ob, c) for ob, c in pairs) + tail)
+            struct.pack_into('>I', grp, 4, len(grp))
+            grecs.append(bytes(grp))
+            self.added['groups'].append((be(head, 8), be(head, 12), len(pairs)))
+            for _pc, keys in members:
+                self.added['pairs'].append((None, keys))
+            self.notes['footer']['groups'][name] = pairs
+        ed.add(P.obj_rec[qsmode], 12, len(groups))                       # n_groups
+        # QSMode's events: each with its own local, its actions copied from stock ones
+        lid0 = P.local_max(qsmode) + 1 + self.extra_locals.get(qsmode, 0)
+        ev_rng = [o for o, _l, _n in P.events(self.tiles[0]['icon01']) if P.comp(o) == 'appVariableChangeEvent'][0]
+        play = P.rec(foot_play[0])
+
+        def range_ev(var_name, var_idx, lo, hi):
+            vals = {'variable-name': str5(pstr(var_name) if var_name else 0, 0),
+                    'range-upperlimit-value': struct.pack('>f', float(hi))}
+            return bytearray(encode(P.rec(ev_rng), vals, add=[('range-lowerlimit-value', struct.pack('>f', float(lo)))]))
+
+        def eq_ev(value):
+            e = bytearray(encode(P.rec(eq_o), {'variable-name': str5(0, 0)}, drop=() if value else ('equal-value',)))
+            if value:
+                e = bytearray(encode(bytes(e), {'equal-value': struct.pack('>f', float(value))}))
+            return e
+
+        def play_act(group, var):
+            a = bytearray(encode(play, {'animationset': str5(pstr(group), 0), 'interval': str5(pstr(group), 0),
+                                        'apply-frame': str5(0, 0)}))
+            _c, af = fields(bytes(a))
+            return a, [(af['apply-frame'][0], P_STR, var)]
+
+        evs = []                      # (event bytes, event patches, [(action bytes, action patches)])
+        # 0.0.19test (H1; GUI_ENGINE_RULES R23-R26, camera 2026-11-28 probe2): no QS_QSMode replay (0.0.18test relied on
+        # the order of our range event against the stock mask-0 Footer event: never measured).  Instead, per id ui of
+        # ours, its own three frame variables, which the container sets to -1 whenever the focus leaves ui (and when QS
+        # is left on it): entering ui always changes them, so their events fire (R23) and play after the Footer replay
+        # that collapsed the slots (R24).  The stock geometry on stock ids: a QS_QSMode 0..48 event (R26) plays the
+        # 'OFF' interval of Width and Size (the stock cursor's 92 px); a stock id's slot collapse / images / cursor place
+        # are the stock Footer's and holders' own.
+        off_play = P.rec(on_cursor[0])
+
+        def named_act(group, interval):
+            return bytearray(encode(off_play, {'animationset': str5(pstr(group), 0), 'interval': str5(pstr(interval), 0)})), []
+        evs.append((eq_ev(1), S_ARW, [(bytearray(P.rec(on_arrow[0])), [])]))
+        evs.append((eq_ev(0), S_ARW, [(bytearray(P.rec(off_acts[1])), [])]))
+        if self.mutate != 'h1norestore':
+            evs.append((range_ev('QS_QSMode', None, 0, UI_FN0 - 1), [],
+                        [named_act(GS_SIZE, 'OFF'), named_act(GS_CSIZE, 'OFF')]))
+        lo = -1 if self.mutate == 'h1minus1' else 0
+        for j in range(N_IDS):
+            w, k, b = (S_FW, S_FK, S_FB) if self.mutate == 'h1sharedvar' else (S_IDW + j, S_IDK + j, S_IDB + j)
+            evs.append((range_ev(None, w, lo, max(PITCHES)), w, [play_act(GS_SIZE, w)]))
+            evs.append((range_ev(None, k, lo, QSC_FOOT_SHOWN), k, [play_act(GS_SHOW, k)]))
+            evs.append((range_ev(None, b, max(lo, 1) if lo >= 0 else lo, FB_NONE), b,
+                        ([] if self.mutate == 'cursornoon' else [play_act(GS_CPOS, b)]) + [play_act(GS_CSIZE, b)]))
+        recs = []
+        for i, (ev, var, acts) in enumerate(evs):
+            lid = lid0 + i
+            struct.pack_into('>IIII', ev, 16, len(acts), 0xFFFFFFFF, qsmode, lid)
+            eps = []
+            if var is not None and not isinstance(var, list):
+                _c, ef = fields(bytes(ev))
+                eps = [(ef['variable-name'][0], P_STR, var)]
+            recs.append((bytes(ev), eps))
+            for j, (a, aps) in enumerate(acts):
+                a = bytearray(a)
+                struct.pack_into('>III', a, 20, qsmode, lid, j + 1)
+                recs.append((bytes(a), aps))
+                self.kind('controlAnimation')
+            self.kind('appVariableChangeEvent')
+            self.notes['footer']['events'][lid] = len(acts)
+        self.extra_locals[qsmode] = self.extra_locals.get(qsmode, 0) + len(evs)
+        ed.add(P.obj_rec[qsmode], 8, len(evs))                           # n_local
+        anchor = max(P.by_owner[qsmode])
+        for data, patches in recs + [(g, []) for g in grecs]:
             ed.append(anchor, data, patches)
-        ed.add(P.obj_rec[qsmode], 16, 1)
+        if self.mutate == 'stripobject':                                  # the mutant: one object of ours in the strip
+            oid = next(self._ids)
+            ed.append(self.tile_anchor(qsmode), bytes(self.obj_record(oid, qsmode, 'String', 1)))
+            ed.append(self.tile_anchor(qsmode), self.base_record(oid, (1024.0, FOOT_H), (0.0, 0.0)))
+            ed.add(P.obj_rec[qsmode], 16, 1)
+            self.added['objects'] += 1
+            self.kind('objectBase')
 
     def dial_on(self):
         """T2: QS_QSMode in 49..72 -> the 'Dial' ON interval of DialKeyEvent

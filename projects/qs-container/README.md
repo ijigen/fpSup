@@ -1,4 +1,69 @@
-# QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.15test（離線候選）
+# QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.19test（離線候選）
+
+## 0.0.19test（候選；2026-11-28，FOOTER_STOCK_SURVEY.md 的 H1、probe2 量完 R23–R26 之後；離線，沒上機）
+
+- **基底**：0.0.15test（上機過）＋ 0.0.16test（編輯頁不加標題物件）＋ 0.0.17test 的「字畫在原廠底下 10 格」與四個版面群組（Width／Count／Position／Size）。
+  0.0.17／0.0.18 的觸發方式（單一 QSC_FW／FK／FB、0.0.18 的 QS_QSMode 重播）**拿掉**。0.0.16–0.0.18 沒發布。
+- **H1 觸發**（全部 [實機] 規則：R3／R4／R5／R6／R7／R9／R13／R23–R26）：
+  - 每個我們的 id（UI 49..72）自己三個 int：`QSC_W<ui>`（格寬影格 2..7）、`QSC_K<ui>`（顯示幾格 0..7）、`QSC_B<ui>`（框 1..32），開機登記為 −1。
+  - `qc_focus` → `qc_frames`：焦點在 ui 時貼它的三個值；焦點離開 ui（到任何 id）或關 QS 時把那三個貼 −1（原廠 FPS `QS_EXCL21 ← -1` 的形式）。
+    所以每次進入都是「−1 → 值」的變化 → 事件一定發（R23），而且在 Footer 重播之後套用（R24）；關 QS 時的 −1 撐到下次開（R25）。
+  - QSMode 事件：每個 id 三個範圍事件（0..7、0..7、1..32，不含 −1），播對應群組、影格 = 那個變數。
+  - 原廠格還原：QSMode 一個「QS_QSMode 0..48」事件（R26）播 Width 與 Size 的 `OFF` 區段（原廠 `Cursor` 群組的兩段式，`OFF` 影格 = 92 px 格、原廠圖框、92 px 框）。
+    原廠格的格子收起／圖／框的位置是原廠 Footer 與 holder 自己的。
+- **子 QS 的 id**：沿用 65..72 跨功能共用（不另開 per-list id）——每個 id 自己的變數＋離開設 −1 已讓「同一 id、不同功能」每次進入都觸發；
+  原廠也有跨功能共用變數的先例（COLOR 與陰影補正共用 QS_SCROLL_ItemNoS），另開 id 要延長所有 id 區間，調查不支持。子 QS 開關時的時序（U5）**沒量**。
+- **沒動**：uishare 分享配方的 6 個 Footer clip（格子 3..8 cid 3）、Cursor7；底下那排不加物件（page_audit：QSMode 底下 0 個）。
+- **測試**：`StripLayout.test_focus_walk_shows_each_tiles_strip`（用 C harness 真的貼值，GUI 模型只用 [實機] 規則：Footer 在 t(id) 重播→我們的 QS_QSMode 事件→hook 的貼值同輪合併、變了才觸發），
+  走 A → B → A → 原廠 → A → 轉盤 → 原廠 → 原廠 → A → 關 QS → 開 QS → … → 原廠；`test_frames_reset_when_leaving`；`PageStrip` 事件清單、`OFF` 影格 = 原廠幾何。
+  突變：離開不設 −1（= 0.0.17 SS3689）、關 QS 不設 −1、−1 在值之前貼、框貼到別的 id、登記為 0、事件共用單一變數、沒有原廠還原、範圍含 −1、沒有 OFF 影格 —— 都抓到。
+- **沒測**：上機；子 QS（U5）；原廠格的游標位置／Cursor ON-OFF（原廠 holder 事件，模型沒放）；箭頭 QSC_Arw 的「2 再 adj」同輪合併（v0.2.1 起就這樣，不在這版範圍）；
+  開 QS 時頁面是重建還是快取（若快取、而且上次在我們的格關、這次在原廠格開，格寬由還原事件處理——只在 QS_QSMode 有變時發）；熱重開、錄影中。
+
+
+## 0.0.18test（候選；2026-11-28，0.0.17test 上機 SS3689 失敗後；離線，沒上機；`out/fpSup/QS-Share_v0.0.18test.BIN` 253,144 B sha256 cee15286…）
+
+- **上機看到的**：RECIPE 之後到 FPS（gui geti FW 2、FK 7、FB 12）、RES 選項列空白，只剩一個空框在 x 452；RECIPE 有時也空（Bei）。
+- **成因** [推，資料＋SS3689 的數值；沒量]：每次 QS_QSMode 變，QSMode 自己的原廠事件重播 Footer 群組，在我們的 id 上把格子全部 collapse（格子 1、2、9、10 在 D 影格、
+  分享配方的 3..8 在 t(48)）；我們的格子只靠 QSC_FK/FW/FB 的「變化」事件恢復。0.0.17test 先發哨兵 99 再發值，但 GUI 把同一個變數在同一輪的貼文合併：
+  7 → 99 → 7 = 沒變、沒事件，格子留在 collapse（文字有貼但看不到）。FPS 與 RECIPE 都是 7 個選項，所以 RECIPE → FPS 必壞；RECIPE 只在前一格的影格剛好相同時壞（間歇）。
+  我們的貼文與焦點變化誰先處理也可能每輪不同。
+- **修法**：我們自己的 QS_QSMode 事件（49..72，跟原廠的同一個變數、排在它後面）改成依當下的 QSC_FK/FW/FB 重播四個影格（Count、Width、Position、Size）；
+  框的顯示也放進 Position 影格（FB 32 = 關），所以重播也會還原它；拿掉哨兵。不管貼文或焦點變化先到，最後套用的都是這一格的影格。
+- **測試**：`StripLayout.test_focus_walk_keeps_the_options_posts_first`／`_focus_first`：用頁面資料的 QSMode 事件做 GUI 一輪的模型（同一輪合併、事件依記錄順序），
+  走 RECIPE（2,7,20）→ FPS（2,7,12）→ RES（2,3,16）→ RECIPE（2,7,20），兩種先後都檢查顯示格、寬度、框的位置／寬／顯示。
+  突變 `noreplay`（0.0.17test 的資料）兩個都失敗，重現 SS3689。
+- **沒測**：上機；同一輪內我們的 QS_QSMode 事件確實在原廠 Footer 那個之後跑（記錄順序與本地編號都在後，沒證明）；模型裡「合併」是從 SS3689 推的。
+
+## 0.0.17test（候選；2026-11-28，Bei 選 B2：選項列放進原廠頁尾的 10 個格子，外觀跟現在一樣；併入沒部署過的 0.0.16test；離線，沒上機；`out/fpSup/QS-Share_v0.0.17test.BIN` 253,016 B sha256 5244e955…）
+
+- **拿掉**：選項列的 168 個物件（容器、150 個 String、框的切換物件與 16 個框）。page_audit：QS_CINE 上我們的物件剩 15 個（8 個格子 String、Check、2 個 ChangeScreen、轉盤提示 String＋3 個 BG），QSMode 底下 0 個。
+- **原廠格子**：QSMode > Image 9148 > Image 9149（layoutFlexBox：子物件並排、置中）> 格子 '1'..'10'（92×74、drawImage、flexBoxItem）；游標 Cursor 9113（drawRect 92×74）。
+  - 每個格子加 10 個角色 drawText（rect／字級／顏色同以前）綁 `QSC_<角色><q>`（q = 原廠格子序號），和兩個我們的 clip。
+  - QSMode 加四個群組（名字用原廠字串池的字）：`Width`（影格 QSC_FW：0 = 原廠幾何 92 寬、原廠 drawImage rect；p = 2..7：64p 寬、drawImage 0、文字置中）、
+    `Count`（影格 QSC_FK：q ≥ m 的格子 collapse）、`Position`／`Size`（影格 QSC_FB：游標 x = 32·FB − 60、寬 120；FB 0 = 原廠 92 寬）。
+  - QSMode 加八個事件：舊容器的三個（QS_QSMode 49..72 → Cursor OFF；QSC_Arw 1／0 → Arrow ON／OFF）、QSC_FW 0..7、QSC_FK 0..7、QSC_FB 1..31（Cursor ON＋游標兩群組）、
+    QSC_FB == 0（原廠游標大小）、QSC_FB == 32（Cursor OFF）。
+  - Footer 群組：我們的 id 上 9148 顯示（D 影格是隱藏）；分享配方佔用的 6 個 Footer clip（格子 3..8）不動。
+- **qsct.c**：選項 q 放原廠格子 q；每次 footer() 發 QSC_FW／QSC_FK／QSC_FB，各先發哨兵 99（沒有事件接），讓我們的影格在原廠 Footer 群組之後重播；原廠 id 只發 FW 0、FB 0。名字表 +QSC_FW、QSC_FK（224）。
+  寬度規則（p 2..7、最多 7 個）不變，所以長第二行（"25.3ms H2004"）跟現在一樣。
+- **預覽**：`notes/footer-strip/strip_0017_preview.png`（第 2 列依頁面資料放：格子中心 128…896、框 x 452 寬 120，跟 SS3683 一樣；SS3686 的 FORMAT 列也是我們的 SL FORMAT，不是原廠）。
+- **測試**：`StripLayout`（原廠 flex 規則取自 Cursor2/7/10；每個 (p, m) 的顯示格、寬度、中心、文字與 drawImage rect；影格 0 還原原廠；游標在顯示格上；9148 在 t(49..72) 顯示；
+  選項列不加物件 = 那 15 個；原廠 id 上原廠值不變：每個原廠 clip 的每個屬性在 t(0..48)、每個原廠群組的配對）、`PageStrip`／`MainQS.drawn` 改寫、`Footer` 補原廠 id 的 FW/FB；
+  頁尾的格位測試經 `grid()` 換算回舊的 64 px 格位，期望值不變。新突變 10 個。
+- **沒測**：上機（flex 會不會因 clip 重排、我們的重播與原廠 Footer 的先後、游標大小還原）；像素級畫面（預覽是模型＋SS3683 裁切）；res-custom／OG 卡同時在時。
+
+## 0.0.16test（候選；2026-11-27，Bei：不加物件；離線，沒上機；`out/fpSup/QS-Share_v0.0.16test.BIN` 270,808 B sha256 4918ded0…）
+
+- **拿掉**：自訂 QS 編輯頁每格的 `String` 文字標題物件（v0.3.6 `editor_title.py`，兩頁 × 8 格，S_TITLE／S_BLANK 鍵）。標題功能現在用自己的圖（0.0.14／0.0.15）。
+  `build_qsct.py` 不再組這些記錄；`qsct.c` `sel_value` 刪掉 S_TITLE／S_BLANK。`editor_title.py` 留著，只給突變 `addtitle` 用。
+- **編輯頁現在**：頁面複本的記錄種類與數量、物件（id、名字、父物件）跟原廠完全相同（`EditorPages.test_editor_adds_no_object`，2 個與 16 個功能）。
+  我們的 id 只在：原廠 clip 內 t(id) 的 key（Icon01_CINE 圖、index 列、string 名字）、Icon01_CINE 事件上限 48→48+N、間隔終點、清單上限 31→31+N、總數兩位數字圖。
+- **後果**：標題功能若用原廠圖名（Sensor Lab 不是；QSTest 是），編輯頁格子空白（圖寬高 0、沒有文字）。QS 頁本來就是這樣（標題文字在我們的 member 裡，QS 頁照舊）。
+- **還留著的非原廠作法（見回報，沒改）**：id ≥ 54 的 key 蓋掉 W91C1（fp L）雙胞胎半段在 t ≥ 1800 的 key（值，與插值旗標改成 step）；
+  K_FRAG／K_FPATCH／K_ADDC 在產品版沒有任何編輯（只剩突變用）。
+- **測試**：全部 unittest 過；突變 `editor: the v0.3.6 title objects added again`（addtitle）被抓到；v0.3.6 標題的突變隨程式移除。
+- **沒測**：上機（編輯頁、選取、OK 進清單、存檔）；用原廠圖名的標題功能在編輯頁的空白格。
 
 ## 0.0.15test（候選；2026-11-27，0.0.14test 上機 SS3684 後，Bei 定：清單列另做小圖；離線，沒上機；`out/fpSup/QS-Share_v0.0.15test.BIN` 283,544 B sha256 17604a93…）
 
