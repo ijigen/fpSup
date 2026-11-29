@@ -233,7 +233,7 @@ typedef uint8_t u8;
 #define N_SLOT    15u             /* footer slot positions (qs_page_data.N_SLOT) */
 #define BOX_NONE  15u
 #define N_WIN     7u              /* footer options shown at once */
-#define N_NAMES   222u            /* qs_page_data.NAMES (0.0.8test: + QSC_F1..8) */
+#define N_NAMES   372u            /* qs_page_data.NAMES (0.0.8test: + QSC_F1..8; 0.1.4test: + 150 footer frames) */
 #define NAME_BYTES 12u
 #define S_KEY 0u
 #define S_L   1u
@@ -272,6 +272,8 @@ typedef uint8_t u8;
  * frame -- a change, so the event runs.  basis: stock value groups key Digits3.text per frame (21_MV_FrameRate); private
  * string ids in text keys resolve through the core (editor page E4 titles, camera 10-29). */
 #define S_FRM (S_GO + 5u)
+#define S_FRI (S_FRM + 8u)        /* 0.1.4test: QSC_<role>I<j> (int): footer slot j, role: S_FRI + N_SLOT * role + j */
+#define RING  2u                  /* qs_page_data.RING */
 #define BIG_MAX 0xFFFFu           /* 0.0.9test: no cut (0.0.8test: 13, Digits' glyph slots; Digits is no longer used) */
 #define CODE_MARK0 8u             /* QSC_Key 8 + k: tile k's marker fired (its type on at the stock ids) */
 #define DH_BYTES 128u             /* qs_page_data.DIAL_TEXT_BYTES: each guide text's slot (API 4, API 3 steps) */
@@ -307,7 +309,7 @@ typedef uint8_t u8;
 enum { R_L = 0, R_V, R_S, R_Y, N_ROLE };
 enum { FONT_PLAIN = 0, FONT_BIG = 1, FONT_SMALL = 2 };
 enum { Q_SET = 1, Q_ADD = 2, Q_INS = 3, Q_APP = 4 };
-enum { P_STR = 1, P_LOOK = 2, P_GO = 3, P_TXT = 4 };   /* 0.0.8test P_TXT: arg k*8 + role*2 + sel */
+enum { P_STR = 1, P_LOOK = 2, P_GO = 3, P_TXT = 4, P_FRING = 5 };   /* 0.0.8test P_TXT: arg k*8 + role*2 + sel */
 struct qt { u32 pos, len, fnv, out_len, op_first, op_n, patch_first, patch_n, n_out; };
 struct qop { u32 at; u8 kind, z0; u16 z1; u32 a, b; };
 struct qpatch { u32 out; u16 kind, arg; };
@@ -1310,6 +1312,12 @@ static u32 qc_patch_value(const struct st *s, u32 kind, u32 arg, u32 n, u32 *v)
         *v = (u32)(uintptr_t)(s->block + s->cfg->go_text_off) - SL_ALIAS;
         return 1;
     }
+    if (kind == P_FRING) {                                /* 0.1.4test: footer slot j, role r, frame i -> its buffer */
+        u32 i = arg % RING, jr = arg / RING, j = jr / N_FROLE, r = jr % N_FROLE;
+        if (j >= N_SLOT) return 0;
+        *v = (u32)(uintptr_t)&s->ftxt[j][r][i][0] - SL_ALIAS;
+        return 1;
+    }
     if (kind == P_TXT) {                                  /* 0.0.8test: a tile text buffer's private id */
         if (arg >= 8u * N_ROLE * 2u) return 0;
         *v = (u32)(uintptr_t)&s->txt[arg >> 3][(arg >> 1) & 3u][arg & 1u][0] - SL_ALIAS;
@@ -1407,7 +1415,8 @@ static u32 qc_qs_build(struct st *s, u32 n)
     if (!app || (app & 3u)) return 6;
     for (u32 k = 0; k < N_NAMES; k++) {
         u32 text = !(k == S_KEY || k - S_G < 8u || k == S_FB || k == S_ARW || k - S_LW < 8u || k - S_SW < 8u ||
-                     k == S_GO || k == S_DHB || k == S_RT || k == S_MK || k - S_FRM < 8u), def[3];
+                     k == S_GO || k == S_DHB || k == S_RT || k == S_MK || k - S_FRM < 8u ||
+                     k - S_FRI < 10u * N_SLOT), def[3];
         def[0] = text ? VAR_TEXT : 0u;
         def[1] = (u32)(uintptr_t)qc_name(s, k);
         def[2] = text ? (u32)(uintptr_t)qc_blank(s) : k == S_FB ? BOX_NONE : 0u;
@@ -1923,7 +1932,17 @@ static void qc_foot_text(struct st *s, u32 j, u32 role, const char *t)
 {
     char tmp[FT_BYTES];                   /* S_FL, S_FS, S_FY, S_FG, S_FC, S_FN, S_FM, S_FP, S_FQ, S_FR: N_SLOT each */
     qc_expand(s, tmp, FT_BYTES, t, FONT_PLAIN);
-    qc_post_buf(s, S_FL + N_SLOT * role + j, &s->ftxt[j][role][0][0], FT_BYTES, &s->f_sel[j][role], tmp);
+    /* 0.1.4test: into the other frame's buffer, then the frame number -- one variable per text (R28), no POST_STR */
+    char *cur = &s->ftxt[j][role][s->f_sel[j][role]][0];
+    u32 i = 0;
+    while (i < FT_BYTES && tmp[i] == cur[i] && tmp[i]) i++;
+    if (i < FT_BYTES && tmp[i] == cur[i]) return;
+    u32 f = s->f_sel[j][role] ^ 1u;
+    char *nb = &s->ftxt[j][role][f][0];
+    for (i = 0; i < FT_BYTES; i++) { nb[i] = tmp[i]; if (!tmp[i]) break; }
+    s->f_sel[j][role] = f;
+    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_FRI + N_SLOT * role + j), f);
+    s->posts++;
 }
 
 /* In the sub-QS / fine mode: "MENU Back" only when MENU returns (cfg CF_MENU_BACK); live run 3: MENU also ran

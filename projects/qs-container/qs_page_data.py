@@ -113,7 +113,8 @@ NAMES = ['QSC_Key'] + [f'QSC_L{k}' for k in range(1, 9)] + [f'QSC_V{k}' for k in
         [f'QSC_FS{j}' for j in range(N_SLOT)] + [f'QSC_FY{j}' for j in range(N_SLOT)] + \
         [f'QSC_F{r}{j}' for r in 'GCNMPQR' for j in range(N_SLOT)] + ['QSC_FB', 'QSC_Arw'] + \
         [f'QSC_LW{k}' for k in range(1, 9)] + [f'QSC_SW{k}' for k in range(1, 9)] + ['QSC_Go'] + ['QSC_DH', 'QSC_DHB'] + ['QSC_Rt', 'QSC_Mk'] + \
-        [f'QSC_F{k}' for k in range(1, 9)]
+        [f'QSC_F{k}' for k in range(1, 9)] + \
+        [f'QSC_{r}I{j}' for r in ('FL', 'FS', 'FY', 'FG', 'FC', 'FN', 'FM', 'FP', 'FQ', 'FR') for j in range(N_SLOT)]
 S_KEY, S_L, S_V, S_G, S_S, S_Y = 0, 1, 9, 17, 25, 33
 S_FL, S_FS, S_FY = 41, 41 + N_SLOT, 41 + 2 * N_SLOT
 S_FG, S_FC, S_FN, S_FM = (41 + r * N_SLOT for r in range(3, 7))   # v0.2.2 roles
@@ -139,8 +140,14 @@ CODE_RETRY, CODE_MARK0 = 7, 8      # qsct.c: QSC_Key codes from our page objects
 S_FRM = S_MK + 1
 INT_NAMES = {S_KEY, S_FB, S_ARW, S_GO, S_DHB, S_RT, S_MK} | set(range(S_G, S_G + 8)) | set(range(S_LW, S_SW + 8)) | \
     set(range(S_FRM, S_FRM + 8))
+# 0.1.4test (QS_UIC_WAY_DESIGN.md; on 0.0.14test): the footer strip's 150 texts by frame, one variable per text (R28):
+# QSC_<role>I<j> = S_FRI + N_SLOT * role + j (int), each playing its object's clip of RING text keys (ftxt buffers)
+S_FRI = S_FRM + 8
+RING = 2
+INT_NAMES |= set(range(S_FRI, S_FRI + 10 * N_SLOT))
 # patch kinds (qsct.c P_*); P_GO: the go request text's private id (a buffer in the BIN, not a name)
-P_STR, P_LOOK, P_GO, P_TXT = 1, 2, 3, 4   # P_TXT (0.0.8test): arg k*8 + role*2 + sel, a tile text buffer
+P_STR, P_LOOK, P_GO, P_TXT, P_FRING = 1, 2, 3, 4, 5   # P_TXT (0.0.8test): arg k*8 + role*2 + sel, a tile text buffer;
+# P_FRING (0.1.4test): arg (j*10 + role)*RING + i, footer slot j's text buffer ftxt[j][role][i]
 # v0.3.7 (API 7, QSC_F_GO): AEL on a function's tile opens a stock page through the stock state machine.
 # The request text is a private string the container fills only for a go (empty otherwise: the change
 # event also fires whenever the QS page is built, and an empty request asks for nothing -- loader v4's
@@ -1133,6 +1140,55 @@ class Design:
         self.notes['footer_skipped'] = len(skip)
         self.hold_from_d(g, skip=skip)
 
+    # -- 0.1.4test: a text by frame, the stock form (QS_UIC_WAY_DESIGN.md §2; emufp-lab, qs-uic 0.1.2test) ------------
+    def _stock_value(self):
+        """Donors: QS_CINE4's QSMENU event '21_1' (MV_FrameRate) and its controlAnimation, Icon02's group
+        21_MV_FrameRate (one entry, no extras)."""
+        P = self.page
+        t = self.tiles[3]
+        qm = P.named('QSMENU', t['icon02'])
+        ev = [o for o, _l, n in P.events(qm) if n == '21_1']
+        check(len(ev) == 1, 'QSMENU 21_1')
+        acts = [a for a in P.actions_of(qm, be(P.data, ev[0] + 28)) if P.comp(a) == 'controlAnimation']
+        check(acts, '21_1 controlAnimation')
+        g = [x for x in P.groups_of(t['icon02']) if x['group'] == '21_MV_FrameRate']
+        check(len(g) == 1, 'group 21_MV_FrameRate')
+        return ev[0], acts[0], g[0]
+
+    def ring_event(self, oid, var, local=2):
+        """appVariableChangeEvent(var, type 3: on-visible + change) -> controlAnimation(owner oid, '21_MV_FrameRate',
+        apply-frame var); local 2 (the binding's place)."""
+        P = self.page
+        ev_o, act_o, _g = self._stock_value()
+        ev = bytearray(encode(P.rec(ev_o), {'variable-name': str5(0, 0)}, add=[('type', struct.pack('>I', 3))]))
+        struct.pack_into('>IIII', ev, 16, 1, 0xFFFFFFFF, oid, local)
+        act = bytearray(encode(P.rec(act_o), {'animationset-owner': struct.pack('>I', oid), 'apply-frame': str5(0, 0)}))
+        struct.pack_into('>III', act, 20, oid, local, 1)
+        _c, ef = fields(bytes(ev))
+        _c, af = fields(bytes(act))
+        self.kind('appVariableChangeEvent'); self.kind('controlAnimation')
+        return [(bytes(ev), [(ef['variable-name'][0], P_STR, var)]), (bytes(act), [(af['apply-frame'][0], P_STR, var)])]
+
+    def ring_clip_group(self, oid, cid, kind, base):
+        """The clip `cid`: drawText (component 1) text keys at t(0..RING-1) = patched buffer ids (kind, base + i), and
+        the group '21_MV_FrameRate' owned by oid with that one pair."""
+        P = self.page
+        _e, _a, g = self._stock_value()
+        clip = bytearray(self.clip_record(oid, cid, [('text', 0, 2, 1, [(t_of(i), 0) for i in range(RING)])]))
+        patches = [(28 + 20 + 10 * i + 6, kind, base + i) for i in range(RING)]
+        grec = bytearray(P.rec(g['at']))
+        nA, nB, nC = struct.unpack_from('>III', grec, 8)
+        check(nA == 1 and nB == 0, 'stock 21_MV_FrameRate: one entry, no extras')
+        head = bytearray(grec[:28 + 21])
+        struct.pack_into('>III', head, 8, 1, 0, 1)
+        struct.pack_into('>I', head, 24, oid)
+        struct.pack_into('>I', head, 28 + 8, t_of(RING - 1))
+        out = bytearray(bytes(head) + struct.pack('>II', oid, cid) + grec[28 + 21 + 8 * nC:])
+        struct.pack_into('>I', out, 4, len(out))
+        self.added['pairs'].append((None, [RING]))
+        self.added['groups'].append((1, 0, 1))
+        return [(bytes(clip), patches), (bytes(out), [])]
+
     def footer_strip(self):
         """Fix 2/3: the option strip of our functions, the stock footer's cursor and the dial arrows.
         One object of ours under QSMode (where the stock footer holders live, so the holders' actions
@@ -1195,14 +1251,24 @@ class Design:
             for role in FOOT_ROLES:
                 oid = next(self._ids)
                 var = S_FL + N_SLOT * FOOT_ROLES.index(role) + j
-                recs.append((bytes(self.obj_record(oid, cont, 'String', 3)), []))
+                ring = self.mutate != 'nofootring'
+                obj = bytearray(self.obj_record(oid, cont, 'String', 4 if ring else 3))
+                if ring:
+                    struct.pack_into('>I', obj, 12, 1)            # 0.1.4test: one group, the text frames
+                recs.append((bytes(obj), []))
                 recs.append((self.base_record(oid, (SLOT_W, FOOT_H), (SLOT_GRID * j, 0.0)), []))
                 rect, size = FOOT_RECT[role], FOOT_SIZE[role]
                 if self.mutate == 'footertop' and role in ('FP', 'FQ', 'FR'):
                     rect = FOOT_RECT['FL']                       # v0.2.2: one-line labels at the top
                 if self.mutate == 'fatmark' and role == 'FM':
                     rect, size = (0.0, 34.0, SLOT_W, 16.0), 16    # v0.2.2's mark
-                recs += self.text_records(oid, rect, size, var, FOOT_COLOR[role])
+                txt = self.text_records(oid, rect, size, var, FOOT_COLOR[role])
+                if ring:                                           # 0.1.4test: the text by frame (stock form)
+                    r = FOOT_ROLES.index(role)
+                    txt = txt[:1] + self.ring_event(oid, S_FRI + N_SLOT * r + j)
+                    self.added['kinds']['appVariableEvent'] -= 1
+                    txt += self.ring_clip_group(oid, 3, P_FRING, (j * len(FOOT_ROLES) + r) * RING)
+                recs += txt
                 self.kind('objectBase')
                 self.added['objects'] += 1
                 n_child += 1

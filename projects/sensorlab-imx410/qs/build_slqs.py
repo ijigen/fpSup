@@ -259,6 +259,7 @@ def settings_record(source):
 
 REC_DELAY_DEFINE = '-DAP_REC_DELAY_TEST=1'     # 0.0.2test: the REC-start delay TEST build (apply/ap.c H_RECDLY)
 REC_DELAY_RESERVE = 0x800                      # struct ap_rd (800 B) + the hook's veneer and pointer in struct ap
+EMU_NO_LV_DEFINE = '-DAP_EMU_NO_LV=1'      # 2026-11-30: EmuFP UI tests in CinemaDNG (apply/ap.c ap_lv_stop/start)
 PURPLE_DEFINE = '-DAP_PURPLE_TEST=1'           # 0.0.3test: + the first-frame toggles (apply/ap.c PT_*; struct ap_rd ver 2)
 PURPLE_RESERVE = 0xC00                         # struct ap_rd ver 2: 64 + 16 x 64 B
 PURPLE_FIELDS = ['seq', 'ms', 't0', 't1', 't2', 'rc', 'line0', 'line2', 'arm_us', 'arm_line', 'ff', 'pad',
@@ -279,7 +280,7 @@ BLK_SNAP_ADDRS = ([None] * 7 + ['0xC343B590'] + ['0x300F0250', '0x300F0270', '0x
 assert len(BLK_SNAP_FIELDS) == len(BLK_SNAP_ADDRS) == 48
 
 
-def build(src=None, *, settings_from=None, rec_delay=False, purple=False, blk_snap=False):
+def build(src=None, *, settings_from=None, rec_delay=False, purple=False, blk_snap=False, emu_no_lv=False):
     record, settings = settings_record(settings_from) if settings_from is not None else (bytes(4 * REC_WORDS), None)
     src = src or os.environ.get('SLQS_SRC') or SOURCE
     rec_delay = rec_delay or purple
@@ -288,7 +289,7 @@ def build(src=None, *, settings_from=None, rec_delay=False, purple=False, blk_sn
     reserve = STATE_RESERVE + (PURPLE_RESERVE if purple else REC_DELAY_RESERVE if rec_delay else 0)
     reserve += BLK_SNAP_RESERVE if blk_snap else 0
     text = compile_text(pathlib.Path(src), ([REC_DELAY_DEFINE] if rec_delay else []) + ([PURPLE_DEFINE] if purple else [])
-                        + ([BLK_SNAP_DEFINE] if blk_snap else []), reserve)
+                        + ([BLK_SNAP_DEFINE] if blk_snap else []) + ([EMU_NO_LV_DEFINE] if emu_no_lv else []), reserve)
     hdr = B.SL4_HEADER_LEN
     lead = 4 * CFG_WORDS
     lead += -(hdr + lead) % 8                  # the code (and its folded data) 8-aligned in the block
@@ -342,6 +343,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--out', required=True)
     ap.add_argument('--settings-from', type=pathlib.Path, help='validated complete saved BIN; copy its settings record')
+    ap.add_argument('--emu-no-lv', action='store_true',
+                    help='EMULATOR TEST build: commits leave the live view alone (EmuFP F4); --out must name an *emu* directory')
     ap.add_argument('--purple-test', action='store_true',
                     help='TEST build: --rec-delay-test + the first-frame toggles (--out must name a purple directory)')
     ap.add_argument('--blk-snap-test', action='store_true',
@@ -356,11 +359,13 @@ def main():
         raise BuildError('--rec-delay-test writes the product file name: --out must be a directory named *rec-delay*')
     if a.blk_snap_test and 'blk-snap' not in out.resolve().name:
         raise BuildError('--blk-snap-test writes the product file name: --out must be a directory named *blk-snap*')
+    if a.emu_no_lv and 'emu' not in out.resolve().name:
+        raise BuildError('--emu-no-lv writes the product file name: --out must be a directory named *emu*')
     if a.settings_from is not None and (out / 'fpSup' / file_name()).resolve() == a.settings_from.resolve():
         raise BuildError('output would overwrite the settings source')
     (out / 'fpSup').mkdir(parents=True, exist_ok=True)
     blob, info = build(settings_from=a.settings_from, rec_delay=a.rec_delay_test, purple=a.purple_test,
-                       blk_snap=a.blk_snap_test)
+                       blk_snap=a.blk_snap_test, emu_no_lv=a.emu_no_lv)
     (out / 'fpSup' / file_name()).write_bytes(blob)
     fns = info.pop('functions')
     info['sq_test_off'] = info['code_off'] + fns['sq_test']        # v0.5.0test: block + this (Thumb) = sq_test

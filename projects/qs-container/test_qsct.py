@@ -112,6 +112,12 @@ AV_GETV = F6.FAKE + 0xBA40
 NAMES = ['MV_QSMENU_QS%d' % k for k in range(1, 9)]
 STOCK_CINE = [struct.unpack_from('<2I', IMG, 0x2E431A4 + 8 * i) for i in range(51)] if IMG else []
 CNAME, TNAME = Q.file_name(), QT.file_name()
+
+
+def _st_offsets():
+    sys.path.insert(0, str(HERE / 'tools'))
+    import st_offsets
+    return st_offsets.offsets()
 CPATH = '\\fpSup\\' + CNAME
 REC_WORDS = Q.REC_WORDS
 
@@ -207,6 +213,28 @@ class Cam(U.Cam):
         self.put(QSLAY + 4, QSCTX)
         self.put(QSTREE + 0xC, 1)
 
+    def _foot_frame(self, r):
+        """QS-Share 0.1.4test: QSC_<role>I<j> = f selects the footer object's clip key whose value is ftxt[j][role][f]'s
+        private id (P_FRING).  The harness models that animation: QSC_<role><j> takes the buffer's text, as the POST_STR
+        of it did before (offsets of struct st: tools/st_offsets.py, the product's clang flags).  The page itself is
+        checked in EmuFP (projects/emufp-lab matrix V1 = J pixel for pixel)."""
+        import re as _re
+        name = self.cstr(r[1])
+        m = _re.fullmatch(r'QSC_(FL|FS|FY|FG|FC|FN|FM|FP|FQ|FR)I(\d+)', name)
+        if not m:
+            return False
+        role, j, f = m.group(1), int(m.group(2)), r[2]
+        off = _st_offsets()
+        a = self.st() + off['ftxt'] + (((j * len(QP.FOOT_ROLES) + QP.FOOT_ROLES.index(role)) * 2 + f) * 64)
+        text_var, value = f'QSC_{role}{j}', self.cstr(a, 2048)
+        self.posts.append((name, f))
+        self.posts.append((text_var, value))
+        if name in self.vars:
+            self.vars[name] = (self.vars[name][0], f)
+        if text_var in self.vars:
+            self.vars[text_var] = (self.vars[text_var][0], value)
+        return True
+
     def _hook(self, mu, addr, size, data):
         name = self.by_addr.get(addr)
         r = [self.r(getattr(T3, 'UC_ARM_REG_R%d' % i)) for i in range(4)]
@@ -245,8 +273,13 @@ class Cam(U.Cam):
             return self._ret(0)
         if name == 'QS_STATE':
             return self._ret(QSOBJ)
+        if addr == 0xC0593F30 and self._foot_frame(r):        # 0.1.4test: a footer text frame -> the text it shows
+            return self._ret(0)
         if addr == 0xC0593FE0:                                # POST_STR: texts longer than ft6's 256
             name, value = self.cstr(r[1]), self.cstr(r[2], 2048)
+            if not hasattr(self, 'str_posts'):
+                self.str_posts = []
+            self.str_posts.append(name)                       # 0.1.4test: which variables still get a text post
             if getattr(self, 'strbuf', None):
                 # the firmware's pending-text arena (FUN_c055ee50, called from the enqueue FUN_c055e1e8 for a text
                 # variable event): the text is copied at POST time into 0x400 bytes of the buffer events are being

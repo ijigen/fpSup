@@ -1710,6 +1710,13 @@ static int ap_lv_running(u32 *holder)
 }
 static void ap_lv_stop(u32 holder, u32 *cs, u32 *was)
 {
+#ifdef AP_EMU_NO_LV
+    /* EMULATOR TEST build only (build_slqs --emu-no-lv, 2026-11-30): EmuFP's GUI stops answering once a commit
+     * restarts the live view on our virtual mode (emufp-lab FINDINGS F4); this build leaves the LV alone so the UI can
+     * be checked in CinemaDNG there.  Never a product file (the output directory must be named *emu*). */
+    *cs = 0; *was = 6u; (void)holder;
+    return;
+#endif
     *cs = ((ap_fw0)AP_CAMSCH1)();
     *was = ((ap_fw1)AP_CS_GET)(*cs);
     if (*was != 6u) ((ap_fw2)AP_CS_SET)(*cs, 6u);
@@ -1717,6 +1724,11 @@ static void ap_lv_stop(u32 holder, u32 *cs, u32 *was)
 }
 static void ap_lv_start(struct ap *A, u32 holder, u32 cs, u32 was)
 {
+#ifdef AP_EMU_NO_LV
+    (void)holder; (void)cs; (void)was;
+    A->lv_reloads++;
+    return;
+#endif
     ((ap_fw1)AP_LV_START)(holder);
     if (was != 6u) ((ap_fw2)AP_CS_SET)(cs, was);
     A->lv_reloads++;

@@ -146,6 +146,51 @@ def _layout():
     return names
 
 
+
+def foot_var(m, oid):
+    """The footer text variable a strip drawText of ours shows.  0.1.4test: no appVariableEvent binding; an
+    appVariableChangeEvent(QSC_<role>I<j>, type 3) -> controlAnimation(owner oid, apply-frame the same variable), a clip
+    of RING 'text' keys on the drawText, a group owned by oid with that pair -- all checked; the role and slot are
+    decoded from the keys' buffer ids (ftxt[j][role][i]).  Returns 'QSC_<role><j>'."""
+    import re as _re
+    binds = [m.values(i) for i in m.events(oid, 'appVariableEvent').values()]
+    if binds:
+        b, = binds
+        return b['variable-name']
+    dt, = m.comps(oid, 'drawText')
+    dlid = E.be(m.recs[dt], 24)
+    found = []
+    for lid, i in m.events(oid, 'appVariableChangeEvent').items():
+        v = m.values(i)
+        mm = _re.fullmatch(r'QSC_(F[A-Z])I(\d+)', v.get('variable-name', ''))
+        if not mm:
+            continue
+        assert v.get('type') == 3, (oid, v)
+        acts = [m.values(a) for a in m.actions(oid, lid)]
+        assert len(acts) == 1 and acts[0]['apply-frame'] == v['variable-name'] and acts[0]['animationset-owner'] == oid, acts
+        g = m.group(oid, acts[0]['animationset'])
+        (ob, cid), = g['pairs']
+        assert ob == oid
+        props = m.clips[(oid, cid)].props
+        assert [(p.name, p.c, len(p.keys)) for p in props] == [('text', dlid, QP.RING)], props
+        ids = [k[3] for k in props[0].keys]
+        off = Q1._st_offsets()
+        n = (ids[0] + 0x80000000 - _CAM[0].st() - off['ftxt']) // 64
+        assert ids[1] - ids[0] == 64 and n % QP.RING == 0, ids
+        j, ri = divmod(n // QP.RING, len(QP.FOOT_ROLES))
+        assert (QP.FOOT_ROLES[ri], j) == (mm.group(1), int(mm.group(2))), (mm.groups(), ri, j)
+        found.append(f'QSC_{mm.group(1)}{j}')
+    assert len(found) == 1, (oid, found)
+    return found[0]
+
+
+_CAM = [None]          # the camera a footer test class parsed (foot_var decodes ids against its state)
+
+
+def _re_frame(name):
+    import re as _re
+    return _re.fullmatch(r'QSC_F[A-Z]I\d+', name) is not None
+
 LAYOUT = _layout()
 
 
@@ -248,6 +293,9 @@ class Layer(unittest.TestCase):
                 for sel in range(2):
                     values[(QP.P_TXT, k * 8 + role * 2 + sel)] = (c.st() + LAYOUT['txt'] + ((k * 4 + role) * 2 + sel) * 512
                                                                 - 0x80000000)
+        off = Q1._st_offsets()                                 # 0.1.4test: the footer frames' buffers
+        for a in range(QP.N_SLOT * len(QP.FOOT_ROLES) * QP.RING):
+            values[(QP.P_FRING, a)] = c.st() + off['ftxt'] + a * 64 - 0x80000000
         icons = [info()['icons'].index(n) for n in ('menu_crop', 'menu_lock')]
         default = info()['icons'].index(E.DEFAULT_ICON)
         for i in range(16):
@@ -330,6 +378,7 @@ class KeyClips(unittest.TestCase):
     def setUpClass(cls):
         cls.cam = ready()
         cls.model = QP.Model(stream(parse(cls.cam)), text_of(cls.cam))
+        _CAM[0] = cls.cam
         cls.stock = QP.Model(STOCK_RECS, E.pool_str)
 
     def active(self, m, name, seq):
@@ -413,6 +462,7 @@ class Tiles(unittest.TestCase):
     def setUpClass(cls):
         cls.cam = ready()
         cls.model = QP.Model(stream(parse(cls.cam)), text_of(cls.cam))
+        _CAM[0] = cls.cam
         cls.stock = QP.Model(STOCK_RECS, E.pool_str)
 
     def tile(self, m, k):
@@ -664,38 +714,32 @@ class StrBuf(unittest.TestCase):
         self.assertEqual([n for n, _x in c.posts if n[:5] in ('QSC_L', 'QSC_V', 'QSC_S', 'QSC_Y')], [])
         self.assertEqual(texts(c)['QSC_V2'], big('N=0'))
 
-    def test_held_back_then_posted_through_the_page_event(self):
+    # 0.1.4test: the footer's texts are frames too (QSC_<role>I<j>, P_FRING): no text post is left in the QS layer, so a
+    # full arena no longer holds anything back.  These three replace 0.0.7test's hold-back / retry / fit tests.
+    def test_a_full_arena_holds_nothing_back(self):
         c = self.focused(room=0)
         self.assertEqual(c.dropped, [])
-        self.assertEqual(foot(c)[0], {})                                         # every footer text held back
-        self.assertEqual([x for n, x in c.posts if n == 'QSC_Rt'], [1])         # one retry asked for
-        self.assertNotIn(7, [x for n, x in c.posts if n == 'QSC_Key'])          # never by posting the key itself
-        self.assertEqual(c.w(c.st() + LAYOUT['retry']), 1)
-        self.assertEqual(texts(c)['QSC_V2'], big('N=0'))                        # the tiles: not text posts
-        c.gui_cycle()
-        c.posts.clear()
-        self.assertEqual(c.gui_events(), 1)                                      # the page event -> qc_key
         self.assertEqual({j: x[0] for j, x in foot(c)[0].items()}, dict(zip(SLOTS, ['C0', 'C1', 'C2', 'C3', 'C4'])))
-        self.assertEqual((c.w(c.st() + LAYOUT['retry']), c.w(c.st() + LAYOUT['retries'])), (0, 1))
-        self.assertIn(('QSC_Key', 0), c.posts)
-        self.assertEqual(c.w(c.st() + LAYOUT['keys']), 0)
-        self.assertEqual(c.gui_events(), 0)                                      # nothing more asked
+        self.assertEqual([x for n, x in c.posts if n == 'QSC_Rt'], [])            # no retry asked
+        self.assertEqual(c.w(c.st() + LAYOUT['retry']), 0)
+        self.assertEqual(texts(c)['QSC_V2'], big('N=0'))
 
-    def test_one_retry_for_a_batch_and_again_while_held(self):
+    def test_no_footer_text_post_at_all(self):
         c = self.focused(room=0)
-        self.assertEqual([x for n, x in c.posts if n == 'QSC_Rt'], [1])
-        c._rt_seen = c.vars['QSC_Rt'][1]                     # the GUI ran the event (the arena is still as full):
-        c.notify('QSC_Key', 7)
-        self.assertEqual([x for n, x in c.posts if n == 'QSC_Rt'], [1, 2])   # asked again: a change, so the event runs
-        c.gui_cycle()
-        c.gui_events()
-        self.assertEqual(len(foot(c)[0]), 5)
+        txt = [n for n, _x in c.posts if n.startswith('QSC_F') and not _re_frame(n)]
+        frames = [n for n, _x in c.posts if _re_frame(n)]
+        self.assertTrue(frames)
+        self.assertEqual([p for p in getattr(c, 'str_posts', []) if p.startswith('QSC_F')], [])   # no footer POST_STR
+        del txt
 
-    def test_the_fit_test_is_the_firmwares(self):
-        for room, posted in ((2, True), (1, False)):                             # 'C0': the first text posted
+    def test_the_arena_room_does_not_matter(self):
+        shown = []
+        for room in (2, 1, 0):
             c = self.focused(room=room)
-            self.assertEqual([x for n, x in c.posts if n == f'QSC_FP{SLOTS[0]}'], ['C0'] if posted else [], room)
-            self.assertEqual(c.dropped, [])
+            shown.append({j: x[0] for j, x in foot(c)[0].items()})
+            self.assertEqual(c.dropped, [], room)
+        self.assertEqual(shown[0], shown[1])
+        self.assertEqual(shown[1], shown[2])
 
     def test_the_harness_refuses_a_callback_for_our_own_post(self):
         c = ready()
@@ -1071,6 +1115,7 @@ class StockForm(unittest.TestCase):
     def setUpClass(cls):
         cls.cam = ready()
         cls.model = QP.Model(stream(parse(cls.cam)), text_of(cls.cam))
+        _CAM[0] = cls.cam
         cls.stock = QP.Model(STOCK_RECS, E.pool_str)
 
     def member(self, m, k):
@@ -1366,6 +1411,7 @@ class PageStrip(unittest.TestCase):
     def setUpClass(cls):
         cls.cam = ready()
         cls.model = QP.Model(stream(parse(cls.cam)), text_of(cls.cam))
+        _CAM[0] = cls.cam
 
     def test_strip_objects(self):
         m = self.model
@@ -1374,9 +1420,7 @@ class PageStrip(unittest.TestCase):
         texts_, tog = [], None
         for oid in m.children(cont):
             if m.comps(oid, 'drawText'):
-                b, = [m.values(i) for i in m.events(oid, 'appVariableEvent').values()]
-                dt, = m.comps(oid, 'drawText')
-                self.assertEqual((b['component-id'], b['property-name']), (E.be(m.recs[dt], 24), 'text'))
+                b = {'variable-name': foot_var(m, oid)}       # foot_var checks the clip's text prop on the drawText
                 pos = struct.unpack('>ff', m.values(m.comps(oid, 'objectBase')[0])['position'])
                 texts_.append((b['variable-name'], pos[0]))
             else:
@@ -1697,6 +1741,7 @@ class MainQS(unittest.TestCase):
     def setUpClass(cls):
         cls.cam = boot_c()
         cls.model = QP.Model(stream(parse(cls.cam)), text_of(cls.cam))
+        _CAM[0] = cls.cam
 
     def drawn(self, var):
         """(rect, font size) of the strip's drawText bound to `var`"""
@@ -1705,8 +1750,7 @@ class MainQS(unittest.TestCase):
         for oid in m.children(cont):
             if not m.comps(oid, 'drawText'):
                 continue
-            b, = [m.values(i) for i in m.events(oid, 'appVariableEvent').values()]
-            if b['variable-name'] == var:
+            if foot_var(m, oid) == var:
                 d = m.values(m.comps(oid, 'drawText')[0])
                 return struct.unpack('>4f', d['rect']), d['font-size']
         raise AssertionError(var)

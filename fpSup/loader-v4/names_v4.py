@@ -64,7 +64,9 @@ SUPS = {
     # QSCT 0.0.12test (2026-11-27, after SS3676): the collection sets the 8 ids at once (app variable setter) so the first QS page is built on ours; our id event also plays the tile's grey at QSC_G (no stock grey left on our tile)
     # QSCT 0.0.13test (2026-11-27, after 0.0.12 MENU check): a stock id a registered function replaces is mapped to it in the table from every source (record, editor), so the collection sets our ids for FORMAT / DC / RES / FPS too; API 10 slot(k): a client reads QS-Share's table (Sensor Lab qr_tile)
     # QSCT 0.0.14test (2026-11-27, Bei 2026-11-26: private icons): own title images (RECIPE / MB/s / QR, cut from the stock title images) in the go file's image pack; a QSC_F_TITLE function that names one (qss_recipe / qss_mbps / qss_qr) shows it in its Icon01 (QS page and editor) instead of the text title
-    'QSCT': ('QS-Share', 'QS-Share', '0.0.14test'),
+    # QSCT 0.1.4test (2026-11-30, branch qs-uic2 from 0.0.14test; 0.1.0..0.1.3test were the qs-uic branch from 0.0.3test):
+    # the footer strip's 150 texts by frame (QSC_<role>I<j>, one per text, R28): with 0.0.8's tile frames no QS text is posted
+    'QSCT': ('QS-Share', 'QS-Share', '0.1.4test'),
     # 2026-11-08 (Bei): Andy_hal9000's rear-wheel decoder v6 (fpSup/dialfix/reference/v6); the v1-based
     # DIALFIX.BIN was never released.  "test" until the sup form has been on the camera.
     'DIAL': ('Dial Fix', 'DialFix', '0.2.1test'),
