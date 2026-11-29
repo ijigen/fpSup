@@ -1,0 +1,83 @@
+block 0xc51b1c00  S 0xc51f7580  ring 0xc52081fc
+198 entries written (64 kept)
+  134  26   (MV_QSMENU_QS5..8)         internal focus 60, MV ids [52, 54, 26, 55]
+  135  23 P3 QSC_PC changed            internal focus 60
+  136  31 C: P3 posted (focus hook)    QSC_PC <- 21, hook id 58
+  137  21 P2 x (record first)          internal focus 58
+  138  22 P2 y (local lower)           internal focus 58
+  139  24 P3/P5 QS_QSMode 49..72       internal focus 58, MV ids [53, 49, 50, 51]
+  140  26   (MV_QSMENU_QS5..8)         internal focus 58, MV ids [52, 54, 26, 55]
+  141  23 P3 QSC_PC changed            internal focus 58
+  142  31 C: P3 posted (focus hook)    QSC_PC <- 22, hook id 54
+  143  21 P2 x (record first)          internal focus 54
+  144  22 P2 y (local lower)           internal focus 54
+  145  24 P3/P5 QS_QSMode 49..72       internal focus 54, MV ids [53, 49, 50, 51]
+  146  26   (MV_QSMENU_QS5..8)         internal focus 54, MV ids [52, 54, 26, 55]
+  147  23 P3 QSC_PC changed            internal focus 54
+  148  31 C: P3 posted (focus hook)    QSC_PC <- 23, hook id 55
+  149  21 P2 x (record first)          internal focus 55
+  150  22 P2 y (local lower)           internal focus 55
+  151  24 P3/P5 QS_QSMode 49..72       internal focus 55, MV ids [53, 49, 50, 51]
+  152  26   (MV_QSMENU_QS5..8)         internal focus 55, MV ids [52, 54, 26, 55]
+  153  23 P3 QSC_PC changed            internal focus 55
+  154  31 C: P3 posted (focus hook)    QSC_PC <- 24, hook id 56
+  155  21 P2 x (record first)          internal focus 56
+  156  22 P2 y (local lower)           internal focus 56
+  157  24 P3/P5 QS_QSMode 49..72       internal focus 56, MV ids [53, 49, 50, 51]
+  158  26   (MV_QSMENU_QS5..8)         internal focus 56, MV ids [52, 54, 26, 55]
+  159  23 P3 QSC_PC changed            internal focus 56
+  160  31 C: P3 posted (focus hook)    QSC_PC <- 25, hook id 57
+  161  21 P2 x (record first)          internal focus 57
+  162  22 P2 y (local lower)           internal focus 57
+  163  24 P3/P5 QS_QSMode 49..72       internal focus 57, MV ids [53, 49, 50, 51]
+  164  26   (MV_QSMENU_QS5..8)         internal focus 57, MV ids [52, 54, 26, 55]
+  165  23 P3 QSC_PC changed            internal focus 57
+  166  31 C: P3 posted (focus hook)    QSC_PC <- 26, hook id 59
+  167  21 P2 x (record first)          internal focus 59
+  168  22 P2 y (local lower)           internal focus 59
+  169  24 P3/P5 QS_QSMode 49..72       internal focus 59, MV ids [53, 49, 50, 51]
+  170  26   (MV_QSMENU_QS5..8)         internal focus 59, MV ids [52, 54, 26, 55]
+  171  23 P3 QSC_PC changed            internal focus 59
+  172  31 C: P3 posted (focus hook)    QSC_PC <- 27, hook id 50
+  173  23 P3 QSC_PC changed            internal focus 50
+  174  31 C: P3 posted (focus hook)    QSC_PC <- 28, hook id 60
+  175  21 P2 x (record first)          internal focus 60
+  176  22 P2 y (local lower)           internal focus 60
+  177  24 P3/P5 QS_QSMode 49..72       internal focus 60, MV ids [53, 49, 50, 51]
+  178  26   (MV_QSMENU_QS5..8)         internal focus 60, MV ids [52, 54, 26, 55]
+  179  23 P3 QSC_PC changed            internal focus 60
+  180  31 C: P3 posted (focus hook)    QSC_PC <- 29, hook id 50
+  181  23 P3 QSC_PC changed            internal focus 50
+  182  31 C: P3 posted (focus hook)    QSC_PC <- 30, hook id 59
+  183  21 P2 x (record first)          internal focus 59
+  184  22 P2 y (local lower)           internal focus 59
+  185  24 P3/P5 QS_QSMode 49..72       internal focus 59, MV ids [53, 49, 50, 51]
+  186  26   (MV_QSMENU_QS5..8)         internal focus 59, MV ids [52, 54, 26, 55]
+  187  23 P3 QSC_PC changed            internal focus 59
+  188  31 C: P3 posted (focus hook)    QSC_PC <- 31, hook id 57
+  189  21 P2 x (record first)          internal focus 57
+  190  22 P2 y (local lower)           internal focus 57
+  191  24 P3/P5 QS_QSMode 49..72       internal focus 57, MV ids [53, 49, 50, 51]
+  192  26   (MV_QSMENU_QS5..8)         internal focus 57, MV ids [52, 54, 26, 55]
+  193  23 P3 QSC_PC changed            internal focus 57
+  194  30 C: P1 posted                 press 30: posted 1 (same value)
+  195  30 C: P1 posted                 press 31: posted 2, 1 (from 1)
+  196  30 C: P1 posted                 press 32: posted 1 (same value)
+  197  30 C: P1 posted                 press 33: posted 2, 1 (from 1)
+
+verdicts (GUI_ENGINE_RULES.md):
+  P1 press 30: 0 x code 20 -> same value: no event
+  P1 press 31: 0 x code 20 -> coalesced (no net change, no event)
+  P1 press 32: 0 x code 20 -> same value: no event
+  P1 press 33: 0 x code 20 -> coalesced (no net change, no event)
+  focus 58: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
+  focus 54: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
+  focus 55: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
+  focus 56: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
+  focus 57: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
+  focus 59: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
+  focus 50: [23]  P2 one missing; P3 one missing; P4 mask-0 did NOT fire
+  focus 60: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
+  focus 50: [23]  P2 one missing; P3 one missing; P4 mask-0 did NOT fire
+  focus 59: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
+  focus 57: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire

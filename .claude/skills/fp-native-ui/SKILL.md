@@ -223,6 +223,10 @@ collapse / cursor / timeline)、配置標頭 `0x10002`,少一個圖磚就疊在�
   AXIS 要沿用對照卡的,否則多一個變因)。
 - **USB 方向鍵在手開的 QS 裡走跟手按一樣的路**（焦點 hook、頁面事件照常；QS-Share probe2 ring 2026-11-28 [實機]）。
   但 QS 要 Bei **手按開**（USB `key QSON` 開的 QS 跟手按的不同，2026-11-26）。
+- **ping 連不上時先查 Mac 端，再懷疑相機或自己的程式**（Bei 2026-11-29：「你之前騙我」）：
+  `pgrep -fl ptpcamerad`（在跑 = 很可能搶走了介面）、`pgrep -fl fpshd`、`system_profiler SPUSBDataType` 有沒有相機、再問 Bei 相機按鍵有沒有反應。
+  **fpshd 不會自己關 ptpcamerad**，只有 `ui_drive.py reboot`／fastreboot／bootmeasure 會 release_ptp；相機 USB 在重開以外的時候重新列舉，ptpcamerad 就可能搶走、shell 從此 ERR。
+  2026-11-28 晚、11-29 兩次都是相機正常、Mac 端 ptpcamerad 在跑；我卻先說「可能凍結」「是量測卡造成的」，害 Bei 白重開。相機正常時，Mac 端恢復＝重啟 fpshd＋release_ptp（不碰相機）。
 - **USB QS 鍵關 QS 後，ping 會連續 ERR 1–2 次再恢復**（probe2 兩次都這樣，沒凍結）：關 QS 後先等、重試 ping 幾次再判斷失聯，不要馬上當凍結。
 - **截圖一鍵一張：按一個鍵 → 截一張 → 看過 → 再下一個鍵。** 2026-11-28 QS-Share 0.0.19test 第一輪一次送多個鍵加多個 `shot:`，
   前 5 張 ui_drive 報 no new screenshot、之後檔名對不上步驟（拿到前一次的舊檔、即時畫面）→ 整輪作廢（validation/20261128-v019test/void）。
