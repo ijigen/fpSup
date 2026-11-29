@@ -1,0 +1,5 @@
+runs/
+.tmp/
+cards/*/fpSup/*.BIN
+cards/*/fpSup/UI/
+cards/*/fpSup/LOAD.LOG

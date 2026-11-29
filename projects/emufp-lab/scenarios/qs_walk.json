@@ -1,0 +1,153 @@
+{
+ "card": "cards/v019",
+ "mode": "CINE",
+ "note": "Bei's QS regression list item 1: all 8 tiles, top row, bottom row, through the stock tile, back; QS opened on a fresh boot",
+ "steps": [
+  {
+   "shot": "lv"
+  },
+  {
+   "key": "QS"
+  },
+  {
+   "expect": {
+    "screen": "QS_CINE"
+   }
+  },
+  {
+   "expect": {
+    "QS_QSMode": 53
+   },
+   "note": "F1: emulator gives 4 (stock ISO) on the first open"
+  },
+  {
+   "shot": "t1-open"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 49
+   }
+  },
+  {
+   "shot": "t2-dc"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 50
+   }
+  },
+  {
+   "shot": "t3-res"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 51
+   }
+  },
+  {
+   "shot": "t4-fps"
+  },
+  {
+   "key": "DOWN"
+  },
+  {
+   "shot": "t8-qr"
+  },
+  {
+   "key": "LEFT"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 26
+   }
+  },
+  {
+   "shot": "t7-k"
+  },
+  {
+   "key": "LEFT"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 54
+   }
+  },
+  {
+   "shot": "t6-mbps"
+  },
+  {
+   "key": "LEFT"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 52
+   }
+  },
+  {
+   "shot": "t5-recipe"
+  },
+  {
+   "key": "UP"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 53
+   }
+  },
+  {
+   "shot": "t1-back"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "key": "DOWN"
+  },
+  {
+   "key": "LEFT"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "shot": "qr-again"
+  },
+  {
+   "key": "QS"
+  },
+  {
+   "expect": {
+    "screen": "LV_CINE_MEDIUM"
+   }
+  },
+  {
+   "shot": "closed"
+  },
+  {
+   "key": "QS"
+  },
+  {
+   "shot": "reopen"
+  }
+ ],
+ "known": {
+  "F1": "step 3 expects 53, emulator 4",
+  "F2": "t7-k / t8-qr footers differ from the camera",
+  "F3": "reopen: K grey ----"
+ }
+}

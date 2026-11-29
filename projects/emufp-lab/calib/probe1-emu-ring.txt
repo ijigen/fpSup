@@ -1,0 +1,70 @@
+block 0xc4f971c0
+55 entries written (55 kept)
+    0  31 C: P3 posted (focus hook)    QSC_PC <- 1, hook id 58
+    1  31 C: P3 posted (focus hook)    QSC_PC <- 2, hook id 9
+    2  20 P1 QSC_PB changed            internal focus 9
+    3  23 P3 QSC_PC changed            internal focus 9
+    4  23 P3 QSC_PC changed            internal focus 9
+    5  31 C: P3 posted (focus hook)    QSC_PC <- 3, hook id 54
+    6  21 P2 x (record first)          internal focus 54
+    7  22 P2 y (local lower)           internal focus 54
+    8  24 P3/P5 QS_QSMode 49..72       internal focus 54, MV ids [53, 49, 50, 51]
+    9  26   (MV_QSMENU_QS5..8)         internal focus 54, MV ids [52, 54, 26, 55]
+   10  23 P3 QSC_PC changed            internal focus 54
+   11  31 C: P3 posted (focus hook)    QSC_PC <- 4, hook id 55
+   12  21 P2 x (record first)          internal focus 55
+   13  22 P2 y (local lower)           internal focus 55
+   14  24 P3/P5 QS_QSMode 49..72       internal focus 55, MV ids [53, 49, 50, 51]
+   15  26   (MV_QSMENU_QS5..8)         internal focus 55, MV ids [52, 54, 26, 55]
+   16  23 P3 QSC_PC changed            internal focus 55
+   17  31 C: P3 posted (focus hook)    QSC_PC <- 5, hook id 50
+   18  23 P3 QSC_PC changed            internal focus 50
+   19  31 C: P3 posted (focus hook)    QSC_PC <- 6, hook id 59
+   20  21 P2 x (record first)          internal focus 59
+   21  22 P2 y (local lower)           internal focus 59
+   22  24 P3/P5 QS_QSMode 49..72       internal focus 59, MV ids [53, 49, 50, 51]
+   23  26   (MV_QSMENU_QS5..8)         internal focus 59, MV ids [52, 54, 26, 55]
+   24  23 P3 QSC_PC changed            internal focus 59
+   25  31 C: P3 posted (focus hook)    QSC_PC <- 7, hook id 57
+   26  21 P2 x (record first)          internal focus 57
+   27  22 P2 y (local lower)           internal focus 57
+   28  24 P3/P5 QS_QSMode 49..72       internal focus 57, MV ids [53, 49, 50, 51]
+   29  26   (MV_QSMENU_QS5..8)         internal focus 57, MV ids [52, 54, 26, 55]
+   30  23 P3 QSC_PC changed            internal focus 57
+   31  31 C: P3 posted (focus hook)    QSC_PC <- 8, hook id 56
+   32  21 P2 x (record first)          internal focus 56
+   33  22 P2 y (local lower)           internal focus 56
+   34  24 P3/P5 QS_QSMode 49..72       internal focus 56, MV ids [53, 49, 50, 51]
+   35  26   (MV_QSMENU_QS5..8)         internal focus 56, MV ids [52, 54, 26, 55]
+   36  23 P3 QSC_PC changed            internal focus 56
+   37  31 C: P3 posted (focus hook)    QSC_PC <- 9, hook id 60
+   38  21 P2 x (record first)          internal focus 60
+   39  22 P2 y (local lower)           internal focus 60
+   40  24 P3/P5 QS_QSMode 49..72       internal focus 60, MV ids [53, 49, 50, 51]
+   41  26   (MV_QSMENU_QS5..8)         internal focus 60, MV ids [52, 54, 26, 55]
+   42  23 P3 QSC_PC changed            internal focus 60
+   43  31 C: P3 posted (focus hook)    QSC_PC <- 10, hook id 58
+   44  21 P2 x (record first)          internal focus 58
+   45  22 P2 y (local lower)           internal focus 58
+   46  24 P3/P5 QS_QSMode 49..72       internal focus 58, MV ids [53, 49, 50, 51]
+   47  26   (MV_QSMENU_QS5..8)         internal focus 58, MV ids [52, 54, 26, 55]
+   48  23 P3 QSC_PC changed            internal focus 58
+   49  31 C: P3 posted (focus hook)    QSC_PC <- 11, hook id 54
+   50  21 P2 x (record first)          internal focus 54
+   51  22 P2 y (local lower)           internal focus 54
+   52  24 P3/P5 QS_QSMode 49..72       internal focus 54, MV ids [53, 49, 50, 51]
+   53  26   (MV_QSMENU_QS5..8)         internal focus 54, MV ids [52, 54, 26, 55]
+   54  23 P3 QSC_PC changed            internal focus 54
+
+verdicts (GUI_ENGINE_RULES.md):
+  focus 58: no page event (a stock id, or none fired)
+  focus 9: [23, 23]  P2 one missing; P3 one missing; P4 mask-0 did NOT fire
+  focus 54: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
+  focus 55: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
+  focus 50: [23]  P2 one missing; P3 one missing; P4 mask-0 did NOT fire
+  focus 59: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
+  focus 57: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
+  focus 56: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
+  focus 60: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
+  focus 58: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
+  focus 54: [21, 22, 24, 23]  P2 record order; P3 focus first; P4 mask-0 did NOT fire
