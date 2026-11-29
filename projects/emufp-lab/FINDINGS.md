@@ -70,3 +70,11 @@
 - 成因：同一次更新裡幾段文字依序改，共用影格在一個 GUI cycle 內翻了不只一次（0→1→0），R3 合併成「沒變」不觸發，而正在顯示的緩衝已被改寫。
 - 分類：**我們的設計錯**。改回 0.1.2test（每段文字一個影格變數）；規則寫進 GUI_ENGINE_RULES R28。
 - 改 0.1.3 的理由（「變數太多撐爆離線 harness」）也是錯的：那 4 項 Sensor Lab 測試錯誤在基準 0.0.14+0.0.3 就有（這個 worktree 的環境問題）。
+
+## F4 結案（2026-11-30）：成因 = 用虛擬感光模式重啟 LV；模擬器的對策 = 測試建置 --emu-no-lv
+- Sensor Lab 0.1.0test 的模擬器測試建置（`build_slqs.py --emu-no-lv --out out-emu`，ap_lv_stop/start 不動 LV；
+  產品建置逐位元組不變 cbc5a82f…）＋ 相機設定區（DNG）：開機 LOAD_DONE_US 正常、QS 開得起來、記錄設定頁四列
+  （CinemaDNG／RAW／2K／59.94）、三個清單、FPS 清單最後一項 CUSTOM → 子 QS（SL FPS／FINE 59.940、轉盤列）、
+  MENU 回選單、再開 QS 原廠 K／WB 值都在（runs/dng/）。
+- 分類：**模擬器限制**（EmuFP 不支援我們的虛擬模式重啟 LV；相機上同設定正常）。
+- 沒測（因此）：LV 真的換成虛擬模式後的畫面與時序、錄影。
