@@ -20,10 +20,10 @@
 | E1 | 驅動器 `emu.py`：開機、按鍵＋等畫面穩定、截圖、讀畫面名與 app 變數 | ✅ v1 |
 | E2 | 校正 C1：相機 11-28 的引擎探針 BIN 在模擬器跑，ring 與相機比 | ✅ 一致（見 CALIBRATION.md） |
 | E3 | 情境腳本＋基準截圖比對（回歸）：scenario.py、qs_walk 兩次 13/13 像素相同 | ✅ v1 |
-| E4 | 校正 C2…：probe2（R23–R26）、0.0.17 SS3689、0.0.19 SS3717、文字區 R17 | 待做 |
+| E4 | 校正：0.0.17 SS3689（K 組 FPS 選項列空框）重現 ✅；0.0.19 SS3717 路徑在 0.1.2 無此問題 ✅；probe2、R17 待做 | 部分 |
 | E5 | 設定：**模擬器內可設定→存→重開灌回**（`EMUFP_SETTINGS_STORE`，VA 0xC31B32BC 0x9C0，pmemsave PA 0x431B32BC）✅；相機的同一塊（`menu dump` 位址，2496 B，只讀）待上機 | 部分 |
-| E6 | 頁面工具（T1 編解碼 + 原廠樣式目錄）→ 在模擬器驗證產生的頁 | 待做 |
-| E7 | skill `fp-ui-emulator` | 待做 |
+| E6 | QS-Share 0.1.x（qs-uic 分支）：文字全部改整數影格，模擬器逐像素＝0.0.3 ✅ | 進行中 |
+| E7 | skill `fp-ui-emulator` ✅（.claude/skills/fp-ui-emulator） | v1 |
 
 ## 沒涵蓋
 錄影、HDMI、觸控、轉盤（QMP 沒綁）、S1/S2；模擬器時序（固定 33 ms 影格）與相機的差異未量。
