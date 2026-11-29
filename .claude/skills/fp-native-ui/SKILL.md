@@ -13,6 +13,8 @@ description: SIGMA fp (Ver.5.02) 原生 UI 的操作知識(要和別的 sup 合�
 
 # fp 原生 UI —— 改之前先讀
 
+> **原廠 UI 是 Candera「UI Conductor」做的**（2026-11-29，`research/ui/STOCK_UI_TOOLCHAIN.md`）：NBU＝場景、NBR＝資源、NBV＝App Variable＋Lua 規則；原廠 C 只寫整數變數，字與狀態由 Lua 算式和動畫影格（apply-frame）做。新功能先找原廠用哪個外掛／事件→動作組合，不要從 C 直接貼字、藏物件。
+>
 > **改 QS／頁面資料前先看 §5a**（2026-11-28）：用到的頁面引擎規則必須是 [實機]；不准用自己的引擎模型測自己的資料；照抄原廠最像的功能，不發明新機制。
 
 位址只對 **Ver.5.02**(`out/MAIN_c0000000.bin`)。每一條都標了證據等級:
