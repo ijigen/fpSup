@@ -15,8 +15,9 @@ def diff(a, b, step=''):
     return sum(1 for v in d.getdata() if v), d.getbbox()
 if __name__ == '__main__':
     x, y = sys.argv[1:3]
+    steps = sorted(p.stem for p in (OUT / x).glob('*.png') if '.' not in p.stem and 'sheet' not in p.stem) if len(sys.argv) > 3 else STEPS
     bad = 0
-    for s in STEPS:
+    for s in steps:
         n, box = diff(OUT / x / f'{s}.png', OUT / y / f'{s}.png', s)
         bad += n > 0
         print(s, 'same' if not n else f'DIFF {n} px {box}')

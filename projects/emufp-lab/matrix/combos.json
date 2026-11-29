@@ -108,5 +108,13 @@
   "sl_bin": "../../worktrees/qs-uic/projects/sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.1.0test.BIN",
   "qs_bin": "../../worktrees/qs-uic/projects/qs-container/out/fpSup/QS-Share_v0.1.1test.BIN",
   "note": "UIC way: all four tile texts by frame"
+ },
+ {
+  "id": "U4",
+  "sl": "0.1.0",
+  "qs": "0.1.2",
+  "sl_bin": "../../worktrees/qs-uic/projects/sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.1.0test.BIN",
+  "qs_bin": "../../worktrees/qs-uic/projects/qs-container/out/fpSup/QS-Share_v0.1.2test.BIN",
+  "note": "UIC way: tile + footer texts by frame"
  }
 ]

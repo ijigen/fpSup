@@ -20,6 +20,10 @@ OUT = LAB / 'runs/matrix'
 WALK = [('lv', []), ('qs', ['QS']), ('t2', ['RIGHT']), ('t3', ['RIGHT']), ('t4', ['RIGHT']),
         ('t4-ael', ['AEL']), ('t4-back', ['AEL']), ('t8', ['DOWN']), ('t7', ['LEFT']), ('t6', ['LEFT']),
         ('t5', ['LEFT']), ('t1', ['UP']), ('closed', ['QS']), ('reopen', ['QS'])]
+WALKS = {'main': None, 'dial': [('qs', ['QS']), ('fps', ['RIGHT', 'RIGHT', 'RIGHT']), ('fps+1', ['RDIAL+']),
+         ('fps+2', ['RDIAL+']), ('fps-2', ['RDIAL-', 'RDIAL-']), ('dc', ['LEFT', 'LEFT']), ('dc+1', ['RDIAL+']),
+         ('dc+1-res', ['RIGHT']), ('dc+1-fps', ['RIGHT']), ('dc-back', ['LEFT', 'LEFT', 'RDIAL-']), ('closed', ['QS']),
+         ('reopen', ['QS'])]}
 VARS = ['QS_QSMode'] + [f'MV_QSMENU_QS{i}' for i in range(1, 9)]
 
 
@@ -36,15 +40,16 @@ def card_for(c):
     return d
 
 
-def run(c):
-    out = OUT / c['id']
+def run(c, walk='main'):
+    steps = WALK if walk == 'main' else WALKS[walk]
+    out = OUT / (c['id'] if walk == 'main' else f"{c['id']}-{walk}")
     out.mkdir(parents=True, exist_ok=True)
     card = card_for(c)
     res = {'combo': c, 'steps': {}, 'error': None}
     e = emu.Emu.boot(card, label=f'mx{c["id"]}', env={'EMUFP_SAVE_AREA_IMAGE': SA, 'EMUFP_SETTINGS_STORE': STORE})
     res['load_done'] = e.load_done
     try:
-        for name, keys in WALK:
+        for name, keys in steps:
             for k in keys:
                 e.key(k)
             e.shot(out / f'{name}.png')
@@ -75,11 +80,15 @@ def sheets():
 
 
 if __name__ == '__main__':
-    want = sys.argv[1:] or [c['id'] for c in COMBOS]
+    args = sys.argv[1:]
+    walk = 'main'
+    if args and args[0].startswith('--walk='):
+        walk = args.pop(0).split('=', 1)[1]
+    want = args or [c['id'] for c in COMBOS]
     for c in COMBOS:
         if c['id'] in want:
             try:
-                run(c)
+                run(c, walk)
             except Exception:  # noqa: BLE001
                 print(c['id'], 'boot failed', traceback.format_exc()[-300:], flush=True)
     sheets()
