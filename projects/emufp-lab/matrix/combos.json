@@ -1,0 +1,14 @@
+[
+ {"id":"A", "sl":"0.0.12", "qs":"0.0.3",  "sl_bin":"../sensorlab-imx410/qs/test-fixtures/settings-migration/frozen/SensorLab-IMX410_v0.0.12test.BIN", "qs_bin":"../sensorlab-imx410/qs/test-fixtures/settings-migration/frozen/QS-Share_v0.0.3test.BIN", "note":"published 11-19"},
+ {"id":"B", "sl":"0.0.14", "qs":"0.0.3",  "sl_bin":"../sensorlab-imx410/qs/test-fixtures/settings-migration/frozen/SensorLab-IMX410_v0.0.14test.BIN", "qs_bin":"../sensorlab-imx410/qs/test-fixtures/settings-migration/frozen/QS-Share_v0.0.3test.BIN"},
+ {"id":"C", "sl":"0.0.16", "qs":"0.0.4",  "sl_bin":"../sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.0.16test.BIN", "qs_bin":"../qs-container/out/fpSup/QS-Share_v0.0.4test.BIN"},
+ {"id":"D", "sl":"0.0.17", "qs":"0.0.5",  "sl_bin":"../sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.0.17test.BIN", "qs_bin":"../qs-container/out/fpSup/QS-Share_v0.0.5test.BIN"},
+ {"id":"E", "sl":"0.0.17", "qs":"0.0.6",  "sl_bin":"../sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.0.17test.BIN", "qs_bin":"../qs-container/out/fpSup/QS-Share_v0.0.6test.BIN"},
+ {"id":"F", "sl":"0.0.17", "qs":"0.0.7",  "sl_bin":"../sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.0.17test.BIN", "qs_bin":"../sensorlab-imx410/qs/test-fixtures/settings-migration/frozen/QS-Share_v0.0.7test.BIN"},
+ {"id":"G", "sl":"0.0.17", "qs":"0.0.8",  "sl_bin":"../sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.0.17test.BIN", "qs_bin":"../qs-container/out/fpSup/QS-Share_v0.0.8test.BIN"},
+ {"id":"H", "sl":"0.0.17", "qs":"0.0.12", "sl_bin":"../sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.0.17test.BIN", "qs_bin":"../qs-container/out/fpSup/QS-Share_v0.0.12test.BIN"},
+ {"id":"I", "sl":"0.0.18", "qs":"0.0.13", "sl_bin":"../sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.0.18test.BIN", "qs_bin":"../qs-container/out/fpSup/QS-Share_v0.0.13test.BIN"},
+ {"id":"J", "sl":"0.0.19", "qs":"0.0.14", "sl_bin":"../sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.0.19test.BIN", "qs_bin":"../qs-container/out/fpSup/QS-Share_v0.0.14test.BIN"},
+ {"id":"K", "sl":"0.0.19", "qs":"0.0.17", "sl_bin":"../sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.0.19test.BIN", "qs_bin":"../qs-container/out/fpSup/QS-Share_v0.0.17test.BIN"},
+ {"id":"L", "sl":"0.0.19", "qs":"0.0.19", "sl_bin":"../sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.0.19test.BIN", "qs_bin":"../qs-container/out/fpSup/QS-Share_v0.0.19test.BIN", "note":"current"}
+]

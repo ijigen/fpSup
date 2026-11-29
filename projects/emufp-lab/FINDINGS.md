@@ -33,3 +33,22 @@
   底部 ◀5000K▶（= 相機 SS3709 版面）；重開相同，只多了「AEL Adjust WB」提示（第一次開沒有，F3b）。
 - 所以：**AWB 下第一次開白字是錯的**；K 模式第一次開是對的。相機上「K 模式第一次開灰」在模擬器沒重現 —— 相機與模擬器在第一次建頁
   的時序（0x400 文字區 R17 等）可能不同，留待相機設定灌入（PLAN E5）後再比。
+
+## F4 用相機的設定開機：LOAD_DONE_US 一直是 0，fpSup 進度列停在 3/4 格（2026-11-30）
+- 相機設定區塊 private/camera-20261130.bin（`mem get 0xC31B32BC 0x9C0`，只讀，2026-11-30）＋ cards/v019。
+- 模擬器：待機畫面是 Bei 的設定（FHD、DNG 12bit、29.97、6500K、ISO 20000），左上「fpSup ■■■□」一直不消失；
+  `LOAD_DONE_US`（0xC072F6F8）一直 0；但 LOAD.LOG 完整（QS-Share 0x0F、Sensor Lab **0x38**＝相機同數、SUPMGR、USB-Shell）。
+  設定區空或 WB=K 的設定時，同一張卡 LOAD_DONE_US 正常寫入、進度列消失。
+- 相機上的對照：qs-probe-engine 11-28 LOG「未解：probe 階段後 LOAD_DONE_US 讀 0 的原因」。
+- 分類：**[未定]**。可能是 Bei 設定裡的 Fast Start（設定區塊快速路徑／loader hook）走了另一條開機路，不寫 LOAD_DONE_US、不收進度列。
+
+## F4 更新（2026-11-30）
+- 相機 128 KiB 設定區（private/camera-savearea-20261130.bin，IPL 路徑 EMUFP_SAVE_AREA_IMAGE）：原廠韌體正常；只放 QS-Share 正常；
+  **有 Sensor Lab 且格式 DNG → GUI 全部按鍵無反應**；同設定改 MOV（private/camera-store-mov.bin）→ 正常、QS_QSMode 第一次就是 53。
+- LOAD.LOG 最後一筆 0E（L_DONE）有寫，之後 LOAD_START_US / LOAD_DONE_US 都變 0（相機 11-28 也見過 LOAD_DONE_US=0）。
+- CPU 大多在 0xC00112A0（閒置），是任務在等事件、不是忙迴圈。
+- 分類：**[偏模擬器限制]** —— 相機上同卡同設定正常；推測 Sensor Lab 套用虛擬感光模式後，EmuFP 的感光／時序模型不給事件。未證實。
+- 影響：DNG 下的 Sensor Lab UI 目前不能在模擬器測；先用 MOV 設定。
+
+## F5 MOV 設定下，FORMAT 底部選項列只剩一個空框（2026-11-30，runs/cam/movcard-qs.png）
+- 相機設定＋MOV、cards/v019：FORMAT 格顯示 DNG 12bit（Sensor Lab 自己的記錄），底部只有一個空的選框。分類 **[未定]**。

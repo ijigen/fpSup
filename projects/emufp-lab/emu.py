@@ -44,6 +44,7 @@ APP_PTR, APP_SCREEN = 0xC37B7048, 0x84C
 FOCUS_VARS = ('MENU_Level1', 'MENU_Level2', 'MENU_Level3', 'QS_QSMode')
 
 
+TAB_STRIP = 55                       # MENU_Level1 when the menu's tab strip has the focus
 LOAD_DONE_US = 0xC072F6F8           # fpSup/loader-v4/test_boot_card_v4.py
 
 
@@ -80,23 +81,47 @@ class Emu:
     def boot(cls, card, label='dev', mode='CINE', timeout=120, env=None):
         if running_sessions():
             raise RuntimeError(f'an EmuFP session is still running (pids {running_sessions()}): stop it first')
-        cmd = [str(PY), 'launch.py', '--headless', '--keep-running', '--mode', mode, '--no-usb', '--no-mic',
-               '--label', label, '--seconds', '60']
-        cmd += ['--sd-folder', str(pathlib.Path(card).resolve())] if card else ['--no-sd']
         import os
         full = dict(os.environ, **{k: str(v) for k, v in (env or {}).items()})
+        if 'EMUFP_SAVE_AREA_IMAGE' in full:
+            # launch.py drops EMUFP_SAVE_AREA_IMAGE unless it compiles settings from a withheld baseline, so a save
+            # area (e.g. the camera's own, settings/camera-savearea-*.bin) is booted through the lower launcher with
+            # the environment launch.py would have set (launch.py @9b4ab50 lines 80-235).
+            full.update(EMUFP_INITIAL_MODE=mode.lower())
+            full.pop('EMUFP_USB_ENABLE', None)
+            full.pop('EMUFP_USB_FOLDER', None)
+            full.pop('EMUFP_AUDIO_INPUT', None)
+            if card:
+                full.update(EMUFP_SD_PRESENT='1', EMUFP_SD_FOLDER=str(pathlib.Path(card).resolve()))
+                extra = []
+            else:
+                full['EMUFP_SD_PRESENT'] = '0'
+                extra = ['--no-storage']
+            cmd = [str(PY), 'boot-lab/sd-lab/launch.py', '--label', label, '--seconds', '60', '--headless',
+                   '--keep-running'] + extra
+        else:
+            cmd = [str(PY), 'launch.py', '--headless', '--keep-running', '--mode', mode, '--no-usb', '--no-mic',
+                   '--label', label, '--seconds', '60']
+            cmd += ['--sd-folder', str(pathlib.Path(card).resolve())] if card else ['--no-sd']
         subprocess.run(cmd, cwd=EMU, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=full)
         e = cls(label)
         t0 = time.time()
         # Up = a live-view page AND (with a card) the fpSup loader has written LOAD_DONE_US (sloader4.c: the last
         # thing it does).  Keys sent before that are lost (2026-11-30: the 'fpSup' progress banner was still up and
         # QS did not open).  Without a card there is no loader: the live-view page alone.
+        lv_at = None
         while time.time() - t0 < timeout:
             try:
-                if e.screen().startswith('LV_') and (not card or e.word(LOAD_DONE_US)):
-                    time.sleep(1.0)
-                    e.settle()
-                    return e
+                if e.screen().startswith('LV_'):
+                    lv_at = lv_at or time.time()
+                    done = not card or e.word(LOAD_DONE_US)
+                    # 2026-11-30 (F4): with the camera's settings store LOAD_DONE_US stays 0 although LOAD.LOG is
+                    # complete; then accept 20 s after the live view and say so.
+                    if done or time.time() - lv_at > 20:
+                        e.load_done = bool(done)
+                        time.sleep(1.0)
+                        e.settle()
+                        return e
             except Exception:  # noqa: BLE001  (app pointer not set yet)
                 pass
             time.sleep(1)
@@ -215,14 +240,17 @@ class Emu:
         time.sleep(0.05)
         return hashlib.sha256(p.read_bytes()).hexdigest()
 
-    def settle(self, quiet=0.6, limit=8.0):
-        """Wait until two screenshots `quiet` s apart are identical (the GUI drew everything it will)."""
-        t0, last = time.time(), self.frame_hash()
+    def settle(self, quiet=0.6, limit=10.0):
+        """Wait until the screen stops changing: two screenshots `quiet` s apart identical, or the screen cycling
+        through frames already seen (a blinking element: 2026-11-30, the live view's exposure-compensation field
+        blinks with the camera's settings, so two identical frames never come)."""
+        t0, seen, last = time.time(), [], self.frame_hash()
         while time.time() - t0 < limit:
             time.sleep(quiet)
             h = self.frame_hash()
-            if h == last:
+            if h == last or (h in seen and len(seen) >= 2):
                 return time.time() - t0
+            seen.append(last)
             last = h
         raise RuntimeError(f'screen still changing after {limit} s')
 
@@ -240,6 +268,33 @@ class Emu:
             if self.frame_hash() != before:
                 break
         return self.settle()
+
+    def to_live_view(self, limit=6):
+        """MENU until a live-view page (closes popups, sub-pages and the menu)."""
+        for _ in range(limit):
+            if self.screen().startswith('LV_'):
+                return True
+            self.key('MENU')
+        return self.screen().startswith('LV_')
+
+    def menu_tab(self, page, limit=16):
+        """From anywhere: live view, open the menu, RIGHT until the screen is `page` (e.g. 'MainY5').  The menu opens
+        with the focus on the tab strip (2026-11-30, emulator), so RIGHT moves page by page."""
+        self.to_live_view()
+        self.key('MENU')
+        # The menu reopens with the focus where it was left (a row: RIGHT would open it).  MENU_Level1 is the focused
+        # object; 55 = the tab strip (2026-11-30, emulator, MainB1..MainY5).  UP walks rows up, then to the strip.
+        for _ in range(10):
+            if self.var('MENU_Level1') == TAB_STRIP:
+                break
+            self.key('UP')
+        else:
+            raise RuntimeError('tab strip not reached')
+        for _ in range(limit):
+            if self.screen() == page:
+                return True
+            self.key('RIGHT')
+        raise RuntimeError(f'menu page {page} not reached (at {self.screen()})')
 
     def keys(self, *seq):
         for k in seq:

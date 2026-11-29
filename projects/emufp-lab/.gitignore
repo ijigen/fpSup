@@ -3,3 +3,4 @@ runs/
 cards/*/fpSup/*.BIN
 cards/*/fpSup/UI/
 cards/*/fpSup/LOAD.LOG
+private/
