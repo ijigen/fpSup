@@ -19,9 +19,9 @@
 |---|---|---|
 | E1 | 驅動器 `emu.py`：開機、按鍵＋等畫面穩定、截圖、讀畫面名與 app 變數 | ✅ v1 |
 | E2 | 校正 C1：相機 11-28 的引擎探針 BIN 在模擬器跑，ring 與相機比 | ✅ 一致（見 CALIBRATION.md） |
-| E3 | 情境腳本＋基準截圖比對（回歸） | 進行中 |
+| E3 | 情境腳本＋基準截圖比對（回歸）：scenario.py、qs_walk 兩次 13/13 像素相同 | ✅ v1 |
 | E4 | 校正 C2…：probe2（R23–R26）、0.0.17 SS3689、0.0.19 SS3717、文字區 R17 | 待做 |
-| E5 | 設定區：從相機讀 VA 0xFFFE0000 128 KiB（只讀，需上機）→ `EMUFP_SAVE_AREA_IMAGE` | 待 Bei 同意上機 |
+| E5 | 設定：**模擬器內可設定→存→重開灌回**（`EMUFP_SETTINGS_STORE`，VA 0xC31B32BC 0x9C0，pmemsave PA 0x431B32BC）✅；相機的同一塊（`menu dump` 位址，2496 B，只讀）待上機 | 部分 |
 | E6 | 頁面工具（T1 編解碼 + 原廠樣式目錄）→ 在模擬器驗證產生的頁 | 待做 |
 | E7 | skill `fp-ui-emulator` | 待做 |
 

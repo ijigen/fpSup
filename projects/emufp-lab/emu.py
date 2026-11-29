@@ -16,7 +16,11 @@ Facts this rests on (2026-11-30, EmuFP @9b4ab50):
 - App variables: registry = *(app+0x888) + 0x60; table {count @+0x1C, entries @+0x20}? -> as ui_drive.app_vars:
   t = reg+0x14: count @+8, entries @+0xC; entry 12 B {fnv1a(name), ?, descriptor}; value at descriptor+8.
 - Keys: EmuFP's emufp_key_mask (MENU m, QS q, AEL a, arrows, PLAY p, DISPLAY d, TONE t, MODE o, COLOR c).
-  No S1 / S2 / REC / dial binding through QMP keys yet."""
+  plus OK (RET), dials, POWER (ESC), STILLCINE (V); S1 / S2 / REC are deliberately not offered.
+- Settings: the live store is 2496 B at VA 0xC31B32BC (PA 0x431B32BC).  Save it with
+  e.cmd('pmemsave', val=0x431B32BC, size=0x9C0, filename=...) and boot with env={'EMUFP_SETTINGS_STORE': file}:
+  EmuFP rewrites the block once the firmware has settled (2026-11-30: WB = K survived a reboot this way).
+  The 128 KiB IPL save area (PA 0x7FFE0000) does NOT change when a setting changes or at power off."""
 import hashlib
 import json
 import pathlib
@@ -28,8 +32,14 @@ import time
 LAB = pathlib.Path(__file__).resolve().parent
 EMU = LAB.parent / 'emufp'
 PY = pathlib.Path.home() / '.venvs/emufp/bin/python'
+# EmuFP emufp_key_mask / emufp_key_update_hardware / emufp_input_event (emufp-fp.c @9b4ab50):
+# RET = OK (direct bit 9); '[' / ']' front dial, ',' / '.' rear dial (4 edges per press); ESC = power switch
+# (toggle); V = STILL/CINE selector (toggle).  S = S1, SPC = S2, R = REC exist in EmuFP and are NOT offered here
+# (CLAUDE.md: no S1/S2; recording is not modelled).
 KEYS = {'MENU': 'm', 'QS': 'q', 'AEL': 'a', 'UP': 'up', 'DOWN': 'down', 'LEFT': 'left', 'RIGHT': 'right',
-        'PLAY': 'p', 'DISPLAY': 'd', 'TONE': 't', 'MODE': 'o', 'COLOR': 'c'}
+        'PLAY': 'p', 'DISPLAY': 'd', 'TONE': 't', 'MODE': 'o', 'COLOR': 'c', 'OK': 'ret',
+        'FDIAL-': 'bracket_left', 'FDIAL+': 'bracket_right', 'RDIAL-': 'comma', 'RDIAL+': 'dot',
+        'POWER': 'esc', 'STILLCINE': 'v'}
 APP_PTR, APP_SCREEN = 0xC37B7048, 0x84C
 FOCUS_VARS = ('MENU_Level1', 'MENU_Level2', 'MENU_Level3', 'QS_QSMode')
 
@@ -67,13 +77,15 @@ class Emu:
 
     # -- session -------------------------------------------------------------------------------------------
     @classmethod
-    def boot(cls, card, label='dev', mode='CINE', timeout=120):
+    def boot(cls, card, label='dev', mode='CINE', timeout=120, env=None):
         if running_sessions():
             raise RuntimeError(f'an EmuFP session is still running (pids {running_sessions()}): stop it first')
         cmd = [str(PY), 'launch.py', '--headless', '--keep-running', '--mode', mode, '--no-usb', '--no-mic',
                '--label', label, '--seconds', '60']
         cmd += ['--sd-folder', str(pathlib.Path(card).resolve())] if card else ['--no-sd']
-        subprocess.run(cmd, cwd=EMU, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        import os
+        full = dict(os.environ, **{k: str(v) for k, v in (env or {}).items()})
+        subprocess.run(cmd, cwd=EMU, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=full)
         e = cls(label)
         t0 = time.time()
         # Up = a live-view page AND (with a card) the fpSup loader has written LOAD_DONE_US (sloader4.c: the last
