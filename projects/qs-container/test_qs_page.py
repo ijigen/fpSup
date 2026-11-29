@@ -1018,8 +1018,8 @@ class Play:
         camera (the stock QS page itself; v0.2.0 key clips);
       * the build: every event with the on-visible bit fires once, in record order -- UNVERIFIED (order);
       * an event fires on a change when its type has value-change; range / equal filter -- camera (10-29 live D);
-      * an event whose type is re-enabled by a clip does NOT fire for that (the conservative reading) -- UNVERIFIED:
-        0.0.7test's markers measure it on the camera;
+      * an event whose type is re-enabled by a clip does NOT fire for that -- camera, once (GUI_ENGINE_RULES R27:
+        SS3717, the sub-QS return left K's value blank);
       * an unnamed controlAnimation (ActDeactNN) plays the owner's 'Color' group -- UNVERIFIED (inferred: the only group
         of a tile root with grey frames);
       * hiding a parent hides its subtree's drawing -- CONTRADICTED for changePropertyByControl (camera 0.0.6test
@@ -1238,6 +1238,31 @@ class StockForm(unittest.TestCase):
                 p.set(f'MV_QSMENU_QS{k}', 54)
                 self.assertEqual(p.frames.get((root, 'Color'), 0), 0, (k, x))
         self.assertGreater(greyed, 10)                         # the model does grey stock tiles at their build
+
+    @unittest.expectedFailure
+    def test_sub_qs_return_redraws_the_stock_value(self):
+        """KNOWN BUG, not fixed (camera SS3717, 0.0.19test, validation/20261128-v019test; the same since 0.0.8test's
+        stock-form value groups): a stock tile built on its id (K 26 on tile 7), a sub-QS id (65..72: our value group
+        hides every shared value object), then its stock id again (the sub-QS return: a live id change).  The stock
+        value objects must be as the stock page builds them at that id.  What happens: the id group switches the stock
+        value events' types on again (184 / 185 to 3) but a switched-on type does not fire them (Play's reading; camera:
+        SS3717, K's "6500K" missing, its title back) -- nothing plays the K value groups again.  Expected to fail until
+        a fix (GUI_ENGINE_RULES R27 / probe P9); the camera also shows it is not the 0.0.19 strip (no QSMode group of
+        ours pairs an object of a tile)."""
+        m, st_ = self.model, self.stock
+        k, x = 7, 26
+        var = f'MV_QSMENU_QS{k}'
+        i2, _mine = self.member(m, k)
+        shared = StockForm.shared(st_, i2)
+        for wb in (8, 0):                                           # K mode (Bei's SS3717), AWB
+            init = {var: x, 'CM_WhiteBalance': wb, 'CM_WBFIX_ColorTemp': 40, 'QS_ACTDEACT2_ActDeact26': 0}
+            want = Play(st_, dict(init)).build()
+            for sub in (72, 66, 65):
+                p = Play(m, dict(init, **{f'QSC_F{k}': 1, f'QSC_G{k}': 0})).build()
+                self.assertEqual({o: p.vis[o] for o in shared}, {o: want.vis[o] for o in shared}, (wb, 'build'))
+                p.set(var, sub)
+                p.set(var, x)
+                self.assertEqual({o: p.vis[o] for o in shared}, {o: want.vis[o] for o in shared}, (wb, sub))
 
     @staticmethod
     def shared(st_, i2):

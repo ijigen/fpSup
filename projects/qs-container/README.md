@@ -1,5 +1,15 @@
 # QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.19test（離線候選）
 
+## 0.0.19test 上機後（2026-11-29，離線分析；沒有新版本——產品位元組沒變）
+
+- **子 QS 回來 K 空白（SS3717）**：成因 [實機 SS3717＋頁面資料]——我們的值群組在我們的 id 把共用值物件藏起來，回原廠 id 時 `Icon02` id 群組只把原廠值事件的
+  type 開回 3，開 type 不會觸發（GUI_ENGINE_RULES **R27**），所以 K 的值群組沒人重播。0.0.8test 起就這樣（0.0.8 README「沒測 4」預告過；v0.2.0 live2 #11 同症狀、不同機制），
+  不是 0.0.19 的選項列（QSMode 群組不配對格子裡的物件；−1 只貼 QSC_W/K/B）。同一條也讓 AWB 時 K 的灰回不來、任何原廠格回來都空白。關 QS 再開會好（重新建頁）。
+  **沒修**：通用修法要 P9（on-visible 事件在再次看得見時會不會重跑，未量）或改成回來時重建頁面（畫面會變，要 Bei 決定）；設計與探針在 `notes/GUI_ENGINE_RULES.md` 末節。
+  回歸測試 `StockForm.test_sub_qs_return_redraws_the_stock_value`（`expectedFailure`）。
+- **Sensor Lab `QR.test_auto_main_all_slots_without_focus_or_ael` 偶發失敗**：測試台，不是 qsct.c。`testcache.emu_start` 的牆鐘上限（2 s）在 `-j 8` 負載下把第一次 layout()
+  （1,140 萬指令；0.0.15test 是 1,446 萬，0.0.19 沒變重）切在半路。平行 12 份重現 12/12；`SL_EMU_COUNT=1` 一定過。修：時間到沒到終點就用計數器補跑。測試 `test_qsct.EmuCap`。
+
 ## 0.0.19test（候選；2026-11-28，FOOTER_STOCK_SURVEY.md 的 H1、probe2 量完 R23–R26 之後；離線，沒上機）
 
 - **基底**：0.0.15test（上機過）＋ 0.0.16test（編輯頁不加標題物件）＋ 0.0.17test 的「字畫在原廠底下 10 格」與四個版面群組（Width／Count／Position／Size）。

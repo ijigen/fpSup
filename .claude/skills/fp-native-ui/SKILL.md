@@ -180,6 +180,8 @@ collapse / cursor / timeline)、配置標頭 `0x10002`,少一個圖磚就疊在�
 | 我們貼值的 change 事件播的群組，在同一次換格的 Footer 重播**之後**套用（Footer 收起的格子打得開） | [實機] | probe2 SS3694–3698（R24） |
 | 關 QS（版面載入 hook）時貼的 −1 留到下次開 QS，開 QS 第一次貼值會觸發 | [實機] | probe2 P8c、SS3699（R25） |
 | 我們在 QSMode 加的 QS_QSMode 範圍 0..48 事件，換到原廠格時觸發 | [實機] | probe2 P8d 3/3（R26） |
+| 群組把事件 `type` 從 0 開成 3（on-visible＋change）**不會**觸發它 → 頁面活著時把格子換回原廠 id，原廠值不會重畫（子 QS 回來 K 空白） | [實機] 一次 | SS3717（GUI_ENGINE_RULES R27） |
+| on-visible 事件在物件**再次變成看得見**時會不會觸發 | **未量** | 探針 P9（GUI_ENGINE_RULES 末節） |
 | 原廠 QS 底下那排：10 格 92×74 flexBox，只畫圖（drawImage），游標 92 px、位置群組只有 2/3/4/5/7/9/10 項 | [離線] | projects/qs-container 0.0.17 研究（qs_page_data.Page） |
 | USB `key QSON` 開的 QS 和手按的不同 | [實機] | 2026-11-26 |
 

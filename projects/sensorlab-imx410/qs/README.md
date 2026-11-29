@@ -537,6 +537,7 @@ python3 -B tools/test.py clean             # 清掉測試快取
 
 變快的原因：
 - **unicorn 的 `count=` 上限**會逐指令插樁，QS 測試慢 4–5 倍。改成牆鐘上限（count ÷ 1000 萬指令/s；實測 1–3 億），能返回的程式結果不變；`SL_EMU_LOG=檔名` 會列出沒跑到終點的呼叫（全套 0 筆）。`SL_EMU_COUNT=1` 恢復計數器。
+  2026-11-29：牆鐘只是代理——QS-Share 第一次 layout()（收集）1,140 萬指令、閒置時約 1,400 萬/s 跑 0.84 s（上限 2 s），`test.py full -j 8` 時會在半路被切掉，r0／sp 變亂碼（QR.test_auto_main_all_slots_without_focus_or_ael 在 0.0.19test 隨機失敗；平行 12 份重現 12/12）。`testcache.emu_start` 改成：時間到但沒到終點，就從停下的地方用計數器補跑最多 count 條，結果與負載無關；`SL_EMU_LOG` 會記「resumed at」。測試 `test_qsct.EmuCap`（上限設 1 µs 仍返回、狀態區與正常跑相同；舊版會失敗）。`apply/test_apply.py` 的 `emu_cap` 是同一種牆鐘上限，這次沒改。
 - **快取**（`qs-container/testcache.py`，放在 `tools/.testcache/`）：SensorLab BIN、容器 BIN、v4 核心、網頁版的逐步狀態。鍵 = 建置時實際讀到的所有東西：repo 內所有載入的 Python 原始檔、開過的檔（含韌體映像）、clang 用 `-M` 列出的標頭、突變用的環境變數（是檔案就取內容 sha）。大小＋mtime_ns 不同就比內容。`full` 先用 `SL_TESTCACHE=refresh` 重建一次再分派；突變一律唯讀（`ro`）；`SL_TESTCACHE=0` 關掉。每次開機都要讀的映像與 `build_autorun.py` 改成每個行程一次。
 - **容器建置**：`editor_data.pool_offset` 逐位元組 `startswith` 改成 `find`，9.8 s → 1.3 s；BIN 逐位元組相同（sha 59bdd136…）。
 - **core**：`test_core.py --jobs N` 每個比較步驟一個 fork 行程（各自固定種子），報表相同；`core_data.h` 內容沒變就不重寫。

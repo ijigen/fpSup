@@ -33,6 +33,8 @@ QS-Share 0.0.15test（現行、上機過）與 0.0.18test 選項列設計（停�
 | R24 | 我們貼的值觸發的 change 事件，其群組在**同一次換格的 Footer 重播之後**套用（Footer 收起的 9148／格子 1 會被我們的群組打開） | 0.0.19test 版面群組 | **[實機]** | probe2 SS3694／3696／3698（QR：AWB 圖在）、SS3695（FPS：AWB 夾在選項間）；SS3697（K：沒有 AWB，原廠 ◀6500K▶） |
 | R25 | 關 QS 時（版面載入 hook）貼的 −1 會留到下次開 QS；開 QS 時第一次貼的實值會觸發 | 0.0.19test | **[實機]** | probe2 P8c 1/1、SS3699（重開 QR：AWB） |
 | R26 | 我們在 QSMode 加的 **QS_QSMode 範圍 0..48** 事件，換到原廠格時會觸發 | 0.0.19test 原廠格還原 | **[實機]** | probe2 P8d 3/3（我們的格 → K） |
+| R27 | 群組把一個事件的 `type` 從 0 開成 3（on-visible＋value-change）**不會**讓它觸發；物件一直看得見 | 子 QS 回原廠格（原廠值靠誰重畫）；0.0.8 起的「我們的值群組藏共用物件」 | **[實機]** 一次觀察 | SS3717（0.0.19test，validation/20261128-v019test）：子 QS 回來，第 7 格 id 72→26，`Icon02` id 群組把 QSMENU 184／185 開成 3，標題回來（Icon01 0..48 事件），值「6500K」沒回來——K 的值群組沒人播。頁面資料：那一輪沒有別的東西再藏 Digits（我們的 49..72 事件不在範圍、QSC_F7 不貼、QSMENU 我們的事件 type 在 t(26) 是 0、QSMode 的群組不配對格子裡的物件） |
+| P9? | on-visible 事件在物件**再次變成看得見**時（不是建頁）會不會觸發 | 子 QS 回來的通用修法（見下「P9」） | **未量** | — |
 | R20 | 原廠 holder（如 '0'）的 QS_QSMode 事件（type 7）在焦點進入時依值變數重播游標群組（Cursor10 at CM_ShootingMode）＋Cursor ON；值變數另一個事件再播一次 | 0.0.18 照這個形式 | [離線] | 頁面 holder 301 ev 8 @+0xE00A0、ev 9 @+0xE0330 |
 
 ## 探針（一個測試用建置 `qsprobe-engine`，不上產品；不寫設定、不送 S1/S2、不 menu save）
@@ -81,3 +83,36 @@ R9（flexBox 重排）已由 0.0.17test SS3687/3688 量到，不再探。R8（�
 - R23（U2）、R24（U1）、R25（U3）、R26（U4）全部 [實機]，見上表。我們的群組沒有漏到原廠格（SS3697）。
 - 旁觀：USB QS 鍵關 QS 後 ping 連續 ERR 1–2 次後恢復（兩次），沒凍結。
 - 沒測：子 QS／AEL（U5：子 QS 開關時 8 格 id 一起換，−1 與實值是否不同輪）、熱重開、錄影中。
+
+## 子 QS 回原廠格值空白（SS3717，2026-11-29，離線分析；沒上機）
+
+- 成因與 R27 見上表。0.0.8test 起我們的值群組（我們的 id 上）把每格的共用值物件（Digits、Icon、Icon3…）設 is-visible 0；
+  原廠只在建頁或「設定變數變了」時播自己的值群組，不會在頁面活著時換 id（原廠沒有這條路）。子 QS 回來是活著換 id → 原廠格值空白，
+  關 QS 再開（重新建頁）才回來。v0.2.0 live2 #11 是同樣的症狀（那時是 Icon02 整個藏起來、事件不觸發，R10；v0.2.1 修好，0.0.8 換成原廠形式後又出現）。
+  不是 0.0.19 的選項列：QSMode 上的群組（Footer、Width/Count/Position/Size、原廠的）沒有任何一對配到格子裡的物件；−1 只貼 QSC_W/K/B<ui>。
+- AWB 時 K 的灰（179 `QS_ACTDEACT2_ActDeact26`）回來也是同一條：不會重跑，回來後是白的（0.0.12 README 已列為推論，這次同機制）。
+- 回歸測試：`test_qs_page.StockForm.test_sub_qs_return_redraws_the_stock_value`（`expectedFailure`：修好前一定失敗；K 模式與 AWB、子 QS id 72／66／65）。
+
+### 修法候選（都還不能做）
+
+| 候選 | 怎麼做 | 依賴 | 狀態 |
+|---|---|---|---|
+| G1 原廠建頁的同一條路 | `Icon02` id 群組在我們的 id 把 QSMENU 設不可見、原廠 id 設可見；回原廠 id 時 QSMENU 變可見，它上面開著的 on-visible 事件照原廠的條件與順序重跑（＝建頁）。涵蓋所有原廠功能（含有條件的 FORMAT／WB／快門／對焦／音訊、灰）。我們在 QSMENU 上的事件（QSC_F<k> 影格、反灰）要搬到我們的成員上 | **P9**（未量）；R10、R13 [實機] | 等 P9 |
+| G2 回來時重建 QS 頁 | 子 QS 回來時讓 QS 重新載入版面（原廠換 id 的唯一做法） | 畫面會變（可能閃一下）→ **要 Bei 決定**；觸發方式未量 | 等 Bei |
+| G3 我們抄原廠事件重播 | 每格每個原廠 id 一個 `MV_QSMENU_QSk == x` 事件，動作抄那個 id 建頁時會跑的原廠事件 | R5、R13 [實機]；但原廠值事件有條件（FORMAT 115/117、WB 148/149、快門 103/104、對焦 130/131、音訊）而且互相開關 type（K 的 WB 群組在 AWB 把 185 關掉），單一 id 事件抄不出來；只能做 K 這種，而且要自己排順序 → 是發明，不建議 | 不做 |
+
+### P9（最小探針；測試建置 `qsprobe-engine` probe3，不上產品；不寫設定、不送 S1/S2、不 menu save）
+
+- 建置：0.0.19test 的頁面＋qsct.c probe 版（probe1/2 的 RAM 環：`qc_key` 收到 20..29 只記（代碼、序號））。
+- 頁面只加 3 個事件，都掛在**我們已有的格子成員** String 上（它由 `Icon02` id 群組在原廠 id 藏、我們的 id 顯示——G1 要靠的同一種切換）：
+  - E27：第 7 格成員，`appVariableChangeEvent` 變數 `QSC_PV`（新私有 int，從不貼），type 0x01（只有 on-visible）→ `controlAppVariable QSC_Key ← 27`。
+  - E28：同物件、同變數，type 0x02（只有 value-change）→ `QSC_Key ← 28`（對照：應該永遠 0 筆）。
+  - E29：第 1 格成員（開 QS 時就是我們的 id），同 E27 形式 → `QSC_Key ← 29`（對照：建頁時 on-visible 本來就會發）。
+- Bei 的版面不動（第 7 格 = 原廠 K）。Bei 手開 QS → 我讀環 → AEL（RECIPE，進子 QS；第 7 格變成 71/72、成員變看得見）→ 讀環 → AEL 回來 → 再進出子 QS 兩次 → 讀環。
+- 預期：
+  - 每次開 QS 1 筆 29、0 筆 27（第 7 格建頁時是 K、成員藏著）：建頁 on-visible 照常；若 0 筆 29 → 探針本身無效，停。
+  - 每次進子 QS 1 筆 27 → **P9 成立**（再次看得見會重跑 on-visible），G1 可做。
+  - 每次進子 QS 0 筆 27 → P9 不成立，G1 不能做；剩 G2（Bei 決定）。
+  - 任何時候有 28 → 模型錯（QSC_PV 沒變卻觸發），停下重查。
+- 約 3 次進出子 QS、讀 3–4 次環，不用截圖（要的話回來時截一張看 K）。
+- **已建（2026-11-29，離線）**：`projects/qs-probe-p9`（QS-Share 0.0.19probe3，不 commit）。另加 E26（retry 物件 on-visible → 26，建頁基準：E29 的成員是被 id 群組打開的，不是一開始就看得見）。環也記 C 端的 31 子 QS 開、32 關、33 版面載入；解讀 `tools/probe_ring.py`。測試 10 項、突變 9/9。注意：子 QS 回來用 **AEL**（MENU 在子 QS 是原廠 MENU，會關 QS）。

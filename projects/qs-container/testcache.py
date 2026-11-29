@@ -256,22 +256,36 @@ EMU_IPS = 10_000_000          # the wall-clock cap assumes at least this many in
 def emu_start(mu, begin, until, count):
     """mu.emu_start(begin, until, count=count), but by default with a wall-clock cap of count / EMU_IPS seconds instead
     of the instruction counter: unicorn's counter instruments every instruction and makes the QS tests 4-5x slower.
-    Code that returns is unaffected (no test call comes near its cap: SL_EMU_LOG lists the ones that stop early).
-    SL_EMU_COUNT=1 restores the instruction counter exactly."""
+    SL_EMU_COUNT=1 restores the instruction counter exactly.
+
+    The wall clock is only a proxy for the cap: a run that stops short of `until` because the clock ran out (a loaded
+    machine -- tools/test.py full -j 8 -- or a call whose code is mostly translated the first time: QS-Share 0.0.19test's
+    first layout() runs 11.4 M instructions at ~14 M/s, 0.84 s of its 2 s; under load it stopped anywhere, r0 and sp
+    garbage) is resumed where it stopped with the exact counter, `count` more instructions.  So a call that returns
+    within `count` instructions returns whatever the load; a runaway still stops (after at most 2 x count).  A stop by
+    a hook (emu_stop) before the clock ran out is left as it is.  SL_EMU_LOG lists the resumed runs."""
+    import time
     if os.environ.get('SL_EMU_COUNT') == '1':
         kw = dict(count=count)
     else:
         kw = dict(timeout=max(1, count * 1_000_000 // EMU_IPS))
+    from unicorn.arm_const import UC_ARM_REG_PC, UC_ARM_REG_CPSR
+    t0 = time.monotonic()
+    resumed = None
     try:
         mu.emu_start(begin, until, **kw)
+        pc = mu.reg_read(UC_ARM_REG_PC)
+        if 'timeout' in kw and pc != until & ~1 and time.monotonic() - t0 >= kw['timeout'] / 1e6:
+            resumed = pc
+            mu.emu_start(pc | (1 if mu.reg_read(UC_ARM_REG_CPSR) & 0x20 else 0), until, count=count)
     finally:
         log = os.environ.get('SL_EMU_LOG')
         if log:
-            from unicorn.arm_const import UC_ARM_REG_PC
             pc = mu.reg_read(UC_ARM_REG_PC)
-            if pc != until & ~1:
+            if pc != until & ~1 or resumed is not None:
                 with open(log, 'a') as f:
-                    f.write(f'{os.getpid()} begin {begin:#x} until {until:#x} stopped {pc:#x} {kw}\n')
+                    f.write(f'{os.getpid()} begin {begin:#x} until {until:#x} stopped {pc:#x} {kw}'
+                            f'{"" if resumed is None else f" resumed at {resumed:#x}"}\n')
 
 
 _hook()

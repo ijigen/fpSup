@@ -1436,6 +1436,29 @@ class Table(unittest.TestCase):
 
 
 @SKIP
+class EmuCap(unittest.TestCase):
+    """0.0.20test: the harness, not qsct.c.  Sensor Lab's QR.test_auto_main_all_slots_without_focus_or_ael failed on
+    0.0.19test under tools/test.py full -j 8 with r0 / sp garbage out of layout(): testcache.emu_start's wall-clock cap
+    (count / EMU_IPS = 2 s for 20 M) ran out mid-call -- the first layout() (the collection) is 11.4 M instructions at
+    ~14 M/s unloaded, 0.84 s; with 12 runs in parallel it stopped at random pcs (SL_EMU_LOG).  With the counter
+    (SL_EMU_COUNT=1) it returns.  emu_start now resumes a run the clock cut short with the counter."""
+
+    def test_layout_returns_when_the_wall_clock_runs_out(self):
+        a, b = std(), std()
+        a.layout()
+        ips = TC.EMU_IPS
+        try:
+            TC.EMU_IPS = 10 ** 18                               # the clock cap: 1 us, cut short at once
+            b.layout()                                          # asserts r0 0x77, sp back
+            b.layout()                                          # a second (QS) layout too
+        finally:
+            TC.EMU_IPS = ips
+        a.layout()
+        n = cblob()[1]['block_size'] - cblob()[1]['state_off']
+        self.assertEqual(bytes(b.mu.mem_read(b.st(), n)), bytes(a.mu.mem_read(a.st(), n)))
+
+
+@SKIP
 class Headphone(unittest.TestCase):
     def test_dial_on_our_tile_does_not_set_the_volume(self):
         c = ready()
