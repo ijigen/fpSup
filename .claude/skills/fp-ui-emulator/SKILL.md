@@ -8,6 +8,7 @@ description: Check a SIGMA fp UI change in EmuFP (QEMU running the stock 5.02 fi
 > **第一段（反覆出錯的）**：模擬器畫面只有你看得到（Bei 看不到）→ 驗收要自己看截圖＋逐像素比對，回報附路徑；
 > 「和基準相同」不等於「對」，要親眼看一遍內容；一個影格變數一個 GUI cycle 只能變一次（R28）；
 > 同一時間只能有一個 session（SD 鎖）；DNG＋Sensor Lab 要用 `--emu-no-lv` 測試建置（F4）。
+> **上機驗 QS 不准用 USB `key QS`／`QSON` 開或關 QS**（開出來的不是同一個 QS；11-30 用它關 QS 後 shell 斷線）→ 請 Bei 手按，或只截圖。
 
 ## 在哪
 - 外部模擬器：`projects/emufp`（github AIRE-droid/EmuFP @9b4ab50，不進我們的 git；venv `~/.venvs/emufp`；QEMU 10.2.0 自編在

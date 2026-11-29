@@ -12,6 +12,8 @@ description: Test a SIGMA fp menu change on the camera by yourself — deploy fp
 
 # 一個指令：`ui_drive.py`
 
+> **QS 不准用 USB `key QS`／`QSON` 開或關**（PLAN_0.0.8；開出來的不是同一個 QS；11-30 違反後 shell 斷線）。要驗 QS 請 Bei 手按。
+
 ```sh
 cd fpSup/fp_usb_shell
 python3 -B ui_drive.py reboot                       # shell reboot, restart fpshd, wait for pong (+3 s)
