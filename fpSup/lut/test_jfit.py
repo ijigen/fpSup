@@ -824,3 +824,50 @@ class KneeTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
+
+
+class RangeAxisHostTests(unittest.TestCase):
+    """0.1.6test host side (jft.axis_of / range_tables / pack): what native/lvb.c lvb_axis / lvb_tables / lvb_jft_ver
+    mirror (test_lvb_native TablesNativeTests, WideFitNativeTests compare them on the ARM)."""
+
+    @staticmethod
+    def cube(header=b''):
+        from test_lut import make_cube
+        return Cube.parse(header + make_cube(3))
+
+    def test_axis_follows_the_input_range_through_the_gamma(self):
+        import jft
+        for g in ('adobe-rgb', 'gamma24', 'gamma26', 'linear', 'rec709', 'srgb'):
+            self.assertEqual(jft.axis_of(self.cube(), g), 1, g)                        # 0..1: today
+            self.assertEqual(jft.axis_of(self.cube(b'LUT_3D_INPUT_RANGE 0 1.06\n'), g), 1 if g == 'linear' else 8, g)
+            self.assertEqual(jft.axis_of(self.cube(b'LUT_3D_INPUT_RANGE 0 16\n'), g), 8, g)
+        self.assertEqual(jft.axis_of(self.cube(), 'blackmagic-film'), 8)              # E^-1(1) = linear 5.77
+        self.assertEqual(jft.axis_of(self.cube(b'DOMAIN_MAX 2 2 2\n'), 'gamma24'), 8)
+
+    def test_range_tables_d_axis_is_g_and_the_top_holds(self):
+        import jft
+        rng = np.random.default_rng(3)
+        G = np.sort(rng.integers(0, 8191, (3, 2048)), axis=1).astype(np.uint16)
+        t1, t8 = jft.range_tables(G, 1), jft.range_tables(G, 8)
+        self.assertTrue((t1[0] == G).all()); self.assertTrue((t8[9] == G).all())
+        self.assertTrue((t1[9][:, 256:] == G[:, -1:]).all())                         # D 8 on axis 1: past 2047/8, the top
+        self.assertTrue((t8[0][:, ::8][:, :256] == G[:, :256]).all())                 # D 1 on axis 8: every 8th entry is G(i/8)
+        for t in (t1, t8):
+            self.assertTrue((np.diff(t.astype(int), axis=2) >= 0).all())              # a monotone G stays monotone
+        self.assertEqual(len(jft.DGRID_Q16), 10); self.assertEqual(len(jft.DTHR_Q10), 9)
+        d = np.array(jft.DGRID_Q16) / 65536
+        self.assertEqual(list(jft.DTHR_Q10), [round(1024 * np.sqrt(d[k] * d[k + 1])) for k in range(9)])
+
+    def test_pack_axis_1_is_todays_header_and_8_is_version_2(self):
+        import jft
+        hw = dict(shift=0, m2=[512, 0, 0, 512, 0, 0, 512, 0, 0], tone=np.zeros((3, 2048), np.uint16), ycmat=[0] * 7,
+                  ceq=[[0] * 24] * 3, ygam=[0] * 18, m1=[512, 0, 0, 512, 0, 0, 512, 0, 0], knee=None)
+        key = (b'12345678', 1, 2, 100, 1)
+        a, b = jft.pack(key, hw, (1, 2, 3)), jft.pack(key, hw, (1, 2, 3), axis=8)
+        self.assertEqual(struct.unpack_from('<I', a, 4)[0], 1); self.assertEqual(struct.unpack_from('<I', a, 60)[0], 0)
+        self.assertEqual(struct.unpack_from('<I', b, 4)[0], 2); self.assertEqual(struct.unpack_from('<I', b, 60)[0], 8)
+        self.assertEqual(a[64:], b[64:])
+        self.assertEqual((jft.unpack(a)['axis'], jft.unpack(b)['axis']), (1, 8))
+        bad = bytearray(b); struct.pack_into('<I', bad, 60, 4)
+        with self.assertRaises(ValueError):
+            jft.unpack(bytes(bad))

@@ -85,7 +85,10 @@ SUPS = {
     # Resolve decodes the Off DNG it writes; until now every setting rendered as Standard (Off looks ~1/5 more saturated)
     # LUT 0.1.5test (2026-11-28): on CinemaDNG 12-bit with a LUT shown, RAW-View's gain rule (standby gain state 7,
     # bank 0 RAW_CORR 1x; sites 0xC0313244 / 0xC032F728, SL_EXCL): sensor saturation = tone 1918 = the cube's 1.0
-    'LUT4': ('LUT', 'LUT', '0.1.5test'),
+    # LUT 0.1.6test (2026-11-30, Bei): a cube whose own input range reaches past CMAX (E^-1(top) > 1.067) is converted on
+    # the axis z = linear / 8 (.JFT version 2, 8 at +60; others byte-identical); each set holds ten tables T_D (D = 1 .. 8),
+    # hook B points the slots at the one for the firmware's own digital gain (RAW_CORR before 1x) and clears the tone key
+    'LUT4': ('LUT', 'LUT', '0.1.6test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

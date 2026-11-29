@@ -38,6 +38,16 @@ S124, S12D, S34, LIVE = 0xC02C5450, 0xC02C5E18, 0xC02CC1A0, 0xC02D3A90
 GETTONE, CURVES, OFF = 0xC02D2F40, 0xC0971114, 0x24
 MAGIC = 0x3142564C
 WHITE, N = 1918, 2048
+import os as _os
+if _os.environ.get('LUT_MUTANT_SOURCE'):                   # mutate_gain.py: every class here builds the mutated native/
+    LN.MUTANT_SOURCE = _os.environ['LUT_MUTANT_SOURCE']
+
+
+def is_set_size(m):
+    """an area the size of an ISP set (lvb.c struct lvb_set, ~26 KB; 0.1.6test: + its nine tables, 110 592 B, when
+    the big area was there)"""
+    extra = 9 * 3 * 2048 * 2
+    return 25984 <= m < 32768 or 25984 + extra <= m < 32768 + extra
 
 
 class Camera(DN.Camera):
@@ -343,8 +353,9 @@ class LvbNativeTests(unittest.TestCase):
 
     @staticmethod
     def sets(out):
-        """The borrowed areas outstanding that are an ISP set (lvb.c struct lvb_set, 25 984 B)."""
-        return [q for q, m in out.items() if 25984 <= m < 32768]
+        """The borrowed areas outstanding that are an ISP set (lvb.c struct lvb_set, ~26 KB; 0.1.6test: + its nine
+        tables, 110 592 B more, when the big area was there)."""
+        return [q for q, m in out.items() if is_set_size(m)]
 
     def kept(self, c):
         """What stays in the block and could point anywhere: lvb's region, and the ISP's root words."""
@@ -1080,7 +1091,11 @@ class GainNativeTests(unittest.TestCase):
         r0, sp_after = c.call(v, r0=0x0BADF00D, sp=sp)
         done()
         self.assertEqual(sp_after, sp)
-        self.assertTrue(set(log) <= {g + 20}, [hex(a) for a in log])          # leaf: only its own count, no stack
+        self.assertFalse([a for a in log if sp - 0x400 <= a < sp + 0x400], [hex(a) for a in log])   # leaf: no stack
+        sel = {c.w(g + 24), c.w(g + 28)} - {0}
+        ok = lambda a: g <= a < g + 76 or a == 0xC2F19D44 or any(s <= a < s + 4 for s in sel) or \
+            any(c.w(s + 8) <= a < c.w(s + 8) + 33 * 8 for s in sel)              # gn, the ctx0 key, a set's cur / slots
+        self.assertTrue(all(ok(a) for a in log), [hex(a) for a in log])
         after = self.regs(c)
         self.assertEqual({k: after[k] for k in self.KEEP}, self.KEEP)
         self.assertEqual(after['r5'], bank)
@@ -1217,3 +1232,224 @@ class GainNativeTests(unittest.TestCase):
         for o in [o for o, _ in c.registered]:                         # COL-Share's routine and the loader's journal
             c.call(c.w(c.w(o) + 12), r0=o, r1=4)
         self.assertEqual((c.w(GS_SITE), c.w(DG_SITE)), (GS_WORD, DG_WORD))
+
+
+# ---------------------------------------------------------------- 0.1.6test: the curve-table axis and the ten tables
+KEY_CTX0 = 0xC2F19D44
+
+
+@unittest.skipIf(U.N.T4.Uc is None or not U.N.T3.IMAGE.exists() or not SEG1.exists(),
+                 'requires Unicorn, firmware and seg1; skipped is unverified')
+class TablesNativeTests(unittest.TestCase):
+    """lvb.c lvb_tables / lvb_borrow_set / lvb_dg_stub's choice: each set's ten tables T_k[i] = G(min(i D_k / axis,
+    2047)) equal jft.range_tables; B points the 33 slots at T_k for the firmware's digital gain while the gain rule is on,
+    T_0 otherwise, clears the ctx0 tone key; a refused big area -> G alone, never switched.  NOT shown here: that the
+    firmware reloads the slots after the key (RAW-View's camera run says it does), the ISO -> gain values on a camera."""
+
+    @classmethod
+    def setUpClass(cls):
+        GainNativeTests.setUpClass.__func__(cls)
+        u = cls.jft.unpack(cls.jfiles[cls.jpath])
+        cls.G = np.asarray(u['hw']['tone'])
+        cls.wide = dict(cls.jfiles)
+        cls.wide[cls.jpath] = cls.jft.pack(u['key'], u['hw'], u['stats'], u['chart'], axis=8)
+
+    @classmethod
+    def tearDownClass(cls): cls.temp.cleanup()
+
+    cam = GainNativeTests.cam
+    fmt = GainNativeTests.fmt
+    veneer = GainNativeTests.veneer
+    regs = GainNativeTests.regs
+    watch_writes = GainNativeTests.watch_writes
+    site_a = GainNativeTests.site_a
+    site_b = GainNativeTests.site_b
+    gn = GainNativeTests.gn
+    cursor_to_m = JftNativeTests.cursor_to_m
+    unpick = LvbNativeTests.unpick
+    setter = CN.ClistNativeTests.setter
+    KEEP = GainNativeTests.KEEP
+    HELPER, GAINW = GainNativeTests.HELPER, GainNativeTests.GAINW
+
+    def setUp(self):
+        Camera.lvb_fw = []
+
+    def sel(self, c, i=0):
+        _v, g = self.veneer(c, GS_SITE)
+        p = c.w(g + 24 + 4 * i)
+        self.assertNotEqual(p, 0)
+        w = struct.unpack('<13I', bytes(c.mu.mem_read(p, 52)))
+        return dict(at=p, cur=w[0], ntab=w[1], slots=w[2], tab=list(w[3:]))
+
+    def table(self, c, a):
+        return np.frombuffer(bytes(c.mu.mem_read(a, 3 * 2048 * 2)), '<u2').reshape(3, 2048)
+
+    def slot_tables(self, c, slots):
+        return [c.w(slots + 8 * j + 4) for j in range(33)]
+
+    def shown(self, c, sel, k):
+        t = sel['tab'][k]
+        self.assertEqual(self.slot_tables(c, sel['slots']), [t + 0x1000 * (j % 3) for j in range(33)])
+
+    def test_axis_1_the_ten_tables_are_range_tables_and_t0_is_g(self):
+        c = self.cam(); self.cursor_to_m(c)
+        s = self.sel(c)
+        self.assertEqual((s['ntab'], s['cur']), (10, 0))
+        want = self.jft.range_tables(self.G, 1)
+        for k in range(10):
+            self.assertTrue((self.table(c, s['tab'][k]) == want[k]).all(), k)
+        self.assertTrue((want[0] == self.G).all())
+        self.shown(c, s, 0)
+        self.assertEqual(len(set(s['tab'])), 10)
+
+    def test_axis_8_file_the_tables_scale_down_and_t9_is_g(self):
+        c = self.cam(self.wide); self.cursor_to_m(c)
+        self.assertEqual(c.lvb()['installed'], 1)
+        s = self.sel(c)
+        want = self.jft.range_tables(self.G, 8)
+        for k in range(10):
+            self.assertTrue((self.table(c, s['tab'][k]) == want[k]).all(), k)
+        self.assertTrue((want[9] == self.G).all())
+        self.assertFalse((want[0] == self.G).all())
+        self.shown(c, s, 0)                                            # T_0 until B says otherwise (no hook: D 1)
+
+    def test_b_picks_the_table_of_the_firmwares_gain_and_clears_the_key(self):
+        c = self.cam(self.wide); self.cursor_to_m(c)
+        self.assertEqual(self.site_a(c, 0), 7)
+        s = self.sel(c)
+        cases = [(0x2000, 9), (5120, 7), (1024, 0), (2048, 3), (0x40000, 9), (100, 0)]
+        for j, thr in enumerate(self.jft.DTHR_Q10):                      # every threshold, both sides
+            cases += [(thr - 1, j), (thr, j + 1)]
+        for q10, k in cases:
+            c.put(KEY_CTX0, 0x1234)
+            _v, g = self.veneer(c, GS_SITE)
+            nsw = c.w(g + 36)
+            self.assertEqual(self.site_b(c, q10), 0x400)
+            s2 = self.sel(c)
+            self.assertEqual(s2['cur'], k, q10)
+            self.shown(c, s, k)
+            moved = k != s['cur']
+            self.assertEqual(c.w(KEY_CTX0), 0xFFFFFFFF if moved else 0x1234, q10)
+            self.assertEqual(c.w(g + 32), q10)                          # draw: the firmware's own value
+            self.assertEqual(c.w(g + 36), nsw + int(moved))
+            s = s2
+
+    def test_the_rule_off_shows_t0_and_leaves_the_gain(self):
+        c = self.cam(self.wide); self.cursor_to_m(c)
+        self.site_a(c, 0); self.site_b(c, 0x2000)
+        self.assertEqual(self.sel(c)['cur'], 9)
+        self.fmt(c, fmt=1)                                             # MOV: the firmware's RAW_CORR does the gain
+        self.assertEqual(self.site_a(c, 0), 0)
+        self.assertEqual(self.site_b(c, 0x2000), 0x2000)
+        s = self.sel(c); self.assertEqual(s['cur'], 0); self.shown(c, s, 0)
+
+    def test_playback_switches_nothing(self):
+        c = self.cam(self.wide); self.cursor_to_m(c)
+        self.site_a(c, 0); self.site_b(c, 0x2000)
+        c.put(PQ_LASTCMD, 0xC); c.put(KEY_CTX0, 0x1234)
+        self.assertEqual(self.site_b(c, 1024), 1024)
+        self.assertEqual((self.sel(c)['cur'], c.w(KEY_CTX0)), (9, 0x1234))
+        _v, g = self.veneer(c, GS_SITE)
+        self.assertEqual(c.w(g + 32), 1024)
+
+    def test_bank_1_switches_nothing_and_is_not_recorded(self):
+        c = self.cam(self.wide); self.cursor_to_m(c)
+        self.site_a(c, 0); self.site_b(c, 0x2000)
+        _v, g = self.veneer(c, GS_SITE)
+        self.assertEqual(self.site_b(c, 1024, bank=1), 1024)
+        self.assertEqual((self.sel(c)['cur'], c.w(g + 32)), (9, 0x2000))
+
+    def test_a_stock_row_no_set_nothing_switched(self):
+        c = self.cam(self.wide); self.cursor_to_m(c)
+        self.unpick(c)
+        _v, g = self.veneer(c, GS_SITE)
+        self.assertEqual((c.w(g + 24), c.w(g + 28)), (0, 0))
+        c.put(KEY_CTX0, 0x1234)
+        self.assertEqual(self.site_b(c, 0x2000), 0x2000)
+        self.assertEqual(c.w(KEY_CTX0), 0x1234)
+
+    def test_the_preview_set_is_switched_too(self):
+        c = self.cam(self.wide)
+        c.run(c.w(0xC0D119FC), r0=0)
+        CN.ClistNativeTests.pick_row(self, c, 16)                    # the cursor's preview: sel[1]
+        self.assertEqual(self.site_a(c, 0), 7)
+        self.site_b(c, 5120)
+        s = self.sel(c, 1)
+        self.assertEqual(s['cur'], 7); self.shown(c, s, 7)
+        c.run(c.w(0xC0D11A00), r0=0)
+
+    def test_a_refused_big_area_borrows_g_alone_and_never_switches(self):
+        extra = 9 * 3 * 2048 * 2
+        c = self.cam(self.wide)
+        c.borrow_fail = lambda n: n > extra                            # only the set with the nine is too big
+        self.cursor_to_m(c)
+        self.assertEqual(c.lvb()['installed'], 1)                      # the LUT shows
+        s = self.sel(c)
+        self.assertEqual(s['ntab'], 1)
+        self.assertEqual(set(s['tab']), {s['tab'][0]})
+        self.assertTrue((self.table(c, s['tab'][0]) == self.G).all())  # axis 8: G = D 8's table
+        self.site_a(c, 0)
+        c.put(KEY_CTX0, 0x1234)
+        self.assertEqual(self.site_b(c, 0x2000), 0x400)
+        self.assertEqual((self.sel(c)['cur'], c.w(KEY_CTX0)), (0, 0x1234))
+        self.shown(c, s, 0)
+        self.assertTrue(any(k == 'fail' for k, _q, _n in c.borrow_log))
+
+
+@unittest.skipIf(U.N.T4.Uc is None or not U.N.T3.IMAGE.exists() or not SEG1.exists(),
+                 'requires Unicorn, firmware and seg1; skipped is unverified')
+class WideFitNativeTests(unittest.TestCase):
+    """0.1.6test lvb_axis + lvb_render on the fit path (no current .JFT): a cube whose LUT_3D_INPUT_RANGE reaches past the
+    Gamma's value at CMAX (0 .. 2 at Gamma 2.4 > 1.027) is fitted on the axis z = linear / 8 -- its G is lv_fit's
+    oracle on target(8 z); a 0..1 cube keeps today's axis.  NOT shown: a 1D shaper's range (the same branch on n1)."""
+
+    @classmethod
+    def setUpClass(cls):
+        LvbNativeTests.setUpClass.__func__(cls)
+        w = cls.root / 'lvb' / 'W.cube'
+        look = lambda r, g, b: (r ** 1.25, 0.1 + 0.85 * g, b ** 0.8)
+        w.write_bytes(b'# FPSUP_INPUT_COLOR_SPACE rec709\n# FPSUP_INPUT_GAMMA gamma24\nLUT_3D_INPUT_RANGE 0 2\n' +
+                      make_cube(9, fn=lambda r, g, b: look(r / 2, g / 2, b / 2)))
+        cls.ldoc = cls.ddoc = L.configure(L.import_cubes(cls.ldoc, [w]), 'W.cube', enabled=True)
+        cls.lfiles = LN.with_library(cls.files, cls.ldoc)
+        cls.cubes = dict(cls.cubes, **{'W.cube': w})
+
+    @classmethod
+    def tearDownClass(cls): cls.temp.cleanup()
+
+    cam = LvbNativeTests.cam
+    pick = LvbNativeTests.pick
+    unpick = LvbNativeTests.unpick
+    setter = CN.ClistNativeTests.setter
+    sel = TablesNativeTests.sel
+    table = TablesNativeTests.table
+    veneer = GainNativeTests.veneer
+
+    def target(self, name, axis):
+        from cube import Cube
+        t = F.make_target(Cube.read(self.cubes[name]), 'rec709', 'gamma24', matrix=1)
+        return lambda x, s: t(axis * np.asarray(x, float), s)
+
+    def test_a_wide_range_cube_is_fitted_on_the_axis_of_8(self):
+        c = self.cam()
+        self.pick(c, 'W.cube')
+        self.assertEqual(c.lvb()['installed'], 1)
+        s = self.sel(c)
+        self.assertEqual(s['ntab'], 10)
+        G = self.table(c, s['tab'][9])                                 # axis 8: G is T_9
+        want = oracle(self.target('W.cube', 8), 100)
+        for ch in range(3):
+            d = G[ch].astype(int) - want['tone'][ch].astype(int)
+            self.assertLessEqual(np.abs(d).max(), 2, ch)
+        import jft
+        self.assertTrue((self.table(c, s['tab'][0]) == jft.range_tables(G, 8)[0]).all())
+        self.assertGreater(np.abs(G[1].astype(int) - oracle(self.target('W.cube', 1), 100)['tone'][1].astype(int)).max(), 50)
+
+    def test_a_0_to_1_cube_keeps_todays_axis(self):
+        c = self.cam()
+        self.pick(c, 'M.cube')
+        s = self.sel(c)
+        G = self.table(c, s['tab'][0])
+        want = oracle(self.target('M.cube', 1), 100)
+        self.assertLessEqual(np.abs(G.astype(int) - want['tone'].astype(int)).max(), 2)
+

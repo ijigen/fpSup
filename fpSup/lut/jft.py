@@ -50,6 +50,19 @@ JFIT_VERSION = 8                     # bump when the conversion's fit changes: o
                                      # it was Standard's for every setting; a file made for OFF or Custom is stale)
 HEADER = 64
 NTONE = 2048
+# 0.1.6test (2026-11-30): the curve table's axis.  1 = today (z = linear, top CMAX 1.067); WIDE = z is linear / 8 (top
+# linear 8.53), chosen when the cube's own input range reaches past the gamma's value at CMAX (axis_of).  A WIDE file is
+# header version VERSION_WIDE with WIDE at +60; an axis-1 file is the same bytes as before (version 1, +60 = 0).
+AXIS_WIDE = 8
+VERSION_WIDE = 2
+WHITE = 1918
+CMAX = (NTONE - 1) / WHITE
+# The ten tables every set holds on the camera (native/lvb.c LVB_NTAB; Bei 2026-11-30: which tables exist, not an
+# ISO -> D table): D = 1, 1.25, 1.6, 2, 2.5, 3.2, 4, 5, 6.4, 8 in Q16; table k is the one for D_k.
+DGRID_Q16 = (65536, 81920, 104858, 131072, 163840, 209715, 262144, 327680, 419430, 524288)
+# lvb_dg_stub's choice: k = how many of these (the log midpoints round(1024 sqrt(D_k D_k+1)), Q10) are <= the
+# firmware's own digital gain (RAW_CORR's clamped Q10, before the hook makes it 1x).
+DTHR_Q10 = (1145, 1448, 1832, 2290, 2896, 3664, 4579, 5793, 7327)
 ORG_H = [0, 2731, 5461, 8192, 10923, 13653, 16384, 19115, 21845, 24576, 27307, 30037,
          32768, 35499, 38229, 40960, 43691, 46421, 49152, 51883, 54613, 57344, 60075, 62805]
 # CEQ hue order (native/jfit.c JF_HUE_*): every forward step between neighbouring destinations >= HUE_GAP deg
@@ -357,11 +370,13 @@ def payload(hw):
     return pay
 
 
-def pack(key, hw, stats, chart=None):
+def pack(key, hw, stats, chart=None, axis=1):
     pay = payload(hw)
     sha, color, gamma, amount, matrix = key
-    head = struct.pack('<4I8s5I3I2I', MAGIC, VERSION, HEADER, HEADER + PAYLOAD, sha[:8], color, gamma, amount, matrix,
-                       JFIT_VERSION, *(int(round(100 * v)) for v in stats), fnv(pay), 0)
+    if axis not in (1, AXIS_WIDE):
+        raise ValueError('axis is 1 or AXIS_WIDE')
+    head = struct.pack('<4I8s5I3I2I', MAGIC, VERSION if axis == 1 else VERSION_WIDE, HEADER, HEADER + PAYLOAD, sha[:8], color,
+                       gamma, amount, matrix, JFIT_VERSION, *(int(round(100 * v)) for v in stats), fnv(pay), 0 if axis == 1 else axis)
     assert len(head) == HEADER
     core = head + pay
     return core + chart_block(core, chart) if chart is not None else core
@@ -371,12 +386,14 @@ def unpack(data):
     """-> dict(key, jfit_version, stats, chart, hw).  A file made before JFIT v5 (no m1: m1 = m2, tied) or v6 (no CKNEE:
     knee None) is read too."""
     m, v, hl, total = struct.unpack_from('<4I', data)
-    if m != MAGIC or v != VERSION or hl != HEADER or total not in (HEADER + PAYLOAD, HEADER + PAYLOAD_V5, HEADER + PAYLOAD_V4) or \
+    if m != MAGIC or v not in (VERSION, VERSION_WIDE) or hl != HEADER or total not in (HEADER + PAYLOAD, HEADER + PAYLOAD_V5, HEADER + PAYLOAD_V4) or \
             len(data) not in (total, total + CHART_BYTES):
         raise ValueError('not a JFT1 file')
     chart = read_chart(data, total)
     data = data[:total]
-    sha, color, gamma, amount, matrix, jv, e0, e1, e2, h, _ = struct.unpack_from('<8s5I3I2I', data, 16)
+    sha, color, gamma, amount, matrix, jv, e0, e1, e2, h, wide = struct.unpack_from('<8s5I3I2I', data, 16)
+    if (v == VERSION) != (wide == 0) or wide not in (0, AXIS_WIDE):
+        raise ValueError('JFT axis word')
     pay = data[HEADER:]
     if fnv(pay) != h:
         raise ValueError('JFT payload checksum')
@@ -394,6 +411,7 @@ def unpack(data):
             raise ValueError('JFT CKNEE block')
         knee = [ka, sa, kc, sc, kb, sb, kd, sd] if on else None
     return dict(key=(sha, color, gamma, amount, matrix), jfit_version=jv, stats=(e0 / 100, e1 / 100, e2 / 100), chart=chart,
+                axis=wide or 1,
                 hw=dict(shift=shift, m2=m2, tone=tone, ycmat=ycmat, ceq=[ceq[:24], ceq[24:48], ceq[48:]], ygam=ygam, m1=m1,
                         knee=knee))
 
@@ -493,7 +511,38 @@ def untie(P, hw, xs, want, w, bt, iters=None, knee=True):
     return P, hw, info
 
 
-def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=None, untied=True, cm2=None):
+def axis_of(cube, gamma):
+    """0.1.6test: the curve table's axis for a cube read with Gamma `gamma` (cinemadng.GAMMAS key): AXIS_WIDE when the
+    cube's input range (its 1D shaper's if it has one, else the 3D's; the high end, the largest channel, at the asset's
+    Q20) is above the curve's value at CMAX -- i.e. E^-1(range top) > CMAX --, else 1.  native/lvb.c lvb_axis does the
+    same on the asset (its Q20 curve at CMAX).  Blackmagic Design Film at 0..1 is WIDE (E^-1(1) = linear 5.77)."""
+    from cinemadng import GAMMAS
+    from color import transfer
+    hi = max((cube.range1d if cube.table1d is not None else cube.range3d)[1])
+    hi = np.rint(hi * 1048576) / 1048576
+    top = float(transfer(np.array([CMAX]), GAMMAS[gamma].curve)[0])
+    return AXIS_WIDE if hi > top else 1
+
+
+def range_tables(tone, axis):
+    """0.1.6test, native/lvb.c lvb_tables exactly: the ten tables T_k[i] = G(min(i D_k / axis, 2047)) (positions in
+    entries of G, the file's 3 x 2048 table; linear between entries, rounded) -> (10, 3, 2048) u16.  T at D = axis is G."""
+    g = np.asarray(tone, np.int64)
+    if g.shape != (3, NTONE):
+        raise ValueError('tone is 3 x 2048')
+    i = np.arange(NTONE, dtype=np.int64)
+    out = np.zeros((len(DGRID_Q16), 3, NTONE), np.uint16)
+    for k, d in enumerate(DGRID_Q16):
+        pos = (i * d) >> (3 if axis == AXIS_WIDE else 0)
+        idx, f = pos >> 16, pos & 0xFFFF
+        top = idx >= NTONE - 1
+        j = np.minimum(idx, NTONE - 2)
+        v = g[:, j] + (((g[:, j + 1] - g[:, j]) * f + 0x8000) >> 16)
+        out[k] = np.where(top, g[:, NTONE - 1:NTONE], v)
+    return out
+
+
+def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=None, untied=True, cm2=None, axis=None):
     """-> (JFT bytes, stats (mean, p95, max dE76 on the ColorChecker at -1/0/+1 EV)).  JFIT v3 (Bei 2026-11-07):
     native/conv.c's route (route()) -- jf_fit from the identity and from lvb's matrix on lvb's samples + the grey
     axis, the cheaper refined by jf_fit_direct on those + the 144 HSV samples (weight 1); refined, seed, other: the
@@ -513,7 +562,12 @@ def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=
         raise ValueError('a custom color matrix needs the author\'s D65 matrix (cm2)')
     space = list(COLOR_SPACES)[color]
     gname = (BLACKMAGIC_GAMMAS if space == 'blackmagic-design' else COMMON_GAMMAS)[gamma]
-    target = F.make_target(Cube.read(cube_path), space=space, gamma=gname, matrix=matrix, cm2=cm2)
+    cube = Cube.read(cube_path)
+    if axis is None:
+        axis = axis_of(cube, gname)
+    target0 = F.make_target(cube, space=space, gamma=gname, matrix=matrix, cm2=cm2)
+    # 0.1.6test: every sample is a curve-table position z; the cube sees linear = axis * z (native/lvb.c lvb_render)
+    target = target0 if axis == 1 else (lambda x, s: target0(axis * np.asarray(x, float), s))
     fit = E.fit_lvb(target, amount)
     base = np.r_[E.lvb_samples(), grey_samples()]
     xs = np.r_[base, hsv_samples()]; want = F.lab709(target(xs, amount))
@@ -533,7 +587,7 @@ def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=
     dE = E.score_set(target(chk, amount), fit_rgb)
     stats = (float(dE.mean()), float(np.percentile(dE, 95)), float(dE.max()))
     chart = chart_values(target(chk[24:48], amount), fit_rgb[24:48], stats[0])   # the 0 EV set, as conv.c's chart
-    return pack((sha, color, gamma, amount, matrix), hw, stats, chart), stats
+    return pack((sha, color, gamma, amount, matrix), hw, stats, chart, axis), stats
 
 
 def chain(xs, P, bt, split=True):

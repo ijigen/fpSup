@@ -92,6 +92,8 @@ struct lut4_state {
         u32 previews, preview_fail;    /* cursor previews built from a .JFT / not possible (no current .JFT, recording, memory) */
         i32 c2x[9];                    /* lvb_c2x: camera RGB -> XYZ D65 (Q20) by the colour matrix of the entry being rendered; [4] 0 = Standard */
         u32 gain_result;               /* 0.1.5test lvb_gain_install: 0 = the two gain sites are ours; 4 not stock, 5 refused (RAW-View), 6 no cave; 0x99 bisect */
+        u32 axis;                      /* 0.1.6test: lvb_render's scale (the fit / conversion of an axis-8 cube: linear = 8 z), else 1 */
+        u32 wide_sets, narrow_sets;     /* 0.1.6test: sets borrowed with their ten tables / with G alone (the big area refused) */
     } lvb;
     u32 lvb_result;                    /* lvb_install: 0 = the root words and DNG sites are ours */
     struct {                           /* conv.c: one conversion at a time */
@@ -100,6 +102,7 @@ struct lut4_state {
         int tid;
         u32 color, gamma, amount, matrix, stats[3];
         u8 sha[32];                    /* the entry's identity: +16 of the file holds [0..7]; its name (lvb_jpath) all of it */
+        u32 axis;                      /* 0.1.6test: the conversion's curve-table axis (lvb_axis): 1, or 8 = a version-2 file */
     } conv;
     u32 library_hidden;                /* library4.c: entries kept after library->h.count, their file gone (2026-11-06) */
     struct lut_area b_asset, b_fit, b_conv;   /* borrow.c: the areas borrowed now (library mode's asset, lvb's fit, conv) */

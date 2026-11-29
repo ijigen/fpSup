@@ -357,11 +357,13 @@ class NativeConversionTests(unittest.TestCase):
         u = jft.unpack(data)                                                # magic, size, fnv
         self.assertEqual(u['key'], (key[:8], 2, 0, 100, 1))                 # Blackmagic Design, its Gamma 0 (Film)
         self.assertEqual(c.clist()['n'], 1)                                 # its COLOR row is there
-        # what it fitted to: the cube on the Film curve of the camera's own samples -- no matrix in between
+        # what it fitted to: the cube on the Film curve of the camera's own samples -- no matrix in between.  0.1.6test:
+        # Film's 0..1 reaches linear 5.77 (E^-1(1) > CMAX), so the curve table's axis is 8: the samples are linear / 8
+        self.assertEqual(u['axis'], 8)
         cube = Cube.read(self.path)
         for name, n in (('want', CV.N), ('chkw', CV.NCHK)):
             xs = c.floats('xs' if name == 'want' else 'chk', 3 * n).reshape(-1, 3)
-            host = CV.F.lab709(np.clip(cube.apply(film(xs)), 0, 1))
+            host = CV.F.lab709(np.clip(cube.apply(film(8 * xs)), 0, 1))
             d = np.linalg.norm(c.floats(name, 3 * n).reshape(-1, 3) - host, axis=1)
             self.assertLess(d.mean(), .05, name); self.assertLess(d.max(), .5, name)   # dE, as test_conv_native's bound
         self.assertEqual(c.invoke(8, i), 0)                                 # and it can be picked

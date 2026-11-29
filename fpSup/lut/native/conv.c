@@ -143,7 +143,7 @@ static u32 conv_score(struct lut4_state *s, u32 i) {
     if (C->ck[i] == conv_key(e) && C->csha[i] == conv_sha(e)) return C->score[i];
     lvb_jpath(C->path, e->sha, 0);
     const u8 *b = C->hdr; u32 score = 0;
-    if (s->svc->file_read(s->svc, C->path, C->hdr, 64u) == 64 && lvb_u32(b) == JFT_MAGIC && lvb_u32(b + 4) == 1u &&
+    if (s->svc->file_read(s->svc, C->path, C->hdr, 64u) == 64 && lvb_u32(b) == JFT_MAGIC && lvb_jft_ver(b) &&
         lvb_u32(b + 8) == 64u && lvb_u32(b + 12) == JFT_BYTES && lvb_u32(b + 24) == e->color && lvb_u32(b + 28) == e->gamma &&
         lvb_u32(b + 36) == e->matrix && lvb_u32(b + 40) == JFT_JFIT) {
         u32 k = 0; while (k < 8u && b[16 + k] == e->sha[k]) k++;
@@ -370,12 +370,13 @@ static int conv_pack(struct lut4_state *s, struct conv_work *C, const float *P) 
     }
     /* the header (jft.pack) */
     u8 *h = C->jft;
-    conv_w32(h, JFT_MAGIC); conv_w32(h + 4, 1u); conv_w32(h + 8, 64u); conv_w32(h + 12, JFT_BYTES);
+    u32 wide = s->conv.axis == LVB_AXIS_WIDE;            /* 0.1.6test: version 2 + the axis at +60 (jft.pack) */
+    conv_w32(h, JFT_MAGIC); conv_w32(h + 4, wide ? 2u : 1u); conv_w32(h + 8, 64u); conv_w32(h + 12, JFT_BYTES);
     for (u32 k = 0; k < 8u; k++) h[16 + k] = s->conv.sha[k];
     conv_w32(h + 24, s->conv.color); conv_w32(h + 28, s->conv.gamma); conv_w32(h + 32, s->conv.amount);
     conv_w32(h + 36, s->conv.matrix); conv_w32(h + 40, JFT_JFIT);
     for (u32 k = 0; k < 3u; k++) conv_w32(h + 44 + 4 * k, s->conv.stats[k]);
-    conv_w32(h + 56, lvb_fnv(pay, JFT_BYTES - 64u)); conv_w32(h + 60, 0);
+    conv_w32(h + 56, lvb_fnv(pay, JFT_BYTES - 64u)); conv_w32(h + 60, wide ? LVB_AXIS_WIDE : 0u);
     return CVE_NONE;
 }
 /* the chart block's head, the targets and its fnv, after the last conv_chart (its fits and match) and conv_pack */
@@ -539,6 +540,7 @@ static int conv_inputs(struct lut4_state *s, struct conv_work *C, struct lvb_fit
     s->color = e->color; s->gamma = e->gamma; s->amount = e->amount;
     lvb_c2x(s, e);
     s->library->h.active = i;
+    s->conv.axis = s->lvb.axis = lvb_axis(s);                     /* 0.1.6test: every render below sees linear = axis z */
     rc = lvb_fit(s, F, &C->scratch);
     if (rc == OK) {
         const i32 *src = (const i32 *)((const u8 *)s->block + s->cfg->chk_off);
@@ -572,6 +574,7 @@ static int conv_inputs(struct lut4_state *s, struct conv_work *C, struct lvb_fit
         }
     }
     s->library->h.active = active;
+    s->lvb.axis = 1u;
     if (rc != OK) return rc;
     for (u32 j = 0; j < CONV_N; j++) {
         const i32 *x = j < LVB_S ? F->x[j] : C->gx[j - LVB_S], *y = j < LVB_S ? F->y[j] : C->gy[j - LVB_S];
@@ -736,7 +739,7 @@ static u32 conv_view(struct lut4_state *s, u32 i) {
         if (got == (int)JFT_FILE) while (k < 8u && b[16 + k] == e->sha[k]) k++;
         if (!jb) rc = CVV_BUSY;
         else if (got != (int)JFT_FILE) rc = got == (int)JFT_BYTES ? CVV_BLOCK : CVV_READ;
-        else if (lvb_u32(b) != JFT_MAGIC || lvb_u32(b + 4) != 1u || lvb_u32(b + 8) != 64u || lvb_u32(b + 12) != JFT_BYTES ||
+        else if (lvb_u32(b) != JFT_MAGIC || !lvb_jft_ver(b) || lvb_u32(b + 8) != 64u || lvb_u32(b + 12) != JFT_BYTES ||
                  k != 8u || lvb_u32(b + 24) != e->color || lvb_u32(b + 28) != e->gamma || lvb_u32(b + 36) != e->matrix ||
                  lvb_u32(b + 40) != JFT_JFIT) rc = CVV_HEAD;
         else if (lvb_u32(c) != JFC_MAGIC || lvb_u32(c + 4) != JFC_BYTES || lvb_u32(c + 8) > 100u ||

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""0.1.5test 增益規則(native/lvb.c lvb_gs_stub / lvb_dg_stub / lvb_gain_install)的突變檢查:
-每個突變改 lvb.c 一處,跑 test_lvb_native.GainNativeTests,必須有測試失敗。原檔不動。
+"""0.1.5test 增益規則(native/lvb.c lvb_gs_stub / lvb_dg_stub / lvb_gain_install)與 0.1.6test 曲線表軸、
+十張表(lvb_tables / lvb_borrow_set / lvb_axis / lvb_render / lvb_jft_ver、conv.c 檔頭)的突變檢查:
+每個突變改一個檔一處,跑指定測試,必須有測試失敗。原檔不動。
 
     cd fpSup/lut && python3 -B mutate_gain.py [名字 ...]
 """
@@ -12,9 +13,12 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-TESTS = ['test_lvb_native.GainNativeTests']
+GAIN = ['test_lvb_native.GainNativeTests']
+TABS = ['test_lvb_native.TablesNativeTests']
+WIDE = ['test_lvb_native.WideFitNativeTests']
+CONV = ['test_conv_native.WideConvNativeTests']
 
-# name: (old, new) in native/lvb.c
+# name: (old, new[, tests[, file]]) -- default GainNativeTests, native/lvb.c
 MUTANTS = {
     'a-not-standby-too':   ('"   bxne    lr\\n"                       /* not standby', '"   nop\\n"                       /* not standby'),
     'a-no-set-check':      ('"   bne     1f\\n"                       /* not one of our sets', '"   nop\\n"                       /* not one of our sets'),
@@ -30,36 +34,63 @@ MUTANTS = {
                             '"   ldr     r4, [r0, #16]\\n"\n"   add     r4, r4, #1\\n"\n"   str     r4, [r0, #16]\\n"'),
     'b-bank-ignored':      ('"   bxne    lr\\n"                       /* bank 1', '"   nop\\n"                       /* bank 1'),
     'b-playback-ignored':  ('"   bxls    lr\\n"', '"   nop\\n"'),
-    'b-eff-ignored':       ('"   ldr     r1, [r0, #4]\\n"\n"   cmp     r1, #1\\n"', '"   mov     r1, #1\\n"\n"   cmp     r1, #1\\n"'),
+    'b-eff-ignored':       ('"8: ldr     r1, [r0, #4]\\n"', '"8: mov     r1, #1\\n"'),
     'b-pushes':            ('"   ldr     r6, [ip]\\n"                 /* the original: the clamped',
                             '"   push    {r4}\\n"\n"   pop     {r4}\\n"\n"   ldr     r6, [ip]\\n"                 /* the original: the clamped'),
     'b-2x':                ('"   mov     r6, #0x400\\n"', '"   mov     r6, #0x800\\n"'),
-    'sync-preview-dropped': ('    M->gn.p08[1] = V && V->ok ? (u32)(uintptr_t)V->mat08 : 0;', '    M->gn.p08[1] = 0; (void)V;'),
-    'sync-never-cleared':  ('    M->gn.p08[0] = S && S->ok ? (u32)(uintptr_t)S->mat08 : 0;',
-                            '    if (S && S->ok) M->gn.p08[0] = (u32)(uintptr_t)S->mat08;'),
+    'sync-preview-dropped': ('    g[1] = V && V->ok ? (u32)(uintptr_t)V->mat08 : 0;', '    g[1] = 0;'),
+    'sync-sel-dropped':    ('    M->gn.sel[0] = S && S->ok ? (u32)(uintptr_t)&S->gs : 0;', '    M->gn.sel[0] = 0;', TABS),
     'install-no-stock-check': ('    if (lvb_rd(LVB_GS_SITE) != LVB_GS_W || lvb_rd(LVB_DG_SITE) != LVB_DG_W) return 4;', ''),
     'install-claim-ignored': ('    stock[0] = LVB_DG_W; if (svc->claim(svc, LVB_DG_SITE, 4u, stock, SL_EXCL) != SL_OK) return 5;',
                               '    stock[0] = LVB_DG_W; (void)svc->claim(svc, LVB_DG_SITE, 4u, stock, SL_EXCL);'),
     'install-lvb-fails-too': ('    s->lvb.gain_result = LUT_BISECT == 4 ? 0x99u : lvb_gain_install(s, M);   /* a refusal: only the gain rule is off */\n    return 0;',
                               '    s->lvb.gain_result = LUT_BISECT == 4 ? 0x99u : lvb_gain_install(s, M);   /* a refusal: only the gain rule is off */\n'
                               '    if (s->lvb.gain_result) s->lvb.ready = 0;\n    return 0;'),
+    # ---- 0.1.6test
+    'tab-no-interp':       ('else v = (i32)g[idx] + (i32)((((i64)g[idx + 1] - g[idx]) * f + 0x8000) >> 16);', 'else v = (i32)g[idx] + (i32)(0 * f);', TABS),
+    'tab-truncated':       ('* f + 0x8000) >> 16);', '* f) >> 16);', TABS),
+    'tab-axis-ignored':    ('u64 pos = ((u64)i * d) >> (wide ? 3 : 0);', 'u64 pos = (u64)i * d;', TABS),
+    'tab-top-open':        ('if (idx >= LVB_N - 1u) v = g[LVB_N - 1u];', 'if (idx >= LVB_N) v = g[LVB_N - 1u];', TABS),
+    'grid-wrong':          ('case 5: return 209715u;', 'case 5: return 210000u;', TABS),
+    'thr-wrong':           ('h[4] = 2896u;', 'h[4] = 2897u;', TABS),
+    'tab-g-not-t9':        ('u32 wide = S->axis == LVB_AXIS_WIDE, kg = wide ? LVB_NTAB - 1u : 0u;', 'u32 wide = S->axis == LVB_AXIS_WIDE, kg = 0u;', TABS),
+    'slots-start-at-g':    ('slots[2u * j + 1u] = S->gs.tab[0] + (j % 3u) * (LVB_N * 2u); }', 'slots[2u * j + 1u] = (u32)(uintptr_t)S->tone[j % 3u]; }', TABS),
+    'b-no-key-clear':      ('"   str     r2, [ip]\\n"                 /* the ctx0 tone key', '"   nop\\n"                 /* the ctx0 tone key', TABS),
+    'b-one-channel':       ('"   str     ip, [r1, #12]\\n"', '"   nop\\n"', TABS),
+    'b-rule-off-keeps-k':  ('"   mov     r2, #0\\n"                   /* k: the gain rule off', '"   ldr     r2, [r1]\\n"                   /* k: the gain rule off', TABS),
+    'b-preview-ignored':   ('"   ldreq   r1, [r0, #28]\\n"', '"   ldreq   r1, [r0, #24]\\n"', TABS),
+    'b-ntab-ignored':      ('"   bls     8f\\n"                       /* G alone', '"   nop\\n"                       /* G alone', TABS),
+    'b-draw-not-kept':     ('"   str     r6, [r0, #32]\\n"', '"   nop\\n"', TABS),
+    'b-switch-in-playback': ('"   bxls    lr\\n"                       /* CinemaDNG playback: the clip\'s own ISO gain, the tables as they are */',
+                             '"   nop\\n"', TABS),
+    'borrow-no-fallback':  ('    N = (struct lvb_set *)(void *)lut_borrow(s, a, sizeof(struct lvb_set));\n    if (N) { N->gs.ntab = 1u;',
+                            '    N = 0;\n    if (N) { N->gs.ntab = 1u;', TABS),
+    'jft-v2-refused':      ('v == 2u && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;', '0u;', TABS),
+    'render-axis-ignored': ('i32 ax = s->lvb.axis == LVB_AXIS_WIDE ? (i32)LVB_AXIS_WIDE : 1;', 'i32 ax = 1;', WIDE),
+    'axis-threshold':      ('return hi > curve(s, (i32)lvb_divq((i64)(LVB_N - 1u) << 20, LVB_WHITE, 0), a->gamma) ? LVB_AXIS_WIDE : 1u;',
+                            'return hi > curve(s, (i32)lvb_divq((i64)(LVB_N - 1u) << 20, LVB_WHITE, 0), a->gamma) + (1 << 21) ? LVB_AXIS_WIDE : 1u;', WIDE),
+    'fit-axis-not-set':    ('                    s->lvb.axis = lvb_axis(s);\n                    rc = lvb_fit(', '                    rc = lvb_fit(', WIDE),
+    'conv-header-v1':      ('conv_w32(h + 4, wide ? 2u : 1u);', 'conv_w32(h + 4, 1u);', CONV, 'conv.c'),
+    'conv-axis-not-set':   ('    s->conv.axis = s->lvb.axis = lvb_axis(s);', '    s->conv.axis = s->lvb.axis = 1u;', CONV, 'conv.c'),
 }
 
 
 def main():
     names = sys.argv[1:] or list(MUTANTS)
-    src = (HERE / 'native/lvb.c').read_text()
     survived = []
     for name in names:
-        old, new = MUTANTS[name]
+        old, new, *rest = MUTANTS[name]
+        tests = rest[0] if rest else GAIN
+        fname = rest[1] if len(rest) > 1 else 'lvb.c'
+        src = (HERE / 'native' / fname).read_text()
         if src.count(old) != 1:
             print(f'{name}: pattern found {src.count(old)} times'); survived.append(name); continue
         with tempfile.TemporaryDirectory(prefix='lut-gain-mut-') as td:
             nat = Path(td) / 'native'
             shutil.copytree(HERE / 'native', nat)
-            (nat / 'lvb.c').write_text(src.replace(old, new))
+            (nat / fname).write_text(src.replace(old, new))
             env = dict(os.environ, LUT_MUTANT_SOURCE=str(nat / 'lut4.c'))
-            r = subprocess.run([sys.executable, '-B', '-m', 'unittest', *TESTS], cwd=HERE, env=env,
+            r = subprocess.run([sys.executable, '-B', '-m', 'unittest', *tests], cwd=HERE, env=env,
                                capture_output=True, text=True)
         built = 'compile failed' not in r.stderr and 'CalledProcessError' not in r.stderr
         killed = r.returncode != 0 and built and ('FAIL:' in r.stderr or 'ERROR:' in r.stderr)

@@ -120,9 +120,9 @@ class Camera(V.Camera):
         """(address, bytes or None): struct conv_work (native/borrow.c) while it is borrowed (bytes None),
         else the snapshot the allocator model took when it came back."""
         lo, hi = self.CONV_WORK
-        out = [q for q, n in NS.borrows(self)[2].items() if lo < n < hi]
+        out = [q for q, n in NS.borrows(self)[2].items() if lo < n < hi and not V.is_set_size(n)]   # 0.1.6test: a set is ~137 KB
         if out: return (out[0] + 63) & ~63, None
-        q, _m, snap = next(x for x in reversed(self.borrow_freed) if lo < x[1] < hi)
+        q, _m, snap = next(x for x in reversed(self.borrow_freed) if lo < x[1] < hi and not V.is_set_size(x[1]))
         a = (q + 63) & ~63
         return a, snap[a - q:]
 
@@ -488,7 +488,7 @@ class ConvNativeTests(unittest.TestCase):
                 c.manager()
                 g0 = NS.borrows(c)[0]
                 if case == 'cube': c.files.pop(LN.FOLDER + 'H.cube')
-                if case == 'memory': c.borrow_fail = lambda n: c.CONV_WORK[0] < n < c.CONV_WORK[1]
+                if case == 'memory': c.borrow_fail = lambda n: c.CONV_WORK[0] < n < c.CONV_WORK[1] and not V.is_set_size(n)
                 if case == 'recording': NS.recording(c)
                 c.choose('H.cube', 1)
                 if case == 'write':
@@ -893,3 +893,55 @@ class ConvNativeTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+@unittest.skipIf(U.N.T4.Uc is None or not U.N.T3.IMAGE.exists(), 'needs Unicorn and firmware image; skip is unverified')
+class WideConvNativeTests(unittest.TestCase):
+    """0.1.6test: the camera's conversion of a cube whose input range reaches past CMAX (W: Gamma 2.4, 0 .. 2) renders
+    every sample at linear = 8 z (the host's jft.convert target) and writes a version-2 file with 8 at +60; an ordinary
+    cube's file stays version 1 / 0 (the bytes as before)."""
+
+    @classmethod
+    def setUpClass(cls):
+        ConvNativeTests.setUpClass.__func__(cls)
+        import library as L
+        from test_lut import make_cube
+        w = cls.root / 'lvb' / 'W.cube'
+        look = lambda r, g, b: (r ** 1.25, 0.1 + 0.85 * g, b ** 0.8)
+        w.write_bytes(b'# FPSUP_INPUT_COLOR_SPACE rec709\n# FPSUP_INPUT_GAMMA gamma24\nLUT_3D_INPUT_RANGE 0 2\n' +
+                      make_cube(9, fn=lambda r, g, b: look(r / 2, g / 2, b / 2)))
+        cls.ldoc = cls.ddoc = L.configure(L.import_cubes(cls.ldoc, [w]), 'W.cube', enabled=True)
+        cls.lfiles = LN.with_library(cls.files, cls.ldoc)
+        cls.cubes = dict(cls.cubes, **{'W.cube': w})
+
+    @classmethod
+    def tearDownClass(cls): cls.temp.cleanup()
+
+    cam = ConvNativeTests.cam
+    start = ConvNativeTests.start
+
+    def converted(self, name):
+        c = self.cam()
+        self.start(c, name); c.run_worker()
+        xs = c.floats('xs', 3 * N).reshape(-1, 3); want = c.floats('want', 3 * N).reshape(-1, 3)
+        c.notify('LC_Key', 90)
+        got = [c.files[p] for p in c.files if p.endswith('.JFT') and p.startswith('\\fpSup\\LUTDATA\\') and len(c.files[p]) > 1000]
+        self.assertEqual(len(got), 1)
+        return xs, want, got[0]
+
+    def test_a_wide_cube_converts_on_the_axis_of_8_into_a_version_2_file(self):
+        from cube import Cube
+        xs, want, data = self.converted('W.cube')
+        self.assertEqual(struct.unpack_from('<I', data, 4)[0], 2)
+        self.assertEqual(struct.unpack_from('<I', data, 60)[0], 8)
+        self.assertEqual(self.jft.unpack(data)['axis'], 8)
+        t = F.make_target(Cube.read(self.cubes['W.cube']), space='rec709', gamma='gamma24', matrix=1)
+        d = np.linalg.norm(want - F.lab709(t(8 * xs, 100)), axis=1)
+        self.assertLess(d.mean(), 0.1); self.assertLess(np.percentile(d, 99), 1.0)
+        d1 = np.linalg.norm(want - F.lab709(t(xs, 100)), axis=1)
+        self.assertGreater(d1.mean(), 5)                               # not today's axis
+
+    def test_an_ordinary_cube_stays_version_1(self):
+        _xs, _want, data = self.converted('H.cube')
+        self.assertEqual(struct.unpack_from('<2I', data, 4)[0], 1)
+        self.assertEqual(struct.unpack_from('<I', data, 60)[0], 0)
