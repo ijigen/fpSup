@@ -124,5 +124,13 @@
   "sl_bin": "../../worktrees/qs-uic/projects/sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.1.0test.BIN",
   "qs_bin": "../../worktrees/qs-uic/projects/qs-container/out/fpSup/QS-Share_v0.1.3test.BIN",
   "note": "UIC way: one frame per tile / footer slot"
+ },
+ {
+  "id": "V1",
+  "sl": "0.0.19",
+  "qs": "0.1.4",
+  "sl_bin": "../../worktrees/qs-uic/projects/sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.0.19test.BIN",
+  "qs_bin": "../../worktrees/qs-uic/projects/qs-container/out/fpSup/QS-Share_v0.1.4test.BIN",
+  "note": "qs-uic2: 0.0.14 + footer frames"
  }
 ]
