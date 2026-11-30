@@ -104,6 +104,28 @@
 #define AP_GLYPHS     8u
 #define AP_GLYPH_BYTES ((AP_GLYPH_PACK_LEN + 7u) & ~7u)
 
+/* ---- 2026-11-30 MOV v1 (notes/MOV_DESIGN.md §3; validation/<date>-mov-v1-offline) ----
+ * The REC route of MOV: XC_LiveViewConfiguratorW71c1::v3 kind 2 -> FUN_c043b988(obj, key): the name (size + rate +
+ * EIS + CROP), then by the key's +0x25 / +0x26 (+0x47) / +0x45 one of five tables; with all three 0 the general table
+ * 0xC0BE4D50 (bl FUN_c043cdb8 at C043BB00).  The key (LV manager +4) is refilled from the user settings by FUN_c0436b80
+ * before every v3 call (c04369d8): W / H / rate enum / EIS / CROP / the three route flags / +0x24 = CinemaDNG. */
+#define AP_MOVGEN     0xC0BE4D50u     /* the general MOV table (48 x {3, pid, mode, key}) */
+#define AP_MOVGEN_N   48u
+#define AP_LV_KEY     (AP_LV_MGR + 4u) /* -> the LV key (0xC375D7D4) the route reads */
+#define AP_SETTINGS   0xC3075230u     /* -> the settings FUN_c0436b80 fills the key from (FUN_c0021c00() 0xC30751D4 + 0x5C) */
+#define AP_HDMI_FLAG  0xC3033A50u     /* FUN_c00178d8() 0xC3033834 + 0x18 + 0x204: == 1 -> key +0x26 (HDMI table) */
+#define AP_VMPID0     78u             /* the virtual MOV pids 78 / 79 (res-custom's pool; Sensor Lab is never on a card with it) */
+/* key offsets (FUN_c043b988 / XC_LiveViewConfigurator v1 / W71c1 v2 read these) */
+enum { KY_W = 0x08, KY_H = 0x0C, KY_RATE = 0x10, KY_EIS = 0x14, KY_CROP = 0x17, KY_CDNG = 0x24, KY_C25 = 0x25,
+       KY_C26 = 0x26, KY_C45 = 0x45 };
+/* the LV key's rate enum (W71c1 v2 C043CAF0: 1 "23_98", 2 "24", 3 "25", 4 "30", 6 "48", 7 "50", 8 "60", 9 "100",
+ * 10 "120"; 5 and anything else ASSERT) per APC_RATES entry (slowest first) */
+static const uint8_t AP_KEY_RATE[9] = {1u, 2u, 3u, 4u, 6u, 7u, 8u, 9u, 10u};
+#define AP_MOV_UHD_W  3840u
+#define AP_MOV_UHD_H  2160u
+#define AP_MOV_FHD_W  1920u
+#define AP_MOV_FHD_H  1080u
+
 #define AP_VMID0      230u            /* res-custom's ids: < 250 (name slots), not stock, not 0x99..0xB7 */
 #define AP_VPID0      74u             /* empty class-0 mapping slots (res-custom VPID_POOL[0..1]) */
 #define AP_MAGIC      0x31504C53u     /* "SLP1" */
@@ -146,6 +168,7 @@ enum { H_LK0 = 0, H_LK_R10 = 7, H_AC38, H_ACD8, H_ZG, H_V32, H_PICK, H_VPRO, H_C
        H_BINPATH, H_BINK1, H_BINK2, H_OUT, H_ASP1, H_ASP2, H_RATIO, H_FRMAX, H_FRCLASS, H_BLK6, H_BLK,
        H_PBTAG, H_PBNAME, H_DSCALE, H_PBW, H_PBH, H_PBRES, H_PBPREP1, H_PBPREP2, H_FIT, H_YUV32, H_YUV_FALLBACK, H_PBHEADER,
        H_PBRING, H_PBRAW14, H_PBOWN, H_DEFC, H_FFARM, H_FFFIX, H_FFDONE, H_RESYNC, H_RESYNC2, H_BLV, H_AFBOX,
+       H_MOV, H_MOVX, H_V5GEN, H_MOVSBY, H_V5SBY,
 #ifdef AP_REC_DELAY_TEST
        H_RECDLY,
 #endif
@@ -257,6 +280,16 @@ static const struct ap_site AP_SITES[AP_NHOOK] = {
      *   not touched here).
      * Not covered: the inlined copy of this arithmetic at 0xC022E7F4 (not hooked); the function's three callers. */
     {0xC0686ACCu, 0xE3550000u, K_MID},     /* afbox: cmp r5, #0 (r5 = the AF frame, 0 = none), after str imgH */
+    /* 2026-11-30 MOV v1: the general MOV REC route (r6 = the key), FUN_c043b988 itself (the four other routes: the key's
+     * +0x25 / +0x26 / +0x45), and v5's "the entry is in the general table" test (r1 = the entry) */
+    {0xC043BB00u, 0xEB0004ACu, K_BL},      /* mov: bl FUN_c043cdb8(obj, 0xC0BE4D50, name) */
+    {0xC043B988u, 0xE92D4070u, K_ENTRY},   /* movx: FUN_c043b988(obj, key) push {r4, r5, r6, lr} */
+    {0xC043C290u, 0xEB0003C0u, K_BL},      /* v5gen: bl FUN_c043d198(obj, entry, 0xC0BE4D50) */
+    /* the movie standby (v3 kind 1, FUN_c043b408: "MOV" + AF + EIS + CROP, r6 = the key) searches 0xC0BE4990 with its own
+     * FUN_c043cf98 -- NOT the picker FUN_c043ccf8 (H_PICK: TAB1..3 only; its 0xC0BE4990 branch is never reached), and
+     * v5's "the entry is in the movie standby table" test */
+    {0xC043B598u, 0xEB00067Eu, K_BL},      /* movsby: bl FUN_c043cf98(obj, 0xC0BE4990, name) */
+    {0xC043C0F8u, 0xEB0003E6u, K_BL},      /* v5sby: bl FUN_c043d098(obj, entry, 0xC0BE4990) */
 #ifdef AP_REC_DELAY_TEST
     /* 0.0.2test TEST build only (validation/20261107-rec-delay): FUN_c0378a50 (CinemaDNG REC start) calls FUN_c030cf98
      * (desc copy -> ContSet_Adr1: mode switch, VD waits, BUFA1 arm / start) here; sleep N ms first */
@@ -312,6 +345,15 @@ struct ap_slot {
     u32 sv[2], sr[2], sclamp;         /* v0.7.1test: the standby visible / raster (apc_out sv_w..) */
     u32 defc;                         /* v0.7.25test: 1 = A->defc[this slot] holds this slot's converted table */
     u32 rec_w, rec_h;                 /* v0.7.26test: the record raster (the DNG's, = BUFA1's line pixels / lines) */
+    /* 2026-11-30 MOV v1: a slot committed in MOV (the stock format MOV, apc_mov passed).  Its CinemaDNG half stays whole. */
+    u32 mov;                          /* 1: committed for MOV */
+    u32 mout, mpid, mbase, mbpid;     /* CORE_MOV_UHD / FHD; the virtual MOV pid; mapping[the stock pid]; that pid */
+    u32 mrate;                        /* the LV key's rate enum of the carrier (KY_RATE) */
+    u32 mentry[4];                    /* {3, mpid, mode, the stock general entry's key string} */
+    u32 mov_w[65], mmask[3];          /* the 12 MOV words (core_mov_plan) at their word index, and their mask */
+    char mkey[16];                    /* the general table's key of this output + carrier, e.g. "UHD30" */
+    u32 mbent;                        /* that stock general entry (ROM) */
+    u32 msentry[4];                   /* the MOV standby entry {1, spid, mode, the stock "MOV" key string} */
 #ifdef AP_PURPLE_TEST
     u32 pt, smode, meta[2];           /* the toggles latched for this slot; PT_ROWS's stock mode and its META w / h */
 #endif
@@ -512,6 +554,13 @@ struct ap {
      * ours then; H_BLV's corrections made and the last one (DN x 1024 at that depth) */
     u32 blk_bits, blk_ours, blv_n, blv_skip;
     s32 blv_last;
+    /* 2026-11-30 MOV v1 (appended): MOV standby answers ours / stock, REC routes answered ours (general / another route),
+     * REC answers whose name was not the slot's key, v5 general-table answers, MOV canvases written */
+    u32 mov_sby, mov_sby_stock, mov_picks, mov_gap, mov_odd, mov_v5, mov_canvases;
+    struct apc_mov mv;                /* the last MOV gate's result (commit / ap_mov_check) */
+    struct ap_sel mchk;               /* ap_mov_check's memo: the selection and its answer */
+    s32 mchk_rc, mchk_detail;
+    u32 mchk_ok;
 #ifdef AP_REC_DELAY_TEST
     struct ap_rd *rd;                 /* 0.0.2test TEST build: ap_rd_attach (0 = the hook passes straight down) */
 #endif
@@ -564,6 +613,47 @@ static struct ap_slot *ap_slot_pid(struct ap *A, u32 pid, u32 *standby)
 static int ap_rec_picked(struct ap *A) { return A->picked == (A->cur & 1u) + 1u; }
 static int ap_any_picked(struct ap *A) { return (A->picked & 0xFFu) == (A->cur & 1u) + 1u; }
 static struct ap_slot *ap_live(struct ap *A) { return A->active ? &A->slot[A->cur & 1u] : 0; }
+
+/* ---- 2026-11-30 MOV v1: what the REC route will read, from the same sources the firmware reads ------------------- */
+static u32 ap_settings(void)                         /* the settings FUN_c0436b80 fills the LV key from, 0 = none yet */
+{
+    u32 st = AP_W(AP_SETTINGS);
+    return st >= 0xC0000000u && !(st & 3u) ? st : 0u;
+}
+/* the stock format is MOV: FUN_c0436b80 sets the key's +0x24 (the CinemaDNG route FUN_c043b828) from settings +0xC == 0 */
+static int ap_fmt_mov(void) { u32 st = ap_settings(); return st && AP_W(st + 0x0Cu) != 0u; }
+static struct ap_slot *ap_slot_mpid(struct ap *A, u32 pid)
+{
+    for (u32 i = 0; i < 2u; i++) if (A->slot[i].valid && A->slot[i].mov && A->slot[i].mpid == pid) return &A->slot[i];
+    return 0;
+}
+static u32 ap_lv_pid(void)                           /* the profile the running live view was built from (H_GS reads it) */
+{
+    u32 c = AP_W(AP_LV_MGR + 8u);
+    return c && !(c & 3u) ? AP_W(c) : 0xFFFFFFFFu;
+}
+/* REC follows the readout that runs (F3 / F3b): the answer is ours exactly when the live view now runs this MOV slot's
+ * standby or record profile, whatever route the key takes -- never a switch between ours and stock at REC start, and
+ * never a function of busy().  key +0x24 = the CinemaDNG route (FUN_c043b988 is also reached in CinemaDNG with +0x25 /
+ * +0x26): never a MOV answer there. */
+static int ap_mov_rec(struct ap *A, const struct ap_slot *s, u32 key)
+{
+    (void)A;
+    if (!s || !s->mov || !key || (key & 3u) || AP_B8(key + KY_CDNG)) return 0;
+    u32 pid = ap_lv_pid();
+    return pid == s->spid || pid == s->mpid;
+}
+/* MOV standby: ours only when the LV key (refilled from the settings for this very v3 call) is the key this slot's REC
+ * route matches -- the general route (no +0x25 / +0x26 / +0x45), no EIS / CROP, the slot's output size and carrier.
+ * Otherwise stock standby, and then REC stays stock too (ap_mov_rec). */
+static int ap_mov_key_ok(const struct ap_slot *s, u32 key)
+{
+    if (!s->mov || !key || (key & 3u)) return 0;
+    u32 w = s->mout == CORE_MOV_FHD ? AP_MOV_FHD_W : AP_MOV_UHD_W, h = s->mout == CORE_MOV_FHD ? AP_MOV_FHD_H : AP_MOV_UHD_H;
+    return AP_W(key + KY_W) == w && AP_W(key + KY_H) == h && AP_W(key + KY_RATE) == s->mrate &&
+           !AP_B8(key + KY_EIS) && !AP_B8(key + KY_CROP) && !AP_B8(key + KY_C25) && !AP_B8(key + KY_C26) &&
+           !AP_B8(key + KY_C45);
+}
 
 /* idx with base + idx * stride == row (mod 2^32), or *ok = 0 (res-custom fake_index) */
 static u32 ap_fake_index(u32 row, u32 base, u32 stride, u32 *ok)
@@ -925,6 +1015,7 @@ __attribute__((noinline)) static void ap_ff_arm(struct ap *A, u32 dest, u32 d)
     A->tr.live = 0;
     ap_dmb();
     struct ap_slot *s = ap_live(A);
+    if (A->picked & 0x200u) return;                          /* 2026-11-30: a MOV take has no RAW first frame */
     if (!s || !d || (d & 3u) || AP_W(d + 0x1Cu) != s->id) return;          /* stock modes: untouched */
     u32 fmt = AP_W(d + 0x20u), bits = fmt == 0u ? 12u : fmt == 1u ? 14u : 0u;   /* FUN_c0630e90: w*3/8, w*7/16 words */
     u32 w = s->rec_w, rows = s->rec_h, row = (w * bits) >> 3, ras = 0;
@@ -1145,6 +1236,8 @@ static u32 ap_hook(struct ap *A, u32 *f, u32 id)
     }
     case H_VPRO: {                                                   /* r5 = pid, r1 = mapping[pid] */
         u32 sb;
+        struct ap_slot *m = ap_slot_mpid(A, f[5]);                   /* MOV: the stock MOV row of the slot's key */
+        if (m) { f[1] = m->mbase; return 1; }
         struct ap_slot *s = ap_slot_pid(A, f[5], &sb);
         if (!s) return 0;
         f[1] = sb ? s->sbase_row : s->base_row;
@@ -1155,6 +1248,14 @@ static u32 ap_hook(struct ap *A, u32 *f, u32 id)
         u32 sb;
         if (AP_W(c + 0x80u) & 0x10000u) { A->pb.pbc = 1u; ap_pb_canvas(A, c); return 0; }   /* movie playback class */
         A->pb.active = 0; A->pb.pbc = 0;                             /* any other canvas: playback is over */
+        {   /* 2026-11-30 MOV v1: only the 12 MOV words over the stock MOV row (no plane code, no +0x30, no clamp) */
+            struct ap_slot *m = ap_slot_mpid(A, pid);
+            if (m) {
+                for (u32 i = 0; i < 65u; i++) if (m->mmask[i >> 5] >> (i & 31u) & 1u) AP_W(c + 4u * i) = m->mov_w[i];
+                A->mov_canvases++;
+                return 0;
+            }
+        }
         struct ap_slot *s = ap_slot_pid(A, pid, &sb);
         if (s) {
             const u32 *m = sb ? s->smask : s->mask;
@@ -1191,6 +1292,7 @@ static u32 ap_hook(struct ap *A, u32 *f, u32 id)
     case H_GS: {                                                     /* our canvases are "raw movie" */
         u32 c = AP_W(AP_LV_MGR + 8u);
         u32 sb;
+        if (c && ap_slot_mpid(A, AP_W(c))) { f[0] = 0; return 1; }   /* MOV: not "raw movie" (class 0, as stock MOV) */
         if (!c || !ap_slot_pid(A, AP_W(c), &sb) || sb) return 0;
         f[0] = 1;
         return 1;
@@ -1355,6 +1457,61 @@ static u32 ap_hook(struct ap *A, u32 *f, u32 id)
         for (u32 i = 0; i < 8u; i += 2u) v[i] = (u32)((s32)v[i] + d);
         A->blv_n++; A->blv_last = d;
         return 0;                                                    /* down: FUN_c05a4bc0 writes the corrected tag */
+    }
+    case H_MOV: {                    /* bl FUN_c043cdb8(obj, 0xC0BE4D50, name), r6 = the key: the general MOV route */
+        u32 e = ((ap_fw4)A->ven[id][V_DOWN])(f[0], f[1], f[2], f[3]);
+        struct ap_slot *s = ap_live(A);
+        if (ap_mov_rec(A, s, f[6])) {
+            if (e != s->mbent) A->mov_odd++;                         /* the name is not the slot's key (settings moved) */
+            A->picked = 0x200u | ((A->cur & 1u) + 1u); A->pick_bits = 0; A->mov_picks++;
+            e = (u32)(uintptr_t)s->mentry;
+        }
+        f[0] = e;
+        return 1;
+    }
+    case H_MOVX: {                   /* FUN_c043b988(obj, key) entry: the four other MOV routes */
+        u32 key = f[1];
+        struct ap_slot *s = ap_live(A);
+        if (!key || (key & 3u) || !(AP_B8(key + KY_C25) | AP_B8(key + KY_C26) | AP_B8(key + KY_C45))) return 0;
+        if (!ap_mov_rec(A, s, key)) return 0;                        /* stock readout running: the stock route */
+        A->mov_gap++;                                                /* our readout runs: ours (never a switch) */
+        A->picked = 0x200u | ((A->cur & 1u) + 1u); A->pick_bits = 0; A->mov_picks++;
+        f[0] = (u32)(uintptr_t)s->mentry;
+        return 1;
+    }
+    case H_MOVSBY: {                 /* bl FUN_c043cf98(obj, 0xC0BE4990, name), r6 = the key: the movie standby */
+        u32 e = ((ap_fw4)A->ven[id][V_DOWN])(f[0], f[1], f[2], f[3]);
+        struct ap_slot *s = ap_live(A);
+        if (s && ap_fmt_mov()) {                                     /* the stock format MOV only (CinemaDNG: stock) */
+            if (s->mov && s->sby && ap_mov_key_ok(s, f[6])) {
+                A->mov_sby++; A->standby_picks++;
+                A->picked = 0x100u | ((A->cur & 1u) + 1u);
+                e = (u32)(uintptr_t)s->msentry;
+            } else {
+                A->mov_sby_stock++;                                  /* a CinemaDNG slot, or a key REC would not match */
+                A->picked = 0;
+            }
+        }
+        f[0] = e;
+        return 1;
+    }
+    case H_V5SBY: {                  /* bl FUN_c043d098(obj, entry, 0xC0BE4990): our standby entry is a movie standby one */
+        u32 r = ((ap_fw4)A->ven[id][V_DOWN])(f[0], f[1], f[2], f[3]);
+        for (u32 i = 0; i < 2u; i++) {
+            const struct ap_slot *s = &A->slot[i];
+            if (s->valid && s->mov && f[1] == (u32)(uintptr_t)s->msentry) r = 1;
+        }
+        f[0] = r;
+        return 1;
+    }
+    case H_V5GEN: {                  /* bl FUN_c043d198(obj, entry, 0xC0BE4D50): our entry is a general one */
+        u32 r = ((ap_fw4)A->ven[id][V_DOWN])(f[0], f[1], f[2], f[3]);
+        for (u32 i = 0; i < 2u; i++) {
+            const struct ap_slot *s = &A->slot[i];
+            if (s->valid && s->mov && f[1] == (u32)(uintptr_t)s->mentry) { r = 1; A->mov_v5++; }
+        }
+        f[0] = r;
+        return 1;
     }
     case H_AFBOX: {                  /* 2026-11-19: the AF-frame conversion, a pillarbox on the display (AP_SITES) */
         /* The interrupted function's [sp + N] is f[14 + N / 4] (f[0..12] = r0..r12, f[13] = lr):
@@ -1615,6 +1772,7 @@ int ap_init(void *mem, uint32_t bytes, const struct sl_svc *svc)
     A->pb.magic = 0x42504C53u; A->pb.mode = 1u; A->pb.glyph_on = 0u; A->pb.res_val = AP_PB_RES_STOCK; A->pb.block = 1u;
     for (u32 i = 0; i < 2u; i++) {
         A->slot[i].id = AP_VMID0 + i; A->slot[i].pid = AP_VPID0 + i; A->slot[i].spid = AP_VPID0 + 2u + i;
+        A->slot[i].mpid = AP_VMPID0 + i;
     }
     /* every site must read stock (a warm restart's leftovers: the claim repairs them first) and every replayed
      * instruction must not read the pc; refuse all if one does not */
@@ -1817,6 +1975,49 @@ static void ap_pt_latch(struct ap *A, struct ap_slot *s, const struct apc_out *o
 }
 #endif
 
+/* ---- 2026-11-30 MOV v1: the commit's gates on the stock settings (refuse = all stock, AP_E_MOV + AP_MOV_D_*) ------- *
+ * fmt = ap_sel.fmt (1 UHD / 2 FHD).  The movie size must be that stock size exactly: the stock movie-quality lookup
+ * C0388680 ASSERTs on a stock width with a new height (notes/MOV_DESIGN.md §10.1), so nothing but 3840 x 2160 /
+ * 1920 x 1080 ever reaches a MOV commit.  The route flags (key +0x25 / +0x26 / +0x45 as FUN_c0436b80 computes them),
+ * EIS and CROP must be off: the slot serves only the general route without EIS / CROP. */
+static s32 ap_mov_gate_now(u32 fmt)
+{
+    u32 st = ap_settings();
+    if (!st) return AP_MOV_D_SETTINGS;
+    if (!AP_W(st + 0x0Cu)) return AP_MOV_D_FMT;                        /* key +0x24: the CinemaDNG route */
+    u32 w = fmt == 2u ? AP_MOV_FHD_W : AP_MOV_UHD_W, h = fmt == 2u ? AP_MOV_FHD_H : AP_MOV_UHD_H;
+    if (fmt < 1u || fmt > 2u || AP_W(st + 0x00u) != w || AP_W(st + 0x04u) != h) return AP_MOV_D_SIZE;
+    if (AP_B8(st + 0xACu) || AP_W(AP_HDMI_FLAG) == 1u || AP_B8(st + 0x184u) || AP_W(st + 0x180u)) return AP_MOV_D_ROUTE;
+    if (AP_B8(st + 0x33Du)) return AP_MOV_D_EIS;
+    if (AP_W(st + 0x334u) == 1u) return AP_MOV_D_CROP;
+    return 0;
+}
+/* the stock general entry of `name` (FUN_c043cdb8's own match: the whole key string), 0 = none */
+static u32 ap_mov_find(const char *name)
+{
+    for (u32 i = 0; i < AP_MOVGEN_N; i++) {
+        u32 e = AP_MOVGEN + 16u * i, k = AP_W(e + 12u);
+        if (k < 0xC0000000u || k >= 0xC3000000u) break;
+        const char *t = (const char *)(uintptr_t)k;
+        u32 j = 0;
+        while (j < 15u && name[j] && t[j] == name[j]) j++;
+        if (j < 16u && name[j] == t[j]) return e;
+    }
+    return 0;
+}
+/* the MOV half of a selection, into A->mv / name / *ent: 0 or an AP_MOV_D_* (o = apc_build at the MOV carrier) */
+static s32 ap_mov_plan(struct ap *A, const struct ap_sel *sel, const struct apc_out *o, char *name, u32 *ent)
+{
+    int w = apc_mov(o, sel->hbin, sel->vbin, sel->fmt == 2u ? CORE_MOV_FHD : CORE_MOV_UHD, &A->mv);
+    if (w) return (s32)(AP_MOV_D_PLAN | (u32)w | A->mv.plan_why << 4);
+    name[0] = sel->fmt == 2u ? 'F' : 'U'; name[1] = 'H'; name[2] = 'D';
+    u32 n = 3;
+    for (u32 i = 0; i < o->sfx_len && n < 15u; i++) name[n++] = o->sfx[i];
+    for (; n < 16u; n++) name[n] = 0;
+    *ent = ap_mov_find(name);
+    return *ent ? 0 : AP_MOV_D_BASE;
+}
+
 /* one commit of A->run (the caller holds in_commit) */
 static int ap_commit(struct ap *A)
 {
@@ -1827,23 +2028,40 @@ static int ap_commit(struct ap *A)
     ap_copy(&A->have, sel, sizeof *sel);
     if (!sel->valid) { ap_to_stock(A); return ap_finish(A, AP_OK, 0); }
     u32 obj = ((ap_fw0)AP_GET_OBJ)();
-    if (sel->fmt || ((ap_fw1)AP_GET_FMT)(obj)) { ap_to_stock(A); return ap_finish(A, AP_E_FORMAT, 0); }
+    /* 2026-11-30 MOV v1: fmt 0 = CinemaDNG, 1 / 2 = MOV UHD / FHD; it must be the stock format now */
+    if ((sel->fmt != 0u) != (((ap_fw1)AP_GET_FMT)(obj) != 0u) || sel->fmt > 2u) {
+        ap_to_stock(A); return ap_finish(A, AP_E_FORMAT, 0);
+    }
     u32 desc = AP_W(AP_IMAGER), regdesc = AP_W(AP_HOLDER);
     if (!desc || !regdesc || !AP_W(regdesc)) { ap_to_stock(A); A->owed = 1; return ap_finish(A, AP_E_NOTREADY, 0); }   /* retried */
+    u32 vmax = sel->vmax, fn = sel->fps_n, fd = sel->fps_d;
+    if (sel->fmt) {                                          /* MOV: the stock settings first, then the VMAX floor */
+        s32 g = ap_mov_gate_now(sel->fmt);
+        if (g) { ap_to_stock(A); return ap_finish(A, AP_E_MOV, g); }
+        const struct apc_rate *cr = apc_carrier(sel->fps_n, sel->fps_d);
+        vmax = apc_mov_vmax(sel->hm, cr); fn = cr->num; fd = cr->den;
+        if (!vmax) { ap_to_stock(A); return ap_finish(A, AP_E_MOV, AP_MOV_D_RATE); }
+    }
     struct apc_out *o = &A->out;
-    int rc = apc_build(sel->dcw, sel->dch, sel->rw, sel->rh, sel->key, sel->hbin, sel->vbin, sel->hm, sel->vmax,
-                       sel->fps_n, sel->fps_d, sel->kh, sel->kv, sel->km, &A->work, o);
-    if (rc) { ap_to_stock(A); return ap_finish(A, rc, o->detail); }
+    int rc = apc_build(sel->dcw, sel->dch, sel->rw, sel->rh, sel->key, sel->hbin, sel->vbin, sel->hm, vmax,
+                       fn, fd, sel->kh, sel->kv, sel->km, &A->work, o);
+    if (rc) { ap_to_stock(A); return ap_finish(A, sel->fmt ? AP_E_MOV : rc, sel->fmt ? AP_MOV_D_BUILD : o->detail); }
     /* v0.7.2test: CinemaDNG standby runs the record route (TAB3), so the record's readout must be one standby can run;
      * a standby on the stock route would switch readout at REC start (the v0.7.1test freeze) */
     if (!sel->standby || !o->rok) { ap_to_stock(A); A->gated++; return ap_finish(A, AP_E_STANDBY, 0); }
+    char mname[16];
+    u32 ment = 0;
+    if (sel->fmt) {
+        s32 g = ap_mov_plan(A, sel, o, mname, &ment);
+        if (g) { ap_to_stock(A); return ap_finish(A, AP_E_MOV, g); }
+    }
     /* the slot nobody holds: never the live one; the previous live one stays until the commit after next */
     u32 n = (A->cur & 1u) ^ 1u;
     struct ap_slot *s = &A->slot[n];
     s->valid = 0; ap_dmb();
-    u32 id = s->id, pid = s->pid, spid = s->spid;
+    u32 id = s->id, pid = s->pid, spid = s->spid, mpid = s->mpid;
     ap_zero(s, sizeof *s);
-    s->id = id; s->pid = pid; s->spid = spid;
+    s->id = id; s->pid = pid; s->spid = spid; s->mpid = mpid;
     const uint8_t *rows[TB_N] = {o->mode.tim, o->mode.meta, o->mode.r28, o->mode.r38, o->mode.r14, o->mode.r68,
                                  o->mode.reg};
     u32 buf = (u32)(uintptr_t)s->buf;
@@ -1890,6 +2108,18 @@ static int ap_commit(struct ap *A)
 #ifdef AP_PURPLE_TEST
     if (s->pt & PT_TWIN) s->sentry[2] = id + AP_PT_TWIN;     /* standby on the twin: REC start switches to id */
 #endif
+    if (sel->fmt) {                                          /* 2026-11-30 MOV v1: the third virtual profile */
+        s->mov = 1; s->mout = sel->fmt == 2u ? CORE_MOV_FHD : CORE_MOV_UHD;
+        s->mbent = ment; s->mbpid = AP_W(ment + 4u); s->mbase = AP_W(AP_MAPPING + 4u * s->mbpid);
+        for (u32 i = 0; i < 9u; i++) if (APC_RATES[i].en == s->carrier) s->mrate = AP_KEY_RATE[i];
+        for (u32 i = 0; i < CORE_MOV_WORDS; i++) {
+            u32 k = (u32)core_mov_offset((int)i) >> 2;
+            s->mov_w[k] = A->mv.words[i]; s->mmask[k >> 5] |= 1u << (k & 31u);
+        }
+        for (u32 i = 0; i < 16u; i++) s->mkey[i] = mname[i];
+        s->mentry[0] = 3u; s->mentry[1] = s->mpid; s->mentry[2] = id; s->mentry[3] = AP_W(ment + 12u);
+        s->msentry[0] = AP_W(AP_TABS); s->msentry[1] = spid; s->msentry[2] = id; s->msentry[3] = AP_W(AP_TABS + 12u);
+    }
     ap_dmb();
     s->valid = 1;
     /* v0.7.25test: its defect table, through the lookups that now answer this id (before the D-clean: DEFC reads
@@ -2058,6 +2288,57 @@ void ap_status_get(void *mem, struct ap_status *out)
     out->resync_calls = A->rs_calls; out->resync_skips = A->rs_skips; out->resync_us = A->rs_us;
     out->resync_seen = A->rs_seen; out->resync_ours = A->rs_ours;
     out->rec_bits = A->pick_bits; out->low_picks = A->low_picks;
+    out->mov = s ? s->mov : 0; out->mov_sby = A->mov_sby; out->mov_sby_stock = A->mov_sby_stock;
+    out->mov_picks = A->mov_picks; out->mov_gap = A->mov_gap; out->mov_odd = A->mov_odd; out->mov_v5 = A->mov_v5;
+    out->mov_canvases = A->mov_canvases;
+}
+
+/* ---- 2026-11-30 MOV v1: for the UI (slqs.c, UI thread) --------------------------------------------------------- */
+/* the stock format and movie size now: 0 CinemaDNG, 1 MOV 3840 x 2160, 2 MOV 1920 x 1080, 3 MOV another size */
+int ap_mov_fmt(void)
+{
+    if (!((ap_fw1)AP_GET_FMT)(((ap_fw0)AP_GET_OBJ)())) return 0;
+    u32 st = ap_settings();
+    if (!st) return 3;
+    u32 w = AP_W(st), h = AP_W(st + 4u);
+    return w == AP_MOV_UHD_W && h == AP_MOV_UHD_H ? 1 : w == AP_MOV_FHD_W && h == AP_MOV_FHD_H ? 2 : 3;
+}
+/* the stock movie size whatever the format: 1 3840 x 2160, 2 1920 x 1080, 3 another (or no settings yet) */
+int ap_mov_size(void)
+{
+    u32 st = ap_settings();
+    u32 w = st ? AP_W(st) : 0u, h = st ? AP_W(st + 4u) : 0u;
+    return w == AP_MOV_UHD_W && h == AP_MOV_UHD_H ? 1 : w == AP_MOV_FHD_W && h == AP_MOV_FHD_H ? 2 : 3;
+}
+/* the stock frame rate now (the carrier enum) as a rational; 0 = not one of the nine */
+int ap_mov_rate(uint32_t *n, uint32_t *d)
+{
+    u32 en = ((ap_fw1)AP_FR_GET)(((ap_fw0)AP_GET_OBJ)());
+    for (u32 i = 0; i < 9u; i++)
+        if (APC_RATES[i].en == en) { *n = APC_RATES[i].num; *d = APC_RATES[i].den; return 1; }
+    return 0;
+}
+/* would a MOV commit of s (s->fmt 1 / 2) pass the recipe gates (not the settings ones)?  AP_OK or AP_E_MOV / an apc_build
+ * refusal; *detail its AP_MOV_D_*.  UI thread, never inside a commit (it uses the commit's scratch); memoised. */
+int ap_mov_check(void *mem, const struct ap_sel *s, int32_t *detail)
+{
+    struct ap *A = (struct ap *)mem;
+    *detail = 0;
+    if (!A || A->magic != AP_MAGIC || !s || s->bytes != sizeof *s || s->abi != AP_ABI) return AP_E_ABI;
+    if (A->in_commit) return AP_PENDING;
+    if (A->mchk_ok && ap_same(&A->mchk, s)) { *detail = A->mchk_detail; return A->mchk_rc; }
+    s32 rc = AP_OK, dt = 0;
+    const struct apc_rate *cr = apc_carrier(s->fps_n, s->fps_d);
+    u32 vmax = apc_mov_vmax(s->hm, cr);
+    if (!s->valid || s->fmt < 1u || s->fmt > 2u) { rc = AP_E_MOV; dt = AP_MOV_D_SIZE; }
+    else if (!vmax) { rc = AP_E_MOV; dt = AP_MOV_D_RATE; }
+    else if (apc_build(s->dcw, s->dch, s->rw, s->rh, s->key, s->hbin, s->vbin, s->hm, vmax, cr->num, cr->den, s->kh,
+                       s->kv, s->km, &A->work, &A->out)) { rc = AP_E_MOV; dt = AP_MOV_D_BUILD; }
+    else if (!A->out.rok) { rc = AP_E_MOV; dt = AP_MOV_D_PLAN | APC_MOV_E_STANDBY; }
+    else { char nm[16]; u32 e = 0; dt = ap_mov_plan(A, s, &A->out, nm, &e); rc = dt ? AP_E_MOV : AP_OK; }
+    ap_copy(&A->mchk, s, sizeof *s); A->mchk_rc = rc; A->mchk_detail = dt; A->mchk_ok = 1;
+    *detail = dt;
+    return rc;
 }
 
 /* ---- playback API (v0.6.0) -------------------------------------------------------------------------------- */

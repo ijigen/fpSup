@@ -1,0 +1,6 @@
+SensorLab-IMX410_v0.1.1test.BIN  272236 B  sha256 d24b16989592228f16a15d94ee355437e7b22f6df8f5450ff7ca1704a8e5d095
+  (cd qs && python3 -B build_slqs.py --out out; empty settings record; build-0.1.1test.json sq_test_off 45725)
+QS-Share_v0.1.4test.BIN          (unchanged)  sha256 ecd81f2f63be51a884a1021ca08b27b81475069f50174c321129034b633515fc
+EmuFP builds (not product files): SensorLab 0.1.1test --emu-no-lv --settings-from Bei's backup 0.0.19test BIN (9f153ad7,
+  walk7); QS-Share 0.1.4test --settings-from backup QS-Share_v0.0.19probe3.BIN (0bcb0e95).
+LOAD.LOG in EmuFP (walk7): SensorLab-IMX410_v0.1.1test.BIN claims 0x3D (was 0x38 with 0.0.19test: + 5 hooks).

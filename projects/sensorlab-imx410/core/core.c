@@ -1108,3 +1108,47 @@ static int qualities(int cw, int ch, int ow, int oh, uint32_t cap_num, uint32_t 
     }
     return n;
 }
+
+/* ---- 2026-11-30 MOV (notes/MOV_DESIGN.md §2 / §4): the YUV-pipe words a virtual MOV profile writes over a stock MOV
+ * row.  The "scaled" pattern of the stock MOV rows (validation/20261130-mov-research rules M1..M6, 144 stock profiles):
+ *   window +F4/F8 = the readout's META W x H; scale +FC/+100 = its bins as floats; zoom +60 = +D0 = z, the smallest
+ *   z > 1024 with ceil8(W 1024 / z) <= R_w and round(H 1024 / z) <= R_h, R = the stock scaled raster of the output
+ *   (UHD 3888 x 2184, FHD 1944 x 1093); raster +0C/10 = (ceil8(W 1024 / z), round(H 1024 / z)); cut +D8/E0 = 0;
+ *   visible +20/28 = the output size.  The stock envelope (§2): window <= 6064 x 3412, zoom <= 1600, raster >= visible +
+ *   (16, 10).  round() is Python's (half to even) on the exact rational, as the research tool's float gives. */
+static const uint16_t MOV_OFF[CORE_MOV_WORDS] = {0x0C, 0x10, 0x20, 0x28, 0xD8, 0xE0, 0x60, 0xD0, 0xF4, 0xF8, 0xFC, 0x100};
+
+int core_mov_offset(int i) { return i >= 0 && i < CORE_MOV_WORDS ? MOV_OFF[i] : -1; }
+
+int core_mov_plan(int W, int H, int sx, int sy, int out, core_mov *o)
+{
+    for (int i = 0; i < CORE_MOV_WORDS; i++) o->words[i] = 0;
+    o->z = o->ras_w = o->ras_h = 0;
+    o->vis_w = out == CORE_MOV_FHD ? 1920 : 3840; o->vis_h = out == CORE_MOV_FHD ? 1080 : 2160;
+    int rw = out == CORE_MOV_FHD ? 1944 : 3888, rh = out == CORE_MOV_FHD ? 1093 : 2184;
+    if (out != CORE_MOV_UHD && out != CORE_MOV_FHD) { o->why = MOV_WHY_OUT; return CORE_E_MOV; }
+    if (sx != sy || sx < 1 || sx > 3) { o->why = MOV_WHY_BIN; return CORE_E_MOV; }
+    if (W <= 0 || H <= 0 || W > 6064 || H > 3412) { o->why = MOV_WHY_WIN; return CORE_E_MOV; }
+    /* 16:9 within 0.5 % (sx = sy: the window's own shape): 200 |9 W - 16 H| < 16 H */
+    i64 d = 9 * (i64)W - 16 * (i64)H;
+    if (200 * (d < 0 ? -d : d) >= 16 * (i64)H) { o->why = MOV_WHY_ASPECT; return CORE_E_MOV; }
+    for (int z = 1025; z <= 1600; z++) {
+        u64 r, q;
+        q = udiv64((u64)W * 1024u, (u64)z * 8u, &r);             /* ceil8 */
+        i64 cw = (i64)(r ? q + 1u : q) * 8;
+        q = udiv64((u64)H * 1024u, (u64)z, &r);                  /* round half to even */
+        if (2u * r > (u64)z || (2u * r == (u64)z && (q & 1u))) q++;
+        i64 ch = (i64)q;
+        if (cw > rw || ch > rh) continue;
+        if (cw < o->vis_w + 16 || ch < o->vis_h + 10) { o->why = MOV_WHY_MARGIN; return CORE_E_MOV; }
+        o->z = z; o->ras_w = (int32_t)cw; o->ras_h = (int32_t)ch;
+        const uint32_t v[CORE_MOV_WORDS] = {(uint32_t)cw, (uint32_t)ch, (uint32_t)o->vis_w, (uint32_t)o->vis_h, 0, 0,
+                                            (uint32_t)z, (uint32_t)z, (uint32_t)W, (uint32_t)H, core_fbits((uint32_t)sx),
+                                            core_fbits((uint32_t)sy)};
+        for (int i = 0; i < CORE_MOV_WORDS; i++) o->words[i] = v[i];
+        o->why = 0;
+        return CORE_OK;
+    }
+    o->why = MOV_WHY_ZOOM;                                       /* needs z > 1600 (or the window is too small) */
+    return CORE_E_MOV;
+}

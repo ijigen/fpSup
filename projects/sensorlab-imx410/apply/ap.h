@@ -31,7 +31,8 @@ struct sl_svc;
 struct ap_sel {
     uint32_t bytes, abi;                 /* sizeof(struct ap_sel), AP_ABI */
     uint32_t valid;                      /* 0: no SensorLab recipe -> stock */
-    uint32_t fmt;                        /* 0 = CinemaDNG (anything else -> stock) */
+    uint32_t fmt;                        /* 0 = CinemaDNG; 2026-11-30 MOV v1: 1 = MOV 3840 x 2160, 2 = MOV 1920 x 1080 (the
+                                            stock movie size, which must be that); anything else -> stock */
     uint32_t dcw, dch, rw, rh;           /* DC crop and RES: core_qualities_tol(dcw, dch, rw, rh, none, 2 %) */
     int32_t  key, hbin, vbin;            /* the recipe: readout key index, ISP CRCT bins (identify the quality) */
     uint32_t hm, vmax;                   /* its HMAX (checked) and the VMAX step of the selected rate */
@@ -57,7 +58,18 @@ enum {
     AP_E_STANDBY = -11,   /* v0.7.2test: standby cannot run the record's readout (the route gate, or standby 0): stock.
                              The picker never answers by busy(): a standby on the stock route switching to ours at REC
                              start (v0.7.1test, HD 2K 11b 3x2) froze the camera (APPLY_DESIGN §14) */
+    AP_E_MOV = -12,       /* 2026-11-30 MOV v1: a MOV selection outside the gates (detail = AP_MOV_D_*): stock */
 };
+/* AP_E_MOV details: the stock settings (ap_mov_gate_now), then the recipe (apc_mov) */
+enum { AP_MOV_D_SETTINGS = 1,   /* no settings object yet */
+       AP_MOV_D_FMT = 2,        /* the settings say CinemaDNG */
+       AP_MOV_D_SIZE = 3,       /* the movie size is not the selection's 3840 x 2160 / 1920 x 1080 (quality-row guard) */
+       AP_MOV_D_ROUTE = 4,      /* key +0x25 / +0x26 / +0x45 would be set: not the general MOV route (HDMI / ...) */
+       AP_MOV_D_EIS = 5, AP_MOV_D_CROP = 6,
+       AP_MOV_D_RATE = 7,       /* no VMAX floor at the carrier */
+       AP_MOV_D_BUILD = 8,      /* apc_build refused the recipe at the MOV carrier (VMAX floor below its range ...) */
+       AP_MOV_D_BASE = 9,       /* no stock general MOV row for the output + carrier */
+       AP_MOV_D_PLAN = 0x100 }; /* | APC_MOV_E_* | core_mov.why << 4 */
 
 struct ap_status {
     uint32_t bytes, abi;
@@ -92,6 +104,12 @@ struct ap_status {
     uint32_t rec_bits;                   /* 0.0.3test: the depth of the CDNG table our entry was last handed from (8 / 10 /
                                             12; 0 none): 8 / 10 put that depth's plane codes on the record canvas */
     uint32_t low_picks;                  /* ... entries handed out from TAB1 / TAB2 (8 / 10-bit) */
+    /* 2026-11-30 MOV v1 (appended) */
+    uint32_t mov;                        /* the live slot was committed for MOV */
+    uint32_t mov_sby, mov_sby_stock;     /* MOV standby picks answered with ours / with stock (key mismatch, CDNG slot) */
+    uint32_t mov_picks, mov_gap, mov_odd;   /* MOV REC entries handed out; ... of them on another route (HDMI ...); ...
+                                               whose name was not the slot's key (settings changed in standby) */
+    uint32_t mov_v5, mov_canvases;       /* v5 general-table answers for our entry; MOV canvases written */
 };
 
 #define AP_MEM_BYTES 0x37000u            /* checked by ap_init against sizeof(struct ap); v0.6.0: + the playback
@@ -108,6 +126,10 @@ int  ap_cine_now(void);                /* v0.7.37test: CinemaMode != STILL (the 
 int  ap_lv_at_load(void *mem);         /* v0.7.37test: diagnostics: a CINE LV running now */
 void ap_status_get(void *mem, struct ap_status *out);
 uint32_t ap_now_us(void);                /* the firmware's microsecond tick (0xC002B6E0) */
+int  ap_mov_fmt(void);                 /* 2026-11-30 MOV v1: 0 CinemaDNG, 1 MOV UHD, 2 MOV FHD, 3 MOV another size */
+int  ap_mov_size(void);                /* the stock movie size: 1 UHD, 2 FHD, 3 another */
+int  ap_mov_rate(uint32_t *n, uint32_t *d);   /* the stock frame rate now, 0 = unknown */
+int  ap_mov_check(void *mem, const struct ap_sel *s, int32_t *detail);   /* the recipe gates of a MOV selection */
 
 /* v0.6.0 playback (notes/PLAYBACK_DESIGN.md):
  *   ap_idle     on the UI thread outside any commit (slqs.c: leave(), not recording): registers the HUD size tiles

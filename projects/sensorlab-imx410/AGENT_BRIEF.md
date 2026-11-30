@@ -75,6 +75,12 @@ A separate sup, **QS container** (`../qs-container`), owns the native QS/editor 
 - **Freeze lessons**: OSD is triple-buffered (draw only in the presenting group 2/3). A menu change event must not rebuild lists.
 
 ## Current state (update when it changes)
+- **0.1.1test MOV v1 (11-30, branch qs-uic2, OFFLINE ONLY; 0.1.0test is burned)**: the recipe's readout through the
+  stock MOV pipe at UHD / FHD and the stock carriers (`notes/MOV_DESIGN.md` §11, `validation/20261130-mov-v1-offline/`).
+  Hooks H_MOV C043BB00, H_MOVX C043B988 (entry), H_V5GEN C043C290, H_MOVSBY C043B598, H_V5SBY C043C0F8 (+5 claims).
+  The MOV standby is FUN_c043cf98, never H_PICK (its 0xC0BE4990 branch is dead code). REC follows the readout that
+  runs (LV_MGR+8 pid) on all five REC routes: never a switch. QS: FORMAT's MOV option (stock setter v73 C04AADE0), RES /
+  FPS / MB/s show what MOV records. Tests `apply/test_mov.py`; live plan L0..L7 in the README.
 - **0.0.17test + QS-Share 0.0.5test (11-25, OFFLINE ONLY)**: our text posts must not push stock's out (Bei 11-25).
   The GUI's 0x400-byte pending-text arena drops a text when full AT THE MOMENT IT IS POSTED, so whoever posts last in
   a GUI cycle pays. Both sups now read the live fill and keep to the first 0x200; what is held back goes out in a later

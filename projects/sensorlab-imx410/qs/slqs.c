@@ -286,6 +286,8 @@ struct st {
     } boot;
     /* 0.0.3test (appended): the stock CinemaDNG bit depth (8 / 10 / 12), read once per layout like the medium */
     struct { u32 read_at, ok, bits; } bd;
+    /* 2026-11-30 MOV v1 (appended): the stock format / movie size (ap_mov_fmt), read once per layout like bd */
+    struct { u32 read_at, ok, fmt, posts; } mv;
 #ifdef AP_BLK_SNAP_TEST
     struct ap_bs bs;                          /* BLK-SNAP TEST build: last (sq_test 50 returns its address) */
 #endif
@@ -568,6 +570,49 @@ static void depth_set(struct st *st, u32 bits)
     st->bd.ok = 0;                                    /* read back now (the stock normaliser may keep another) */
 }
 static u32 depth_idx(u32 b) { return b == 8u ? 0u : b == 10u ? 1u : 2u; }   /* FORMAT's options 8 / 10 / RAW bit */
+/* ---- 2026-11-30 MOV v1 (0.1.1test; notes/MOV_DESIGN.md, Bei 11-30 "直接做 B"): the recipe's readout recorded through the
+ * stock MOV (H.264) pipe.  The stock format and movie size are the source of truth (as the bit depth): FORMAT's fourth
+ * option writes the stock format the way the stock QS tile's own variable callback does -- MV_RecordingFormat
+ * (0 DNG / 1 MOV) -> FUN_c0582528 -> the converter's table C2E401EC (0 -> 0, 1 -> 1) -> the GUI handler's +0x12C =
+ * MenuAction_w71c1 v73 @C04AADE0 = FUN_c005be58(settings, value, 1) -- then posts the variable, as depth_set does
+ * (EmuFP 2026-11-30: the post alone changed the variable, not the setting).  The size stays the stock one (UHD / FHD).  In MOV the RES
+ * tile shows that size and the FPS tile the stock carrier the take records at (apply/ap.c: the slot runs at the
+ * carrier, VMAX floor); both show what is recorded.  The apply unit refuses anything outside the MOV gates (stock). */
+#define FMT_POST_NAME "MV_RecordingFormat"
+#define FMT_SET   0xC04AADE0u                         /* ARM: MenuAction_w71c1 v73 (this unused, format, 1) */
+static u32 mov_now(struct st *st)                     /* 0 CinemaDNG, 1 MOV UHD, 2 MOV FHD, 3 MOV another size */
+{
+    if (st->mv.ok && st->mv.read_at == st->leaves) return st->mv.fmt;
+    st->mv.fmt = (u32)ap_mov_fmt(); st->mv.read_at = st->leaves; st->mv.ok = 1;
+    return st->mv.fmt;
+}
+static void fmt_set(struct st *st, u32 mov)
+{
+    ((void (*)(u32, u32, u32))FMT_SET)(0, mov ? 1u : 0u, 1u);
+    ((void (*)(u32, uintptr_t, u32))BIT_POST)(0, (uintptr_t)FMT_POST_NAME, mov ? 1u : 0u);
+    st->mv.ok = 0; st->mv.posts++;                    /* read back at the next ask */
+}
+/* MOV: the carriers the stock general table has for the output (UHD 23.98 .. 29.97, FHD all nine; APC_RATES order) */
+static const char MOV_RATE_TXT[9][8] = {"23.98", "24", "25", "29.97", "48", "50", "59.94", "100", "119.88"};
+static u32 mov_rates(u32 fmt) { return fmt == 2u ? 9u : 4u; }
+static u32 mov_rate_idx(const struct st *st)          /* the carrier of the selected rate (what MOV records) */
+{
+    const struct apc_rate *cr = apc_carrier(st->s.fps_n, st->s.fps_d);
+    return (u32)(cr - APC_RATES);
+}
+static void sel_fill(struct st *st, struct ap_sel *a);
+/* the MOV option: the recipe passes the MOV gates (ap_mov_check, memoised) at the movie size MOV has (UHD when the
+ * stock size is neither) -- also while MOV is on, so a recipe change shows when it falls out */
+static int mov_ok(struct st *st)
+{
+    u32 f = mov_now(st);
+    struct ap_sel a;
+    sel_fill(st, &a);
+    if (!a.valid) return 0;
+    a.fmt = f == 1u || f == 2u ? f : (u32)ap_mov_size() == 2u ? 2u : 1u;
+    s32 d;
+    return ap_mov_check(st->ap_mem, &a, &d) == AP_OK;
+}
 /* the bits a recipe records under the stock depth (the page's outBits) */
 static u32 out_bits(struct st *st, const struct rcp *q)
 {
@@ -1032,19 +1077,9 @@ static void sq_push(struct st *st)
 {
     if (st->push_pause) { st->lt[15]++; return; }        /* v0.7.0test: isolate the apply step (sq_test 30) */
     if (st->scan.pending && st->scan.on_page) return;    /* 0.0.2test: inside the QR page's settings session (sl_mqr_v73) */
-    sq_apply(st);
-    const struct rcp *c = cur_recipe(st);
     struct ap_sel *a = &st->ap_last;
-    zero(a, sizeof *a);
-    a->bytes = sizeof *a; a->abi = AP_ABI;
-    a->valid = st->applied.valid; a->fmt = 0;               /* FORMAT: DNG only (MOV grey) */
-    if (c) {
-        a->dcw = st->applied.dcw; a->dch = st->applied.dch; a->rw = st->applied.rw; a->rh = st->applied.rh;
-        a->key = (s32)c->key; a->hbin = (s32)c->hb; a->vbin = (s32)c->vb; a->hm = c->hm; a->vmax = st->applied.vmax;
-        a->fps_n = st->applied.fps_n; a->fps_d = st->applied.fps_d;
-        a->kh = st->applied.kh; a->kv = st->applied.kv; a->km = st->applied.km;
-    }
-    a->standby = 1;                                        /* Bei 10-29: the standby LV runs our readout too */
+    sel_fill(st, a);
+    a->fmt = mov_now(st);                                  /* 0.1.1test: 0 DNG, 1 / 2 MOV UHD / FHD, 3 refused (stock) */
     st->ap_pushes++;
     st->ap_boot_owed = 0;
     st->ap_rc = ap_request(st->ap_mem, a);
@@ -1052,6 +1087,22 @@ static void sq_push(struct st *st)
      * callback, leave(), a layout reload -- ends the boot apply; the poller only stays for a selection not yet in */
     if (st->ap_rc == AP_OK || st->ap_rc == AP_IDLE) st->boot.done = 1;
     /* no separate ap_flush here: ap_request already commits whatever is owed (a refused or deferred commit) */
+}
+/* the effective selection as the apply unit takes it (fmt 0: the caller sets it) */
+static void sel_fill(struct st *st, struct ap_sel *a)
+{
+    sq_apply(st);
+    const struct rcp *c = cur_recipe(st);
+    zero(a, sizeof *a);
+    a->bytes = sizeof *a; a->abi = AP_ABI;
+    a->valid = st->applied.valid; a->fmt = 0;
+    if (c) {
+        a->dcw = st->applied.dcw; a->dch = st->applied.dch; a->rw = st->applied.rw; a->rh = st->applied.rh;
+        a->key = (s32)c->key; a->hbin = (s32)c->hb; a->vbin = (s32)c->vb; a->hm = c->hm; a->vmax = st->applied.vmax;
+        a->fps_n = st->applied.fps_n; a->fps_d = st->applied.fps_d;
+        a->kh = st->applied.kh; a->kv = st->applied.kv; a->km = st->applied.km;
+    }
+    a->standby = 1;                                        /* Bei 10-29: the standby LV runs our readout too */
 }
 static void sq_apply(struct st *st)
 {
@@ -1873,7 +1924,15 @@ static const char *sq_value(void *arg)
     d[0] = 0;
     cell_now(st);
     const struct rcp *c = cur_recipe(st);
-    if (f == F_DC || f == F_RES) {
+    u32 mv = mov_now(st);
+    if (mv && f == F_RES && j == 0u) {                /* 0.1.1test MOV: the stock movie size, what is recorded */
+        put_s(d, 0, TXT, mv == 1u ? "UHD" : mv == 2u ? "FHD" : "\xE2\x80\x94");
+    } else if (mv && f == F_FPS) {                    /* ... the carrier the take records at */
+        put_s(d, 0, TXT, MOV_RATE_TXT[mov_rate_idx(st)]);
+    } else if (mv && f == F_MBPS) {
+        return "-";                                   /* the CinemaDNG data rate does not apply ("—" is not in the
+                                                         value font: EmuFP walk2 drew "?") */
+    } else if (f == F_DC || f == F_RES) {
         if (j == 0u && f == F_DC) {
             int p = dc_preset(st->s.dcw, st->s.dch);
             put_s(d, 0, TXT, p >= 0 ? DCN[p] : "CUSTOM");
@@ -1896,7 +1955,7 @@ static const char *sq_value(void *arg)
         int k = fps_sel(st);
         if (j == 1u || st->s.fine || k < 0) f3_put(d, 0, TXT, fr); else fmt_rate(d, TXT, &st->fl_e[k]);   /* FINE.v / FPS.v */
     } else if (f == F_FORMAT) {
-        put_s(d, 0, TXT, "DNG");
+        put_s(d, 0, TXT, mv ? "MOV" : "DNG");
     } else if (f == F_MBPS) {
         struct mbps m; mbps_of(st, &m);
         if (!m.ok) return "\xE2\x80\x94";
@@ -1933,6 +1992,16 @@ static const char *sq_small(void *arg, uint32_t *flags)
     d[0] = 0;
     cell_now(st);
     const struct rcp *c = cur_recipe(st);
+    u32 mv = mov_now(st);
+    if (mv && ((f == F_RES && j == 0u) || f == F_FPS || f == F_FORMAT || f == F_MBPS)) {   /* 0.1.1test MOV */
+        if (f == F_RES) return mv == 1u ? "3840\xC3\x97" "2160" : mv == 2u ? "1920\xC3\x97" "1080" : "";
+        if (f == F_FORMAT) {                          /* whose readout the take records: the recipe's, or stock's */
+            st->ap_st.bytes = sizeof st->ap_st; st->ap_st.abi = AP_ABI;   /* ap_status_get fills only a stamped struct */
+            ap_status_get(st->ap_mem, &st->ap_st);
+            return st->ap_st.active && st->ap_st.mov ? "recipe" : "stock";
+        }
+        return "MOV";
+    }
     if (f == F_DC && j == 0u) {                       /* "35.9 × 20.2 mm" */
         n = mm_put(d, 0, st->s.dcw); n = put_s(d, n, TXT, " \xC3\x97 "); n = mm_put(d, n, st->s.dch);
         put_s(d, n, TXT, " mm");
@@ -2052,6 +2121,14 @@ static u32 sq_footer(void *arg, struct qsc_foot *o)
             o->label[i] = DCN[i]; o->small[i] = st->fs[i];
         }
         n = N_DC; cur = dc_preset(st->s.dcw, st->s.dch);
+    } else if (f == F_RES && j == 0u && mov_now(st)) {   /* 0.1.1test MOV: the stock size only (not dialled here) */
+        u32 mv = mov_now(st);
+        o->label[0] = mv == 1u ? "UHD" : mv == 2u ? "FHD" : "\xE2\x80\x94";
+        n = 1; cur = 0;
+    } else if (f == F_FPS && mov_now(st)) {           /* 0.1.1test MOV: the output's stock carriers */
+        n = mov_rates(mov_now(st)); cur = (int)mov_rate_idx(st);
+        for (u32 i = 0; i < n; i++) o->label[i] = MOV_RATE_TXT[i];
+        if (cur >= (int)n) cur = -1;                  /* the carrier is above the output's: the take is refused */
     } else if (f == F_RES && j == 0u) {
         res_now(st, &w, &h);
         cur = res_hit(st, w, h);
@@ -2082,8 +2159,9 @@ static u32 sq_footer(void *arg, struct qsc_foot *o)
         }
     } else if (f == F_FORMAT) {                      /* 0.0.4test: 8 / 10 / RAW bit (the recipe's own 12 / 14), MOV grey */
         put_s(st->fl[0], put_u(st->fl[0], 0, FT, c ? rec_bits(c) : 12u), FT, "bit");
-        o->label[0] = "8bit"; o->label[1] = "10bit"; o->label[2] = st->fl[0]; o->label[3] = "MOV"; o->grey = 8u;
-        n = 4; cur = (int)depth_idx(depth_now(st));
+        o->label[0] = "8bit"; o->label[1] = "10bit"; o->label[2] = st->fl[0]; o->label[3] = "MOV";
+        o->grey = mov_ok(st) ? 0u : 8u;               /* 0.1.1test: MOV when the recipe passes the MOV gates */
+        n = 4; cur = mov_now(st) ? 3 : (int)depth_idx(depth_now(st));
     } else if (f == F_MBPS) {                         /* the medium + duties, and the raw reads (Bei verifies the SSD half) */
         struct mbps m; mbps_of(st, &m);
         u32 r, cl, k; const char *nm;
@@ -2204,6 +2282,14 @@ static int sq_adjust_qs(void *arg, int step)
         else k = sq_max(0, sq_min((int)N_DC - 1, k + d));
         set_dc(st, DCW[k], DCH[k]);
         s->daw = DCW[k]; s->dah = DCH[k];
+    } else if (f == F_RES && mov_now(st)) {           /* 0.1.1test MOV: the size is the stock setting's */
+        return 0;
+    } else if (f == F_FPS && mov_now(st)) {           /* 0.1.1test MOV: the next stock carrier of the output */
+        if (j == 1u) return 0;
+        int k = (int)mov_rate_idx(st) + d, L = (int)mov_rates(mov_now(st));
+        if (k >= L) k = L - 1;
+        if (k < 0) return 0;
+        s->fps_n = APC_RATES[k].num; s->fps_d = APC_RATES[k].den; s->fine = 0; st->dirty = 1;
     } else if (f == F_RES && j == 0u) {               /* RES.adj */
         res_now(st, &w, &h);
         int k = res_hit(st, w, h), L = (int)st->n_list;
@@ -2265,8 +2351,10 @@ static int sq_adjust_qs(void *arg, int step)
         while (jj >= 0 && jj < L && st->fl_e[jj].na) jj += d;
         if (jj >= 0 && jj < L) { s->fps_n = st->fl_e[jj].f.n; s->fps_d = st->fl_e[jj].f.d; st->dirty = 1; }
     } else if (f == F_FORMAT) {                       /* 0.0.4test FORMAT.adj: 8 / 10 / RAW bit, stops at the ends */
-        int k = (int)depth_idx(depth_now(st)) + d;
-        if (k < 0 || k > 2) return 0;
+        int cur = mov_now(st) ? 3 : (int)depth_idx(depth_now(st)), k = cur + d;   /* 0.1.1test: + MOV */
+        if (k < 0 || k > 3 || k == cur) return 0;
+        if (k == 3) { if (!mov_ok(st)) return 0; fmt_set(st, 1u); return 0; }
+        if (cur == 3) fmt_set(st, 0u);
         depth_set(st, k == 0 ? 8u : k == 1 ? 10u : 12u);
     } else if (f == F_RECIPE && j == 0u) {            /* RECIPE.adj: presets, usable only */
         const struct cell *cl = st->cur;

@@ -74,7 +74,8 @@ def sqt(c, op, a=0, b=0, cc=0):
 # v0.5.0test: the firmware the apply unit (../apply/ap.c) calls, as tiny ARM stubs (no Python hook needed): the format
 # getter (0 = CinemaDNG), the frame-rate getter / setter on a RAM word (FR_WORD), no live view, the list recompute
 FR_WORD, DESC, BIT_WORD = 0xC3F80000, 0xC3F00000, 0xC3F80004
-AP_STUBS = {0xC005BE90: ['E3A00000', 'E12FFF1E'],                                   # GET_FMT: mov r0, #0
+FMT_WORD, SETTINGS_RAM = 0xC3F80008, 0xC3F81000    # 0.1.1test MOV: the stock format word; a settings object (0x600 B)
+AP_STUBS = {0xC005BE90: ['E59F0004', 'E5900000', 'E12FFF1E', f'{FMT_WORD:08X}'],      # GET_FMT: r0 = [FMT_WORD] (0 = DNG)
             0xC005C0F0: ['E59F0004', 'E5900000', 'E12FFF1E', f'{FR_WORD:08X}'],      # FR_GET: r0 = [FR_WORD]
             0xC005C0B8: ['E59F2004', 'E5821000', 'E12FFF1E', f'{FR_WORD:08X}'],      # FR_SET: [FR_WORD] = r1
             0xC0423C48: ['E3A00000', 'E12FFF1E'],                                   # LV_HOLDER: no LV
@@ -82,7 +83,9 @@ AP_STUBS = {0xC005BE90: ['E3A00000', 'E12FFF1E'],                               
             # 0.0.3test BIT_GET (0.0.4test: r0 = [BIT_WORD], eRawBitType, 0 = 12-bit); the menu BIT row's setter
             # MenuAction_w71c1 v74 (this, type): [BIT_WORD] = r1 -- the QS FORMAT dial calls it
             0xC005BF28: ['E59F0004', 'E5900000', 'E12FFF1E', f'{BIT_WORD:08X}'],
-            0xC04AAE08: ['E59F2004', 'E5821000', 'E12FFF1E', f'{BIT_WORD:08X}']}
+            0xC04AAE08: ['E59F2004', 'E5821000', 'E12FFF1E', f'{BIT_WORD:08X}'],
+            # 0.1.1test: the stock format setter MenuAction_w71c1 v73 (this, format, 1): [FMT_WORD] = r1
+            0xC04AADE0: ['E59F3004', 'E5831000', 'E12FFF1E', f'{FMT_WORD:08X}']}
 RAW_TYPE = {8: 4, 10: 3, 12: 0}                                                    # the stock eRawBitType per depth
 
 
@@ -91,6 +94,12 @@ def ap_firmware(c, descriptor=False, fr=5):
         c.mu.mem_write(a, b''.join(struct.pack('<I', int(w, 16)) for w in ws))
     c.put(FR_WORD, fr)
     c.put(BIT_WORD, 0)
+    c.put(FMT_WORD, 0)                    # 0.1.1test: CinemaDNG; no settings object (ap_mov_size 3) unless a test sets one
+    # 2026-11-30: the fake UI app's variable registry (test_ft6 GROUP + 0x60, its sorted map at +0x14) is empty; the
+    # firmware's lookup C05DB418 sorts an unsorted map first, and its quicksort FUN_c05ed2b0 runs away on 0 entries
+    # (count - 1 wraps).  On the camera the map holds every stock variable, so it is sorted long before Sensor Lab's
+    # slm_lookup: mark the empty fake map sorted (+0x14 = 1).  Seen first with QS-Share 0.1.4test (boot -> slm_idle).
+    c.put(Q1.F6.GROUP + 0x60 + 0x14 + 0x14, 1)
     if descriptor:                       # the boot-built mode descriptor, as apply/test_apply.py builds it
         import struct as S
         img = Q1.IMG if isinstance(Q1.IMG, (bytes, bytearray)) else pathlib.Path(ROOT / 'out' / 'MAIN_c0000000.bin').read_bytes()
@@ -851,6 +860,65 @@ class Tiles(unittest.TestCase):
         self.assertEqual(tile(c, 0)[1:3], ('DNG', '10bit'))
         self.assertEqual(footer(c, FMT_ID)['cur'], 1)
 
+    def test_mov_option_tiles_and_the_apply_selection(self):
+        """0.1.1test MOV v1: FORMAT's MOV option is open when the recipe passes the MOV gates at the stock movie size (the
+        page's default 3x3 12B recipe at 59.94: FHD yes, UHD no -- no UHD 59.94 MOV row); picking it posts the stock
+        QS variable MV_RecordingFormat = 1 (the stock converter / setter run on it, not modelled); in MOV the RES tile
+        shows the stock size, the FPS tile the carrier and steps through the output's stock carriers, RES does not
+        dial; the selection handed to the apply unit carries fmt 2 (FHD), and the commit runs our readout; back to DNG
+        posts 0 and the RAW-bit depth"""
+        import struct as _s
+        c = boot(descriptor=True)
+        c.mu.mem_write(SETTINGS_RAM, bytes(0x600))
+        c.put(0xC3075230, SETTINGS_RAM)
+        for size, grey in (((3840, 2160), True), ((1920, 1080), False)):
+            c.put(SETTINGS_RAM, size[0]); c.put(SETTINGS_RAM + 4, size[1])
+            c.layout(); c.guid(FMT_ID)
+            self.assertEqual(footer(c, FMT_ID)['items'][3][::5], ('MOV', grey), size)
+        c.posts.clear()
+        press(c, 1, 0)                                   # f+ at RAW bit: MOV
+        self.assertEqual([(n, v) for n, v in c.posts if n.startswith('MV_')], [('MV_RecordingFormat', 1)])
+        self.assertEqual(c.w(FMT_WORD), 1, 'the stock format setter (v73) got MOV')
+        self.assertEqual(c.w(BIT_WORD), 0, 'the depth is not touched')
+        c.put(SETTINGS_RAM + 0x0C, 1)                    # the settings word the setter leaves (not modelled here)
+        c.put(SETTINGS_RAM + 0x14, 8)                    # the LV key's rate enum of 59.94 (W71c1 v2)
+        c.layout(); c.guid(FMT_ID)
+        self.assertIn(sqt(c, 19), (0, 1), 'the MOV commit ran (at the layout\'s leave() or now)')
+        a = ap_sel(c)
+        self.assertEqual((a['fmt'], a['valid']), (2, 1))
+        c.layout(); c.guid(FMT_ID)
+        self.assertEqual(tile(c, 0)[1:3], ('MOV', 'recipe'), 'before any sq_test 17 (EmuFP walk6 showed "stock")')
+        st = ap_status(c)
+        self.assertEqual((st['active'], st['result']), (1, 0), st)
+        self.assertEqual(tile(c, 2)[1:3], ('FHD', '1920×1080'))
+        self.assertEqual(tile(c, 3)[1:3], ('59.94', 'MOV'))
+        self.assertEqual(tile(c, 6)[1:3], ('-', 'MOV'))
+        f = footer(c, FMT_ID)
+        self.assertEqual((f['cur'], f['items'][3][5]), (3, False))
+        c.guid(FPS_ID)
+        f = footer(c, FPS_ID)
+        self.assertEqual([x[0] for x in f['items']], ['23.98', '24', '25', '29.97', '48', '50', '59.94', '100', '119.88'])
+        self.assertEqual(f['cur'], 6)
+        press(c, 2, 3)                                   # f- : 50
+        c.layout()
+        self.assertEqual(tile(c, 3)[1], '50')
+        c.guid(RES_ID)
+        before = tile(c, 2)
+        press(c, 1, 2); press(c, 2, 2)
+        c.layout()
+        self.assertEqual(tile(c, 2), before, 'RES does not dial in MOV')
+        self.assertEqual(footer(c, RES_ID)['items'][0][0], 'FHD')
+        c.posts.clear()
+        c.guid(FMT_ID)
+        press(c, 2, 0)                                   # f- from MOV: DNG, RAW bit
+        self.assertEqual([(n, v) for n, v in c.posts if n.startswith('MV_')], [('MV_RecordingFormat', 0),
+                                                                              ('MV_DNGQuality', 2)])
+        self.assertEqual(c.w(FMT_WORD), 0)
+        c.put(SETTINGS_RAM + 0x0C, 0)
+        c.layout()
+        self.assertEqual(tile(c, 0)[1], 'DNG')
+        del _s
+
     def test_main_qs_layout_v021(self):
         """v0.2.1test (live run 4, main QS): RES options are labels only; the FPS switch point is marked with a
         character the small-line font has (U+00B7, not U+2022 which drew "?"); RECIPE asks for a text title (the
@@ -1089,8 +1157,10 @@ class Build(unittest.TestCase):
         # 0x100 of state reserve and the slot code (the budget was 288 B short; the page edit itself is counted below)
         # 0.0.17test + 1 KiB: the guarded text posts and SLM_Again (menu/slm_runtime.h slm_text_room .. slm_again,
         # ~0.8 KiB; the budget was 772 B short)
+        # 2026-11-30 (0.1.1test) + 8 KiB: MOV v1 (apply/ap.c H_MOV .. H_V5SBY, the commit's MOV gates, ap_mov_check;
+        # ap_calc.c apc_mov; core.c core_mov_plan; slqs.c the MOV tiles), ~6.5 KiB
         import slm_lv_page
-        self.assertLess(info['bytes'], 128 * 1024 + 0x800 + 0x5800 + 0x800 + 0x400 + 0x400 + 0x400 + len(slm_page.build())
+        self.assertLess(info['bytes'], 128 * 1024 + 0x800 + 0x5800 + 0x800 + 0x400 + 0x400 + 0x400 + 0x2000 + len(slm_page.build())
                         + len(slm_page.pack()) + len(slm_lv_page.build()))
         self.assertLessEqual(info['state_off'] + BS.STATE_RESERVE, info['dma_off'])
         self.assertEqual(info['code_off'] % 8, 0)                      # the image (and its tables) 8-aligned
@@ -1971,6 +2041,17 @@ def timing():
 
 
 MUTANTS = [
+    # 0.1.1test MOV v1 (Tiles.test_mov_option_tiles_and_the_apply_selection)
+    ('mov: the MOV option always grey', 'o->grey = mov_ok(st) ? 0u : 8u;', 'o->grey = 8u;'),
+    ('mov: the format post always MOV', '(uintptr_t)FMT_POST_NAME, mov ? 1u : 0u);', '(uintptr_t)FMT_POST_NAME, 1u);'),
+    ('mov: the format setter not called', '    ((void (*)(u32, u32, u32))FMT_SET)(0, mov ? 1u : 0u, 1u);\n', ''),
+    ('mov: RES dials in MOV', "} else if (f == F_RES && mov_now(st)) {           /* 0.1.1test MOV: the size is the stock setting's */",
+     "} else if (0) {           /* 0.1.1test MOV: the size is the stock setting's */"),
+    ('mov: the apply selection says DNG', 'a->fmt = mov_now(st);', 'a->fmt = 0;'),
+    ('mov: FPS shows a fixed carrier', 'put_s(d, 0, TXT, MOV_RATE_TXT[mov_rate_idx(st)]);', 'put_s(d, 0, TXT, MOV_RATE_TXT[3]);'),
+    ('mov: FORMAT reads an unstamped status', '            st->ap_st.bytes = sizeof st->ap_st; st->ap_st.abi = AP_ABI;', '            (void)0;'),
+    ('mov: the check ignores the stock FHD size', "a.fmt = f == 1u || f == 2u ? f : (u32)ap_mov_size() == 2u ? 2u : 1u;",
+     "a.fmt = f == 1u || f == 2u ? f : 1u;"),
     ('qs: RECIPE keeps a stock icon (its text title)', '"menu_cine_fps", "qss_recipe", "menu_cine_format"', '"menu_cine_fps", "", "menu_cine_format"'),
     ('apply: the dial does not reach ap_request', '    if (!busy()) sq_push(st);\n    return r;', '    (void)st;\n    return r;'),
     ('apply: leave() does not flush', '    sq_push(st);                                      /* v0.5.0test: leave() flushes', '    sq_apply(st);                                      /* v0.5.0test: leave() flushes'),
@@ -2046,10 +2127,10 @@ MUTANTS = [
     ('0.0.4: no MV_DNGQuality post', '    ((void (*)(u32, uintptr_t, u32))BIT_POST)(0, (uintptr_t)"MV_DNGQuality", bits == 8u ? 0u : bits == 10u ? 1u : 2u);', ''),
     ('0.0.4: post the type, not the row', '"MV_DNGQuality", bits == 8u ? 0u : bits == 10u ? 1u : 2u);', '"MV_DNGQuality", bits == 8u ? 4u : bits == 10u ? 3u : 0u);'),
     ('0.0.4: no read-back after the dial', '    st->bd.ok = 0;                                    /* read back now', '    st->bd.ok = 1;                                    /* read back now'),
-    ('0.0.4: FORMAT dial wraps', '        if (k < 0 || k > 2) return 0;\n        depth_set', '        if (k < 0) k = 2; if (k > 2) k = 0;\n        depth_set'),
-    ('0.0.4: MOV selectable', 'o->label[3] = "MOV"; o->grey = 8u;', 'o->label[3] = "MOV"; o->grey = 0u;'),
+    ('0.0.4: FORMAT dial wraps', '        if (k < 0 || k > 3 || k == cur) return 0;', '        if (k < 0) k = 2; if (k > 3) k = 0; if (k == cur) return 0;'),   # 0.1.1test: + MOV
+    ('0.0.4: MOV selectable', 'o->grey = mov_ok(st) ? 0u : 8u;', 'o->grey = 0u;'),   # 0.1.1test: grey unless the MOV gates pass
     ('0.0.4: RAW bit option always 12', 'put_s(st->fl[0], put_u(st->fl[0], 0, FT, c ? rec_bits(c) : 12u), FT, "bit");', 'put_s(st->fl[0], put_u(st->fl[0], 0, FT, 12u), FT, "bit");'),
-    ('0.0.4: FORMAT box fixed on RAW bit', 'n = 4; cur = (int)depth_idx(depth_now(st));', 'n = 4; cur = 2;'),
+    ('0.0.4: FORMAT box fixed on RAW bit', 'n = 4; cur = mov_now(st) ? 3 : (int)depth_idx(depth_now(st));', 'n = 4; cur = 2;'),
     ('0.0.4: forced 0 is not the firmware', '    if (!b) b = (u32)ap_raw_bits();', '    if (!b) b = 12u;'),
     ('0.0.4: FORMAT has no dial', '        f->adjust = fi == F_MBPS || fi == F_QR ? 0 : sq_adjust;', '        f->adjust = fi == F_FORMAT || fi == F_MBPS || fi == F_QR ? 0 : sq_adjust;'),
     ('MB/s ignores the stock depth', 'H_ = c->rec_h, b = out_bits(st, c);', 'H_ = c->rec_h, b = rec_bits(c);'),

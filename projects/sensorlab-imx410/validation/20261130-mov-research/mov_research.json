@@ -1,0 +1,10808 @@
+{
+ "sources": {
+  "out/MAIN_c0000000.bin": "92a8ee993f6c3d66c251e88d45a2ccd5135c6cf7342717784321c2ed506e2fb4",
+  "out/decomp/full/blk_c01.c": "4b8d1d419598eb6e67b9cda963de99e724091959213b863bca787d99a529c2b9",
+  "out/decomp/full/blk_c03.c": "12a216e184e0eb183588f707644224adc95f602b9185deb4c5415d7d52627a8d",
+  "out/decomp/full/blk_c04.c": "f68b2ac76f71eea5250adf61ab996cbee63b392629d3bfe98dd59e543f795756",
+  "projects/sensorlab-imx410/apply/ap.c": "cae578a85fbf9cb9b0a3322bcb3b771914e46e6eeda9514647bfa008cca19d4b"
+ },
+ "rules": {
+  "checks": {
+   "M1 window +F4/F8 = the mode META W x H": {
+    "n": 144,
+    "fail": [],
+    "holds": true
+   },
+   "M2 scale +FC/+100 = META hbin / vbin (float)": {
+    "n": 144,
+    "fail": [],
+    "holds": true
+   },
+   "M3 isotropic zoom +60 = +D0; no RWZM +64/+D4 = 1023; no prescale +58/+C4/+5C/+C8 = 0": {
+    "n": 144,
+    "fail": [],
+    "holds": true
+   },
+   "M4 raster is one of two patterns: scaled (ceil8(W*1024/z), round(H*1024/z)) with +D8/E0 = 0, or cut (raster <= floor(source)) with +D8/E0 = raster": {
+    "n": 144,
+    "fail": [],
+    "holds": true
+   },
+   "M5 visible + (16, 10) <= raster": {
+    "n": 144,
+    "fail": [],
+    "holds": true
+   },
+   "M6 visible is 16:9 (|9w - 16h| <= 16)": {
+    "n": 144,
+    "fail": [],
+    "holds": true
+   },
+   "M7 encoder scale out / visible in [0.64, 1.25] (visible -> UHD / FHD downstream)": {
+    "n": 144,
+    "fail": [],
+    "holds": true
+   },
+   "M8 +44 = 2 iff the output pixel rate > 150 Mpx/s (UHD, FHD 100/120) else 1 (general/hdmirec/cfg25)": {
+    "n": 128,
+    "fail": [],
+    "holds": true
+   },
+   "M9 no RAW record: +00/04 = +24/2C = +DC/E4 = 0; planes +80/84 = 9/10; +1C = +90 = +B4 = 1; +38 = 1": {
+    "n": 144,
+    "fail": [],
+    "holds": true
+   },
+   "M10 +F0 = 4 (general, hdmirec), 2 (cfg25), 0 (cfg45)": {
+    "n": 144,
+    "fail": [],
+    "holds": true
+   },
+   "M11 +30 = the mode META +40 nominal rate as a float (general / hdmirec: = the carrier rounded up; cfg45 FHD30 reads the 59.94 mode 27 and has +30 = 60)": {
+    "n": 112,
+    "fail": [],
+    "holds": true
+   },
+   "M12 +A4 = 15 iff the rate >= 100 (general, hdmirec); cfg45: 41": {
+    "n": 144,
+    "fail": [],
+    "holds": true
+   },
+   "M13 the mode is 12-bit": {
+    "n": 144,
+    "fail": [],
+    "holds": true
+   },
+   "M8b cfg45: +44 = 1": {
+    "n": 16,
+    "fail": [],
+    "holds": true
+   }
+  },
+  "envelope": {
+   "window_w": [
+    2088,
+    6064
+   ],
+   "window_h": [
+    1174,
+    3412
+   ],
+   "zoom": [
+    1023,
+    1600
+   ],
+   "source_w": [
+    1940.48,
+    6064.0
+   ],
+   "source_h": [
+    1093.12,
+    3412.0
+   ],
+   "raster_w": [
+    1936,
+    4816
+   ],
+   "raster_h": [
+    1090,
+    2710
+   ],
+   "visible_w": [
+    1920,
+    3840
+   ],
+   "visible_h": [
+    1080,
+    2160
+   ]
+  },
+  "rows": [
+   {
+    "table": "general",
+    "key": "UHD30",
+    "pid": 101,
+    "mode": 7,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "general",
+    "key": "UHD25",
+    "pid": 191,
+    "mode": 123,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "UHD24",
+    "pid": 401,
+    "mode": 151,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "general",
+    "key": "UHD23_98",
+    "pid": 103,
+    "mode": 101,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "general",
+    "key": "FHD60",
+    "pid": 105,
+    "mode": 27,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 491.4
+   },
+   {
+    "table": "general",
+    "key": "FHD50",
+    "pid": 107,
+    "mode": 115,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "FHD48",
+    "pid": 403,
+    "mode": 220,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "general",
+    "key": "FHD30",
+    "pid": 109,
+    "mode": 106,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "general",
+    "key": "FHD25",
+    "pid": 193,
+    "mode": 125,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "FHD24",
+    "pid": 405,
+    "mode": 218,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "general",
+    "key": "FHD23_98",
+    "pid": 111,
+    "mode": 109,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "general",
+    "key": "FHD120",
+    "pid": 113,
+    "mode": 58,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     1940.48,
+     1093.12
+    ],
+    "raster": [
+     1944,
+     1093
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 15,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "FHD100",
+    "pid": 114,
+    "mode": 89,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     1940.48,
+     1093.12
+    ],
+    "raster": [
+     1944,
+     1093
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 15,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "UHD30CROP",
+    "pid": 116,
+    "mode": 102,
+    "window": [
+     4176,
+     2174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     4176.0,
+     2174.0
+    ],
+    "raster": [
+     3856,
+     2170
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     3856,
+     2170
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "general",
+    "key": "UHD25CROP",
+    "pid": 195,
+    "mode": 124,
+    "window": [
+     4176,
+     2174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     4176.0,
+     2174.0
+    ],
+    "raster": [
+     3856,
+     2170
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     3856,
+     2170
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "UHD24CROP",
+    "pid": 407,
+    "mode": 152,
+    "window": [
+     4176,
+     2174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     4176.0,
+     2174.0
+    ],
+    "raster": [
+     3856,
+     2170
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     3856,
+     2170
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "general",
+    "key": "UHD23_98CROP",
+    "pid": 118,
+    "mode": 108,
+    "window": [
+     4176,
+     2174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     4176.0,
+     2174.0
+    ],
+    "raster": [
+     3856,
+     2170
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     3856,
+     2170
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "general",
+    "key": "FHD60CROP",
+    "pid": 120,
+    "mode": 88,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 491.4
+   },
+   {
+    "table": "general",
+    "key": "FHD50CROP",
+    "pid": 122,
+    "mode": 116,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "FHD48CROP",
+    "pid": 409,
+    "mode": 221,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "general",
+    "key": "FHD30CROP",
+    "pid": 124,
+    "mode": 107,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "general",
+    "key": "FHD25CROP",
+    "pid": 197,
+    "mode": 126,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "FHD24CROP",
+    "pid": 411,
+    "mode": 219,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "general",
+    "key": "FHD23_98CROP",
+    "pid": 126,
+    "mode": 110,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "general",
+    "key": "FHD120CROP",
+    "pid": 128,
+    "mode": 103,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 15,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "FHD100CROP",
+    "pid": 129,
+    "mode": 118,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 15,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "UHD30EIS",
+    "pid": 102,
+    "mode": 7,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3072,
+     1728
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.25,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "general",
+    "key": "UHD25EIS",
+    "pid": 192,
+    "mode": 123,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3072,
+     1728
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.25,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "UHD24EIS",
+    "pid": 402,
+    "mode": 151,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3072,
+     1728
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.25,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "general",
+    "key": "UHD23_98EIS",
+    "pid": 104,
+    "mode": 101,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3072,
+     1728
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.25,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "general",
+    "key": "FHD60EIS",
+    "pid": 106,
+    "mode": 27,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 491.4
+   },
+   {
+    "table": "general",
+    "key": "FHD50EIS",
+    "pid": 108,
+    "mode": 115,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "FHD48EIS",
+    "pid": 404,
+    "mode": 220,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "general",
+    "key": "FHD30EIS",
+    "pid": 110,
+    "mode": 106,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "general",
+    "key": "FHD25EIS",
+    "pid": 194,
+    "mode": 125,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "FHD24EIS",
+    "pid": 406,
+    "mode": 218,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "general",
+    "key": "FHD23_98EIS",
+    "pid": 112,
+    "mode": 109,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "general",
+    "key": "UHD30EISCROP",
+    "pid": 117,
+    "mode": 7,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     6064.0,
+     3412.0
+    ],
+    "raster": [
+     4816,
+     2710
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     4816,
+     2710
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "general",
+    "key": "UHD25EISCROP",
+    "pid": 196,
+    "mode": 123,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     6064.0,
+     3412.0
+    ],
+    "raster": [
+     4816,
+     2710
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     4816,
+     2710
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "UHD24EISCROP",
+    "pid": 408,
+    "mode": 151,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     6064.0,
+     3412.0
+    ],
+    "raster": [
+     4816,
+     2710
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     4816,
+     2710
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "general",
+    "key": "UHD23_98EISCROP",
+    "pid": 119,
+    "mode": 101,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     6064.0,
+     3412.0
+    ],
+    "raster": [
+     4816,
+     2710
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     4816,
+     2710
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "general",
+    "key": "FHD60EISCROP",
+    "pid": 121,
+    "mode": 27,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 491.4
+   },
+   {
+    "table": "general",
+    "key": "FHD50EISCROP",
+    "pid": 123,
+    "mode": 115,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "FHD48EISCROP",
+    "pid": 410,
+    "mode": 220,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "general",
+    "key": "FHD30EISCROP",
+    "pid": 125,
+    "mode": 106,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "general",
+    "key": "FHD25EISCROP",
+    "pid": 198,
+    "mode": 125,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "general",
+    "key": "FHD24EISCROP",
+    "pid": 412,
+    "mode": 218,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "general",
+    "key": "FHD23_98EISCROP",
+    "pid": 127,
+    "mode": 109,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD30",
+    "pid": 301,
+    "mode": 27,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     1940.48,
+     1093.12
+    ],
+    "raster": [
+     1944,
+     1093
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000982.8
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD30EIS",
+    "pid": 302,
+    "mode": 27,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1280,
+     1280
+    ],
+    "source": [
+     2425.6,
+     1366.4
+    ],
+    "raster": [
+     2432,
+     1366
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000982.8
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD25",
+    "pid": 303,
+    "mode": 115,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     1940.48,
+     1093.12
+    ],
+    "raster": [
+     1944,
+     1093
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000000.0
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD25EIS",
+    "pid": 304,
+    "mode": 115,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1280,
+     1280
+    ],
+    "source": [
+     2425.6,
+     1366.4
+    ],
+    "raster": [
+     2432,
+     1366
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000000.0
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD24",
+    "pid": 413,
+    "mode": 220,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     1940.48,
+     1093.12
+    ],
+    "raster": [
+     1944,
+     1093
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000466.8
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD24EIS",
+    "pid": 414,
+    "mode": 220,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1280,
+     1280
+    ],
+    "source": [
+     2425.6,
+     1366.4
+    ],
+    "raster": [
+     2432,
+     1366
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000466.8
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD23_98",
+    "pid": 305,
+    "mode": 135,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     1940.48,
+     1093.12
+    ],
+    "raster": [
+     1944,
+     1093
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000093.2
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD23_98EIS",
+    "pid": 306,
+    "mode": 135,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1280,
+     1280
+    ],
+    "source": [
+     2425.6,
+     1366.4
+    ],
+    "raster": [
+     2432,
+     1366
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000093.2
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD30CROP",
+    "pid": 307,
+    "mode": 88,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000982.8
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD30EISCROP",
+    "pid": 308,
+    "mode": 27,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000982.8
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD25CROP",
+    "pid": 309,
+    "mode": 116,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000000.0
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD25EISCROP",
+    "pid": 310,
+    "mode": 115,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000000.0
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD24CROP",
+    "pid": 415,
+    "mode": 221,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000466.8
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD24EISCROP",
+    "pid": 416,
+    "mode": 220,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000466.8
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD23_98CROP",
+    "pid": 311,
+    "mode": 136,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000093.2
+   },
+   {
+    "table": "cfg45",
+    "key": "FHD23_98EISCROP",
+    "pid": 312,
+    "mode": 135,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 0,
+    "xA4": 41,
+    "enc_scale": 1.0,
+    "rate_ppm": 1000093.2
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD30",
+    "pid": 101,
+    "mode": 7,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD25",
+    "pid": 191,
+    "mode": 123,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD24",
+    "pid": 401,
+    "mode": 151,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD23_98",
+    "pid": 103,
+    "mode": 101,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD60",
+    "pid": 105,
+    "mode": 27,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 491.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD50",
+    "pid": 107,
+    "mode": 115,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD48",
+    "pid": 403,
+    "mode": 220,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD30",
+    "pid": 109,
+    "mode": 106,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD25",
+    "pid": 193,
+    "mode": 125,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD24",
+    "pid": 405,
+    "mode": 218,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD23_98",
+    "pid": 111,
+    "mode": 109,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD120",
+    "pid": 361,
+    "mode": 58,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     1940.48,
+     1093.12
+    ],
+    "raster": [
+     1944,
+     1093
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 15,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD100",
+    "pid": 362,
+    "mode": 89,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     1940.48,
+     1093.12
+    ],
+    "raster": [
+     1944,
+     1093
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 15,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD30CROP",
+    "pid": 116,
+    "mode": 102,
+    "window": [
+     4176,
+     2174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     4176.0,
+     2174.0
+    ],
+    "raster": [
+     3856,
+     2170
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     3856,
+     2170
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD25CROP",
+    "pid": 195,
+    "mode": 124,
+    "window": [
+     4176,
+     2174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     4176.0,
+     2174.0
+    ],
+    "raster": [
+     3856,
+     2170
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     3856,
+     2170
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD24CROP",
+    "pid": 407,
+    "mode": 152,
+    "window": [
+     4176,
+     2174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     4176.0,
+     2174.0
+    ],
+    "raster": [
+     3856,
+     2170
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     3856,
+     2170
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD23_98CROP",
+    "pid": 118,
+    "mode": 108,
+    "window": [
+     4176,
+     2174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     4176.0,
+     2174.0
+    ],
+    "raster": [
+     3856,
+     2170
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     3856,
+     2170
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD60CROP",
+    "pid": 120,
+    "mode": 88,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 491.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD50CROP",
+    "pid": 122,
+    "mode": 116,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD48CROP",
+    "pid": 409,
+    "mode": 221,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD30CROP",
+    "pid": 124,
+    "mode": 107,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD25CROP",
+    "pid": 197,
+    "mode": 126,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD24CROP",
+    "pid": 411,
+    "mode": 219,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD23_98CROP",
+    "pid": 126,
+    "mode": 110,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD120CROP",
+    "pid": 363,
+    "mode": 103,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 15,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD100CROP",
+    "pid": 364,
+    "mode": 118,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 15,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD30EIS",
+    "pid": 102,
+    "mode": 7,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3072,
+     1728
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.25,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD25EIS",
+    "pid": 192,
+    "mode": 123,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3072,
+     1728
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.25,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD24EIS",
+    "pid": 402,
+    "mode": 151,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3072,
+     1728
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.25,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD23_98EIS",
+    "pid": 104,
+    "mode": 101,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3072,
+     1728
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.25,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD60EIS",
+    "pid": 106,
+    "mode": 27,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 491.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD50EIS",
+    "pid": 108,
+    "mode": 115,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD48EIS",
+    "pid": 404,
+    "mode": 220,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD30EIS",
+    "pid": 110,
+    "mode": 106,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD25EIS",
+    "pid": 194,
+    "mode": 125,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD24EIS",
+    "pid": 406,
+    "mode": 218,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD23_98EIS",
+    "pid": 112,
+    "mode": 109,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD30EISCROP",
+    "pid": 117,
+    "mode": 7,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     6064.0,
+     3412.0
+    ],
+    "raster": [
+     4816,
+     2710
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     4816,
+     2710
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD25EISCROP",
+    "pid": 196,
+    "mode": 123,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     6064.0,
+     3412.0
+    ],
+    "raster": [
+     4816,
+     2710
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     4816,
+     2710
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD24EISCROP",
+    "pid": 408,
+    "mode": 151,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     6064.0,
+     3412.0
+    ],
+    "raster": [
+     4816,
+     2710
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     4816,
+     2710
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "UHD23_98EISCROP",
+    "pid": 119,
+    "mode": 101,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     6064.0,
+     3412.0
+    ],
+    "raster": [
+     4816,
+     2710
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     4816,
+     2710
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD60EISCROP",
+    "pid": 121,
+    "mode": 27,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 491.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD50EISCROP",
+    "pid": 123,
+    "mode": 115,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD48EISCROP",
+    "pid": 410,
+    "mode": 220,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD30EISCROP",
+    "pid": 125,
+    "mode": 106,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD25EISCROP",
+    "pid": 198,
+    "mode": 125,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD24EISCROP",
+    "pid": 412,
+    "mode": 218,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "hdmirec",
+    "key": "FHD23_98EISCROP",
+    "pid": 127,
+    "mode": 109,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 4,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "cfg25",
+    "key": "UHD30",
+    "pid": 321,
+    "mode": 7,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD60",
+    "pid": 327,
+    "mode": 27,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 491.4
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD50",
+    "pid": 329,
+    "mode": 115,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD48",
+    "pid": 435,
+    "mode": 220,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD30",
+    "pid": 331,
+    "mode": 106,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD25",
+    "pid": 333,
+    "mode": 125,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD24",
+    "pid": 437,
+    "mode": 218,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD23_98",
+    "pid": 335,
+    "mode": 109,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     3000,
+     1687
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 0.64,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "cfg25",
+    "key": "UHD30CROP",
+    "pid": 341,
+    "mode": 102,
+    "window": [
+     4176,
+     2174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     4176.0,
+     2174.0
+    ],
+    "raster": [
+     3856,
+     2170
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     3856,
+     2170
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD60CROP",
+    "pid": 347,
+    "mode": 88,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 491.4
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD50CROP",
+    "pid": 349,
+    "mode": 116,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD48CROP",
+    "pid": 439,
+    "mode": 221,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD30CROP",
+    "pid": 351,
+    "mode": 107,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD25CROP",
+    "pid": 353,
+    "mode": 126,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD24CROP",
+    "pid": 441,
+    "mode": 219,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD23_98CROP",
+    "pid": 355,
+    "mode": 110,
+    "window": [
+     2088,
+     1174
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     2088.0,
+     1174.0
+    ],
+    "raster": [
+     1936,
+     1090
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     1936,
+     1090
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "cfg25",
+    "key": "UHD30EIS",
+    "pid": 322,
+    "mode": 7,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1600,
+     1600
+    ],
+    "source": [
+     3880.96,
+     2183.68
+    ],
+    "raster": [
+     3888,
+     2184
+    ],
+    "visible": [
+     3072,
+     1728
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.25,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD60EIS",
+    "pid": 328,
+    "mode": 27,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 491.4
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD50EIS",
+    "pid": 330,
+    "mode": 115,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD48EIS",
+    "pid": 436,
+    "mode": 220,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD30EIS",
+    "pid": 332,
+    "mode": 106,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD25EIS",
+    "pid": 334,
+    "mode": 125,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD24EIS",
+    "pid": 438,
+    "mode": 218,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD23_98EIS",
+    "pid": 336,
+    "mode": 109,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     3032,
+     1708
+    ],
+    "visible": [
+     2400,
+     1350
+    ],
+    "cut": [
+     0,
+     0
+    ],
+    "pattern": "scaled",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 0.8,
+    "rate_ppm": 46.6
+   },
+   {
+    "table": "cfg25",
+    "key": "UHD30EISCROP",
+    "pid": 342,
+    "mode": 7,
+    "window": [
+     6064,
+     3412
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     6064.0,
+     3412.0
+    ],
+    "raster": [
+     4816,
+     2710
+    ],
+    "visible": [
+     3840,
+     2160
+    ],
+    "cut": [
+     4816,
+     2710
+    ],
+    "pattern": "cut",
+    "out": "UHD",
+    "x44": 2,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD60EISCROP",
+    "pid": 348,
+    "mode": 27,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 491.4
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD50EISCROP",
+    "pid": 350,
+    "mode": 115,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD48EISCROP",
+    "pid": 440,
+    "mode": 220,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD30EISCROP",
+    "pid": 352,
+    "mode": 106,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 120.7
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD25EISCROP",
+    "pid": 354,
+    "mode": 125,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 0.0
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD24EISCROP",
+    "pid": 442,
+    "mode": 218,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 233.4
+   },
+   {
+    "table": "cfg25",
+    "key": "FHD23_98EISCROP",
+    "pid": 356,
+    "mode": 109,
+    "window": [
+     3032,
+     1708
+    ],
+    "zoom": [
+     1023,
+     1023
+    ],
+    "source": [
+     3032.0,
+     1708.0
+    ],
+    "raster": [
+     2416,
+     1360
+    ],
+    "visible": [
+     1920,
+     1080
+    ],
+    "cut": [
+     2416,
+     1360
+    ],
+    "pattern": "cut",
+    "out": "FHD",
+    "x44": 1,
+    "xF0": 2,
+    "xA4": 0,
+    "enc_scale": 1.0,
+    "rate_ppm": 46.6
+   }
+  ],
+  "stock_rate_ppm": {
+   "min": 0.0,
+   "max": 491.4,
+   "per_key": {
+    "UHD30": 120.7,
+    "UHD25": 0.0,
+    "UHD24": 233.4,
+    "UHD23_98": 46.6,
+    "FHD60": 491.4,
+    "FHD50": 0.0,
+    "FHD48": 233.4,
+    "FHD30": 120.7,
+    "FHD25": 0.0,
+    "FHD24": 233.4,
+    "FHD23_98": 46.6,
+    "FHD120": 0.0,
+    "FHD100": 0.0,
+    "UHD30CROP": 120.7,
+    "UHD25CROP": 0.0,
+    "UHD24CROP": 233.4,
+    "UHD23_98CROP": 46.6,
+    "FHD60CROP": 491.4,
+    "FHD50CROP": 0.0,
+    "FHD48CROP": 233.4,
+    "FHD30CROP": 120.7,
+    "FHD25CROP": 0.0,
+    "FHD24CROP": 233.4,
+    "FHD23_98CROP": 46.6,
+    "FHD120CROP": 0.0,
+    "FHD100CROP": 0.0,
+    "UHD30EIS": 120.7,
+    "UHD25EIS": 0.0,
+    "UHD24EIS": 233.4,
+    "UHD23_98EIS": 46.6,
+    "FHD60EIS": 491.4,
+    "FHD50EIS": 0.0,
+    "FHD48EIS": 233.4,
+    "FHD30EIS": 120.7,
+    "FHD25EIS": 0.0,
+    "FHD24EIS": 233.4,
+    "FHD23_98EIS": 46.6,
+    "UHD30EISCROP": 120.7,
+    "UHD25EISCROP": 0.0,
+    "UHD24EISCROP": 233.4,
+    "UHD23_98EISCROP": 46.6,
+    "FHD60EISCROP": 491.4,
+    "FHD50EISCROP": 0.0,
+    "FHD48EISCROP": 233.4,
+    "FHD30EISCROP": 120.7,
+    "FHD25EISCROP": 0.0,
+    "FHD24EISCROP": 233.4,
+    "FHD23_98EISCROP": 46.6
+   }
+  }
+ },
+ "formula_reproduces_stock": {
+  "UHD30": [
+   "scaled"
+  ],
+  "UHD25": [
+   "scaled"
+  ],
+  "UHD24": [
+   "scaled"
+  ],
+  "UHD23_98": [
+   "scaled"
+  ],
+  "FHD60": [
+   "none (stock uses visible != output size: FHD full 3000x1687)"
+  ],
+  "FHD50": [
+   "none (stock uses visible != output size: FHD full 3000x1687)"
+  ],
+  "FHD48": [
+   "none (stock uses visible != output size: FHD full 3000x1687)"
+  ],
+  "FHD30": [
+   "none (stock uses visible != output size: FHD full 3000x1687)"
+  ],
+  "FHD25": [
+   "none (stock uses visible != output size: FHD full 3000x1687)"
+  ],
+  "FHD24": [
+   "none (stock uses visible != output size: FHD full 3000x1687)"
+  ],
+  "FHD23_98": [
+   "none (stock uses visible != output size: FHD full 3000x1687)"
+  ],
+  "FHD120": [
+   "scaled"
+  ],
+  "FHD100": [
+   "scaled"
+  ],
+  "UHD30CROP": [
+   "cut"
+  ],
+  "UHD25CROP": [
+   "cut"
+  ],
+  "UHD24CROP": [
+   "cut"
+  ],
+  "UHD23_98CROP": [
+   "cut"
+  ],
+  "FHD60CROP": [
+   "cut"
+  ],
+  "FHD50CROP": [
+   "cut"
+  ],
+  "FHD48CROP": [
+   "cut"
+  ],
+  "FHD30CROP": [
+   "cut"
+  ],
+  "FHD25CROP": [
+   "cut"
+  ],
+  "FHD24CROP": [
+   "cut"
+  ],
+  "FHD23_98CROP": [
+   "cut"
+  ],
+  "FHD120CROP": [
+   "cut"
+  ],
+  "FHD100CROP": [
+   "cut"
+  ]
+ },
+ "consumers": {
+  "chain": "canvas (holder +0x5C) -> FUN_c0434ef8 (MovSigProcess FUN_c0429910) sigcfg -> FUN_c01d1630(ch, sigcfg) copies sigcfg[i] to the ISP state 0xC31DF564 + 4 i (+ ch * 0x1B0)",
+  "n_canvas_to_sigcfg": 65,
+  "n_sigcfg_to_state": 96,
+  "words": {
+   "0x44": {
+    "meaning_guess": "output class (MOV UHD-rate 2, FHD<=60 1, CDNG / standby 0)",
+    "sigcfg": "0xc",
+    "isp_state": "0xc31df570",
+    "getters": [
+     "FUN_c01d3b78"
+    ],
+    "callers": {
+     "FUN_c01d3b78": [
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01caba0",
+       "line": "cVar1 = FUN_c01d3b78(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cf388",
+       "line": "if ((uVar3 != 0) && (iVar2 = FUN_c01d3b78(param_1), iVar2 == 0)) {"
+      }
+     ]
+    }
+   },
+   "0xf0": {
+    "meaning_guess": "record class (MOV 4, raw movie / standby / still 2, cfg45 0)",
+    "sigcfg": "0x5c",
+    "isp_state": "0xc31df5c0",
+    "getters": [
+     "FUN_c01d3c10"
+    ],
+    "callers": {
+     "FUN_c01d3c10": [
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c0131138",
+       "line": "if ((iVar1 == 4) && (iVar1 = FUN_c01d3c10(0), iVar1 == 1)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01caba0",
+       "line": "uVar5 = FUN_c01d3c10(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d0300",
+       "line": "if ((iVar2 == 0) && (iVar2 = FUN_c01d3c10(0), iVar2 == 1)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d03b8",
+       "line": "iVar2 = FUN_c01d3c10(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "iVar1 = FUN_c01d3c10(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "if ((iVar1 == 2) || (iVar1 = FUN_c01d3c10(0), iVar1 == 4)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "iVar1 = FUN_c01d3c10(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "if ((iVar1 == 2) || (iVar1 = FUN_c01d3c10(0), _DAT_c31e13b8 = uVar6, iVar1 == 4)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "iVar1 = FUN_c01d3c10(1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "if ((iVar1 == 2) || (iVar1 = FUN_c01d3c10(1), _DAT_c31e1a90 = uVar6, iVar1 == 4)) {"
+      }
+     ]
+    }
+   },
+   "0x80": {
+    "meaning_guess": "plane code 0 (MOV 9, CDNG 7 / 10, standby 10; bit 16 = movie playback)",
+    "sigcfg": "0x8",
+    "isp_state": "0xc31df56c",
+    "getters": [
+     "FUN_c01d3b30"
+    ],
+    "callers": {
+     "FUN_c01d3b30": [
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01caba0",
+       "line": "uVar4 = FUN_c01d3b30(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cb388",
+       "line": "cVar1 = FUN_c01d3b30(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d8a38",
+       "line": "local_4fc = FUN_c01d3b30(0);"
+      }
+     ]
+    }
+   },
+   "0x84": {
+    "meaning_guess": "plane code 1 (MOV 10, CDNG 7 / 8 / 9 / 10; 11 = class bit 0x100)",
+    "sigcfg": "0x104",
+    "isp_state": "0xc31df668",
+    "getters": [
+     "FUN_c01d46b8"
+    ],
+    "callers": {
+     "FUN_c01d46b8": [
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cb388",
+       "line": "cVar1 = FUN_c01d46b8(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cfae0",
+       "line": "(iVar1 = FUN_c01d46b8(param_1), iVar1 == 0xb)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "iVar1 = FUN_c01d46b8(0);"
+      }
+     ]
+    }
+   },
+   "0xa4": {
+    "meaning_guess": "sigcfg +0x88 mode switch (FHD120 15, cfg45 41, MAG 31)",
+    "sigcfg": "0x88",
+    "isp_state": "0xc31df5ec",
+    "getters": [
+     "FUN_c01d3618"
+    ],
+    "callers": {
+     "FUN_c01d3618": [
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c012fe10",
+       "line": "iVar1 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c012fe10",
+       "line": "iVar1 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c0130058",
+       "line": "iVar1 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c0130058",
+       "line": "if ((iVar1 != 0x18) && (iVar1 = FUN_c01d3618(0), iVar1 != 0x29)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c0130568",
+       "line": "iVar1 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c0130568",
+       "line": "iVar1 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c0130f80",
+       "line": "iVar2 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c0130f80",
+       "line": "if (((iVar2 != 0x25) && (iVar2 = FUN_c01d3618(0), iVar2 != 0x24)) && (_DAT_c31d9618 != (code *)0x0)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c0130f80",
+       "line": "iVar2 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c26f8",
+       "line": "iVar4 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c26f8",
+       "line": "} while ((((iVar3 != 0) || (iVar3 = FUN_c01d3618(0), iVar3 == 0x24)) && (iVar3 = FUN_c0126010(), iVar3 != 0)) &&"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c26f8",
+       "line": "if ((iVar3 == 2) || ((iVar3 = FUN_c01d3618(0), iVar3 == 0x24 && (local_3c != 0)))) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c26f8",
+       "line": "iVar7 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c2c78",
+       "line": "if ((iVar4 != 0) || (iVar4 = FUN_c01d3618(0), iVar4 == 0x24)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c2c78",
+       "line": "iVar4 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c2c78",
+       "line": "iVar3 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c31a0",
+       "line": "iVar2 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c31a0",
+       "line": "iVar2 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c31a0",
+       "line": "if ((*(char *)(param_1 + 0x51c) == '\\0') && (iVar2 = FUN_c01d3618(0), iVar2 != 0x19)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c37b8",
+       "line": "iVar3 = FUN_c01d3618(bVar8);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c40f8",
+       "line": "iVar3 = FUN_c01d3618(bVar8);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c40f8",
+       "line": "iVar3 = FUN_c01d3618(bVar8);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c40f8",
+       "line": "iVar3 = FUN_c01d3618(bVar8);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c40f8",
+       "line": "if ((iVar5 == 1) || (iVar5 = FUN_c01d3618(bVar8), iVar5 == 0x17)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c49d0",
+       "line": "iVar3 = FUN_c01d3618(bVar6);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c49d0",
+       "line": "if (((iVar3 == 0x17) || (iVar3 = FUN_c01d3618(bVar6), iVar3 == 0x1d)) ||"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c49d0",
+       "line": "(iVar3 = FUN_c01d3618(bVar6), iVar3 == 0x1e)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c50a0",
+       "line": "if ((((*(int *)(param_2 + 0x428) == 2) || (iVar2 = FUN_c01d3618(param_1), iVar2 == 0x19)) ||"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c50a0",
+       "line": "((iVar2 = FUN_c01d3618(param_1), iVar2 == 0x24 ||"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c50a0",
+       "line": "((iVar2 = FUN_c01d3618(param_1), iVar2 == 0x20 ||"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c50a0",
+       "line": "((iVar2 = FUN_c01d3618(param_1), iVar2 == 0x21 || (iVar2 = FUN_c01d3618(param_1), iVar2 == 0x25)))))) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c50a0",
+       "line": "((iVar2 = FUN_c01d3618(param_1), iVar2 == 0x21 || (iVar2 = FUN_c01d3618(param_1), iVar2 == 0x25)))))) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c50a0",
+       "line": "iVar2 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c50a0",
+       "line": "iVar2 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c50a0",
+       "line": "if ((iVar2 == 0x20) || (iVar2 = FUN_c01d3618(param_1), iVar2 == 0x21)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c50a0",
+       "line": "iVar2 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c61e8",
+       "line": "iVar3 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c6918",
+       "line": "iVar4 = FUN_c01d3618(iVar7);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c6918",
+       "line": "iVar4 = FUN_c01d3618(iVar7);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01c8220",
+       "line": "iVar1 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01ca138",
+       "line": "iVar2 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01ca138",
+       "line": "if (((iVar2 == 2) || (iVar2 = FUN_c01d3618(0), iVar2 == 0x24)) || (iVar2 = FUN_c01d3488(0), iVar2 != 0)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01ca878",
+       "line": "iVar3 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01ca878",
+       "line": "if (((iVar3 == 0x17) || (iVar3 = FUN_c01d3618(param_1), iVar3 == 0x18)) ||"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01ca878",
+       "line": "(iVar3 = FUN_c01d3618(param_1), iVar3 == 0x29)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01caba0",
+       "line": "iVar6 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01caba0",
+       "line": "uVar4 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01caba0",
+       "line": "iVar6 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01caba0",
+       "line": "if (((iVar6 == 0) && (iVar6 = FUN_c01d3618(param_1), iVar6 != 0x24)) || (param_1 != 0)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01caba0",
+       "line": "iVar6 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01caba0",
+       "line": "iVar6 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01caba0",
+       "line": "if ((iVar6 == 0x1f) || (iVar6 = FUN_c01d3618(param_1), iVar6 == 0x24)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01caba0",
+       "line": "iVar6 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01caba0",
+       "line": "iVar6 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cb388",
+       "line": "iVar3 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cb9b8",
+       "line": "if ((iVar3 == 0) && (iVar3 = FUN_c01d3618(param_1), iVar3 != 0x25)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cb9b8",
+       "line": "iVar3 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cb9b8",
+       "line": "iVar3 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cb9b8",
+       "line": "if ((iVar3 == 0x20) || (iVar3 = FUN_c01d3618(param_1), iVar3 == 0x21)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cb9b8",
+       "line": "iVar3 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cb9b8",
+       "line": "iVar3 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cb9b8",
+       "line": "if (((iVar3 == 0x17) || (iVar3 = FUN_c01d3618(param_1), iVar3 == 0x1d)) ||"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cb9b8",
+       "line": "(iVar3 = FUN_c01d3618(param_1), iVar3 == 0x1e)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cb9b8",
+       "line": "else if ((param_2[0x34] == '\\x12') && (iVar3 = FUN_c01d3618(param_1), iVar3 != 0x25)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cb9b8",
+       "line": "((*(int *)(param_2 + 0x50c) == 2 || (iVar3 = FUN_c01d3618(param_1), iVar3 == 0x24)))) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cc868",
+       "line": "iVar6 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cc868",
+       "line": "iVar6 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cc868",
+       "line": "if ((((iVar6 == 0x17) || (iVar6 = FUN_c01d3618(param_1), iVar6 == 0x1d)) ||"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cc868",
+       "line": "(iVar6 = FUN_c01d3618(param_1), iVar6 == 0x1e)) ||"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cc868",
+       "line": "((iVar6 = FUN_c01d3618(param_1), iVar6 == 0x25 || (iVar6 = FUN_c01d7d58(param_1), iVar6 != 0)))) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cc868",
+       "line": "iVar6 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cc868",
+       "line": "iVar6 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cdbe0",
+       "line": "iVar6 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cdbe0",
+       "line": "iVar6 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cdbe0",
+       "line": "iVar6 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cdbe0",
+       "line": "iVar6 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cdbe0",
+       "line": "iVar6 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01ceaa0",
+       "line": "iVar1 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01ceb38",
+       "line": "iVar1 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cec80",
+       "line": "if ((uVar2 == 0) && (iVar1 = FUN_c01d3618(param_1), iVar1 != 0x28)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cec80",
+       "line": "iVar1 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cec80",
+       "line": "iVar1 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cef08",
+       "line": "((*(int *)(param_2 + 0x44c) != 0 || (iVar4 = FUN_c01d3618(param_1), iVar4 == 0x28)))) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cf548",
+       "line": "if ((0.0 < fVar3) || (iVar1 = FUN_c01d3618(param_1), iVar1 == 0x19)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cfae0",
+       "line": "iVar2 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cfae0",
+       "line": "if (((iVar1 == 0) || (iVar1 = FUN_c01d3618(param_1), iVar1 == 0x22)) ||"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cfae0",
+       "line": "iVar1 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01cfae0",
+       "line": "iVar1 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d0300",
+       "line": "iVar2 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d03b8",
+       "line": "iVar2 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d03b8",
+       "line": "iVar2 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d0590",
+       "line": "iVar1 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d0660",
+       "line": "iVar1 = FUN_c01d3618(uVar2);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d0660",
+       "line": "iVar1 = FUN_c01d3618(uVar2);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d0da8",
+       "line": "iVar1 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d0e70",
+       "line": "iVar1 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d0f38",
+       "line": "iVar1 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d11e8",
+       "line": "iVar1 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2150",
+       "line": "iVar1 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2150",
+       "line": "iVar1 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "iVar1 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "(((((iVar1 = FUN_c01d3618(0), iVar1 != 10 && (iVar1 = FUN_c01d3618(0), iVar1 != 9)) &&"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "(((((iVar1 = FUN_c01d3618(0), iVar1 != 10 && (iVar1 = FUN_c01d3618(0), iVar1 != 9)) &&"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "(iVar1 = FUN_c01d3618(0), iVar1 != 0xd)) &&"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "((iVar1 = FUN_c01d3618(0), iVar1 != 0xc && (iVar1 = FUN_c01d3518(), iVar1 == 0)))) ||"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "(iVar1 = FUN_c01d3618(0), iVar1 == 0x23)))) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "iVar1 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "iVar1 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "iVar1 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "iVar1 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "if (((iVar1 == 0x17) || (iVar1 = FUN_c01d3618(0), iVar1 == 0x1d)) || (iVar1 = FUN_c01d3618(0), iVar1 == 0x1e)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "if (((iVar1 == 0x17) || (iVar1 = FUN_c01d3618(0), iVar1 == 0x1d)) || (iVar1 = FUN_c01d3618(0), iVar1 == 0x1e)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "iVar1 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "if ((iVar1 == 0x18) || (iVar1 = FUN_c01d3618(0), iVar1 == 0x29)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "iVar4 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "iVar4 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "iVar1 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "if ((iVar1 == 0x20) || (iVar4 = FUN_c01d3618(0), iVar1 = iVar5, iVar4 == 0x21)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d2328",
+       "line": "iVar4 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d7248",
+       "line": "(iVar2 = FUN_c01d3618(0), iVar2 == 0x1d)) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d7248",
+       "line": "iVar1 = FUN_c01d3618(0);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d7248",
+       "line": "if (((iVar1 == 0x17) || (iVar1 = FUN_c01d3618(0), iVar1 == 0x19)) ||"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d7248",
+       "line": "((iVar1 = FUN_c01d3618(0), iVar1 == 0x1d ||"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d7248",
+       "line": "((iVar1 = FUN_c01d3618(0), iVar1 == 0x1e || (iVar1 = FUN_c01d3dd8(0), iVar1 != 0)))))) {"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d7f40",
+       "line": "iVar1 = FUN_c01d3618(param_1);"
+      },
+      {
+       "file": "blk_c01.c",
+       "function": "FUN_c01d7f40",
+       "line": "if ((iVar1 == 0x1f) || (iVar1 = FUN_c01d3618(param_1), iVar1 == 0x24)) {"
+      }
+     ]
+    }
+   }
+  },
+  "pid_class": {
+   "function": "FUN_c043a1c8 (FUN_c043a158 stores it at holder +0x168; holder vtable 0xC0BD04B0 +0x18 = FUN_c04397c8 returns it)",
+   "emulated": {
+    "101": "0x4",
+    "115": "0x4",
+    "130": "0x0",
+    "171": "0x8",
+    "74": "0x0",
+    "76": "0x0",
+    "78": "0x0",
+    "79": "0x0",
+    "199": "0x0",
+    "361": "0x0",
+    "5": "0x2",
+    "365": "0x100"
+   },
+   "holder_vtable": [
+    "0x0",
+    "0xc0bd0520",
+    "0xc0439c88",
+    "0xc0436248",
+    "0xc04363f8",
+    "0xc04397b8",
+    "0xc04397c8"
+   ],
+   "predicates": {
+    "0x1": {
+     "predicate": "FUN_c0436008",
+     "callers": [
+      "FUN_c04293a8"
+     ],
+     "wrapper_callers": {}
+    },
+    "0x2": {
+     "predicate": "FUN_c0436030",
+     "callers": [
+      "FUN_c04293a8",
+      "XC_DisplayAspectFrameW71c1__v2"
+     ],
+     "wrapper_callers": {}
+    },
+    "0x4": {
+     "predicate": "FUN_c0436058",
+     "callers": [
+      "FUN_c03a6db8"
+     ],
+     "wrapper_callers": {
+      "FUN_c03a6db8": [
+       "FUN_c039dde8"
+      ]
+     }
+    },
+    "0x8": {
+     "predicate": "FUN_c0436080",
+     "callers": [
+      "FUN_c03a66b0",
+      "FUN_c03a6dd8"
+     ],
+     "wrapper_callers": {
+      "FUN_c03a6dd8": [
+       "FUN_c039dde8"
+      ]
+     }
+    },
+    "0x10": {
+     "predicate": "FUN_c04360a8",
+     "callers": [
+      "FUN_c0239f48",
+      "FUN_c029ff28",
+      "FUN_c02a2838",
+      "FUN_c02a4580",
+      "FUN_c02a9128",
+      "FUN_c02a9ca0",
+      "FUN_c02bc8f0",
+      "FUN_c031acd8",
+      "FUN_c031b3a0",
+      "FUN_c03a66b0",
+      "FUN_c04293a8",
+      "FUN_c042a570"
+     ],
+     "wrapper_callers": {}
+    },
+    "0x20": {
+     "predicate": "FUN_c04360d0",
+     "callers": [
+      "FUN_c0239f48",
+      "FUN_c029ff28",
+      "FUN_c02a2838",
+      "FUN_c02a4580",
+      "FUN_c02a9128",
+      "FUN_c02a9ca0",
+      "FUN_c02bc8f0",
+      "FUN_c031b3a0",
+      "FUN_c03a66b0",
+      "FUN_c03a6d98",
+      "FUN_c04293a8",
+      "FUN_c042a570"
+     ],
+     "wrapper_callers": {}
+    },
+    "0x100": {
+     "predicate": "FUN_c04360f8",
+     "callers": [
+      "AfMgrOffsetCaf_w71c1__v1",
+      "AfMgrOffsetSaf_w71c1__v1",
+      "FUN_c02a4d08",
+      "FUN_c03a6df8"
+     ],
+     "wrapper_callers": {
+      "FUN_c03a6df8": [
+       "FUN_c039d550",
+       "FUN_c039dde8"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "route": {
+  "sites": {
+   "C043BB00": {
+    "word": "0xeb0004ac",
+    "stock_expected": "0xeb0004ac",
+    "matches": true,
+    "what": "bl FUN_c043cdb8(obj, 0xC0BE4D50, key): the general MOV table, its only use"
+   },
+   "C043BADC": {
+    "word": "0xeb0004e5",
+    "stock_expected": "0xeb0004e5",
+    "matches": true,
+    "what": "bl FUN_c043ce78(obj, 0xC0BE5050, key): the cfg[0x45] FHD table"
+   },
+   "C043BA90": {
+    "word": "0xeb0004c8",
+    "stock_expected": "0xeb0004c8",
+    "matches": true,
+    "what": "bl FUN_c043cdb8(obj, 0xC0BE5150, key): HdmiRec (shares the searcher)"
+   },
+   "C043BAB0": {
+    "word": "0xeb0004d8",
+    "stock_expected": "0xeb0004d8",
+    "matches": true,
+    "what": "bl FUN_c043ce18: HDMI RAW (hdmi-raw-lab SITE_LOOKUP: taken)"
+   },
+   "C043CDB8": {
+    "word": "0xe92d4cf0",
+    "stock_expected": "0xe92d4cf0",
+    "matches": true,
+    "what": "FUN_c043cdb8 entry: shared by general and HdmiRec"
+   }
+  },
+  "sensorlab_claims": {
+   "C043BB00": false,
+   "C043BADC": false,
+   "C043BA90": false,
+   "C043BAB0": false,
+   "C043CDB8": false
+  },
+  "hdmi_raw_lab_sites": [
+   "C0439D18",
+   "C043A1A0",
+   "C043A1C8",
+   "C043BAB0",
+   "C043C518",
+   "C043CE18",
+   "C043D158",
+   "C0BD05D4",
+   "C0BE5450"
+  ],
+  "general_searcher_with_live_slot": {
+   "UHD30": {
+    "entry": "0xc0be4d50",
+    "pid": 101,
+    "mode": 7,
+    "stock": true
+   },
+   "UHD30CROP": {
+    "entry": "0xc0be4ed0",
+    "pid": 116,
+    "mode": 102,
+    "stock": true
+   },
+   "FHD30": {
+    "entry": "0xc0be4e30",
+    "pid": 109,
+    "mode": 106,
+    "stock": true
+   },
+   "FHD120": {
+    "entry": "0xc0be4eb0",
+    "pid": 113,
+    "mode": 58,
+    "stock": true
+   },
+   "UHD30EIS": {
+    "entry": "0xc0be4d60",
+    "pid": 102,
+    "mode": 7,
+    "stock": true
+   }
+  },
+  "picker_runs_during": 0
+ },
+ "lv_budget": {
+  "kind3_max": 79100656,
+  "kind3_max_at": [
+   "general:UHD30EISCROP",
+   "general:UHD25EISCROP",
+   "general:UHD24EISCROP",
+   "general:UHD23_98EISCROP",
+   "hdmirec:UHD30EISCROP",
+   "hdmirec:UHD25EISCROP",
+   "hdmirec:UHD24EISCROP",
+   "hdmirec:UHD23_98EISCROP"
+  ],
+  "per_entry": {
+   "general:UHD30": 54710616,
+   "general:UHD25": 54710616,
+   "general:UHD24": 54710616,
+   "general:UHD23_98": 54710616,
+   "general:FHD60": 29978968,
+   "general:FHD50": 29978968,
+   "general:FHD48": 29978968,
+   "general:FHD30": 29978968,
+   "general:FHD25": 29978968,
+   "general:FHD24": 29978968,
+   "general:FHD23_98": 29978968,
+   "general:FHD120": 13795384,
+   "general:FHD100": 13795384,
+   "general:UHD30CROP": 54120016,
+   "general:UHD25CROP": 54120016,
+   "general:UHD24CROP": 54120016,
+   "general:UHD23_98CROP": 54120016,
+   "general:FHD60CROP": 13774216,
+   "general:FHD50CROP": 13774216,
+   "general:FHD48CROP": 13774216,
+   "general:FHD30CROP": 13774216,
+   "general:FHD25CROP": 13774216,
+   "general:FHD24CROP": 13774216,
+   "general:FHD23_98CROP": 13774216,
+   "general:FHD120CROP": 13704016,
+   "general:FHD100CROP": 13704016,
+   "general:UHD30EIS": 54710616,
+   "general:UHD25EIS": 54710616,
+   "general:UHD24EIS": 54710616,
+   "general:UHD23_98EIS": 54710616,
+   "general:FHD60EIS": 29978968,
+   "general:FHD50EIS": 29978968,
+   "general:FHD48EIS": 29978968,
+   "general:FHD30EIS": 29978968,
+   "general:FHD25EIS": 29978968,
+   "general:FHD24EIS": 29978968,
+   "general:FHD23_98EIS": 29978968,
+   "general:UHD30EISCROP": 79100656,
+   "general:UHD25EISCROP": 79100656,
+   "general:UHD24EISCROP": 79100656,
+   "general:UHD23_98EISCROP": 79100656,
+   "general:FHD60EISCROP": 20078536,
+   "general:FHD50EISCROP": 20078536,
+   "general:FHD48EISCROP": 20078536,
+   "general:FHD30EISCROP": 20078536,
+   "general:FHD25EISCROP": 20078536,
+   "general:FHD24EISCROP": 20078536,
+   "general:FHD23_98EISCROP": 20078536,
+   "hdmirec:UHD30": 54710616,
+   "hdmirec:UHD25": 54710616,
+   "hdmirec:UHD24": 54710616,
+   "hdmirec:UHD23_98": 54710616,
+   "hdmirec:FHD60": 29978968,
+   "hdmirec:FHD50": 29978968,
+   "hdmirec:FHD48": 29978968,
+   "hdmirec:FHD30": 29978968,
+   "hdmirec:FHD25": 29978968,
+   "hdmirec:FHD24": 29978968,
+   "hdmirec:FHD23_98": 29978968,
+   "hdmirec:FHD120": 13795384,
+   "hdmirec:FHD100": 13795384,
+   "hdmirec:UHD30CROP": 54120016,
+   "hdmirec:UHD25CROP": 54120016,
+   "hdmirec:UHD24CROP": 54120016,
+   "hdmirec:UHD23_98CROP": 54120016,
+   "hdmirec:FHD60CROP": 13774216,
+   "hdmirec:FHD50CROP": 13774216,
+   "hdmirec:FHD48CROP": 13774216,
+   "hdmirec:FHD30CROP": 13774216,
+   "hdmirec:FHD25CROP": 13774216,
+   "hdmirec:FHD24CROP": 13774216,
+   "hdmirec:FHD23_98CROP": 13774216,
+   "hdmirec:FHD120CROP": 13704016,
+   "hdmirec:FHD100CROP": 13704016,
+   "hdmirec:UHD30EIS": 54710616,
+   "hdmirec:UHD25EIS": 54710616,
+   "hdmirec:UHD24EIS": 54710616,
+   "hdmirec:UHD23_98EIS": 54710616,
+   "hdmirec:FHD60EIS": 29978968,
+   "hdmirec:FHD50EIS": 29978968,
+   "hdmirec:FHD48EIS": 29978968,
+   "hdmirec:FHD30EIS": 29978968,
+   "hdmirec:FHD25EIS": 29978968,
+   "hdmirec:FHD24EIS": 29978968,
+   "hdmirec:FHD23_98EIS": 29978968,
+   "hdmirec:UHD30EISCROP": 79100656,
+   "hdmirec:UHD25EISCROP": 79100656,
+   "hdmirec:UHD24EISCROP": 79100656,
+   "hdmirec:UHD23_98EISCROP": 79100656,
+   "hdmirec:FHD60EISCROP": 20078536,
+   "hdmirec:FHD50EISCROP": 20078536,
+   "hdmirec:FHD48EISCROP": 20078536,
+   "hdmirec:FHD30EISCROP": 20078536,
+   "hdmirec:FHD25EISCROP": 20078536,
+   "hdmirec:FHD24EISCROP": 20078536,
+   "hdmirec:FHD23_98EISCROP": 20078536
+  }
+ },
+ "display_param": {
+  "site_C043C290": "0xeb0003c0 (bl FUN_c043d198(obj, entry, 0xC0BE4D50) in v5)",
+  "per_key": {
+   "UHD30": {
+    "rom_entry": {
+     "offset": "0x3f4",
+     "error_logs": 0
+    },
+    "ram_clone": {
+     "offset": "0x268",
+     "error_logs": 1
+    },
+    "ram_clone_with_adapter": {
+     "offset": "0x3f4",
+     "error_logs": 0
+    }
+   },
+   "FHD60": {
+    "rom_entry": {
+     "offset": "0x340",
+     "error_logs": 0
+    },
+    "ram_clone": {
+     "offset": "0x268",
+     "error_logs": 1
+    },
+    "ram_clone_with_adapter": {
+     "offset": "0x340",
+     "error_logs": 0
+    }
+   },
+   "FHD30": {
+    "rom_entry": {
+     "offset": "0x340",
+     "error_logs": 0
+    },
+    "ram_clone": {
+     "offset": "0x268",
+     "error_logs": 1
+    },
+    "ram_clone_with_adapter": {
+     "offset": "0x340",
+     "error_logs": 0
+    }
+   },
+   "FHD120": {
+    "rom_entry": {
+     "offset": "0x388",
+     "error_logs": 0
+    },
+    "ram_clone": {
+     "offset": "0x268",
+     "error_logs": 1
+    },
+    "ram_clone_with_adapter": {
+     "offset": "0x388",
+     "error_logs": 0
+    }
+   },
+   "UHD30CROP": {
+    "rom_entry": {
+     "offset": "0x3f4",
+     "error_logs": 0
+    },
+    "ram_clone": {
+     "offset": "0x268",
+     "error_logs": 1
+    },
+    "ram_clone_with_adapter": {
+     "offset": "0x3f4",
+     "error_logs": 0
+    }
+   },
+   "FHD30CROP": {
+    "rom_entry": {
+     "offset": "0x340",
+     "error_logs": 0
+    },
+    "ram_clone": {
+     "offset": "0x268",
+     "error_logs": 1
+    },
+    "ram_clone_with_adapter": {
+     "offset": "0x340",
+     "error_logs": 0
+    }
+   },
+   "CDNG TAB3 UHD30 (what Sensor Lab returns today, a RAM entry)": {
+    "rom_entry": {
+     "offset": "0x460",
+     "error_logs": 0
+    },
+    "ram_clone": {
+     "offset": "0x268",
+     "error_logs": 1
+    }
+   }
+  }
+ },
+ "candidates": [
+  {
+   "name": "C1 UHD full width, 12fastW (shorter line: less rolling shutter)",
+   "dc": [
+    6048,
+    3402
+   ],
+   "out": "UHD",
+   "readout": "12fastW:6048x3402>6048x3402@0",
+   "quality": "12fastW",
+   "readout_fps_max": 48.713,
+   "apply_result": 0,
+   "virtual_mode": {
+    "id": 231,
+    "W": 6048,
+    "H": 3402,
+    "hbin": 1,
+    "vbin": 1,
+    "vadd": 1,
+    "bits": 12,
+    "fps_nominal": 30,
+    "crop": 0,
+    "hmax": 418,
+    "tail": 418,
+    "vmax": 5748,
+    "x0": 16,
+    "x1": 6064,
+    "y0": 40,
+    "y1": 3442,
+    "true_fps": 29.96674,
+    "rs_ms": 19.75
+   },
+   "standby_canvas": {
+    "window": [
+     6048,
+     3402
+    ],
+    "raster": [
+     2016,
+     1134
+    ],
+    "visible": [
+     2000,
+     1124
+    ],
+    "zoom": 1023,
+    "prescale": 1
+   },
+   "rates": {
+    "30": {
+     "hmax": 418,
+     "vmax_min": 3536,
+     "ceil": {
+      "vmax": 5748,
+      "true_fps": 29.96674,
+      "ppm": -109.9
+     },
+     "floor": {
+      "vmax": 5747,
+      "true_fps": 29.97195,
+      "ppm": 64.1
+     },
+     "ok": true
+    },
+    "25": {
+     "hmax": 418,
+     "vmax_min": 3536,
+     "ceil": {
+      "vmax": 6890,
+      "true_fps": 24.99983,
+      "ppm": -6.9
+     },
+     "floor": {
+      "vmax": 6889,
+      "true_fps": 25.00346,
+      "ppm": 138.2
+     },
+     "ok": true
+    },
+    "24": {
+     "hmax": 418,
+     "vmax_min": 3536,
+     "ceil": {
+      "vmax": 7178,
+      "true_fps": 23.99677,
+      "ppm": -134.6
+     },
+     "floor": {
+      "vmax": 7177,
+      "true_fps": 24.00011,
+      "ppm": 4.7
+     },
+     "ok": true
+    },
+    "23_98": {
+     "hmax": 418,
+     "vmax_min": 3536,
+     "ceil": {
+      "vmax": 7185,
+      "true_fps": 23.97339,
+      "ppm": -109.9
+     },
+     "floor": {
+      "vmax": 7184,
+      "true_fps": 23.97673,
+      "ppm": 29.3
+     },
+     "ok": true
+    }
+   },
+   "carriers_served": [
+    "30",
+    "25",
+    "24",
+    "23_98"
+   ],
+   "mov_canvas": {
+    "scaled": {
+     "base": "UHD30 pid 101",
+     "geometry": {
+      "window": [
+       6048,
+       3402
+      ],
+      "zoom": [
+       1595,
+       1595
+      ],
+      "source": [
+       3882.85,
+       2184.11
+      ],
+      "raster": [
+       3888,
+       2184
+      ],
+      "visible": [
+       3840,
+       2160
+      ],
+      "cut": [
+       0,
+       0
+      ],
+      "pattern": "scaled"
+     },
+     "fov_of_dc": [
+      0.989,
+      0.989
+     ],
+     "words_changed": {
+      "0x60": [
+       1600,
+       1595
+      ],
+      "0xd0": [
+       1600,
+       1595
+      ],
+      "0xf4": [
+       6064,
+       6048
+      ],
+      "0xf8": [
+       3412,
+       3402
+      ]
+     },
+     "lv_bytes": {
+      "total": 54710616,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        10614264
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        6094688
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        8386568
+       ]
+      ]
+     },
+     "limits": [
+      "source 2184.11 rows > 1710 (the CDNG preview R12; stock MOV runs up to 3412.0 rows: informative)"
+     ],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": true
+    },
+    "cut": {
+     "base": "UHD30 pid 101",
+     "geometry": {
+      "window": [
+       6048,
+       3402
+      ],
+      "zoom": [
+       1023,
+       1023
+      ],
+      "source": [
+       6048.0,
+       3402.0
+      ],
+      "raster": [
+       3856,
+       2170
+      ],
+      "visible": [
+       3840,
+       2160
+      ],
+      "cut": [
+       3856,
+       2170
+      ],
+      "pattern": "cut"
+     },
+     "fov_of_dc": [
+      0.6349,
+      0.6349
+     ],
+     "words_changed": {
+      "0xc": [
+       3888,
+       3856
+      ],
+      "0x10": [
+       2184,
+       2170
+      ],
+      "0x60": [
+       1600,
+       1023
+      ],
+      "0xd0": [
+       1600,
+       1023
+      ],
+      "0xd8": [
+       0,
+       3856
+      ],
+      "0xe0": [
+       0,
+       2170
+      ],
+      "0xf4": [
+       6064,
+       6048
+      ],
+      "0xf8": [
+       3412,
+       3402
+      ]
+     },
+     "lv_bytes": {
+      "total": 54120016,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        10459440
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        6030000
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        8355848
+       ]
+      ]
+     },
+     "limits": [
+      "source 3402.0 rows > 1710 (the CDNG preview R12; stock MOV runs up to 3412.0 rows: informative)",
+      "field of view 0.635 of the DC width (a centre cut)"
+     ],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": true
+    }
+   },
+   "violations": []
+  },
+  {
+   "name": "C1b UHD full width, 12 (stock line time; the reference)",
+   "dc": [
+    6048,
+    3402
+   ],
+   "out": "UHD",
+   "readout": "12:6048x3402>6048x3402@0",
+   "quality": "12",
+   "readout_fps_max": 45.757,
+   "apply_result": 0,
+   "virtual_mode": {
+    "id": 231,
+    "W": 6048,
+    "H": 3402,
+    "hbin": 1,
+    "vbin": 1,
+    "vadd": 1,
+    "bits": 12,
+    "fps_nominal": 30,
+    "crop": 0,
+    "hmax": 445,
+    "tail": 445,
+    "vmax": 5399,
+    "x0": 16,
+    "x1": 6064,
+    "y0": 40,
+    "y1": 3442,
+    "true_fps": 29.9681,
+    "rs_ms": 21.026
+   },
+   "standby_canvas": {
+    "window": [
+     6048,
+     3402
+    ],
+    "raster": [
+     2016,
+     1134
+    ],
+    "visible": [
+     2000,
+     1124
+    ],
+    "zoom": 1023,
+    "prescale": 1
+   },
+   "rates": {
+    "30": {
+     "hmax": 445,
+     "vmax_min": 3470,
+     "ceil": {
+      "vmax": 5399,
+      "true_fps": 29.9681,
+      "ppm": -64.5
+     },
+     "floor": {
+      "vmax": 5398,
+      "true_fps": 29.97365,
+      "ppm": 120.7
+     },
+     "ok": true
+    },
+    "25": {
+     "hmax": 445,
+     "vmax_min": 3470,
+     "ceil": {
+      "vmax": 6472,
+      "true_fps": 24.99965,
+      "ppm": -13.9
+     },
+     "floor": {
+      "vmax": 6471,
+      "true_fps": 25.00352,
+      "ppm": 140.6
+     },
+     "ok": true
+    },
+    "24": {
+     "hmax": 445,
+     "vmax_min": 3470,
+     "ceil": {
+      "vmax": 6742,
+      "true_fps": 23.99848,
+      "ppm": -63.3
+     },
+     "floor": {
+      "vmax": 6741,
+      "true_fps": 24.00204,
+      "ppm": 85.0
+     },
+     "ok": true
+    },
+    "23_98": {
+     "hmax": 445,
+     "vmax_min": 3470,
+     "ceil": {
+      "vmax": 6749,
+      "true_fps": 23.97359,
+      "ppm": -101.6
+     },
+     "floor": {
+      "vmax": 6748,
+      "true_fps": 23.97714,
+      "ppm": 46.6
+     },
+     "ok": true
+    }
+   },
+   "carriers_served": [
+    "30",
+    "25",
+    "24",
+    "23_98"
+   ],
+   "mov_canvas": {
+    "scaled": {
+     "base": "UHD30 pid 101",
+     "geometry": {
+      "window": [
+       6048,
+       3402
+      ],
+      "zoom": [
+       1595,
+       1595
+      ],
+      "source": [
+       3882.85,
+       2184.11
+      ],
+      "raster": [
+       3888,
+       2184
+      ],
+      "visible": [
+       3840,
+       2160
+      ],
+      "cut": [
+       0,
+       0
+      ],
+      "pattern": "scaled"
+     },
+     "fov_of_dc": [
+      0.989,
+      0.989
+     ],
+     "words_changed": {
+      "0x60": [
+       1600,
+       1595
+      ],
+      "0xd0": [
+       1600,
+       1595
+      ],
+      "0xf4": [
+       6064,
+       6048
+      ],
+      "0xf8": [
+       3412,
+       3402
+      ]
+     },
+     "lv_bytes": {
+      "total": 54710616,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        10614264
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        6094688
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        8386568
+       ]
+      ]
+     },
+     "limits": [
+      "source 2184.11 rows > 1710 (the CDNG preview R12; stock MOV runs up to 3412.0 rows: informative)"
+     ],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": true
+    },
+    "cut": {
+     "base": "UHD30 pid 101",
+     "geometry": {
+      "window": [
+       6048,
+       3402
+      ],
+      "zoom": [
+       1023,
+       1023
+      ],
+      "source": [
+       6048.0,
+       3402.0
+      ],
+      "raster": [
+       3856,
+       2170
+      ],
+      "visible": [
+       3840,
+       2160
+      ],
+      "cut": [
+       3856,
+       2170
+      ],
+      "pattern": "cut"
+     },
+     "fov_of_dc": [
+      0.6349,
+      0.6349
+     ],
+     "words_changed": {
+      "0xc": [
+       3888,
+       3856
+      ],
+      "0x10": [
+       2184,
+       2170
+      ],
+      "0x60": [
+       1600,
+       1023
+      ],
+      "0xd0": [
+       1600,
+       1023
+      ],
+      "0xd8": [
+       0,
+       3856
+      ],
+      "0xe0": [
+       0,
+       2170
+      ],
+      "0xf4": [
+       6064,
+       6048
+      ],
+      "0xf8": [
+       3412,
+       3402
+      ]
+     },
+     "lv_bytes": {
+      "total": 54120016,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        10459440
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        6030000
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        8355848
+       ]
+      ]
+     },
+     "limits": [
+      "source 3402.0 rows > 1710 (the CDNG preview R12; stock MOV runs up to 3412.0 rows: informative)",
+      "field of view 0.635 of the DC width (a centre cut)"
+     ],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": true
+    }
+   },
+   "violations": []
+  },
+  {
+   "name": "C2 FHD from the 3x3 sensor bin (2016x1134)",
+   "dc": [
+    6048,
+    3402
+   ],
+   "out": "FHD",
+   "readout": "3x3:6048x3402>2016x1134@0",
+   "quality": "3x3",
+   "readout_fps_max": 127.199,
+   "apply_result": 0,
+   "virtual_mode": {
+    "id": 231,
+    "W": 2016,
+    "H": 1134,
+    "hbin": 3,
+    "vbin": 3,
+    "vadd": 2,
+    "bits": 12,
+    "fps_nominal": 60,
+    "crop": 0,
+    "hmax": 445,
+    "tail": 445,
+    "vmax": 2700,
+    "x0": 6,
+    "x1": 2022,
+    "y0": 14,
+    "y1": 1148,
+    "true_fps": 59.92509,
+    "rs_ms": 7.009
+   },
+   "standby_canvas": {
+    "window": [
+     2016,
+     1134
+    ],
+    "raster": [
+     1920,
+     1080
+    ],
+    "visible": [
+     1904,
+     1070
+    ],
+    "zoom": 1068,
+    "prescale": 0
+   },
+   "rates": {
+    "60": {
+     "hmax": 445,
+     "vmax_min": 1272,
+     "ceil": {
+      "vmax": 2700,
+      "true_fps": 59.92509,
+      "ppm": -249.7
+     },
+     "floor": {
+      "vmax": 2699,
+      "true_fps": 59.9473,
+      "ppm": 120.7
+     },
+     "ok": true
+    },
+    "50": {
+     "hmax": 445,
+     "vmax_min": 1272,
+     "ceil": {
+      "vmax": 3236,
+      "true_fps": 49.99931,
+      "ppm": -13.9
+     },
+     "floor": {
+      "vmax": 3235,
+      "true_fps": 50.01476,
+      "ppm": 295.2
+     },
+     "ok": true
+    },
+    "48": {
+     "hmax": 445,
+     "vmax_min": 1272,
+     "ceil": {
+      "vmax": 3371,
+      "true_fps": 47.99696,
+      "ppm": -63.3
+     },
+     "floor": {
+      "vmax": 3370,
+      "true_fps": 48.0112,
+      "ppm": 233.4
+     },
+     "ok": true
+    },
+    "30": {
+     "hmax": 445,
+     "vmax_min": 1272,
+     "ceil": {
+      "vmax": 5399,
+      "true_fps": 29.9681,
+      "ppm": -64.5
+     },
+     "floor": {
+      "vmax": 5398,
+      "true_fps": 29.97365,
+      "ppm": 120.7
+     },
+     "ok": true
+    },
+    "25": {
+     "hmax": 445,
+     "vmax_min": 1272,
+     "ceil": {
+      "vmax": 6472,
+      "true_fps": 24.99965,
+      "ppm": -13.9
+     },
+     "floor": {
+      "vmax": 6471,
+      "true_fps": 25.00352,
+      "ppm": 140.6
+     },
+     "ok": true
+    },
+    "24": {
+     "hmax": 445,
+     "vmax_min": 1272,
+     "ceil": {
+      "vmax": 6742,
+      "true_fps": 23.99848,
+      "ppm": -63.3
+     },
+     "floor": {
+      "vmax": 6741,
+      "true_fps": 24.00204,
+      "ppm": 85.0
+     },
+     "ok": true
+    },
+    "23_98": {
+     "hmax": 445,
+     "vmax_min": 1272,
+     "ceil": {
+      "vmax": 6749,
+      "true_fps": 23.97359,
+      "ppm": -101.6
+     },
+     "floor": {
+      "vmax": 6748,
+      "true_fps": 23.97714,
+      "ppm": 46.6
+     },
+     "ok": true
+    },
+    "120": {
+     "hmax": 445,
+     "vmax_min": 1272,
+     "ceil": {
+      "vmax": 1350,
+      "true_fps": 119.85019,
+      "ppm": -249.7
+     },
+     "floor": {
+      "vmax": 1349,
+      "true_fps": 119.93903,
+      "ppm": 491.4
+     },
+     "ok": false
+    },
+    "100": {
+     "hmax": 445,
+     "vmax_min": 1272,
+     "ceil": {
+      "vmax": 1618,
+      "true_fps": 99.99861,
+      "ppm": -13.9
+     },
+     "floor": {
+      "vmax": 1617,
+      "true_fps": 100.06045,
+      "ppm": 604.5
+     },
+     "ok": false
+    }
+   },
+   "carriers_served": [
+    "60",
+    "50",
+    "48",
+    "30",
+    "25",
+    "24",
+    "23_98"
+   ],
+   "mov_canvas": {
+    "scaled": {
+     "base": "FHD60 pid 105",
+     "geometry": {
+      "window": [
+       2016,
+       1134
+      ],
+      "zoom": [
+       1062,
+       1062
+      ],
+      "source": [
+       1943.86,
+       1093.42
+      ],
+      "raster": [
+       1944,
+       1093
+      ],
+      "visible": [
+       1920,
+       1080
+      ],
+      "cut": [
+       0,
+       0
+      ],
+      "pattern": "scaled"
+     },
+     "fov_of_dc": [
+      0.9877,
+      0.9877
+     ],
+     "words_changed": {
+      "0xc": [
+       3032,
+       1944
+      ],
+      "0x10": [
+       1708,
+       1093
+      ],
+      "0x20": [
+       3000,
+       1920
+      ],
+      "0x28": [
+       1687,
+       1080
+      ],
+      "0x60": [
+       1023,
+       1062
+      ],
+      "0xd0": [
+       1023,
+       1062
+      ],
+      "0xf4": [
+       3032,
+       2016
+      ],
+      "0xf8": [
+       1708,
+       1134
+      ],
+      "0xfc": [
+       1073741824,
+       1077936128
+      ],
+      "0x100": [
+       1073741824,
+       1077936128
+      ]
+     },
+     "lv_bytes": {
+      "total": 13865764,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        2666944
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        1656276
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        2104328
+       ]
+      ]
+     },
+     "limits": [],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": true
+    },
+    "cut": {
+     "base": "FHD60 pid 105",
+     "geometry": {
+      "window": [
+       2016,
+       1134
+      ],
+      "zoom": [
+       1023,
+       1023
+      ],
+      "source": [
+       2016.0,
+       1134.0
+      ],
+      "raster": [
+       1936,
+       1090
+      ],
+      "visible": [
+       1920,
+       1080
+      ],
+      "cut": [
+       1936,
+       1090
+      ],
+      "pattern": "cut"
+     },
+     "fov_of_dc": [
+      0.9524,
+      0.9524
+     ],
+     "words_changed": {
+      "0xc": [
+       3032,
+       1936
+      ],
+      "0x10": [
+       1708,
+       1090
+      ],
+      "0x20": [
+       3000,
+       1920
+      ],
+      "0x28": [
+       1687,
+       1080
+      ],
+      "0xd8": [
+       0,
+       1936
+      ],
+      "0xe0": [
+       0,
+       1090
+      ],
+      "0xf4": [
+       3032,
+       2016
+      ],
+      "0xf8": [
+       1708,
+       1134
+      ],
+      "0xfc": [
+       1073741824,
+       1077936128
+      ],
+      "0x100": [
+       1073741824,
+       1077936128
+      ]
+     },
+     "lv_bytes": {
+      "total": 13774216,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        2637840
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        1652040
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        2104328
+       ]
+      ]
+     },
+     "limits": [
+      "field of view 0.952 of the DC width (a centre cut)"
+     ],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": true
+    }
+   },
+   "violations": []
+  },
+  {
+   "name": "C2f FHD from the 3x3fast sensor bin",
+   "dc": [
+    6048,
+    3402
+   ],
+   "out": "FHD",
+   "readout": "3x3fast:6048x3402>2016x1134@0",
+   "quality": "3x3fast",
+   "readout_fps_max": 171.527,
+   "apply_result": 0,
+   "virtual_mode": {
+    "id": 231,
+    "W": 2016,
+    "H": 1134,
+    "hbin": 3,
+    "vbin": 3,
+    "vadd": 2,
+    "bits": 12,
+    "fps_nominal": 60,
+    "crop": 0,
+    "hmax": 330,
+    "tail": 330,
+    "vmax": 3640,
+    "x0": 6,
+    "x1": 2022,
+    "y0": 14,
+    "y1": 1148,
+    "true_fps": 59.94006,
+    "rs_ms": 5.197
+   },
+   "standby_canvas": {
+    "window": [
+     2016,
+     1134
+    ],
+    "raster": [
+     1920,
+     1080
+    ],
+    "visible": [
+     1904,
+     1070
+    ],
+    "zoom": 1068,
+    "prescale": 0
+   },
+   "rates": {
+    "60": {
+     "hmax": 330,
+     "vmax_min": 1176,
+     "ceil": {
+      "vmax": 3640,
+      "true_fps": 59.94006,
+      "ppm": 0.0
+     },
+     "floor": {
+      "vmax": 3640,
+      "true_fps": 59.94006,
+      "ppm": 0.0
+     },
+     "ok": true
+    },
+    "50": {
+     "hmax": 330,
+     "vmax_min": 1176,
+     "ceil": {
+      "vmax": 4364,
+      "true_fps": 49.99583,
+      "ppm": -83.3
+     },
+     "floor": {
+      "vmax": 4363,
+      "true_fps": 50.00729,
+      "ppm": 145.9
+     },
+     "ok": true
+    },
+    "48": {
+     "hmax": 330,
+     "vmax_min": 1176,
+     "ceil": {
+      "vmax": 4546,
+      "true_fps": 47.99424,
+      "ppm": -120.0
+     },
+     "floor": {
+      "vmax": 4545,
+      "true_fps": 48.0048,
+      "ppm": 100.0
+     },
+     "ok": true
+    },
+    "30": {
+     "hmax": 330,
+     "vmax_min": 1176,
+     "ceil": {
+      "vmax": 7280,
+      "true_fps": 29.97003,
+      "ppm": 0.0
+     },
+     "floor": {
+      "vmax": 7280,
+      "true_fps": 29.97003,
+      "ppm": 0.0
+     },
+     "ok": true
+    },
+    "25": {
+     "hmax": 330,
+     "vmax_min": 1176,
+     "ceil": {
+      "vmax": 8728,
+      "true_fps": 24.99792,
+      "ppm": -83.3
+     },
+     "floor": {
+      "vmax": 8727,
+      "true_fps": 25.00078,
+      "ppm": 31.3
+     },
+     "ok": true
+    },
+    "24": {
+     "hmax": 330,
+     "vmax_min": 1176,
+     "ceil": {
+      "vmax": 9091,
+      "true_fps": 23.99976,
+      "ppm": -10.0
+     },
+     "floor": {
+      "vmax": 9090,
+      "true_fps": 24.0024,
+      "ppm": 100.0
+     },
+     "ok": true
+    },
+    "23_98": {
+     "hmax": 330,
+     "vmax_min": 1176,
+     "ceil": {
+      "vmax": 9100,
+      "true_fps": 23.97602,
+      "ppm": 0.0
+     },
+     "floor": {
+      "vmax": 9100,
+      "true_fps": 23.97602,
+      "ppm": 0.0
+     },
+     "ok": true
+    },
+    "120": {
+     "hmax": 330,
+     "vmax_min": 1176,
+     "ceil": {
+      "vmax": 1820,
+      "true_fps": 119.88012,
+      "ppm": 0.0
+     },
+     "floor": {
+      "vmax": 1820,
+      "true_fps": 119.88012,
+      "ppm": 0.0
+     },
+     "ok": true
+    },
+    "100": {
+     "hmax": 330,
+     "vmax_min": 1176,
+     "ceil": {
+      "vmax": 2182,
+      "true_fps": 99.99167,
+      "ppm": -83.3
+     },
+     "floor": {
+      "vmax": 2181,
+      "true_fps": 100.03751,
+      "ppm": 375.1
+     },
+     "ok": true
+    }
+   },
+   "carriers_served": [
+    "60",
+    "50",
+    "48",
+    "30",
+    "25",
+    "24",
+    "23_98",
+    "120",
+    "100"
+   ],
+   "mov_canvas": {
+    "scaled": {
+     "base": "FHD60 pid 105",
+     "geometry": {
+      "window": [
+       2016,
+       1134
+      ],
+      "zoom": [
+       1062,
+       1062
+      ],
+      "source": [
+       1943.86,
+       1093.42
+      ],
+      "raster": [
+       1944,
+       1093
+      ],
+      "visible": [
+       1920,
+       1080
+      ],
+      "cut": [
+       0,
+       0
+      ],
+      "pattern": "scaled"
+     },
+     "fov_of_dc": [
+      0.9877,
+      0.9877
+     ],
+     "words_changed": {
+      "0xc": [
+       3032,
+       1944
+      ],
+      "0x10": [
+       1708,
+       1093
+      ],
+      "0x20": [
+       3000,
+       1920
+      ],
+      "0x28": [
+       1687,
+       1080
+      ],
+      "0x60": [
+       1023,
+       1062
+      ],
+      "0xd0": [
+       1023,
+       1062
+      ],
+      "0xf4": [
+       3032,
+       2016
+      ],
+      "0xf8": [
+       1708,
+       1134
+      ],
+      "0xfc": [
+       1073741824,
+       1077936128
+      ],
+      "0x100": [
+       1073741824,
+       1077936128
+      ]
+     },
+     "lv_bytes": {
+      "total": 13865764,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        2666944
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        1656276
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        2104328
+       ]
+      ]
+     },
+     "limits": [],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": true
+    },
+    "cut": {
+     "base": "FHD60 pid 105",
+     "geometry": {
+      "window": [
+       2016,
+       1134
+      ],
+      "zoom": [
+       1023,
+       1023
+      ],
+      "source": [
+       2016.0,
+       1134.0
+      ],
+      "raster": [
+       1936,
+       1090
+      ],
+      "visible": [
+       1920,
+       1080
+      ],
+      "cut": [
+       1936,
+       1090
+      ],
+      "pattern": "cut"
+     },
+     "fov_of_dc": [
+      0.9524,
+      0.9524
+     ],
+     "words_changed": {
+      "0xc": [
+       3032,
+       1936
+      ],
+      "0x10": [
+       1708,
+       1090
+      ],
+      "0x20": [
+       3000,
+       1920
+      ],
+      "0x28": [
+       1687,
+       1080
+      ],
+      "0xd8": [
+       0,
+       1936
+      ],
+      "0xe0": [
+       0,
+       1090
+      ],
+      "0xf4": [
+       3032,
+       2016
+      ],
+      "0xf8": [
+       1708,
+       1134
+      ],
+      "0xfc": [
+       1073741824,
+       1077936128
+      ],
+      "0x100": [
+       1073741824,
+       1077936128
+      ]
+     },
+     "lv_bytes": {
+      "total": 13774216,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        2637840
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        1652040
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        2104328
+       ]
+      ]
+     },
+     "limits": [
+      "field of view 0.952 of the DC width (a centre cut)"
+     ],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": true
+    }
+   },
+   "violations": []
+  },
+  {
+   "name": "C2b FHD from the 2x2fast sensor bin (3024x1702)",
+   "dc": [
+    6048,
+    3402
+   ],
+   "out": "FHD",
+   "readout": "2x2fast:6048x3402>3024x1701@0",
+   "quality": "2x2fast",
+   "readout_fps_max": 124.108,
+   "apply_result": 0,
+   "virtual_mode": {
+    "id": 231,
+    "W": 3024,
+    "H": 1702,
+    "hbin": 2,
+    "vbin": 2,
+    "vadd": 2,
+    "bits": 12,
+    "fps_nominal": 60,
+    "crop": 0,
+    "hmax": 330,
+    "tail": 330,
+    "vmax": 3640,
+    "x0": 8,
+    "x1": 3032,
+    "y0": 20,
+    "y1": 1722,
+    "true_fps": 59.94006,
+    "rs_ms": 7.801
+   },
+   "standby_canvas": {
+    "window": [
+     3024,
+     1702
+    ],
+    "raster": [
+     1920,
+     1080
+    ],
+    "visible": [
+     1904,
+     1070
+    ],
+    "zoom": 1608,
+    "prescale": 0
+   },
+   "rates": {
+    "60": {
+     "hmax": 330,
+     "vmax_min": 1758,
+     "ceil": {
+      "vmax": 3640,
+      "true_fps": 59.94006,
+      "ppm": 0.0
+     },
+     "floor": {
+      "vmax": 3640,
+      "true_fps": 59.94006,
+      "ppm": 0.0
+     },
+     "ok": true
+    },
+    "50": {
+     "hmax": 330,
+     "vmax_min": 1758,
+     "ceil": {
+      "vmax": 4364,
+      "true_fps": 49.99583,
+      "ppm": -83.3
+     },
+     "floor": {
+      "vmax": 4363,
+      "true_fps": 50.00729,
+      "ppm": 145.9
+     },
+     "ok": true
+    },
+    "48": {
+     "hmax": 330,
+     "vmax_min": 1758,
+     "ceil": {
+      "vmax": 4546,
+      "true_fps": 47.99424,
+      "ppm": -120.0
+     },
+     "floor": {
+      "vmax": 4545,
+      "true_fps": 48.0048,
+      "ppm": 100.0
+     },
+     "ok": true
+    },
+    "30": {
+     "hmax": 330,
+     "vmax_min": 1758,
+     "ceil": {
+      "vmax": 7280,
+      "true_fps": 29.97003,
+      "ppm": 0.0
+     },
+     "floor": {
+      "vmax": 7280,
+      "true_fps": 29.97003,
+      "ppm": 0.0
+     },
+     "ok": true
+    },
+    "25": {
+     "hmax": 330,
+     "vmax_min": 1758,
+     "ceil": {
+      "vmax": 8728,
+      "true_fps": 24.99792,
+      "ppm": -83.3
+     },
+     "floor": {
+      "vmax": 8727,
+      "true_fps": 25.00078,
+      "ppm": 31.3
+     },
+     "ok": true
+    },
+    "24": {
+     "hmax": 330,
+     "vmax_min": 1758,
+     "ceil": {
+      "vmax": 9091,
+      "true_fps": 23.99976,
+      "ppm": -10.0
+     },
+     "floor": {
+      "vmax": 9090,
+      "true_fps": 24.0024,
+      "ppm": 100.0
+     },
+     "ok": true
+    },
+    "23_98": {
+     "hmax": 330,
+     "vmax_min": 1758,
+     "ceil": {
+      "vmax": 9100,
+      "true_fps": 23.97602,
+      "ppm": 0.0
+     },
+     "floor": {
+      "vmax": 9100,
+      "true_fps": 23.97602,
+      "ppm": 0.0
+     },
+     "ok": true
+    },
+    "120": {
+     "hmax": 330,
+     "vmax_min": 1758,
+     "ceil": {
+      "vmax": 1820,
+      "true_fps": 119.88012,
+      "ppm": 0.0
+     },
+     "floor": {
+      "vmax": 1820,
+      "true_fps": 119.88012,
+      "ppm": 0.0
+     },
+     "ok": true
+    },
+    "100": {
+     "hmax": 330,
+     "vmax_min": 1758,
+     "ceil": {
+      "vmax": 2182,
+      "true_fps": 99.99167,
+      "ppm": -83.3
+     },
+     "floor": {
+      "vmax": 2181,
+      "true_fps": 100.03751,
+      "ppm": 375.1
+     },
+     "ok": true
+    }
+   },
+   "carriers_served": [
+    "60",
+    "50",
+    "48",
+    "30",
+    "25",
+    "24",
+    "23_98",
+    "120",
+    "100"
+   ],
+   "mov_canvas": {
+    "scaled": {
+     "base": "FHD60 pid 105",
+     "geometry": {
+      "window": [
+       3024,
+       1702
+      ],
+      "zoom": [
+       1594,
+       1594
+      ],
+      "source": [
+       1942.64,
+       1093.38
+      ],
+      "raster": [
+       1944,
+       1093
+      ],
+      "visible": [
+       1920,
+       1080
+      ],
+      "cut": [
+       0,
+       0
+      ],
+      "pattern": "scaled"
+     },
+     "fov_of_dc": [
+      0.9883,
+      0.9878
+     ],
+     "words_changed": {
+      "0xc": [
+       3032,
+       1944
+      ],
+      "0x10": [
+       1708,
+       1093
+      ],
+      "0x20": [
+       3000,
+       1920
+      ],
+      "0x28": [
+       1687,
+       1080
+      ],
+      "0x60": [
+       1023,
+       1594
+      ],
+      "0xd0": [
+       1023,
+       1594
+      ],
+      "0xf4": [
+       3032,
+       3024
+      ],
+      "0xf8": [
+       1708,
+       1702
+      ]
+     },
+     "lv_bytes": {
+      "total": 13865764,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        2666944
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        1656276
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        2104328
+       ]
+      ]
+     },
+     "limits": [],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": true
+    },
+    "cut": {
+     "base": "FHD60 pid 105",
+     "geometry": {
+      "window": [
+       3024,
+       1702
+      ],
+      "zoom": [
+       1023,
+       1023
+      ],
+      "source": [
+       3024.0,
+       1702.0
+      ],
+      "raster": [
+       1936,
+       1090
+      ],
+      "visible": [
+       1920,
+       1080
+      ],
+      "cut": [
+       1936,
+       1090
+      ],
+      "pattern": "cut"
+     },
+     "fov_of_dc": [
+      0.6349,
+      0.6345
+     ],
+     "words_changed": {
+      "0xc": [
+       3032,
+       1936
+      ],
+      "0x10": [
+       1708,
+       1090
+      ],
+      "0x20": [
+       3000,
+       1920
+      ],
+      "0x28": [
+       1687,
+       1080
+      ],
+      "0xd8": [
+       0,
+       1936
+      ],
+      "0xe0": [
+       0,
+       1090
+      ],
+      "0xf4": [
+       3032,
+       3024
+      ],
+      "0xf8": [
+       1708,
+       1702
+      ]
+     },
+     "lv_bytes": {
+      "total": 13774216,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        2637840
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        1652040
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        2104328
+       ]
+      ]
+     },
+     "limits": [
+      "field of view 0.635 of the DC width (a centre cut)"
+     ],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": true
+    }
+   },
+   "violations": []
+  },
+  {
+   "name": "C3 UHD from an S35-like 4032x2268 crop at 14-bit AD",
+   "dc": [
+    4032,
+    2268
+   ],
+   "out": "UHD",
+   "readout": "14:4032x2268>4032x2268@0",
+   "quality": "14",
+   "readout_fps_max": 34.743,
+   "apply_result": 0,
+   "virtual_mode": {
+    "id": 231,
+    "W": 4032,
+    "H": 2268,
+    "hbin": 1,
+    "vbin": 1,
+    "vadd": 1,
+    "bits": 14,
+    "fps_nominal": 30,
+    "crop": 1,
+    "hmax": 870,
+    "tail": 870,
+    "vmax": 2762,
+    "x0": 1024,
+    "x1": 5056,
+    "y0": 40,
+    "y1": 2308,
+    "true_fps": 29.96329,
+    "rs_ms": 27.405
+   },
+   "standby_canvas": {
+    "window": [
+     4032,
+     2268
+    ],
+    "raster": [
+     1344,
+     756
+    ],
+    "visible": [
+     1328,
+     746
+    ],
+    "zoom": 1023,
+    "prescale": 1
+   },
+   "rates": {
+    "30": {
+     "hmax": 870,
+     "vmax_min": 2382,
+     "ceil": {
+      "vmax": 2762,
+      "true_fps": 29.96329,
+      "ppm": -224.7
+     },
+     "floor": {
+      "vmax": 2761,
+      "true_fps": 29.97415,
+      "ppm": 137.4
+     },
+     "ok": true
+    },
+    "25": {
+     "hmax": 870,
+     "vmax_min": 2382,
+     "ceil": {
+      "vmax": 3311,
+      "true_fps": 24.99505,
+      "ppm": -197.9
+     },
+     "floor": {
+      "vmax": 3310,
+      "true_fps": 25.0026,
+      "ppm": 104.2
+     },
+     "ok": true
+    },
+    "24": {
+     "hmax": 870,
+     "vmax_min": 2382,
+     "ceil": {
+      "vmax": 3449,
+      "true_fps": 23.99496,
+      "ppm": -210.0
+     },
+     "floor": {
+      "vmax": 3448,
+      "true_fps": 24.00192,
+      "ppm": 80.0
+     },
+     "ok": true
+    },
+    "23_98": {
+     "hmax": 870,
+     "vmax_min": 2382,
+     "ceil": {
+      "vmax": 3452,
+      "true_fps": 23.97411,
+      "ppm": -79.9
+     },
+     "floor": {
+      "vmax": 3451,
+      "true_fps": 23.98105,
+      "ppm": 209.8
+     },
+     "ok": true
+    }
+   },
+   "carriers_served": [
+    "30",
+    "25",
+    "24",
+    "23_98"
+   ],
+   "mov_canvas": {
+    "scaled": {
+     "base": "UHD30 pid 101",
+     "geometry": {
+      "window": [
+       4032,
+       2268
+      ],
+      "zoom": [
+       1064,
+       1064
+      ],
+      "source": [
+       3880.42,
+       2182.74
+      ],
+      "raster": [
+       3888,
+       2183
+      ],
+      "visible": [
+       3840,
+       2160
+      ],
+      "cut": [
+       0,
+       0
+      ],
+      "pattern": "scaled"
+     },
+     "fov_of_dc": [
+      0.9896,
+      0.9896
+     ],
+     "words_changed": {
+      "0x10": [
+       2184,
+       2183
+      ],
+      "0x60": [
+       1600,
+       1064
+      ],
+      "0xd0": [
+       1600,
+       1064
+      ],
+      "0xf4": [
+       6064,
+       4032
+      ],
+      "0xf8": [
+       3412,
+       2268
+      ]
+     },
+     "lv_bytes": {
+      "total": 54693344,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        10609404
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        6091996
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        8386568
+       ]
+      ]
+     },
+     "limits": [
+      "source 2182.74 rows > 1710 (the CDNG preview R12; stock MOV runs up to 3412.0 rows: informative)",
+      "14-bit sensor mode: no stock video route uses one (modes 0/6/95/100/122/129/141/144 are in no route table); the CDNG preview (YUV) pipe ran 14-bit live (10-30)"
+     ],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": false
+    },
+    "cut": {
+     "base": "UHD30 pid 101",
+     "geometry": {
+      "window": [
+       4032,
+       2268
+      ],
+      "zoom": [
+       1023,
+       1023
+      ],
+      "source": [
+       4032.0,
+       2268.0
+      ],
+      "raster": [
+       3856,
+       2170
+      ],
+      "visible": [
+       3840,
+       2160
+      ],
+      "cut": [
+       3856,
+       2170
+      ],
+      "pattern": "cut"
+     },
+     "fov_of_dc": [
+      0.9524,
+      0.9524
+     ],
+     "words_changed": {
+      "0xc": [
+       3888,
+       3856
+      ],
+      "0x10": [
+       2184,
+       2170
+      ],
+      "0x60": [
+       1600,
+       1023
+      ],
+      "0xd0": [
+       1600,
+       1023
+      ],
+      "0xd8": [
+       0,
+       3856
+      ],
+      "0xe0": [
+       0,
+       2170
+      ],
+      "0xf4": [
+       6064,
+       4032
+      ],
+      "0xf8": [
+       3412,
+       2268
+      ]
+     },
+     "lv_bytes": {
+      "total": 54120016,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        10459440
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        6030000
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        8355848
+       ]
+      ]
+     },
+     "limits": [
+      "source 2268.0 rows > 1710 (the CDNG preview R12; stock MOV runs up to 3412.0 rows: informative)",
+      "14-bit sensor mode: no stock video route uses one (modes 0/6/95/100/122/129/141/144 are in no route table); the CDNG preview (YUV) pipe ran 14-bit live (10-30)",
+      "field of view 0.952 of the DC width (a centre cut)"
+     ],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": false
+    }
+   },
+   "violations": []
+  },
+  {
+   "name": "C3b UHD from the 4032x2268 crop at 12-bit (12fast)",
+   "dc": [
+    4032,
+    2268
+   ],
+   "out": "UHD",
+   "readout": "12fast:4032x2268>4032x2268@0",
+   "quality": "12fast",
+   "readout_fps_max": 90.833,
+   "apply_result": 0,
+   "virtual_mode": {
+    "id": 231,
+    "W": 4032,
+    "H": 2268,
+    "hbin": 1,
+    "vbin": 1,
+    "vadd": 1,
+    "bits": 12,
+    "fps_nominal": 30,
+    "crop": 1,
+    "hmax": 330,
+    "tail": 330,
+    "vmax": 7280,
+    "x0": 80,
+    "x1": 4112,
+    "y0": 40,
+    "y1": 2308,
+    "true_fps": 29.97003,
+    "rs_ms": 10.395
+   },
+   "standby_canvas": {
+    "window": [
+     4032,
+     2268
+    ],
+    "raster": [
+     1344,
+     756
+    ],
+    "visible": [
+     1328,
+     746
+    ],
+    "zoom": 1023,
+    "prescale": 1
+   },
+   "rates": {
+    "30": {
+     "hmax": 330,
+     "vmax_min": 2402,
+     "ceil": {
+      "vmax": 7280,
+      "true_fps": 29.97003,
+      "ppm": 0.0
+     },
+     "floor": {
+      "vmax": 7280,
+      "true_fps": 29.97003,
+      "ppm": 0.0
+     },
+     "ok": true
+    },
+    "25": {
+     "hmax": 330,
+     "vmax_min": 2402,
+     "ceil": {
+      "vmax": 8728,
+      "true_fps": 24.99792,
+      "ppm": -83.3
+     },
+     "floor": {
+      "vmax": 8727,
+      "true_fps": 25.00078,
+      "ppm": 31.3
+     },
+     "ok": true
+    },
+    "24": {
+     "hmax": 330,
+     "vmax_min": 2402,
+     "ceil": {
+      "vmax": 9091,
+      "true_fps": 23.99976,
+      "ppm": -10.0
+     },
+     "floor": {
+      "vmax": 9090,
+      "true_fps": 24.0024,
+      "ppm": 100.0
+     },
+     "ok": true
+    },
+    "23_98": {
+     "hmax": 330,
+     "vmax_min": 2402,
+     "ceil": {
+      "vmax": 9100,
+      "true_fps": 23.97602,
+      "ppm": 0.0
+     },
+     "floor": {
+      "vmax": 9100,
+      "true_fps": 23.97602,
+      "ppm": 0.0
+     },
+     "ok": true
+    }
+   },
+   "carriers_served": [
+    "30",
+    "25",
+    "24",
+    "23_98"
+   ],
+   "mov_canvas": {
+    "scaled": {
+     "base": "UHD30 pid 101",
+     "geometry": {
+      "window": [
+       4032,
+       2268
+      ],
+      "zoom": [
+       1064,
+       1064
+      ],
+      "source": [
+       3880.42,
+       2182.74
+      ],
+      "raster": [
+       3888,
+       2183
+      ],
+      "visible": [
+       3840,
+       2160
+      ],
+      "cut": [
+       0,
+       0
+      ],
+      "pattern": "scaled"
+     },
+     "fov_of_dc": [
+      0.9896,
+      0.9896
+     ],
+     "words_changed": {
+      "0x10": [
+       2184,
+       2183
+      ],
+      "0x60": [
+       1600,
+       1064
+      ],
+      "0xd0": [
+       1600,
+       1064
+      ],
+      "0xf4": [
+       6064,
+       4032
+      ],
+      "0xf8": [
+       3412,
+       2268
+      ]
+     },
+     "lv_bytes": {
+      "total": 54693344,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        10609404
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        6091996
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        8386568
+       ]
+      ]
+     },
+     "limits": [
+      "source 2182.74 rows > 1710 (the CDNG preview R12; stock MOV runs up to 3412.0 rows: informative)"
+     ],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": true
+    },
+    "cut": {
+     "base": "UHD30 pid 101",
+     "geometry": {
+      "window": [
+       4032,
+       2268
+      ],
+      "zoom": [
+       1023,
+       1023
+      ],
+      "source": [
+       4032.0,
+       2268.0
+      ],
+      "raster": [
+       3856,
+       2170
+      ],
+      "visible": [
+       3840,
+       2160
+      ],
+      "cut": [
+       3856,
+       2170
+      ],
+      "pattern": "cut"
+     },
+     "fov_of_dc": [
+      0.9524,
+      0.9524
+     ],
+     "words_changed": {
+      "0xc": [
+       3888,
+       3856
+      ],
+      "0x10": [
+       2184,
+       2170
+      ],
+      "0x60": [
+       1600,
+       1023
+      ],
+      "0xd0": [
+       1600,
+       1023
+      ],
+      "0xd8": [
+       0,
+       3856
+      ],
+      "0xe0": [
+       0,
+       2170
+      ],
+      "0xf4": [
+       6064,
+       4032
+      ],
+      "0xf8": [
+       3412,
+       2268
+      ]
+     },
+     "lv_bytes": {
+      "total": 54120016,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        10459440
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        6030000
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        8355848
+       ]
+      ]
+     },
+     "limits": [
+      "source 2268.0 rows > 1710 (the CDNG preview R12; stock MOV runs up to 3412.0 rows: informative)",
+      "field of view 0.952 of the DC width (a centre cut)"
+     ],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": true
+    }
+   },
+   "violations": []
+  },
+  {
+   "name": "X1 UHD full width at 14-bit AD (expected to fail: rate)",
+   "dc": [
+    6048,
+    3402
+   ],
+   "out": "UHD",
+   "readout": "14:6048x3402>6048x3402@0",
+   "quality": "14",
+   "readout_fps_max": 22.478,
+   "apply_result": 0,
+   "virtual_mode": {
+    "id": 231,
+    "W": 6048,
+    "H": 3402,
+    "hbin": 1,
+    "vbin": 1,
+    "vadd": 1,
+    "bits": 14,
+    "fps_nominal": 22,
+    "crop": 0,
+    "hmax": 911,
+    "tail": 911,
+    "vmax": 3516,
+    "x0": 16,
+    "x1": 6064,
+    "y0": 40,
+    "y1": 3442,
+    "true_fps": 22.47839,
+    "rs_ms": 43.045
+   },
+   "standby_canvas": {
+    "window": [
+     6048,
+     3402
+    ],
+    "raster": [
+     2016,
+     1134
+    ],
+    "visible": [
+     2000,
+     1124
+    ],
+    "zoom": 1023,
+    "prescale": 1
+   },
+   "rates": {
+    "30": {
+     "hmax": 911,
+     "vmax_min": 3516,
+     "ceil": {
+      "vmax": 3516,
+      "true_fps": 22.47839,
+      "ppm": -249971.0
+     },
+     "floor": {
+      "vmax": 2637,
+      "true_fps": 29.97119,
+      "ppm": 38.7
+     },
+     "ok": false
+    },
+    "25": {
+     "hmax": 911,
+     "vmax_min": 3516,
+     "ceil": {
+      "vmax": 3516,
+      "true_fps": 22.47839,
+      "ppm": -100864.3
+     },
+     "floor": {
+      "vmax": 3161,
+      "true_fps": 25.00286,
+      "ppm": 114.2
+     },
+     "ok": false
+    },
+    "24": {
+     "hmax": 911,
+     "vmax_min": 3516,
+     "ceil": {
+      "vmax": 3516,
+      "true_fps": 22.47839,
+      "ppm": -63400.3
+     },
+     "floor": {
+      "vmax": 3293,
+      "true_fps": 24.00062,
+      "ppm": 25.7
+     },
+     "ok": false
+    },
+    "23_98": {
+     "hmax": 911,
+     "vmax_min": 3516,
+     "ceil": {
+      "vmax": 3516,
+      "true_fps": 22.47839,
+      "ppm": -62463.7
+     },
+     "floor": {
+      "vmax": 3296,
+      "true_fps": 23.97877,
+      "ppm": 114.6
+     },
+     "ok": false
+    }
+   },
+   "carriers_served": [],
+   "mov_canvas": {
+    "scaled": {
+     "base": "UHD30 pid 101",
+     "geometry": {
+      "window": [
+       6048,
+       3402
+      ],
+      "zoom": [
+       1595,
+       1595
+      ],
+      "source": [
+       3882.85,
+       2184.11
+      ],
+      "raster": [
+       3888,
+       2184
+      ],
+      "visible": [
+       3840,
+       2160
+      ],
+      "cut": [
+       0,
+       0
+      ],
+      "pattern": "scaled"
+     },
+     "fov_of_dc": [
+      0.989,
+      0.989
+     ],
+     "words_changed": {
+      "0x60": [
+       1600,
+       1595
+      ],
+      "0xd0": [
+       1600,
+       1595
+      ],
+      "0xf4": [
+       6064,
+       6048
+      ],
+      "0xf8": [
+       3412,
+       3402
+      ]
+     },
+     "lv_bytes": {
+      "total": 54710616,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        10614264
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        6094688
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        8386568
+       ]
+      ]
+     },
+     "limits": [
+      "source 2184.11 rows > 1710 (the CDNG preview R12; stock MOV runs up to 3412.0 rows: informative)",
+      "14-bit sensor mode: no stock video route uses one (modes 0/6/95/100/122/129/141/144 are in no route table); the CDNG preview (YUV) pipe ran 14-bit live (10-30)"
+     ],
+     "rule_violations": [],
+     "clean": false,
+     "inside_stock_mov_envelope": false
+    },
+    "cut": {
+     "base": "UHD30 pid 101",
+     "geometry": {
+      "window": [
+       6048,
+       3402
+      ],
+      "zoom": [
+       1023,
+       1023
+      ],
+      "source": [
+       6048.0,
+       3402.0
+      ],
+      "raster": [
+       3856,
+       2170
+      ],
+      "visible": [
+       3840,
+       2160
+      ],
+      "cut": [
+       3856,
+       2170
+      ],
+      "pattern": "cut"
+     },
+     "fov_of_dc": [
+      0.6349,
+      0.6349
+     ],
+     "words_changed": {
+      "0xc": [
+       3888,
+       3856
+      ],
+      "0x10": [
+       2184,
+       2170
+      ],
+      "0x60": [
+       1600,
+       1023
+      ],
+      "0xd0": [
+       1600,
+       1023
+      ],
+      "0xd8": [
+       0,
+       3856
+      ],
+      "0xe0": [
+       0,
+       2170
+      ],
+      "0xf4": [
+       6064,
+       6048
+      ],
+      "0xf8": [
+       3412,
+       3402
+      ]
+     },
+     "lv_bytes": {
+      "total": 54120016,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        10459440
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        6030000
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        8355848
+       ]
+      ]
+     },
+     "limits": [
+      "source 3402.0 rows > 1710 (the CDNG preview R12; stock MOV runs up to 3412.0 rows: informative)",
+      "14-bit sensor mode: no stock video route uses one (modes 0/6/95/100/122/129/141/144 are in no route table); the CDNG preview (YUV) pipe ran 14-bit live (10-30)",
+      "field of view 0.635 of the DC width (a centre cut)"
+     ],
+     "rule_violations": [],
+     "clean": false,
+     "inside_stock_mov_envelope": false
+    }
+   },
+   "violations": [
+    "rate: the readout tops out at 22.478 fps; no UHD carrier is reachable at 0..491.4 ppm (the range of the stock MOV modes)"
+   ]
+  },
+  {
+   "name": "X2 UHD 1:1 from a 3840x2160 DC (expected to fail: window < cut raster)",
+   "dc": [
+    3840,
+    2160
+   ],
+   "out": "UHD",
+   "readout": "12:3840x2160>3840x2160@0",
+   "quality": "12",
+   "readout_fps_max": 70.531,
+   "apply_result": 0,
+   "virtual_mode": {
+    "id": 231,
+    "W": 3840,
+    "H": 2160,
+    "hbin": 1,
+    "vbin": 1,
+    "vadd": 1,
+    "bits": 12,
+    "fps_nominal": 30,
+    "crop": 1,
+    "hmax": 445,
+    "tail": 445,
+    "vmax": 5399,
+    "x0": 1120,
+    "x1": 4960,
+    "y0": 40,
+    "y1": 2200,
+    "true_fps": 29.9681,
+    "rs_ms": 13.35
+   },
+   "standby_canvas": {
+    "window": [
+     3840,
+     2160
+    ],
+    "raster": [
+     1920,
+     1080
+    ],
+    "visible": [
+     1904,
+     1070
+    ],
+    "zoom": 2048,
+    "prescale": 0
+   },
+   "rates": {
+    "30": {
+     "hmax": 445,
+     "vmax_min": 2228,
+     "ceil": {
+      "vmax": 5399,
+      "true_fps": 29.9681,
+      "ppm": -64.5
+     },
+     "floor": {
+      "vmax": 5398,
+      "true_fps": 29.97365,
+      "ppm": 120.7
+     },
+     "ok": true
+    },
+    "25": {
+     "hmax": 445,
+     "vmax_min": 2228,
+     "ceil": {
+      "vmax": 6472,
+      "true_fps": 24.99965,
+      "ppm": -13.9
+     },
+     "floor": {
+      "vmax": 6471,
+      "true_fps": 25.00352,
+      "ppm": 140.6
+     },
+     "ok": true
+    },
+    "24": {
+     "hmax": 445,
+     "vmax_min": 2228,
+     "ceil": {
+      "vmax": 6742,
+      "true_fps": 23.99848,
+      "ppm": -63.3
+     },
+     "floor": {
+      "vmax": 6741,
+      "true_fps": 24.00204,
+      "ppm": 85.0
+     },
+     "ok": true
+    },
+    "23_98": {
+     "hmax": 445,
+     "vmax_min": 2228,
+     "ceil": {
+      "vmax": 6749,
+      "true_fps": 23.97359,
+      "ppm": -101.6
+     },
+     "floor": {
+      "vmax": 6748,
+      "true_fps": 23.97714,
+      "ppm": 46.6
+     },
+     "ok": true
+    }
+   },
+   "carriers_served": [
+    "30",
+    "25",
+    "24",
+    "23_98"
+   ],
+   "mov_canvas": {
+    "scaled": {
+     "skipped": [
+      "window already <= the scaled raster: use the cut pattern"
+     ]
+    },
+    "cut": {
+     "base": "UHD30CROP pid 116",
+     "geometry": {
+      "window": [
+       3840,
+       2160
+      ],
+      "zoom": [
+       1023,
+       1023
+      ],
+      "source": [
+       3840.0,
+       2160.0
+      ],
+      "raster": [
+       3856,
+       2170
+      ],
+      "visible": [
+       3840,
+       2160
+      ],
+      "cut": [
+       3856,
+       2170
+      ],
+      "pattern": "NONE"
+     },
+     "fov_of_dc": [
+      1.0,
+      1.0
+     ],
+     "words_changed": {
+      "0xf4": [
+       4176,
+       3840
+      ],
+      "0xf8": [
+       2174,
+       2160
+      ]
+     },
+     "lv_bytes": {
+      "total": 54120016,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        10459440
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        6030000
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        8355848
+       ]
+      ]
+     },
+     "limits": [
+      "source 2160.0 rows > 1710 (the CDNG preview R12; stock MOV runs up to 3412.0 rows: informative)"
+     ],
+     "rule_violations": [
+      "cut raster 3856x2170 > window 3840x2160 (RWZM / preview zoom only shrinks: R1)"
+     ],
+     "clean": false,
+     "inside_stock_mov_envelope": true
+    }
+   },
+   "violations": []
+  },
+  {
+   "name": "X3 FHD oversampled from the 1x1 full width (expected: zoom past every stock 0x60)",
+   "dc": [
+    6048,
+    3402
+   ],
+   "out": "FHD",
+   "readout": "12:6048x3402>6048x3402@0",
+   "quality": "12",
+   "readout_fps_max": 45.757,
+   "apply_result": 0,
+   "virtual_mode": {
+    "id": 231,
+    "W": 6048,
+    "H": 3402,
+    "hbin": 1,
+    "vbin": 1,
+    "vadd": 1,
+    "bits": 12,
+    "fps_nominal": 47,
+    "crop": 0,
+    "hmax": 445,
+    "tail": 445,
+    "vmax": 3470,
+    "x0": 16,
+    "x1": 6064,
+    "y0": 40,
+    "y1": 3442,
+    "true_fps": 46.62759,
+    "rs_ms": 21.026
+   },
+   "standby_canvas": {
+    "window": [
+     6048,
+     3402
+    ],
+    "raster": [
+     1920,
+     1080
+    ],
+    "visible": [
+     1904,
+     1070
+    ],
+    "zoom": 3220,
+    "prescale": 0
+   },
+   "rates": {
+    "60": {
+     "hmax": 445,
+     "vmax_min": 3470,
+     "ceil": {
+      "vmax": 3470,
+      "true_fps": 46.62759,
+      "ppm": -222096.3
+     },
+     "floor": {
+      "vmax": 2699,
+      "true_fps": 59.9473,
+      "ppm": 120.7
+     },
+     "ok": false
+    },
+    "50": {
+     "hmax": 445,
+     "vmax_min": 3470,
+     "ceil": {
+      "vmax": 3470,
+      "true_fps": 46.62759,
+      "ppm": -67448.1
+     },
+     "floor": {
+      "vmax": 3235,
+      "true_fps": 50.01476,
+      "ppm": 295.2
+     },
+     "ok": false
+    },
+    "48": {
+     "hmax": 445,
+     "vmax_min": 3470,
+     "ceil": {
+      "vmax": 3470,
+      "true_fps": 46.62759,
+      "ppm": -28591.8
+     },
+     "floor": {
+      "vmax": 3370,
+      "true_fps": 48.0112,
+      "ppm": 233.4
+     },
+     "ok": false
+    },
+    "30": {
+     "hmax": 445,
+     "vmax_min": 3470,
+     "ceil": {
+      "vmax": 5399,
+      "true_fps": 29.9681,
+      "ppm": -64.5
+     },
+     "floor": {
+      "vmax": 5398,
+      "true_fps": 29.97365,
+      "ppm": 120.7
+     },
+     "ok": true
+    },
+    "25": {
+     "hmax": 445,
+     "vmax_min": 3470,
+     "ceil": {
+      "vmax": 6472,
+      "true_fps": 24.99965,
+      "ppm": -13.9
+     },
+     "floor": {
+      "vmax": 6471,
+      "true_fps": 25.00352,
+      "ppm": 140.6
+     },
+     "ok": true
+    },
+    "24": {
+     "hmax": 445,
+     "vmax_min": 3470,
+     "ceil": {
+      "vmax": 6742,
+      "true_fps": 23.99848,
+      "ppm": -63.3
+     },
+     "floor": {
+      "vmax": 6741,
+      "true_fps": 24.00204,
+      "ppm": 85.0
+     },
+     "ok": true
+    },
+    "23_98": {
+     "hmax": 445,
+     "vmax_min": 3470,
+     "ceil": {
+      "vmax": 6749,
+      "true_fps": 23.97359,
+      "ppm": -101.6
+     },
+     "floor": {
+      "vmax": 6748,
+      "true_fps": 23.97714,
+      "ppm": 46.6
+     },
+     "ok": true
+    },
+    "120": {
+     "hmax": 445,
+     "vmax_min": 3470,
+     "ceil": {
+      "vmax": 3470,
+      "true_fps": 46.62759,
+      "ppm": -611048.1
+     },
+     "floor": {
+      "vmax": 1349,
+      "true_fps": 119.93903,
+      "ppm": 491.4
+     },
+     "ok": false
+    },
+    "100": {
+     "hmax": 445,
+     "vmax_min": 3470,
+     "ceil": {
+      "vmax": 3470,
+      "true_fps": 46.62759,
+      "ppm": -533724.1
+     },
+     "floor": {
+      "vmax": 1617,
+      "true_fps": 100.06045,
+      "ppm": 604.5
+     },
+     "ok": false
+    }
+   },
+   "carriers_served": [
+    "30",
+    "25",
+    "24",
+    "23_98"
+   ],
+   "mov_canvas": {
+    "scaled": {
+     "base": "FHD30 pid 109",
+     "geometry": {
+      "window": [
+       6048,
+       3402
+      ],
+      "zoom": [
+       3186,
+       3186
+      ],
+      "source": [
+       1943.86,
+       1093.42
+      ],
+      "raster": [
+       1944,
+       1093
+      ],
+      "visible": [
+       1920,
+       1080
+      ],
+      "cut": [
+       0,
+       0
+      ],
+      "pattern": "scaled"
+     },
+     "fov_of_dc": [
+      0.9877,
+      0.9877
+     ],
+     "words_changed": {
+      "0xc": [
+       3032,
+       1944
+      ],
+      "0x10": [
+       1708,
+       1093
+      ],
+      "0x20": [
+       3000,
+       1920
+      ],
+      "0x28": [
+       1687,
+       1080
+      ],
+      "0x60": [
+       1023,
+       3186
+      ],
+      "0xd0": [
+       1023,
+       3186
+      ],
+      "0xf4": [
+       3032,
+       6048
+      ],
+      "0xf8": [
+       1708,
+       3402
+      ],
+      "0xfc": [
+       1073741824,
+       1065353216
+      ],
+      "0x100": [
+       1073741824,
+       1065353216
+      ]
+     },
+     "lv_bytes": {
+      "total": 13865764,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        2666944
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        1656276
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        2104328
+       ]
+      ]
+     },
+     "limits": [
+      "zoom 3186 > 1600: past every stock MOV +60; > 3072: past every stock +60 at all (isp-lab R9 ran 3119 / 3218 on CDNG C)"
+     ],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": false
+    },
+    "cut": {
+     "base": "FHD30 pid 109",
+     "geometry": {
+      "window": [
+       6048,
+       3402
+      ],
+      "zoom": [
+       1023,
+       1023
+      ],
+      "source": [
+       6048.0,
+       3402.0
+      ],
+      "raster": [
+       1936,
+       1090
+      ],
+      "visible": [
+       1920,
+       1080
+      ],
+      "cut": [
+       1936,
+       1090
+      ],
+      "pattern": "cut"
+     },
+     "fov_of_dc": [
+      0.3175,
+      0.3175
+     ],
+     "words_changed": {
+      "0xc": [
+       3032,
+       1936
+      ],
+      "0x10": [
+       1708,
+       1090
+      ],
+      "0x20": [
+       3000,
+       1920
+      ],
+      "0x28": [
+       1687,
+       1080
+      ],
+      "0xd8": [
+       0,
+       1936
+      ],
+      "0xe0": [
+       0,
+       1090
+      ],
+      "0xf4": [
+       3032,
+       6048
+      ],
+      "0xf8": [
+       1708,
+       3402
+      ],
+      "0xfc": [
+       1073741824,
+       1065353216
+      ],
+      "0x100": [
+       1073741824,
+       1065353216
+      ]
+     },
+     "lv_bytes": {
+      "total": 13774216,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        2637840
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        1652040
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        2104328
+       ]
+      ]
+     },
+     "limits": [
+      "source 3402.0 rows > 1710 (the CDNG preview R12; stock MOV runs up to 3412.0 rows: informative)",
+      "field of view 0.318 of the DC width (a centre cut)"
+     ],
+     "rule_violations": [],
+     "clean": true,
+     "inside_stock_mov_envelope": true
+    }
+   },
+   "violations": []
+  },
+  {
+   "name": "X4 FHD from the 2x3 bin (anisotropic: expected to fail M3)",
+   "dc": [
+    6048,
+    3402
+   ],
+   "out": "FHD",
+   "readout": "12h2v3:6048x3402>3024x1134@0",
+   "quality": "12h2v3",
+   "readout_fps_max": 123.983,
+   "apply_result": 0,
+   "virtual_mode": {
+    "id": 231,
+    "W": 3024,
+    "H": 1134,
+    "hbin": 2,
+    "vbin": 3,
+    "vadd": 2,
+    "bits": 12,
+    "fps_nominal": 60,
+    "crop": 0,
+    "hmax": 445,
+    "tail": 445,
+    "vmax": 2700,
+    "x0": 8,
+    "x1": 3032,
+    "y0": 36,
+    "y1": 1170,
+    "true_fps": 59.92509,
+    "rs_ms": 7.009
+   },
+   "standby_canvas": {
+    "window": [
+     3024,
+     1134
+    ],
+    "raster": [
+     1920,
+     1080
+    ],
+    "visible": [
+     1904,
+     1070
+    ],
+    "zoom": 1602,
+    "prescale": 0
+   },
+   "rates": {
+    "60": {
+     "hmax": 445,
+     "vmax_min": 1305,
+     "ceil": {
+      "vmax": 2700,
+      "true_fps": 59.92509,
+      "ppm": -249.7
+     },
+     "floor": {
+      "vmax": 2699,
+      "true_fps": 59.9473,
+      "ppm": 120.7
+     },
+     "ok": true
+    },
+    "50": {
+     "hmax": 445,
+     "vmax_min": 1305,
+     "ceil": {
+      "vmax": 3236,
+      "true_fps": 49.99931,
+      "ppm": -13.9
+     },
+     "floor": {
+      "vmax": 3235,
+      "true_fps": 50.01476,
+      "ppm": 295.2
+     },
+     "ok": true
+    },
+    "48": {
+     "hmax": 445,
+     "vmax_min": 1305,
+     "ceil": {
+      "vmax": 3371,
+      "true_fps": 47.99696,
+      "ppm": -63.3
+     },
+     "floor": {
+      "vmax": 3370,
+      "true_fps": 48.0112,
+      "ppm": 233.4
+     },
+     "ok": true
+    },
+    "30": {
+     "hmax": 445,
+     "vmax_min": 1305,
+     "ceil": {
+      "vmax": 5399,
+      "true_fps": 29.9681,
+      "ppm": -64.5
+     },
+     "floor": {
+      "vmax": 5398,
+      "true_fps": 29.97365,
+      "ppm": 120.7
+     },
+     "ok": true
+    },
+    "25": {
+     "hmax": 445,
+     "vmax_min": 1305,
+     "ceil": {
+      "vmax": 6472,
+      "true_fps": 24.99965,
+      "ppm": -13.9
+     },
+     "floor": {
+      "vmax": 6471,
+      "true_fps": 25.00352,
+      "ppm": 140.6
+     },
+     "ok": true
+    },
+    "24": {
+     "hmax": 445,
+     "vmax_min": 1305,
+     "ceil": {
+      "vmax": 6742,
+      "true_fps": 23.99848,
+      "ppm": -63.3
+     },
+     "floor": {
+      "vmax": 6741,
+      "true_fps": 24.00204,
+      "ppm": 85.0
+     },
+     "ok": true
+    },
+    "23_98": {
+     "hmax": 445,
+     "vmax_min": 1305,
+     "ceil": {
+      "vmax": 6749,
+      "true_fps": 23.97359,
+      "ppm": -101.6
+     },
+     "floor": {
+      "vmax": 6748,
+      "true_fps": 23.97714,
+      "ppm": 46.6
+     },
+     "ok": true
+    },
+    "120": {
+     "hmax": 445,
+     "vmax_min": 1305,
+     "ceil": {
+      "vmax": 1350,
+      "true_fps": 119.85019,
+      "ppm": -249.7
+     },
+     "floor": {
+      "vmax": 1349,
+      "true_fps": 119.93903,
+      "ppm": 491.4
+     },
+     "ok": false
+    },
+    "100": {
+     "hmax": 445,
+     "vmax_min": 1305,
+     "ceil": {
+      "vmax": 1618,
+      "true_fps": 99.99861,
+      "ppm": -13.9
+     },
+     "floor": {
+      "vmax": 1617,
+      "true_fps": 100.06045,
+      "ppm": 604.5
+     },
+     "ok": false
+    }
+   },
+   "carriers_served": [
+    "60",
+    "50",
+    "48",
+    "30",
+    "25",
+    "24",
+    "23_98"
+   ],
+   "mov_canvas": {
+    "scaled": {
+     "base": "FHD60 pid 105",
+     "geometry": {
+      "window": [
+       3024,
+       1134
+      ],
+      "zoom": [
+       1593,
+       1593
+      ],
+      "source": [
+       1943.86,
+       728.95
+      ],
+      "raster": [
+       1944,
+       729
+      ],
+      "visible": [
+       1920,
+       1080
+      ],
+      "cut": [
+       0,
+       0
+      ],
+      "pattern": "scaled"
+     },
+     "fov_of_dc": [
+      0.9877,
+      1.4816
+     ],
+     "words_changed": {
+      "0xc": [
+       3032,
+       1944
+      ],
+      "0x10": [
+       1708,
+       729
+      ],
+      "0x20": [
+       3000,
+       1920
+      ],
+      "0x28": [
+       1687,
+       1080
+      ],
+      "0x60": [
+       1023,
+       1593
+      ],
+      "0xd0": [
+       1023,
+       1593
+      ],
+      "0xf4": [
+       3032,
+       3024
+      ],
+      "0xf8": [
+       1708,
+       1134
+      ],
+      "0x100": [
+       1073741824,
+       1077936128
+      ]
+     },
+     "lv_bytes": {
+      "total": 9304916,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        1778784
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        1142308
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        1413128
+       ]
+      ]
+     },
+     "limits": [],
+     "rule_violations": [
+      "M5: raster (1944, 729) < visible + (16, 10)"
+     ],
+     "clean": false,
+     "inside_stock_mov_envelope": true
+    },
+    "cut": {
+     "base": "FHD60 pid 105",
+     "geometry": {
+      "window": [
+       3024,
+       1134
+      ],
+      "zoom": [
+       1023,
+       1023
+      ],
+      "source": [
+       3024.0,
+       1134.0
+      ],
+      "raster": [
+       1936,
+       1090
+      ],
+      "visible": [
+       1920,
+       1080
+      ],
+      "cut": [
+       1936,
+       1090
+      ],
+      "pattern": "cut"
+     },
+     "fov_of_dc": [
+      0.6349,
+      0.9524
+     ],
+     "words_changed": {
+      "0xc": [
+       3032,
+       1936
+      ],
+      "0x10": [
+       1708,
+       1090
+      ],
+      "0x20": [
+       3000,
+       1920
+      ],
+      "0x28": [
+       1687,
+       1080
+      ],
+      "0xd8": [
+       0,
+       1936
+      ],
+      "0xe0": [
+       0,
+       1090
+      ],
+      "0xf4": [
+       3032,
+       3024
+      ],
+      "0xf8": [
+       1708,
+       1134
+      ],
+      "0x100": [
+       1073741824,
+       1077936128
+      ]
+     },
+     "lv_bytes": {
+      "total": 13774216,
+      "asserts": 0,
+      "buffers": [
+       [
+        3,
+        2637840
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        1652040
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        2104328
+       ]
+      ]
+     },
+     "limits": [
+      "field of view 0.635 of the DC width (a centre cut)"
+     ],
+     "rule_violations": [],
+     "clean": false,
+     "inside_stock_mov_envelope": true
+    }
+   },
+   "violations": [
+    "M3: sensor scale 2x3 is anisotropic; every stock MOV profile has +60 = +D0 and +FC = +100"
+   ]
+  }
+ ]
+}
