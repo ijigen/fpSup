@@ -3,7 +3,8 @@
 Bei 11-30: 「直接做 B」. This note turns `MOV_FEASIBILITY.md` §4 steps 1–2 into an implementation design.
 Evidence: `tools/mov_research.py` → `validation/20261130-mov-research/` (README there).
 **[驗]** = shown by that tool (unicorn on `out/MAIN_c0000000.bin`, the real apply unit) or read in the decomp.
-**[推]** = inferred. Nothing here ran on the camera.
+**[推]** = inferred. **[機]** = an earlier camera record. Nothing here ran on the camera.
+§10 (what CDNG can do that MOV can or cannot) uses `tools/mov_encoder_research.py` → `validation/20261130-mov-encoder/`.
 
 ## 0. The design in short
 
@@ -32,7 +33,7 @@ Evidence: `tools/mov_research.py` → `validation/20261130-mov-research/` (READM
 | CINE + MOV REC: `XC_LiveViewConfiguratorW71c1::v3` (cfg kind 2, `cfg[0x24]` = 0) → `FUN_c043b988`. With `cfg[0x25]`, `[0x26]` and `[0x45]` all 0 it runs `bl FUN_c043cdb8(obj, 0xC0BE4D50, key)` at **C043BB00**. Word `EB0004AC`; nobody in `ap.c` claims it. hdmi-raw-lab uses C043BAB0 and C043A1A0, not this. | 驗 |
 | Other MOV routes from the same function: cfg45 table (C043BADC), HdmiRec (C043BA90), cfg25 (C043BA54). They are reached instead of C043BB00 when those flags are set. | 驗 decomp |
 | MOV standby is a different route. The standby picker `C043CCF8` on `0xC0BE4990` "MOV*" gives pid 5 / mode 8, a 3×3 2016×1344 read. So stock MOV switches the readout at REC start (mode 8 → 7 for UHD30). Sensor Lab's H_PICK already gives our `sentry` there. | 驗 table / 推 timing |
-| The key is built as UHD\|FHD + rate (+EIS, +CROP). The key decides the encoder size: FUN_c043d368 passes 3840×2160 for "UHD" keys, else 1920×1080, into each LV mode. | 驗 decomp |
+| The key is built as UHD\|FHD + rate (+EIS, +CROP). FUN_c043d368 passes 3840×2160 for "UHD" keys, else 1920×1080, into each LV mode — **only for the boot-time LV budget**. 2026-11-30 correction (§10.1): the encoder size comes from the movie-size setting (user setting +0/+4), which also builds the key. | 驗 decomp |
 | **v5 classifies the entry by its ROM address.** General ROM entry → display block +0x3F4 (UHD), +0x340 (FHD), +0x388 (FHD100/120). A RAM clone → default +0x268, and error 0x511 is logged. The RAM clone + an adapter at C043C290 → the stock block. | 驗 emulation |
 | The ctor stores, per entry kind (entry +0), the max LV bytes (FUN_c0435588) over the ROM tables. Kind 3 (general + HdmiRec) max = 79 100 656 B (UHD EIS CROP). UHD30 = 54.7 MB, FHD30 = 30.0 MB, FHD120 = 13.8 MB. | 驗 emulation; what allocates from it: 推 |
 | Gather: `FUN_c0439d18` reads 65 column tables by `mapping[pid]`. H_VPRO / H_CANVAS already sit on it. | 驗 (OG R1) |
@@ -183,6 +184,86 @@ Rules for every step: broadcast that the camera is in use; no USB during REC or 
    H_GS 0, CDNG hooks idle, busy() independence, + mutants for each new branch.
 3. UI (after §8).
 4. Live L0..L7.
+
+## 10. CDNG 能做、MOV 能不能做（逐項）
+
+Bei 11-30: "whatever CDNG can do, MOV should do too". The v1 limits above (§5 "Not in v1") were copied from stock.
+Evidence for this section: `tools/mov_encoder_research.py` → `validation/20261130-mov-encoder/` (README there).
+In the table, **ASSERT** = the firmware's assert `C0011100`, which spins forever on the camera (a freeze).
+
+### 10.1 What holds the stock limits in place
+
+1. **The size comes from the movie-size setting, not from the LV key** [驗].
+   - SetMovRecSize 2 / 3 → table `C0742228` (only 1920×1080 and 3840×2160) → user setting `+0/+4`.
+   - The same W×H feeds two places:
+     - the LV key `C0437B48`: DCI4K / UHD / HD, else **FHD**;
+     - the MovClass params `C0389CA8` → encoder / muxer.
+   - So a new size needs both:
+     - a W×H in the setting, by hook or by writing the setting;
+     - the LV side made to produce that output. H_MOV must not trust a key that says "FHD" for 6K.
+2. **The quality table `C0B9BA08` is in every take** (`C0388680`) [驗]:
+   - a stock W with a new H → **ASSERT**;
+   - an unknown W or rate → row 6 (FHD 59.94) with a wrong `rate2` and bitrate.
+   - A new size or rate needs a hook on `C0388680`'s caller in `C0389CA8` (or on its return) that supplies our own row.
+3. **The rate is one of 11 SDK enums** [驗]:
+   - app enum 5 or ≥ 12 → **ASSERT** (`C06B1780`);
+   - timescale (`C0720C78`) and delta 1000 / 1001 (`C071E700`) come from the same enum.
+   - A rate outside the 11 needs the muxer helpers hooked (`C0720C78`, `C071E700`, `C071E728`) and a codec rate
+     value (`C0725A38`). The container itself takes any timescale.
+4. **Encoder load: no check in code, but every stock row is ≤ 0.98 M MB/s.** That is about level 5.1's MaxMBPS
+   [驗 numbers; that it is the hardware's limit: 推].
+   - The level code tops out at 5.2. There is no level 6.
+   - Frames ≥ about 3840×1920 are labelled 5.1 or 5.2 whatever their size.
+5. **The LV buffers are sized at boot** (kind-3 max 79.1 MB) [驗]. 6K output needs 133.6 MB.
+6. **The encoder work area is one run-time pool allocation** (`C03892D8`, pool 7). `C06B0AE0` asserts if the size
+   computed in `C070EED0` is larger. Its size is unknown offline.
+
+### 10.2 The table
+
+| CDNG capability | MOV possible? | Evidence | Hook / work | Risk |
+|---|---|---|---|---|
+| **DC crop** (any window, 1:1 or scaled) | **Yes**, at UHD / FHD output, inside the stock geometry envelope (§2). | Stock CROP is itself only a cropped mode + cut geometry. 13 CROP rows: only the geometry words differ [驗]. | §4 formula (cut / scaled). DC smaller than visible + (16, 10) needs an upscale (zoom < 1023 never seen in MOV). | Low–medium. Upscale is untried. |
+| **RES = UHD / FHD** | **Yes** | stock | none (v1) | — |
+| **RES = DCI 4096×2160** | **Probably** [推], at ≤ 25 fps (0.85–0.88× stock load); 29.97 is 1.06×. | The DCI4K key exists (HDMI RAW table only). Quality lookup falls back. LV 57.9 MB ≤ 79.1. Work 1.02× UHD [驗]. | Size into the setting; own quality row (hook `C0388680`); a DCI LV row / H_MOV base; LV output size 4096×2160. | Medium. Is the 4096 line width OK in the YUV pipe and the encoder? [推 yes: HDMI out runs 4096] |
+| **RES = 2.39 / 3:2 / other with W = 3840 or 1920** | Possible after a hook. **Stock code freezes.** | `C0388680` ASSERT for 3840×1608, 3840×2560, 1920×800 [驗]. Load ≤ 1.0× at 29.97. LV 41.0 MB (2.39). | The quality-row hook is mandatory **before** any non-16:9 height reaches MovClass. LV visible / raster formula with a non-16:9 visible. | **High if the hook is missing** (freeze at REC start). |
+| **RES = 6K (6048×3402)** | **No, not as it is.** | Load 1.97× (23.98) / 2.47× (29.97) the stock maximum. Level 5.1 is claimed but MaxFS is exceeded. LV 133.6 MB > 79.1 at boot. Work 1.42× [驗 numbers]. | Would need a larger LV budget (boot-time ctor), a larger work pool, a rate ≤ about 12 fps (≈ stock load), and decoders that accept > level 5.2. | High. Many players' H.264 decoders stop at 4096×2304 [推]. |
+| **FPS = stock carriers at UHD / FHD** | **Yes** | stock | VMAX floor (§4 gate 4) | — |
+| **FPS = SDK rates stock does not offer** (UHD 48 / 50 / 59.94, FHD 239.76, HD 239.76) | Table-wise yes (SDK enum and timescale exist). Load: **UHD 48 / 60 and FHD 240 are 1.6–2.0× the stock maximum.** HD 1280×720 240 is 0.88×, and is on the SDK's own size list. | `C06B1780`, `C2EF6AA4`, `C0720C78` [驗]. Quality lookup falls back for all of them [驗]. Level: UHD60 → 5.2, FHD240 → forced 3.2 [驗]. | Own quality row. LV key / table row for the rate (no `UHD48` MOV row). For HD: an HD LV row. | UHD 48+ / FHD 240: unknown whether the encoder keeps up [推 no]. Needs a live single-take test. |
+| **FPS = non-SDK rate** (43.665 …) | **No** in stock code. Possible only with muxer + codec hooks. | 11 enums only; app enum 5 / ≥ 12 → ASSERT [驗]. | Hook timescale / delta (`C0720C78`, `C071E700`, `C071E728`), the codec rate (`C0725A38`, rate control / level), the time code. Alternative without hooks: keep the carrier and let the file play at the carrier (off-speed, audio wrong) [推]. | High (several code paths, A/V sync). Whether MOV encodes every sensor frame when the sensor is faster than the carrier is unknown. |
+| **High fps** (> stock max) | See the two rows above. FHD 119.88 is the stock top at the same load as UHD 29.97. | [驗 numbers] | — | — |
+| **Bits / AD 14-bit (1:1) or 10-bit AD** | **Probably yes** [推]: no MOV-side reader of the mode's bits was found. | The canvas copier `C0434EF8` reads canvas words, its own object and lens data (`C032C900(0x77)`), not the mode's META bits [驗 decomp of that function; other MOV-path code not searched]. Sensor Lab's 14-bit 1:1 CDNG take ran with the virtual 14-bit mode as the imager mode (`validation/2026-10-30-v1-live2` item 13: mode 230, true 14-bit DNG) [機]. What the LCD's YUV path showed during it is not logged, so "the YUV pipe takes 14-bit AD" is [推]. MOV output stays H.264 8-bit 4:2:0 (stock SPS). | A MOV-standby step first (L1) with a 14-bit recipe; then one take. | Medium: gain / NR tables tuned for 12-bit rows. "14-bit" gives nothing visible in an 8-bit H.264 except maybe less noise. |
+| **Binning / merge** (2×2, 3×3) | **Yes** | Stock MOV runs 2×2 (FHD) and 3×3 (standby) windows. `FC/100` = bin [驗 §2]. | §4 formula | Low |
+| **Anisotropic merge** (1×2, 1×3, 2×3) | **Possibly**: H and V zoom are separate words (`0x60` / `0xD0`). | Every stock MOV row has `0x60 = 0xD0` [驗]. Never run. | The formula with zh ≠ zv. | Medium–high (untried scaler mode). |
+| **Anamorphic** | **Desqueezed in camera: possibly** (separate H / V zoom, as above). **Squeezed + flagged: not in stock code.** | SAR code (`C070C7B0`) exists only for 1440×1080 and SD sizes. The muxer writes no `pasp` [驗]. | Desqueeze: the formula. Flag: set the SAR register bits (code → `aspect_ratio_idc` mapping unknown) and/or add `pasp` to the sample description (`C071FCD8`). | Medium / high |
+| **EIS** | **Probably yes on a virtual readout** [推], by formula. | EIS = same mode, visible × 0.8, 4 flags (`0x48 0x4C 0x54 0xA0`), on all 11 stock EIS rows [驗]. EisParamMgr `C042F700` gives the ISP the focal length and constants, no pid / mode [驗 decomp]. | MOV canvas: visible = 0.8 × the non-EIS visible (encoder ×1.25), flags 1. The ISP's gyro-to-pixel scale for a binned / cropped readout must be found (`C01D20D8` and the flag readers). | Medium: wrong scale = wrong correction (not a freeze) [推]. EIS + CROP in stock uses a different pattern (full mode, 4816×2710 cut). |
+| **Stock CROP switch** | Superset already: Sensor Lab DC covers it. | CROP = a cropped mode + cut geometry, nothing else [驗]. | Grey CROP out, or treat it as "DC = stock crop window" (§8 Q3). | Low |
+
+### 10.3 What v2 would need, in order (no product code yet)
+
+1. **The quality-row hook.** It is the gate for anything but 3840×2160 / 1920×1080 at stock rates. Without it a new
+   height **freezes** at REC start. It is offline-testable with the same harness (run `C0389CA8` → `C0388680` with
+   our row).
+2. Set the size in the setting `+0/+4` in a way the UI does not overwrite, and give H_MOV a base row for any size
+   (do not use the LV key's "FHD").
+3. LV output size for non-UHD / FHD (the `C0437630` / channel-0 descriptor path) and the LV budget check against the
+   boot-time 79.1 MB.
+4. First new output: **DCI 4096×2160 at 23.98 / 24 / 25**, or **3840×1608 at ≤ 29.97**. Both are below the stock
+   encoder load and the LV budget.
+5. Only after that: UHD 48 / 59.94, non-SDK rates, 6K. For each, a single live take decides whether the encoder keeps
+   up. No amount of offline work settles that.
+
+### 10.4 沒測什麼 (not tested, §10)
+
+- Nothing on the camera. No non-stock size or rate went through the encoder, muxer or player.
+- The encoder's real throughput, line-width limit and work-pool size are unknown. "≈ 1 M MB/s" is where stock stops,
+  not a measured limit. The encoder control program is not emulated.
+- Level code → `level_idc` is checked against one stock SPS only (FHD 29.97). The SAR code → `aspect_ratio_idc`
+  mapping is not known.
+- Not traced to the writer: the runtime LV output size, and the muxer config's W / H.
+- EIS gyro scaling on binned / cropped readouts is unknown.
+- What MOV does when the sensor rate ≠ the carrier (drop or encode every frame) is unknown.
+- The 6K / DCI / 2.39 canvases in the LV-byte numbers are hand-made, not `core_mov_plan` output.
+- 14-bit: only CDNG takes are on record. That the YUV pipe takes a 14-bit readout is inferred. No MOV canvas has run with a 14-bit mode.
 
 ## 沒測什麼 (not tested)
 
