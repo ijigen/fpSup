@@ -1,0 +1,242 @@
+{
+ "card": "cards/bei-v116",
+ "mode": "CINE",
+ "env": {
+  "EMUFP_SAVE_AREA_IMAGE": "private/camera-savearea-20261130.bin"
+ },
+ "note": "Bei's records (QS-Share 0.1.6test + Sensor Lab 0.1.2test emu build) and camera settings: RECIPE sub-QS three times (ISP VBIN tile where the QR was: no residue; back: the stock K shows 6500K), DC sub-QS, close and reopen. Bugs: runs/bug1 (K blank, QR residue), fixed by QS-Share 0.1.6test / Sensor Lab 0.1.2test (projects/qs-container/notes/SUBQS_STOCK_RETURN.md). Every baseline shot was looked at.",
+ "steps": [
+  {
+   "key": "QS",
+   "change_wait": 20
+  },
+  {
+   "expect": {
+    "screen": "QS_CINE",
+    "QS_QSMode": 53
+   },
+   "within": 8
+  },
+  {
+   "shot": "open"
+  },
+  {
+   "key": "DOWN"
+  },
+  {
+   "key": "AEL"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 65,
+    "MV_QSMENU_QS7": 71,
+    "MV_QSMENU_QS8": 72
+   }
+  },
+  {
+   "shot": "r0-sub"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "shot": "r0-sub-0"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "shot": "r0-sub-1"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "shot": "r0-sub-2"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "shot": "r0-sub-3"
+  },
+  {
+   "key": "AEL"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 52,
+    "MV_QSMENU_QS7": 26,
+    "MV_QSMENU_QS8": 55
+   }
+  },
+  {
+   "shot": "r0-back"
+  },
+  {
+   "key": "AEL"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 65,
+    "MV_QSMENU_QS7": 71,
+    "MV_QSMENU_QS8": 72
+   }
+  },
+  {
+   "shot": "r1-sub"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "shot": "r1-sub-0"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "shot": "r1-sub-1"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "shot": "r1-sub-2"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "shot": "r1-sub-3"
+  },
+  {
+   "key": "AEL"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 52,
+    "MV_QSMENU_QS7": 26,
+    "MV_QSMENU_QS8": 55
+   }
+  },
+  {
+   "shot": "r1-back"
+  },
+  {
+   "key": "AEL"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 65,
+    "MV_QSMENU_QS7": 71,
+    "MV_QSMENU_QS8": 72
+   }
+  },
+  {
+   "shot": "r2-sub"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "shot": "r2-sub-0"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "shot": "r2-sub-1"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "shot": "r2-sub-2"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "shot": "r2-sub-3"
+  },
+  {
+   "key": "AEL"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 52,
+    "MV_QSMENU_QS7": 26,
+    "MV_QSMENU_QS8": 55
+   }
+  },
+  {
+   "shot": "r2-back"
+  },
+  {
+   "keys": [
+    "UP",
+    "RIGHT"
+   ]
+  },
+  {
+   "expect": {
+    "QS_QSMode": 49
+   }
+  },
+  {
+   "key": "AEL"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 65,
+    "MV_QSMENU_QS8": 72
+   }
+  },
+  {
+   "shot": "dc-sub"
+  },
+  {
+   "keys": [
+    "RIGHT",
+    "RIGHT",
+    "RIGHT"
+   ]
+  },
+  {
+   "shot": "dc-sub-ratio"
+  },
+  {
+   "key": "AEL"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 49,
+    "MV_QSMENU_QS7": 26
+   }
+  },
+  {
+   "shot": "dc-back"
+  },
+  {
+   "key": "QS"
+  },
+  {
+   "expect": {
+    "screen": "LV_CINE_MEDIUM"
+   }
+  },
+  {
+   "key": "QS"
+  },
+  {
+   "expect": {
+    "screen": "QS_CINE",
+    "MV_QSMENU_QS7": 26
+   }
+  },
+  {
+   "shot": "reopen"
+  }
+ ]
+}

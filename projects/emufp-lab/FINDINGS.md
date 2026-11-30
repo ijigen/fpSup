@@ -78,3 +78,10 @@
   MENU 回選單、再開 QS 原廠 K／WB 值都在（runs/dng/）。
 - 分類：**模擬器限制**（EmuFP 不支援我們的虛擬模式重啟 LV；相機上同設定正常）。
 - 沒測（因此）：LV 真的換成虛擬模式後的畫面與時序、錄影。
+
+## F8 子 QS 回來 K 空白、子 QS 第 8 格 QR 殘影（2026-12-01，runs/bug1、runs/bug014 → runs/v116b）
+- Bei 的記錄＋相機設定；RECIPE 子 QS 進出。0.0.14／0.1.4 都有 → 原有 bug。
+- K：原廠值只在建頁／變數變時重畫，子 QS 在活頁上換 id（R27）。P9 在模擬器量到（GUI_ENGINE_RULES）；修法 QS-Share 0.1.6test（QSMENU 依 id 看得見）。
+- QR：Sensor Lab observer 寫回 shadow 時蓋掉 UIC 剛畫、顏色剛好與 QR 相同的像素（462/462 在白模組上）；R30；修法 Sensor Lab 0.1.2test。
+- 分類：**產品 bug，已修（模擬器）**。情境 `scenarios/subqs_return.json`（舊卡 bei-v114 跑會在 r*-sub-0/1 差 477 px、r*-back／dc-back 差 3499 px）。
+- 相機未驗。細節 projects/qs-container/notes/SUBQS_STOCK_RETURN.md。

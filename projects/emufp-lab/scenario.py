@@ -4,7 +4,7 @@
     python3 scenario.py scenarios/qs_walk.json [--card cards/v019] [--accept] [--keep]
 
 A scenario (JSON):
-  {"card": "cards/v019", "mode": "CINE",
+  {"card": "cards/v019", "mode": "CINE", "env": {"EMUFP_SAVE_AREA_IMAGE": "private/camera-savearea-20261130.bin"},
    "steps": [{"key": "QS"}, {"keys": ["RIGHT", "RIGHT"]},
              {"expect": {"screen": "QS_CINE", "QS_QSMode": 49}},     # exact screen name / app variable values
              {"shot": "dc"}]}                                          # screenshot, compared with the baseline
@@ -15,6 +15,7 @@ A failed `expect` or shot does not stop the run: every step is reported."""
 import argparse
 import datetime
 import json
+import time
 import pathlib
 import shutil
 import sys
@@ -44,21 +45,28 @@ def run(path, card=None, accept=False, keep=False):
     out.mkdir(parents=True)
     base = LAB / 'baselines' / name
     card = LAB / (card or sc['card'])
-    e = emu.Emu.boot(card, label=f'sc-{name}', mode=sc.get('mode', 'CINE'))
+    # 2026-12-01: "env" -- boot environment, values that name a file are relative to this folder (Bei's settings area)
+    env = {k: str((LAB / v).resolve()) if (LAB / v).exists() else v for k, v in sc.get('env', {}).items()}
+    e = emu.Emu.boot(card, label=f'sc-{name}', mode=sc.get('mode', 'CINE'), env=env or None)
     rows, ok = [], True
     try:
         for i, st in enumerate(sc['steps']):
             if 'key' in st:
-                e.key(st['key'])
+                # 2026-12-01: "change_wait" -- the first QS open after boot can take longer than the 4 s default
+                e.key(st['key'], change_wait=float(st.get('change_wait', 4.0)))
                 rows.append((i, 'key', st['key'], ''))
             elif 'keys' in st:
                 e.keys(*st['keys'])
                 rows.append((i, 'keys', ' '.join(st['keys']), ''))
             elif 'expect' in st:
-                got = {}
-                for k, want in st['expect'].items():
-                    got[k] = e.screen() if k == 'screen' else e.var(k)
-                bad = {k: (st['expect'][k], got[k]) for k in got if got[k] != st['expect'][k]}
+                # 2026-12-01: "within" -- seconds to keep polling (first QS press after boot can draw late: QSMode 20 shot)
+                t_end = time.monotonic() + float(st.get('within', 0))
+                while True:
+                    got = {k: e.screen() if k == 'screen' else e.var(k) for k in st['expect']}
+                    bad = {k: (st['expect'][k], got[k]) for k in got if got[k] != st['expect'][k]}
+                    if not bad or time.monotonic() >= t_end:
+                        break
+                    time.sleep(0.2)
                 ok &= not bad
                 rows.append((i, 'expect', json.dumps(st['expect'], ensure_ascii=False),
                              'OK' if not bad else 'FAIL ' + json.dumps(bad, ensure_ascii=False)))
