@@ -1,0 +1,10 @@
+test_canvas_words_follow_the_shared_formula (test_hirate_preview.HighRatePreview) ... ok
+test_native_carriers_and_custom_rates_carry_the_high_rate_field (test_hirate_preview.HighRatePreview) ... ok
+test_native_stock_100_120_reference_has_one_and_30_60_have_zero (test_hirate_preview.HighRatePreview) ... ok
+test_return_to_low_rate_clears_the_field (test_hirate_preview.HighRatePreview) ... ok
+test_standby_stock_and_deactivation_do_not_inherit_high_rate_field (test_hirate_preview.HighRatePreview) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 4.233s
+
+OK

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_settings_migration.Qsc2Record.test_qsc2_record_carried_and_a_damaged_one_refused"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 1,
+ "skipped": 0,
+ "ok": false,
+ "wall": 6.57,
+ "tests": [
+  {
+   "id": "test_settings_migration.Qsc2Record.test_qsc2_record_carried_and_a_damaged_one_refused",
+   "cls": "test_settings_migration.Qsc2Record",
+   "s": 6.099,
+   "outcome": "ERROR"
+  }
+ ]
+}

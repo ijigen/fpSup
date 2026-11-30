@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_af_box.AfBoxTests.test_the_square_recipe_s_own_box"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.48,
+ "tests": [
+  {
+   "id": "test_af_box.AfBoxTests.test_the_square_recipe_s_own_box",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 2.372,
+   "outcome": "ok"
+  }
+ ]
+}

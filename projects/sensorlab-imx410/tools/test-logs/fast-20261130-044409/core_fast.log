@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/core/test_core.py", line 34, in <module>
+    import export_core as EC         # noqa: E402
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/core/export_core.py", line 26, in <module>
+    import readout_cfg as C          # noqa: E402
+ModuleNotFoundError: No module named 'readout_cfg'

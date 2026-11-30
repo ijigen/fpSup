@@ -1,0 +1,7 @@
+test_the_core_holds_no_formula (test_blv.BlvTests)
+H_BLV's body: a lookup and an add -- no multiply, no truncation constant, no recipe test (Bei 11-16) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_lock_icon_clear_of_the_text"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.96,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_lock_icon_clear_of_the_text",
+   "cls": "test_api5.Api5",
+   "s": 2.567,
+   "outcome": "ok"
+  }
+ ]
+}

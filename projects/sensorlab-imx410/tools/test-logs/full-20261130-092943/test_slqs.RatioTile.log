@@ -1,0 +1,9 @@
+test_common_aligned_cinema_and_tolerance_labels (test_slqs.RatioTile) ... ok
+test_dc_res_small_icon_and_live_large_value (test_slqs.RatioTile) ... ok
+test_native_lock_only_on_ratio_and_cleared_on_exit (test_slqs.RatioTile) ... ok
+test_ratio_lock_has_client_text_fallback (test_slqs.RatioTile) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 16.501s
+
+OK

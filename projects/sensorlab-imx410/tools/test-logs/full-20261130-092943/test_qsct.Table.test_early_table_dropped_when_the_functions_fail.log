@@ -1,0 +1,7 @@
+test_early_table_dropped_when_the_functions_fail (test_qsct.Table)
+the collection refuses the functions (here: an editor page that is not the stock bytes) -> the early table ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.793s
+
+OK

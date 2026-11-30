@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.DefectTests.test_the_firmwares_own_translating_path_computes_the_same_table"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.28,
+ "tests": [
+  {
+   "id": "test_apply.DefectTests.test_the_firmwares_own_translating_path_computes_the_same_table",
+   "cls": "test_apply.DefectTests",
+   "s": 2.197,
+   "outcome": "ok"
+  }
+ ]
+}

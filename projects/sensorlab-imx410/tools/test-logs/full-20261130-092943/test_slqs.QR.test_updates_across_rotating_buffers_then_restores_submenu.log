@@ -1,0 +1,7 @@
+test_updates_across_rotating_buffers_then_restores_submenu (test_slqs.QR)
+Change the payload twice before all buffers have rotated: restore each one's own QR version. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 4.638s
+
+OK

@@ -1,0 +1,2 @@
+  caught   QR: no restore at hide (live7: the code stays in the buffers)  <- QR.test_triple_buffer_and_present
+1/1 mutants caught

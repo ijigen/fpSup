@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.FirstFrameTests.test_the_trace_resets_per_take_and_stops_after_four_frames"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.26,
+ "tests": [
+  {
+   "id": "test_apply.FirstFrameTests.test_the_trace_resets_per_take_and_stops_after_four_frames",
+   "cls": "test_apply.FirstFrameTests",
+   "s": 2.173,
+   "outcome": "ok"
+  }
+ ]
+}

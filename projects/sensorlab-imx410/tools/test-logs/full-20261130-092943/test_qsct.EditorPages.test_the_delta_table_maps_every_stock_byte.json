@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.EditorPages.test_the_delta_table_maps_every_stock_byte"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.93,
+ "tests": [
+  {
+   "id": "test_qsct.EditorPages.test_the_delta_table_maps_every_stock_byte",
+   "cls": "test_qsct.EditorPages",
+   "s": 0.836,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+test_recorded_bits_and_native_width_marks (test_slqs.Preview)
+v0.5.1test (Bei 10-30): FORMAT shows the RECORDED bits -- 14bit only for a true 1:1 14-bit recipe, 12bit for a ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.009s
+
+OK

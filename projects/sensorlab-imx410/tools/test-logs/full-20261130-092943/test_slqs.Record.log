@@ -1,0 +1,12 @@
+test_a_damaged_record_is_the_default (test_slqs.Record) ... ok
+test_fps_recipe_kernels_restored (test_slqs.Record) ... ok
+test_locked_while_recording (test_slqs.Record) ... ok
+test_never_creates_or_writes_a_file_that_is_not_ours (test_slqs.Record) ... ok
+test_stock_settings_untouched (test_slqs.Record)
+QS-Share 0.0.8test on: the 8 slots live in QS-Share's own table; the stock settings area keeps the user's ids ... ok
+test_written_at_leave_and_restored_next_boot (test_slqs.Record) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 22.975s
+
+OK

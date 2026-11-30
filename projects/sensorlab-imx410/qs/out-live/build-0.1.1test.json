@@ -1,0 +1,29 @@
+{
+ "file": "SensorLab-IMX410_v0.1.1test.BIN",
+ "bytes": 272236,
+ "sha256": "eb607e858983d15cd7b36b06c90db02773420f65e700fb9d3459ad58fd30e10a",
+ "sup_id": "SL41",
+ "entry": 56073,
+ "code": 271882,
+ "code_off": 72,
+ "state_off": 272256,
+ "dma_off": 665152,
+ "block_size": 668224,
+ "rec_off": 271956,
+ "settings_from": {
+  "source_file": "/Users/dido/Developer.localized/SIGMAfp_re/projects/sensorlab-imx410/validation/20261201-mov-l1/backup/SensorLab-IMX410_v0.1.0test.BIN",
+  "source_bytes": 215424,
+  "source_sha256": "dd9876493f2686733588c4527bb7c3d1dec2a549688564f77f3017a23fdb7eb8",
+  "source_sup_id": "SL41",
+  "source_file_version": 20,
+  "source_cfg_version": 2,
+  "source_rec_off": 215144,
+  "record_bytes": 260,
+  "record_words": 65,
+  "record_magic": "32514c53",
+  "record_version": 2,
+  "record_fnv1a32": "8a6f1cdc",
+  "record_sha256": "f0c5eb10b3b1dde0df9127c9870032260b7c18b87db4378d4fe3794feda68dba"
+ },
+ "sq_test_off": 45725
+}

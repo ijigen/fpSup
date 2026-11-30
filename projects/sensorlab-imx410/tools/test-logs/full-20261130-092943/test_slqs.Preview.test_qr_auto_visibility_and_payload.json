@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.Preview.test_qr_auto_visibility_and_payload"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.48,
+ "tests": [
+  {
+   "id": "test_slqs.Preview.test_qr_auto_visibility_and_payload",
+   "cls": "test_slqs.Preview",
+   "s": 0.0,
+   "outcome": "ok"
+  }
+ ]
+}

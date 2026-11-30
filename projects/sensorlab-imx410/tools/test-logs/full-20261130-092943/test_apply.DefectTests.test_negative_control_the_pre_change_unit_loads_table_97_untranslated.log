@@ -1,0 +1,29 @@
+test_negative_control_the_pre_change_unit_loads_table_97_untranslated (test_apply.DefectTests)
+the v0.7.24test sources (validation/20261103-defect-virtual/pre-change): our id gets flash table 97 as it ... ERROR
+
+======================================================================
+ERROR: test_negative_control_the_pre_change_unit_loads_table_97_untranslated (test_apply.DefectTests)
+the v0.7.24test sources (validation/20261103-defect-virtual/pre-change): our id gets flash table 97 as it
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 2275, in test_negative_control_the_pre_change_unit_loads_table_97_untranslated
+    cam = DefectCam(src=str(pre))
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 2097, in __init__
+    super().__init__(src, **kw)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 183, in __init__
+    self.img, self.funcs = built(src, tuple(defines))
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 100, in built
+    return BA.arm(pathlib.Path(src) if src else HERE, defines=defines)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/build_apply.py", line 208, in arm
+    raise BuildError('ARM compile failed:\n' + r.stderr[-6000:])
+build_apply.BuildError: ARM compile failed:
+/var/folders/20/mb8w7p_x7nlfpctnt7qd77b00000gn/T/slap-7mfz8q13/ap_unit.c:3:10: fatal error: 'ap.c' file not found
+    3 | #include "ap.c"
+      |          ^~~~~~
+1 error generated.
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.083s
+
+FAILED (errors=1)

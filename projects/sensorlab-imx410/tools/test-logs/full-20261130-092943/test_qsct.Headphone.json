@@ -1,0 +1,33 @@
+{
+ "names": [
+  "test_qsct.Headphone.test_before_collection_the_setter_always_runs",
+  "test_qsct.Headphone.test_dial_on_our_tile_does_not_set_the_volume",
+  "test_qsct.Headphone.test_the_callback_is_only_the_quick_set_guis"
+ ],
+ "ran": 3,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.91,
+ "tests": [
+  {
+   "id": "test_qsct.Headphone.test_before_collection_the_setter_always_runs",
+   "cls": "test_qsct.Headphone",
+   "s": 0.609,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qsct.Headphone.test_dial_on_our_tile_does_not_set_the_volume",
+   "cls": "test_qsct.Headphone",
+   "s": 0.215,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qsct.Headphone.test_the_callback_is_only_the_quick_set_guis",
+   "cls": "test_qsct.Headphone",
+   "s": 0.852,
+   "outcome": "ok"
+  }
+ ]
+}

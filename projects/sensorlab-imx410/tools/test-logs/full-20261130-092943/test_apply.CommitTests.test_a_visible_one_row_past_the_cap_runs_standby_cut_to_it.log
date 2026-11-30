@@ -1,0 +1,7 @@
+test_a_visible_one_row_past_the_cap_runs_standby_cut_to_it (test_apply.CommitTests)
+v0.7.1test: OG 6016 x 4040 1:1 14-bit previews 1984 x 1335; the stock standby cap is 1334.  Standby runs our ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.074s
+
+OK

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_site.Site.test_data_rate_uses_recorded_depth_and_actual_raster"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.05,
+ "tests": [
+  {
+   "id": "test_site.Site.test_data_rate_uses_recorded_depth_and_actual_raster",
+   "cls": "test_site.Site",
+   "s": 0.712,
+   "outcome": "ok"
+  }
+ ]
+}

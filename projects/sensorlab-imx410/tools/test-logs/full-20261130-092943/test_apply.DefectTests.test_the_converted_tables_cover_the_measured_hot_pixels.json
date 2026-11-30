@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.DefectTests.test_the_converted_tables_cover_the_measured_hot_pixels"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 1,
+ "skipped": 0,
+ "ok": false,
+ "wall": 0.08,
+ "tests": [
+  {
+   "id": "test_apply.DefectTests.test_the_converted_tables_cover_the_measured_hot_pixels",
+   "cls": "test_apply.DefectTests",
+   "s": 0.001,
+   "outcome": "ERROR"
+  }
+ ]
+}

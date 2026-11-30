@@ -1,0 +1,33 @@
+{
+ "names": [
+  "test_page.Native.test_arm_fpui_stock_composes_both_pages_and_guards_reinstall",
+  "test_page.Native.test_guard_failure_publishes_neither_page",
+  "test_page.Native.test_native_firmware_parses_both_pages"
+ ],
+ "ran": 3,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 25.45,
+ "tests": [
+  {
+   "id": "test_page.Native.test_arm_fpui_stock_composes_both_pages_and_guards_reinstall",
+   "cls": "test_page.Native",
+   "s": 3.289,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_page.Native.test_guard_failure_publishes_neither_page",
+   "cls": "test_page.Native",
+   "s": 0.403,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_page.Native.test_native_firmware_parses_both_pages",
+   "cls": "test_page.Native",
+   "s": 21.514,
+   "outcome": "ok"
+  }
+ ]
+}

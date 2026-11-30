@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.DefectTests.test_our_id_loads_our_table_stock_ids_and_off_pass_through"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.19,
+ "tests": [
+  {
+   "id": "test_apply.DefectTests.test_our_id_loads_our_table_stock_ids_and_off_pass_through",
+   "cls": "test_apply.DefectTests",
+   "s": 2.115,
+   "outcome": "ok"
+  }
+ ]
+}

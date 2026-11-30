@@ -1,0 +1,40 @@
+{
+ "names": [
+  "test_qs_page.Api4.test_api3_client_keeps_api3",
+  "test_qs_page.Api4.test_fine_mode",
+  "test_qs_page.Api4.test_footer_roles",
+  "test_qs_page.Api4.test_title_text_and_leave"
+ ],
+ "ran": 4,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.97,
+ "tests": [
+  {
+   "id": "test_qs_page.Api4.test_api3_client_keeps_api3",
+   "cls": "test_qs_page.Api4",
+   "s": 1.695,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Api4.test_fine_mode",
+   "cls": "test_qs_page.Api4",
+   "s": 1.715,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Api4.test_footer_roles",
+   "cls": "test_qs_page.Api4",
+   "s": 0.732,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Api4.test_title_text_and_leave",
+   "cls": "test_qs_page.Api4",
+   "s": 0.521,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_mov.CommitTests.test_a_cinema_dng_commit_is_unchanged"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.98,
+ "tests": [
+  {
+   "id": "test_mov.CommitTests.test_a_cinema_dng_commit_is_unchanged",
+   "cls": "test_mov.CommitTests",
+   "s": 1.894,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_8_and_10_bit_tables_give_their_plane_codes_and_the_stock_black"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.22,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_8_and_10_bit_tables_give_their_plane_codes_and_the_stock_black",
+   "cls": "test_apply.CommitTests",
+   "s": 2.146,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+test_high_to_low_reselect_restores_independent_preview (test_hirate_route.HighRateRoute) ... ok
+test_record_tap_preference_keeps_source_and_visible_bounds (test_hirate_route.HighRateRoute) ... ok
+test_reported_3x6_recipes_use_the_record_tap_above_stock_rates (test_hirate_route.HighRateRoute) ... ok
+test_stock_rate_preview_policy_is_unchanged (test_hirate_route.HighRateRoute) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 3.464s
+
+OK

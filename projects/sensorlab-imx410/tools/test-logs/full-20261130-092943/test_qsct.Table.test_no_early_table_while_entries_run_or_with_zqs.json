@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_no_early_table_while_entries_run_or_with_zqs"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.07,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_no_early_table_while_entries_run_or_with_zqs",
+   "cls": "test_qsct.Table",
+   "s": 0.845,
+   "outcome": "ok"
+  }
+ ]
+}

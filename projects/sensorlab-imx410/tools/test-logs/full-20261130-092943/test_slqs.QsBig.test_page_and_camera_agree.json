@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.QsBig.test_page_and_camera_agree"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 17.68,
+ "tests": [
+  {
+   "id": "test_slqs.QsBig.test_page_and_camera_agree",
+   "cls": "test_slqs.QsBig",
+   "s": 17.295,
+   "outcome": "ok"
+  }
+ ]
+}

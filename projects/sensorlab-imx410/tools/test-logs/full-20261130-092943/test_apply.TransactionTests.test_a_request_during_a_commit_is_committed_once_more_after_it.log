@@ -1,0 +1,7 @@
+test_a_request_during_a_commit_is_committed_once_more_after_it (test_apply.TransactionTests)
+Rapid dialing: a newer selection arriving while a commit runs (simulated at LV_STOP: what ap_request does ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.003s
+
+OK

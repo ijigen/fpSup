@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_a_damaged_record_is_a_first_creation"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.16,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_a_damaged_record_is_a_first_creation",
+   "cls": "test_qsct.Table",
+   "s": 0.879,
+   "outcome": "ok"
+  }
+ ]
+}

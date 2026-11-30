@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_stock_focus_dial_and_exit_preserve_settings"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.05,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_stock_focus_dial_and_exit_preserve_settings",
+   "cls": "test_api5.Api5",
+   "s": 3.641,
+   "outcome": "ok"
+  }
+ ]
+}

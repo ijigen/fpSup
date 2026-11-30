@@ -1,0 +1,47 @@
+{
+ "names": [
+  "test_apply.PlaybackV1Tests.test_a_clip_the_stock_profile_cannot_read_never_reaches_the_decoder",
+  "test_apply.PlaybackV1Tests.test_a_raster_past_stock_dci4k_is_refused_in_any_mode",
+  "test_apply.PlaybackV1Tests.test_a_stock_clip_keeps_the_stock_lcd_shape_under_a_live_non_16_9_recipe",
+  "test_apply.PlaybackV1Tests.test_the_one_frame_decode_fails_without_its_infinite_wait",
+  "test_apply.PlaybackV1Tests.test_v1_fallback_is_stock_playback"
+ ],
+ "ran": 5,
+ "failures": 0,
+ "errors": 2,
+ "skipped": 0,
+ "ok": false,
+ "wall": 3.91,
+ "tests": [
+  {
+   "id": "test_apply.PlaybackV1Tests.test_a_clip_the_stock_profile_cannot_read_never_reaches_the_decoder",
+   "cls": "test_apply.PlaybackV1Tests",
+   "s": 2.828,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.PlaybackV1Tests.test_a_raster_past_stock_dci4k_is_refused_in_any_mode",
+   "cls": "test_apply.PlaybackV1Tests",
+   "s": 0.685,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.PlaybackV1Tests.test_a_stock_clip_keeps_the_stock_lcd_shape_under_a_live_non_16_9_recipe",
+   "cls": "test_apply.PlaybackV1Tests",
+   "s": 0.167,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_apply.PlaybackV1Tests.test_the_one_frame_decode_fails_without_its_infinite_wait",
+   "cls": "test_apply.PlaybackV1Tests",
+   "s": 0.05,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.PlaybackV1Tests.test_v1_fallback_is_stock_playback",
+   "cls": "test_apply.PlaybackV1Tests",
+   "s": 0.095,
+   "outcome": "ERROR"
+  }
+ ]
+}

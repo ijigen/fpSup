@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Registration.test_first_layout_load_collects_the_client"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.44,
+ "tests": [
+  {
+   "id": "test_qsct.Registration.test_first_layout_load_collects_the_client",
+   "cls": "test_qsct.Registration",
+   "s": 1.118,
+   "outcome": "ok"
+  }
+ ]
+}

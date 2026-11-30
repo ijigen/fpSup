@@ -1,0 +1,6 @@
+test_any_failure_restores_stock (test_apply.TransactionTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.758s
+
+OK

@@ -56,7 +56,6 @@ UNIT = [('site', 'sensorlab-imx410/site', 'test_site'),
         ('blv', 'sensorlab-imx410/apply', 'test_blv'),                 # 2026-11-16: the BlackLevel value (H_BLV, data only)
         ('blk-plan', 'sensorlab-imx410/tools/live', 'test_blk_plan'),  # 2026-11-16: the BLK-SNAP coverage plan
         ('af-box', 'sensorlab-imx410/apply', 'test_af_box'),           # 2026-11-19: the AF-frame conversion (H_AFBOX)
-        ('mov', 'sensorlab-imx410/apply', 'test_mov'),                 # 2026-11-30: MOV v1 (H_MOV .. H_V5SBY, core_mov_plan)
         ('lv-fit', 'sensorlab-imx410/apply', 'test_lv_fit'),
         ('lv-routes', 'sensorlab-imx410/apply', 'test_lv_routes'),
         ('lv-outer', 'sensorlab-imx410/apply', 'test_lv_outer'),
@@ -81,7 +80,6 @@ FAST = {
     'apply': ['test_apply.CalcTests', 'test_apply.SourceTests', 'test_apply.PoolTests'],
     'lv-fit': ['test_lv_fit'],
     'af-box': ['test_af_box'],
-    'mov': ['test_mov.FormulaTests', 'test_mov.KeyFillTests'],
     'blv': ['test_blv'],
     'blk-plan': ['test_blk_plan'],
     'lv-routes': ['test_lv_routes'],
@@ -106,7 +104,6 @@ MUTANTS = [
     ('lv-fit', 'sensorlab-imx410/apply', None, lambda i, n: ['test_lv_fit.py', '--mutate']),
     ('blk-snap', 'sensorlab-imx410/apply', None, lambda i, n: ['test_blk_snap.py', '--mutate']),
     ('blv', 'sensorlab-imx410/apply', None, lambda i, n: ['test_blv.py', '--mutate']),
-    ('mov', 'sensorlab-imx410/apply', None, lambda i, n: ['test_mov.py', '--mutate']),
     ('blk-plan', 'sensorlab-imx410/tools/live', None, lambda i, n: ['test_blk_plan.py', '--mutate']),
     ('core', CORE, 'test_core', lambda i, n: ['test_core.py', '--mutants-only', f'--part={i}/{n}']),
     ('menu', 'sensorlab-imx410/menu', None, lambda i, n: ['test_menu.py', '--mutate']),
@@ -127,8 +124,6 @@ MUT_TARGETS = {
                'sensorlab-imx410/apply/test_lv_fit.py', 'sensorlab-imx410/apply/test_lv_routes.py',
                'sensorlab-imx410/apply/test_lv_outer.py'],
     'blv': ['sensorlab-imx410/apply/ap.c', 'sensorlab-imx410/apply/ap_calc.c', 'sensorlab-imx410/apply/test_blv.py'],
-    'mov': ['sensorlab-imx410/apply/ap.c', 'sensorlab-imx410/apply/ap_calc.c', 'sensorlab-imx410/apply/ap.h',
-            'sensorlab-imx410/core/core.c', 'sensorlab-imx410/core/core.h', 'sensorlab-imx410/apply/test_mov.py'],
     'blk-plan': ['sensorlab-imx410/tools/live/blk_plan.py', 'sensorlab-imx410/tools/live/test_blk_plan.py',
                  'sensorlab-imx410/preview/fps_data.js', 'sensorlab-imx410/preview/dcres.html'],
     'blk-snap': ['sensorlab-imx410/apply/ap.c', 'sensorlab-imx410/apply/ap.h', 'sensorlab-imx410/apply/test_blk_snap.py',

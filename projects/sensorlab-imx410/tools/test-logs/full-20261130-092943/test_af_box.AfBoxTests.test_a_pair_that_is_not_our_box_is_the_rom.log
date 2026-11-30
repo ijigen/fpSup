@@ -1,0 +1,7 @@
+test_a_pair_that_is_not_our_box_is_the_rom (test_af_box.AfBoxTests)
+each of these pairs wraps on the LCD: only `the pair is our box` keeps them stock ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.944s
+
+OK

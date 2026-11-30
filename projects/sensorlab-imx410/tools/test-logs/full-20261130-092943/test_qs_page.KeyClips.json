@@ -1,0 +1,47 @@
+{
+ "names": [
+  "test_qs_page.KeyClips.test_dial_range_and_dial_on",
+  "test_qs_page.KeyClips.test_headphone_closing_key",
+  "test_qs_page.KeyClips.test_only_our_key_event_is_live_on_every_new_id",
+  "test_qs_page.KeyClips.test_stock_ids_keep_their_key_events",
+  "test_qs_page.KeyClips.test_the_model_reproduces_the_live_bug_on_the_stock_page"
+ ],
+ "ran": 5,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 11.73,
+ "tests": [
+  {
+   "id": "test_qs_page.KeyClips.test_dial_range_and_dial_on",
+   "cls": "test_qs_page.KeyClips",
+   "s": 0.024,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.KeyClips.test_headphone_closing_key",
+   "cls": "test_qs_page.KeyClips",
+   "s": 0.019,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.KeyClips.test_only_our_key_event_is_live_on_every_new_id",
+   "cls": "test_qs_page.KeyClips",
+   "s": 5.007,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.KeyClips.test_stock_ids_keep_their_key_events",
+   "cls": "test_qs_page.KeyClips",
+   "s": 0.148,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.KeyClips.test_the_model_reproduces_the_live_bug_on_the_stock_page",
+   "cls": "test_qs_page.KeyClips",
+   "s": 0.002,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+test_rgb_bitmap_fit_is_native_while_custom_live_is_active (test_ui_layers.UIIsolation) ... ok
+test_yuv_live_fit_retains_custom_aspect (test_ui_layers.UIIsolation) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.975s
+
+OK

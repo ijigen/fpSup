@@ -1,0 +1,7 @@
+test_a_saved_cpu_x2_selection_restores_isp_hbin_1 (test_settings_migration.CpuX2Removed)
+v0.7.39test: a v0.7.38test record with hbin 2 (CPU x2, ISP HBIN option 13) loads, and the camera selects ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 9.095s
+
+OK

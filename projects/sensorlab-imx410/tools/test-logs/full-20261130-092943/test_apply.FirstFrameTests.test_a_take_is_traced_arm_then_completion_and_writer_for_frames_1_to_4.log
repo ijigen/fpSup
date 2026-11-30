@@ -1,0 +1,6 @@
+test_a_take_is_traced_arm_then_completion_and_writer_for_frames_1_to_4 (test_apply.FirstFrameTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.150s
+
+OK

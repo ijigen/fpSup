@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.TransactionTests.test_any_failure_restores_stock"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.85,
+ "tests": [
+  {
+   "id": "test_apply.TransactionTests.test_any_failure_restores_stock",
+   "cls": "test_apply.TransactionTests",
+   "s": 2.758,
+   "outcome": "ok"
+  }
+ ]
+}

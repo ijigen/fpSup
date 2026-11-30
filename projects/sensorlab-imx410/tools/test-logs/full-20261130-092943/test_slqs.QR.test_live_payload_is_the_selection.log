@@ -1,0 +1,7 @@
+test_live_payload_is_the_selection (test_slqs.QR)
+the camera's payload = the selection and the effective recipe (what sq_apply would install) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.376s
+
+OK

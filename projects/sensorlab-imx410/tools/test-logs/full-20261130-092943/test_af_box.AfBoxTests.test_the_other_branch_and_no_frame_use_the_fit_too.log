@@ -1,0 +1,7 @@
+test_the_other_branch_and_no_frame_use_the_fit_too (test_af_box.AfBoxTests)
+the mode's +0x54 != 2 and the frame's flag 0: X / Y scale by imgW / imgH with no offset (C0686BD8) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.308s
+
+OK

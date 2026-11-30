@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.PlaybackTests.test_pb_resolution_override_is_off_by_default"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.29,
+ "tests": [
+  {
+   "id": "test_apply.PlaybackTests.test_pb_resolution_override_is_off_by_default",
+   "cls": "test_apply.PlaybackTests",
+   "s": 1.209,
+   "outcome": "ok"
+  }
+ ]
+}

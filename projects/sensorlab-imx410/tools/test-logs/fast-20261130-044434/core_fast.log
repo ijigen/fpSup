@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/core/test_core.py", line 34, in <module>
+    import export_core as EC         # noqa: E402
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/core/export_core.py", line 29, in <module>
+    import smc                       # noqa: E402
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/imx410-lab/smc.py", line 17, in <module>
+    import reconstruct as RC
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/imx410-lab/offline/reconstruct.py", line 26, in <module>
+    import readout_export as X
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/imx410-lab/readout_export.py", line 16, in <module>
+    import bins
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/imx410-lab/bins.py", line 17, in <module>
+    MODES = {r['mode_id']: r for r in csv.DictReader(open(A))}
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/research/imx410/analysis/imx410_modes.csv'

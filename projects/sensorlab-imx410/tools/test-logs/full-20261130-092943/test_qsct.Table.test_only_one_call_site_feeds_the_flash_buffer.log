@@ -1,0 +1,6 @@
+test_only_one_call_site_feeds_the_flash_buffer (test_qsct.Table) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.629s
+
+OK

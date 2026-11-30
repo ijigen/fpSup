@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.Release.test_not_cached_counts_as_parsed_fresh"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.97,
+ "tests": [
+  {
+   "id": "test_qs_page.Release.test_not_cached_counts_as_parsed_fresh",
+   "cls": "test_qs_page.Release",
+   "s": 0.599,
+   "outcome": "ok"
+  }
+ ]
+}

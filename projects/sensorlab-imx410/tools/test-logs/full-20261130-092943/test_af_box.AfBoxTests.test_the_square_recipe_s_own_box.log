@@ -1,0 +1,7 @@
+test_the_square_recipe_s_own_box (test_af_box.AfBoxTests)
+no fixture on the slot: the box the product's own commit made for a square record ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.372s
+
+OK

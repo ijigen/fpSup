@@ -1,0 +1,7 @@
+test_the_site_list_is_every_caller (test_qsct.Table)
+Every ARM bl to FUN_c0061b08 / FUN_c0061ac8 in the image is either replaced or left stock by name; no ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.588s
+
+OK

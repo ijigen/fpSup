@@ -1,0 +1,40 @@
+{
+ "names": [
+  "test_qs_page.Tiles.test_every_tile_applies_every_new_id",
+  "test_qs_page.Tiles.test_icon_look_and_icon02_hidden",
+  "test_qs_page.Tiles.test_one_object_of_ours_per_tile",
+  "test_qs_page.Tiles.test_stock_ids_draw_as_before"
+ ],
+ "ran": 4,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 8.79,
+ "tests": [
+  {
+   "id": "test_qs_page.Tiles.test_every_tile_applies_every_new_id",
+   "cls": "test_qs_page.Tiles",
+   "s": 0.033,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Tiles.test_icon_look_and_icon02_hidden",
+   "cls": "test_qs_page.Tiles",
+   "s": 0.051,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Tiles.test_one_object_of_ours_per_tile",
+   "cls": "test_qs_page.Tiles",
+   "s": 0.004,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Tiles.test_stock_ids_draw_as_before",
+   "cls": "test_qs_page.Tiles",
+   "s": 0.63,
+   "outcome": "ok"
+  }
+ ]
+}

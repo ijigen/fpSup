@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CalcTests.test_every_recipe_of_dc_res_cases_against_the_python"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.41,
+ "tests": [
+  {
+   "id": "test_apply.CalcTests.test_every_recipe_of_dc_res_cases_against_the_python",
+   "cls": "test_apply.CalcTests",
+   "s": 2.332,
+   "outcome": "ok"
+  }
+ ]
+}

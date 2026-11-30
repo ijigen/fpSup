@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_sub_open_is_queued_once_and_returns_to_replacement"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.74,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_sub_open_is_queued_once_and_returns_to_replacement",
+   "cls": "test_api5.Api5",
+   "s": 3.331,
+   "outcome": "ok"
+  }
+ ]
+}

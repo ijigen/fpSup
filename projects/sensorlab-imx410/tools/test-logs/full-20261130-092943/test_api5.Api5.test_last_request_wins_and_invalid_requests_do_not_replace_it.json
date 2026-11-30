@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_last_request_wins_and_invalid_requests_do_not_replace_it"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.62,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_last_request_wins_and_invalid_requests_do_not_replace_it",
+   "cls": "test_api5.Api5",
+   "s": 3.183,
+   "outcome": "ok"
+  }
+ ]
+}

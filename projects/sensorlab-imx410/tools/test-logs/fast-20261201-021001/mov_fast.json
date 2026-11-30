@@ -1,0 +1,56 @@
+{
+ "names": [
+  "test_mov.FormulaTests",
+  "test_mov.KeyFillTests"
+ ],
+ "ran": 7,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 13.79,
+ "tests": [
+  {
+   "id": "test_mov.FormulaTests.test_a_grid_against_the_research_tools_formula",
+   "cls": "test_mov.FormulaTests",
+   "s": 10.726,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_mov.FormulaTests.test_it_gives_back_every_stock_scaled_row_word_for_word",
+   "cls": "test_mov.FormulaTests",
+   "s": 1.088,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_mov.FormulaTests.test_offsets",
+   "cls": "test_mov.FormulaTests",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_mov.FormulaTests.test_the_refusals",
+   "cls": "test_mov.FormulaTests",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_mov.FormulaTests.test_the_v1_readouts",
+   "cls": "test_mov.FormulaTests",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_mov.KeyFillTests.test_the_route_reads_those_bytes",
+   "cls": "test_mov.KeyFillTests",
+   "s": 0.018,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_mov.KeyFillTests.test_the_settings_offsets_are_the_firmwares",
+   "cls": "test_mov.KeyFillTests",
+   "s": 0.009,
+   "outcome": "ok"
+  }
+ ]
+}

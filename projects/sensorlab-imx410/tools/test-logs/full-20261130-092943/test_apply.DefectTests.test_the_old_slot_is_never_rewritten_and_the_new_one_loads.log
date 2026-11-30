@@ -1,0 +1,6 @@
+test_the_old_slot_is_never_rewritten_and_the_new_one_loads (test_apply.DefectTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.049s
+
+OK

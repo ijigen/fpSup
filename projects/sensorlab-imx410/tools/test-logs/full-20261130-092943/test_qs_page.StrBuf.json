@@ -1,0 +1,47 @@
+{
+ "names": [
+  "test_qs_page.StrBuf.test_a_full_arena_holds_nothing_back",
+  "test_qs_page.StrBuf.test_no_blank_posts_at_the_first_layout",
+  "test_qs_page.StrBuf.test_no_footer_text_post_at_all",
+  "test_qs_page.StrBuf.test_the_arena_room_does_not_matter",
+  "test_qs_page.StrBuf.test_the_harness_refuses_a_callback_for_our_own_post"
+ ],
+ "ran": 5,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.16,
+ "tests": [
+  {
+   "id": "test_qs_page.StrBuf.test_a_full_arena_holds_nothing_back",
+   "cls": "test_qs_page.StrBuf",
+   "s": 1.611,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.StrBuf.test_no_blank_posts_at_the_first_layout",
+   "cls": "test_qs_page.StrBuf",
+   "s": 0.298,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.StrBuf.test_no_footer_text_post_at_all",
+   "cls": "test_qs_page.StrBuf",
+   "s": 0.321,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.StrBuf.test_the_arena_room_does_not_matter",
+   "cls": "test_qs_page.StrBuf",
+   "s": 1.116,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.StrBuf.test_the_harness_refuses_a_callback_for_our_own_post",
+   "cls": "test_qs_page.StrBuf",
+   "s": 0.458,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.Build.test_link_refuses_what_needs_a_load_relocation"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.56,
+ "tests": [
+  {
+   "id": "test_slqs.Build.test_link_refuses_what_needs_a_load_relocation",
+   "cls": "test_slqs.Build",
+   "s": 0.099,
+   "outcome": "ok"
+  }
+ ]
+}

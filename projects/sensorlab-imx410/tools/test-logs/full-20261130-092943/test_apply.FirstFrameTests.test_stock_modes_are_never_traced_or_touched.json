@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.FirstFrameTests.test_stock_modes_are_never_traced_or_touched"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.32,
+ "tests": [
+  {
+   "id": "test_apply.FirstFrameTests.test_stock_modes_are_never_traced_or_touched",
+   "cls": "test_apply.FirstFrameTests",
+   "s": 2.237,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.PlaybackTests.test_own_model_text_row_for_sizes_without_tiles"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.6,
+ "tests": [
+  {
+   "id": "test_apply.PlaybackTests.test_own_model_text_row_for_sizes_without_tiles",
+   "cls": "test_apply.PlaybackTests",
+   "s": 1.517,
+   "outcome": "ok"
+  }
+ ]
+}

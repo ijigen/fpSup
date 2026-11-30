@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.DefectTests.test_recording_safety"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.38,
+ "tests": [
+  {
+   "id": "test_apply.DefectTests.test_recording_safety",
+   "cls": "test_apply.DefectTests",
+   "s": 2.298,
+   "outcome": "ok"
+  }
+ ]
+}

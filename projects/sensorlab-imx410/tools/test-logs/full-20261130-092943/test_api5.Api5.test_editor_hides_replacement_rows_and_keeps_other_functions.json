@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_editor_hides_replacement_rows_and_keeps_other_functions"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.96,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_editor_hides_replacement_rows_and_keeps_other_functions",
+   "cls": "test_api5.Api5",
+   "s": 2.386,
+   "outcome": "ok"
+  }
+ ]
+}

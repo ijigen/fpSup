@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_standby_runs_our_mode_on_profile_5_with_the_preview_words"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.03,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_standby_runs_our_mode_on_profile_5_with_the_preview_words",
+   "cls": "test_apply.CommitTests",
+   "s": 1.951,
+   "outcome": "ok"
+  }
+ ]
+}

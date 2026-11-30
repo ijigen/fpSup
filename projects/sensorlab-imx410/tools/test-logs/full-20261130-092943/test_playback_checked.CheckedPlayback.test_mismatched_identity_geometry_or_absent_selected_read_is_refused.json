@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_playback_checked.CheckedPlayback.test_mismatched_identity_geometry_or_absent_selected_read_is_refused"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.51,
+ "tests": [
+  {
+   "id": "test_playback_checked.CheckedPlayback.test_mismatched_identity_geometry_or_absent_selected_read_is_refused",
+   "cls": "test_playback_checked.CheckedPlayback",
+   "s": 1.427,
+   "outcome": "ok"
+  }
+ ]
+}

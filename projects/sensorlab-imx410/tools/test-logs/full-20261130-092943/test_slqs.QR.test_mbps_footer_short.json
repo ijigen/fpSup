@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.QR.test_mbps_footer_short"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.28,
+ "tests": [
+  {
+   "id": "test_slqs.QR.test_mbps_footer_short",
+   "cls": "test_slqs.QR",
+   "s": 2.877,
+   "outcome": "ok"
+  }
+ ]
+}

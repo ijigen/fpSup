@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_mov.RouteTests.test_standby_and_rec_are_ours_through_the_real_configurator"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.1,
+ "tests": [
+  {
+   "id": "test_mov.RouteTests.test_standby_and_rec_are_ours_through_the_real_configurator",
+   "cls": "test_mov.RouteTests",
+   "s": 2.007,
+   "outcome": "ok"
+  }
+ ]
+}

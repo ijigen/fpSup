@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_lv_page.Mutants.test_each_changed_constant_fails_the_layout_test"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 23.42,
+ "tests": [
+  {
+   "id": "test_lv_page.Mutants.test_each_changed_constant_fails_the_layout_test",
+   "cls": "test_lv_page.Mutants",
+   "s": 23.25,
+   "outcome": "ok"
+  }
+ ]
+}

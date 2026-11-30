@@ -1,0 +1,7 @@
+test_record_start_arms_frame_1_before_the_bufa1_start (test_apply.FirstFrameTests)
+the whole REC start (mmio_diff.py: SetImgMode_s + ContSet_Adr1 of the real image, ap.c's hooks live): the ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 6.592s
+
+OK

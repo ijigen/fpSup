@@ -1,0 +1,7 @@
+test_encoder_matrix (test_slqs.QR)
+Main QS prepares our encoder: version 5 (37 x 37), decoded to the URL exactly; the square sits in the ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.712s
+
+OK

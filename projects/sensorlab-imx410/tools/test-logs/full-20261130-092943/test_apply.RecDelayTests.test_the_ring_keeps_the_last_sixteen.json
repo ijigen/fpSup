@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.RecDelayTests.test_the_ring_keeps_the_last_sixteen"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.05,
+ "tests": [
+  {
+   "id": "test_apply.RecDelayTests.test_the_ring_keeps_the_last_sixteen",
+   "cls": "test_apply.RecDelayTests",
+   "s": 1.939,
+   "outcome": "ok"
+  }
+ ]
+}

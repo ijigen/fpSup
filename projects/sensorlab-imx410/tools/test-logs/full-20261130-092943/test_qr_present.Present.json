@@ -1,0 +1,33 @@
+{
+ "names": [
+  "test_qr_present.Present.test_native_renderer_mode_one_has_empty_output",
+  "test_qr_present.Present.test_native_update_only_does_not_present_stale_qs",
+  "test_qr_present.Present.test_restore_waits_for_native_render"
+ ],
+ "ran": 3,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 8.63,
+ "tests": [
+  {
+   "id": "test_qr_present.Present.test_native_renderer_mode_one_has_empty_output",
+   "cls": "test_qr_present.Present",
+   "s": 2.173,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qr_present.Present.test_native_update_only_does_not_present_stale_qs",
+   "cls": "test_qr_present.Present",
+   "s": 4.809,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qr_present.Present.test_restore_waits_for_native_render",
+   "cls": "test_qr_present.Present",
+   "s": 1.355,
+   "outcome": "ok"
+  }
+ ]
+}

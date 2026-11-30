@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_playback_checked.CheckedPlayback.test_native_prepare_returns_failure_when_the_reader_has_no_frame"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.47,
+ "tests": [
+  {
+   "id": "test_playback_checked.CheckedPlayback.test_native_prepare_returns_failure_when_the_reader_has_no_frame",
+   "cls": "test_playback_checked.CheckedPlayback",
+   "s": 1.391,
+   "outcome": "ok"
+  }
+ ]
+}

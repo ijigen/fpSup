@@ -1,0 +1,6 @@
+test_layout_closes_standalone_fine_and_clears_display (test_api5.Api5) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.850s
+
+OK

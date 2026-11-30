@@ -1,0 +1,17 @@
+test_actual_live3_recipe_pairs_keep_their_calculated_aspect (test_lv_fit.ProductFitTests) ... ok
+test_equal_pair_at_an_unrelated_pointer_keeps_the_stock_fit (test_lv_fit.ProductFitTests) ... ok
+test_inactive_live_slot_keeps_the_stock_fit (test_lv_fit.ProductFitTests) ... ok
+test_live_slot_pair_keeps_eight_fifths_through_the_real_fitter (test_lv_fit.ProductFitTests) ... ok
+test_playback_active_keeps_the_stock_fit (test_lv_fit.ProductFitTests) ... ok
+test_stock_playback_canvas_keeps_the_stock_fit (test_lv_fit.ProductFitTests) ... ok
+test_eight_fifths_is_stretched_to_three_halves (test_lv_fit.StockFitTests) ... ok
+test_injected_snap_bypass_changes_the_observed_failure (test_lv_fit.StockFitTests) ... ok
+test_live3_source_ratios_follow_the_native_snap (test_lv_fit.StockFitTests) ... ok
+test_native_rounding_half_away (test_lv_fit.StockFitTests) ... ok
+test_snap_thresholds (test_lv_fit.StockFitTests) ... ok
+test_strict_execution_guard_rejects_unknown_native_code (test_lv_fit.StockFitTests) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 4.372s
+
+OK

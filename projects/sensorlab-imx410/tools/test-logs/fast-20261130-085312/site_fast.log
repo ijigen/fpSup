@@ -1,0 +1,22 @@
+test_all_reference_recipes_preserve_zoom_recorded_bits_and_raster (test_site.Site) ... ok
+test_crc_canonical_pad_version_and_invalid_input (test_site.Site) ... ok
+test_data_rate_uses_recorded_depth_and_actual_raster (test_site.Site) ... ok
+test_english_default_and_complete_translations (test_site.Site) ... ok
+test_layout_simulator_right_on_desktop_after_the_diagram_on_phones (test_site.Site) ... ok
+test_local_publication_copy_is_the_generated_output (test_site.Site) ... test_qs_panel_value_text_contrast (test_site.Site)
+White value text over the lighter QS panel, on the brightest scene pixel (white line art at .75 over the ... ok
+test_schema_and_random_decode_match_camera_reference (test_site.Site) ... ok
+test_simulator_alias_redirects_with_the_hash (test_site.Site) ... ok
+
+======================================================================
+FAIL: test_local_publication_copy_is_the_generated_output (test_site.Site) (name='wasm_info.json')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/site/test_site.py", line 132, in test_local_publication_copy_is_the_generated_output
+    self.assertEqual((out / name).read_bytes(), contents)
+AssertionError: b'{\n[63 chars]t": "e1daba5073060dc49cea8ba3b109f6314e80fe6ae[1438 chars]n}\n' != b'{\n[63 chars]t": "7ed21441453b49909f58582fe6c69fd29706fe4c6[1438 chars]n}\n'
+
+----------------------------------------------------------------------
+Ran 9 tests in 10.433s
+
+FAILED (failures=1)

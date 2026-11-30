@@ -1,0 +1,26 @@
+{
+ "names": [
+  "test_menu.Capacity.test_no_state_needs_more_rows",
+  "test_menu.Capacity.test_too_many_maxima_fall_back_to_the_common_rates"
+ ],
+ "ran": 2,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.33,
+ "tests": [
+  {
+   "id": "test_menu.Capacity.test_no_state_needs_more_rows",
+   "cls": "test_menu.Capacity",
+   "s": 0.276,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Capacity.test_too_many_maxima_fall_back_to_the_common_rates",
+   "cls": "test_menu.Capacity",
+   "s": 0.002,
+   "outcome": "ok"
+  }
+ ]
+}

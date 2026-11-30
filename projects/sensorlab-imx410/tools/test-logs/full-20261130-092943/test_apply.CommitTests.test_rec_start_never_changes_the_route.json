@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_rec_start_never_changes_the_route"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.1,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_rec_start_never_changes_the_route",
+   "cls": "test_apply.CommitTests",
+   "s": 2.025,
+   "outcome": "ok"
+  }
+ ]
+}

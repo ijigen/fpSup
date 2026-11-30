@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_title_qs_lock_clear_of_large_value"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.34,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_title_qs_lock_clear_of_large_value",
+   "cls": "test_api5.Api5",
+   "s": 0.014,
+   "outcome": "ok"
+  }
+ ]
+}

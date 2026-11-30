@@ -1,0 +1,6 @@
+test_default_scale_is_from_selected_file_not_current_live_recipe (test_playback_checked.CheckedPlayback) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.642s
+
+OK

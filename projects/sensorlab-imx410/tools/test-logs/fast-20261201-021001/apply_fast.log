@@ -1,0 +1,26 @@
+test_carrier_and_f32 (test_apply.CalcTests) ... ok
+test_every_recipe_also_at_144_fps (test_apply.CalcTests) ... ok
+test_every_recipe_of_dc_res_cases_against_the_python (test_apply.CalcTests) ... ok
+test_limit_denominator_and_dng_rate_rules (test_apply.CalcTests) ... ok
+test_limit_denominator_ties (test_apply.CalcTests) ... ok
+test_near_16_9_and_boxes_against_isp_custom (test_apply.CalcTests) ... ok
+test_the_standby_gate_against_its_rules (test_apply.CalcTests) ... ok
+test_link_flat_is_the_sup_builders_copy (test_apply.SourceTests)
+build_apply.link_flat must stay the logic of qs/build_slqs.py's (read, not imported). ... ok
+test_sites_are_the_images_words_and_kinds_fit (test_apply.SourceTests) ... ok
+test_the_unit_has_no_writable_data_and_fits (test_apply.SourceTests) ... ok
+test_sizes (test_apply.PoolTests) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 13.460s
+
+OK
+
+  playback FieldAngle bytes (firmware arithmetic):
+    p51 UHD8 stock                    14,752,488  1.00 x p51
+    p71 UHD12 stock                   14,725,488  1.00 x p51
+    A001_261 2000x1320                 6,419,320  0.44 x p51
+    OG3K 3008x2000 (live-proven)      11,153,160  0.76 x p51
+    DC 6048x3402 1:1                  36,120,128  2.45 x p51
+    DC 6048x4040 1:1                  42,815,976  2.90 x p51
+    DC 6048x4040 1:1 14-bit           42,815,976  2.90 x p51

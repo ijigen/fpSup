@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.Keys.test_ael_opens_the_sub_qs_with_the_function_on_tile_1_and_returns"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.48,
+ "tests": [
+  {
+   "id": "test_qs_page.Keys.test_ael_opens_the_sub_qs_with_the_function_on_tile_1_and_returns",
+   "cls": "test_qs_page.Keys",
+   "s": 2.15,
+   "outcome": "ok"
+  }
+ ]
+}

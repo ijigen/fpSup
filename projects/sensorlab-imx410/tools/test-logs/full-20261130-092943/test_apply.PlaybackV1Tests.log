@@ -1,0 +1,46 @@
+test_a_clip_the_stock_profile_cannot_read_never_reaches_the_decoder (test_apply.PlaybackV1Tests) ... ok
+test_a_raster_past_stock_dci4k_is_refused_in_any_mode (test_apply.PlaybackV1Tests)
+v0.7.24test (6K froze the camera, Bei 11-03): with the admission guard off, a raster above the limit ... ok
+test_a_stock_clip_keeps_the_stock_lcd_shape_under_a_live_non_16_9_recipe (test_apply.PlaybackV1Tests)
+the 10-30 review's defect: a stock clip's canvas is not patched (active 0), and the LV descriptor and aspect ... ERROR
+test_the_one_frame_decode_fails_without_its_infinite_wait (test_apply.PlaybackV1Tests)
+XC_CinemaDngPlay::v12 (from the image): a refused prepare is its own false return -- the FEVR event wait ... ok
+test_v1_fallback_is_stock_playback (test_apply.PlaybackV1Tests) ... ERROR
+
+======================================================================
+ERROR: test_a_stock_clip_keeps_the_stock_lcd_shape_under_a_live_non_16_9_recipe (test_apply.PlaybackV1Tests)
+the 10-30 review's defect: a stock clip's canvas is not patched (active 0), and the LV descriptor and aspect
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 2020, in test_a_stock_clip_keeps_the_stock_lcd_shape_under_a_live_non_16_9_recipe
+    cam.open_clip(dng_tags(DNG_DIR / 'A001_262_000001_stock.DNG'))
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 1463, in dng_tags
+    d = pathlib.Path(path).read_bytes()[:200000]
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1249, in read_bytes
+    with self.open(mode='rb') as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/validation/2026-10-30-apply1/dng/A001_262_000001_stock.DNG'
+
+======================================================================
+ERROR: test_v1_fallback_is_stock_playback (test_apply.PlaybackV1Tests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 1959, in test_v1_fallback_is_stock_playback
+    for t in (dng_tags(DNG_DIR / 'A001_261_000001.DNG'), clip((6064, 4050), (6048, 4040), bits=14)):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 1463, in dng_tags
+    d = pathlib.Path(path).read_bytes()[:200000]
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1249, in read_bytes
+    with self.open(mode='rb') as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/validation/2026-10-30-apply1/dng/A001_261_000001.DNG'
+
+----------------------------------------------------------------------
+Ran 5 tests in 3.824s
+
+FAILED (errors=2)

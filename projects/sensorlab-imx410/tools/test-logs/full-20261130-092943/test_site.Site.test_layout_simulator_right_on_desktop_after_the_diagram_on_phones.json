@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_site.Site.test_layout_simulator_right_on_desktop_after_the_diagram_on_phones"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.37,
+ "tests": [
+  {
+   "id": "test_site.Site.test_layout_simulator_right_on_desktop_after_the_diagram_on_phones",
+   "cls": "test_site.Site",
+   "s": 0.001,
+   "outcome": "ok"
+  }
+ ]
+}

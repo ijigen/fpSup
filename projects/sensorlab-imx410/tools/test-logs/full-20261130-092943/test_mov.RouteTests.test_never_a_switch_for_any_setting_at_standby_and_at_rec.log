@@ -1,0 +1,7 @@
+test_never_a_switch_for_any_setting_at_standby_and_at_rec (test_mov.RouteTests)
+every pair (settings at the standby build, settings at REC start): the REC entry's sensor mode is the standby ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 5.314s
+
+OK

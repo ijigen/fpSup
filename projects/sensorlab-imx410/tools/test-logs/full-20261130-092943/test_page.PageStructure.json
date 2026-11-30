@@ -1,0 +1,82 @@
+{
+ "names": [
+  "test_page.PageStructure.test_actual_lossless_row_composes_in_both_orders",
+  "test_page.PageStructure.test_budget_graph_typed_refs_and_local_namespaces",
+  "test_page.PageStructure.test_confirm_pulses_only_follow_native_commit_and_same_custom_reopens",
+  "test_page.PageStructure.test_dc_all_seven_labels_and_cursors_fit_the_viewport",
+  "test_page.PageStructure.test_format_change_uses_native_binding_and_private_refresh_pulse",
+  "test_page.PageStructure.test_go_uses_shared_mutable_request_and_known_change_form",
+  "test_page.PageStructure.test_header_current_pack_private_and_format_grey",
+  "test_page.PageStructure.test_max_index_bindings_all_clamps_cursor_pairs_and_shrink",
+  "test_page.PageStructure.test_reference_applier_matches_builder",
+  "test_page.PageStructure.test_renamed_subtrees_leave_stock_other_rows_unchanged"
+ ],
+ "ran": 10,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.6,
+ "tests": [
+  {
+   "id": "test_page.PageStructure.test_actual_lossless_row_composes_in_both_orders",
+   "cls": "test_page.PageStructure",
+   "s": 0.967,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_page.PageStructure.test_budget_graph_typed_refs_and_local_namespaces",
+   "cls": "test_page.PageStructure",
+   "s": 0.211,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_page.PageStructure.test_confirm_pulses_only_follow_native_commit_and_same_custom_reopens",
+   "cls": "test_page.PageStructure",
+   "s": 0.049,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_page.PageStructure.test_dc_all_seven_labels_and_cursors_fit_the_viewport",
+   "cls": "test_page.PageStructure",
+   "s": 0.014,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_page.PageStructure.test_format_change_uses_native_binding_and_private_refresh_pulse",
+   "cls": "test_page.PageStructure",
+   "s": 0.005,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_page.PageStructure.test_go_uses_shared_mutable_request_and_known_change_form",
+   "cls": "test_page.PageStructure",
+   "s": 0.186,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_page.PageStructure.test_header_current_pack_private_and_format_grey",
+   "cls": "test_page.PageStructure",
+   "s": 0.269,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_page.PageStructure.test_max_index_bindings_all_clamps_cursor_pairs_and_shrink",
+   "cls": "test_page.PageStructure",
+   "s": 0.022,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_page.PageStructure.test_reference_applier_matches_builder",
+   "cls": "test_page.PageStructure",
+   "s": 0.296,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_page.PageStructure.test_renamed_subtrees_leave_stock_other_rows_unchanged",
+   "cls": "test_page.PageStructure",
+   "s": 0.359,
+   "outcome": "ok"
+  }
+ ]
+}

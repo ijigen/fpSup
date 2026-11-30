@@ -1,0 +1,40 @@
+{
+ "names": [
+  "test_blk_snap.OracleTests.test_fw_newest_is_the_slot_the_firmware_wrote",
+  "test_blk_snap.OracleTests.test_gain_edges_and_small_pedestal_steps",
+  "test_blk_snap.OracleTests.test_random_inputs",
+  "test_blk_snap.OracleTests.test_the_vtable_slot_is_v35"
+ ],
+ "ran": 4,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.59,
+ "tests": [
+  {
+   "id": "test_blk_snap.OracleTests.test_fw_newest_is_the_slot_the_firmware_wrote",
+   "cls": "test_blk_snap.OracleTests",
+   "s": 0.004,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blk_snap.OracleTests.test_gain_edges_and_small_pedestal_steps",
+   "cls": "test_blk_snap.OracleTests",
+   "s": 0.009,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blk_snap.OracleTests.test_random_inputs",
+   "cls": "test_blk_snap.OracleTests",
+   "s": 0.074,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blk_snap.OracleTests.test_the_vtable_slot_is_v35",
+   "cls": "test_blk_snap.OracleTests",
+   "s": 0.0,
+   "outcome": "ok"
+  }
+ ]
+}

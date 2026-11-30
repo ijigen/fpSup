@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.Build.test_flat_image_needs_no_relocation"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.98,
+ "tests": [
+  {
+   "id": "test_slqs.Build.test_flat_image_needs_no_relocation",
+   "cls": "test_slqs.Build",
+   "s": 3.634,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_runtime.FirstMenu.test_the_reserve_is_given_up_after_four_rounds_that_made_no_way"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.15,
+ "tests": [
+  {
+   "id": "test_runtime.FirstMenu.test_the_reserve_is_given_up_after_four_rounds_that_made_no_way",
+   "cls": "test_runtime.FirstMenu",
+   "s": 3.77,
+   "outcome": "ok"
+  }
+ ]
+}

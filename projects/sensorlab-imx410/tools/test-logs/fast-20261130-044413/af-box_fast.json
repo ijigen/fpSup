@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_af_box"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 1,
+ "skipped": 0,
+ "ok": false,
+ "wall": 0.08,
+ "tests": [
+  {
+   "id": "unittest.loader._FailedTest.test_af_box",
+   "cls": "unittest.loader._FailedTest",
+   "s": 0.001,
+   "outcome": "ERROR"
+  }
+ ]
+}

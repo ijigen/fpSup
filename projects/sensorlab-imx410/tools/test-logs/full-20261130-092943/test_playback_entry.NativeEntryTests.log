@@ -1,0 +1,87 @@
+test_header_and_player_must_match (test_playback_entry.NativeEntryTests) ... ok
+test_header_reader_is_bounded_and_rejects_ambiguous_ifd (test_playback_entry.NativeEntryTests) ... ok
+test_native_parser_omission_does_not_admit_compressed_or_missing_tag (test_playback_entry.NativeEntryTests) ... test_rate_restriction_is_exercised_from_rom_not_a_success_stub (test_playback_entry.NativeEntryTests) ... ERROR
+test_recorded_files_pass_native_selection_parser_and_prepare (test_playback_entry.NativeEntryTests) ... FAIL
+
+======================================================================
+ERROR: test_native_parser_omission_does_not_admit_compressed_or_missing_tag (test_playback_entry.NativeEntryTests) (kind='compressed')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_playback_entry.py", line 146, in test_native_parser_omission_does_not_admit_compressed_or_missing_tag
+    data=bytearray(path.read_bytes());off=entry_offset(data,0x103)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1249, in read_bytes
+    with self.open(mode='rb') as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/validation/2026-10-30-apply1/dng/A001_261_000001.DNG'
+
+======================================================================
+ERROR: test_native_parser_omission_does_not_admit_compressed_or_missing_tag (test_playback_entry.NativeEntryTests) (kind='missing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_playback_entry.py", line 146, in test_native_parser_omission_does_not_admit_compressed_or_missing_tag
+    data=bytearray(path.read_bytes());off=entry_offset(data,0x103)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1249, in read_bytes
+    with self.open(mode='rb') as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/validation/2026-10-30-apply1/dng/A001_261_000001.DNG'
+
+======================================================================
+ERROR: test_native_parser_omission_does_not_admit_compressed_or_missing_tag (test_playback_entry.NativeEntryTests) (kind='wrong_type')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_playback_entry.py", line 146, in test_native_parser_omission_does_not_admit_compressed_or_missing_tag
+    data=bytearray(path.read_bytes());off=entry_offset(data,0x103)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1249, in read_bytes
+    with self.open(mode='rb') as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/validation/2026-10-30-apply1/dng/A001_261_000001.DNG'
+
+======================================================================
+ERROR: test_native_parser_omission_does_not_admit_compressed_or_missing_tag (test_playback_entry.NativeEntryTests) (kind='wrong_count')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_playback_entry.py", line 146, in test_native_parser_omission_does_not_admit_compressed_or_missing_tag
+    data=bytearray(path.read_bytes());off=entry_offset(data,0x103)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1249, in read_bytes
+    with self.open(mode='rb') as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/validation/2026-10-30-apply1/dng/A001_261_000001.DNG'
+
+======================================================================
+ERROR: test_rate_restriction_is_exercised_from_rom_not_a_success_stub (test_playback_entry.NativeEntryTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_playback_entry.py", line 186, in test_rate_restriction_is_exercised_from_rom_not_a_success_stub
+    data=bytearray(path.read_bytes());off=entry_offset(data,0xC764)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1249, in read_bytes
+    with self.open(mode='rb') as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/validation/2026-10-30-apply1/dng/A001_261_000001.DNG'
+
+======================================================================
+FAIL: test_recorded_files_pass_native_selection_parser_and_prepare (test_playback_entry.NativeEntryTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_playback_entry.py", line 126, in test_recorded_files_pass_native_selection_parser_and_prepare
+    self.assertEqual(len(paths),3)
+AssertionError: 0 != 3
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.901s
+
+FAILED (failures=1, errors=5)

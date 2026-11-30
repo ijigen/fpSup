@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_mov.RouteTests.test_cinema_dng_routes_stay_stock_with_a_mov_slot"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.07,
+ "tests": [
+  {
+   "id": "test_mov.RouteTests.test_cinema_dng_routes_stay_stock_with_a_mov_slot",
+   "cls": "test_mov.RouteTests",
+   "s": 1.976,
+   "outcome": "ok"
+  }
+ ]
+}

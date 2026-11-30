@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blk_snap.HookTests.test_true_14_is_recorded_as_12_from_the_firmware_and_14_answered"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.2,
+ "tests": [
+  {
+   "id": "test_blk_snap.HookTests.test_true_14_is_recorded_as_12_from_the_firmware_and_14_answered",
+   "cls": "test_blk_snap.HookTests",
+   "s": 2.115,
+   "outcome": "ok"
+  }
+ ]
+}

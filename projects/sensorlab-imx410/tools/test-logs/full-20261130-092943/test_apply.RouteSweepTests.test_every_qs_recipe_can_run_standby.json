@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.RouteSweepTests.test_every_qs_recipe_can_run_standby"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.26,
+ "tests": [
+  {
+   "id": "test_apply.RouteSweepTests.test_every_qs_recipe_can_run_standby",
+   "cls": "test_apply.RouteSweepTests",
+   "s": 1.177,
+   "outcome": "ok"
+  }
+ ]
+}

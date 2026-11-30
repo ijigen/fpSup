@@ -1,0 +1,7 @@
+test_0_0_13_regression_the_square_on_the_measured_display_is_changed (test_af_box.AfBoxTests)
+0.0.13test: D = 1024 x 682, pair 1072 x 1080, hook armed, window still y0 = 4 (its guard compared the box ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.047s
+
+OK

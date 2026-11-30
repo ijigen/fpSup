@@ -1,0 +1,7 @@
+test_not_cached_counts_as_parsed_fresh (test_qs_page.Release)
+Fix 6 (live 2026-10-29: reparse 0 but hits 114): when the cache does not hold the QS layout ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.599s
+
+OK

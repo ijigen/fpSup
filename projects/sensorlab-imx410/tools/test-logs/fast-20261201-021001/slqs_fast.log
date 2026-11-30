@@ -1,0 +1,25 @@
+test_page_reference (test_slqs.QRPayload)
+the page's qrPack (node) = the Python reference ... ok
+test_reference_crc_and_layout (test_slqs.QRPayload)
+the Python reference itself: CRC-8/SMBUS check value, 213 data bits, 37 chars, the URL length ... ok
+test_flat_image_needs_no_relocation (test_slqs.Build) ... ok
+test_header_name_and_file_name_come_from_names_v4 (test_slqs.Build) ... ok
+test_link_refuses_what_needs_a_load_relocation (test_slqs.Build) ... ok
+test_recorded_bits_and_native_width_marks (test_slqs.Preview)
+v0.5.1test (Bei 10-30): FORMAT shows the RECORDED bits -- 14bit only for a true 1:1 14-bit recipe, 12bit for a ... ok
+test_default_pick_examples (test_slqs.Preview)
+Bei 10-29 / 10-30: the bits step compares the RECORDED bits, so HD 2K 29.97 / 59.94 / 90 -> 12b 3x3 (the scaled ... ok
+test_s16_back_to_hd_is_the_spec (test_slqs.Preview)
+live6: S16 -> HD came back with RES 6K / FPS 48.  The page does the same: RES +1 on S16 picked the x1 ratio ... ok
+test_sequences_reach_what_they_name (test_slqs.Preview)
+the scripts reach the states the review asked for (else a passing comparison proves little) ... ok
+test_00 (test_slqs.Preview) ... ok
+test_12 (test_slqs.Preview) ... ok
+test_qs_open (test_slqs.Tiles) ... ok
+test_mbps_footer_short (test_slqs.QR)
+live6: item 1 overflowed its box; now "UHS-II" / "91%/42%" (and "—" when lossless refuses) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 13.511s
+
+OK

@@ -1,0 +1,7 @@
+test_the_unhooked_rom_gives_the_windows_measured_on_the_camera (test_af_box.AfBoxTests)
+the eleven rows of LOG.md (af_model.MEASURED): pair, D, raster, visible as read back; the frame is fitted ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.201s
+
+OK

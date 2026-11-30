@@ -1,0 +1,7 @@
+test_a_cached_block_hands_dfec_the_uncached_alias (test_apply.DefectTests)
+the sup runs from the cached alias (0xC... = 0x4... + 0x80000000): DEFC must get the 0x4... address ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.037s
+
+OK

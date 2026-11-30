@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.PlaybackTests.test_stock_clips_are_not_touched"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 1,
+ "skipped": 0,
+ "ok": false,
+ "wall": 2.1,
+ "tests": [
+  {
+   "id": "test_apply.PlaybackTests.test_stock_clips_are_not_touched",
+   "cls": "test_apply.PlaybackTests",
+   "s": 2.011,
+   "outcome": "ERROR"
+  }
+ ]
+}

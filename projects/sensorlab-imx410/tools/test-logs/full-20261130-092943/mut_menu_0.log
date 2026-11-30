@@ -1,0 +1,12 @@
+caught  res_list keeps duplicates
+caught  no FHD / UHD on HD
+caught  K label rounds half to even
+caught  grey without the tolerance
+caught  common rates as toFixed
+caught  no CUSTOM row for a custom RES
+caught  tuned rate not listed
+caught  the last CRLF dropped
+caught  greys written selectable
+caught  RES cap too small
+caught  plan misses the list names
+caught  0.0.3test: 8 / 10 bit greyed again

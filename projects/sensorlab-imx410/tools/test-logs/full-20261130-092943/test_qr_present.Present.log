@@ -1,0 +1,8 @@
+test_native_renderer_mode_one_has_empty_output (test_qr_present.Present) ... ok
+test_native_update_only_does_not_present_stale_qs (test_qr_present.Present) ... ok
+test_restore_waits_for_native_render (test_qr_present.Present) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 8.337s
+
+OK

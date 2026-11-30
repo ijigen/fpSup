@@ -1,0 +1,9 @@
+test_fw_newest_is_the_slot_the_firmware_wrote (test_blk_snap.OracleTests) ... ok
+test_gain_edges_and_small_pedestal_steps (test_blk_snap.OracleTests) ... ok
+test_random_inputs (test_blk_snap.OracleTests) ... ok
+test_the_vtable_slot_is_v35 (test_blk_snap.OracleTests) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.495s
+
+OK

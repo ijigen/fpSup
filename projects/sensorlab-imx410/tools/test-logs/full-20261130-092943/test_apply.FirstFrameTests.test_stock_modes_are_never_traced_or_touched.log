@@ -1,0 +1,6 @@
+test_stock_modes_are_never_traced_or_touched (test_apply.FirstFrameTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.237s
+
+OK

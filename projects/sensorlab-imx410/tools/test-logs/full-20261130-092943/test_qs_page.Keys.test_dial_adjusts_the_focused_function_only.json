@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.Keys.test_dial_adjusts_the_focused_function_only"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.68,
+ "tests": [
+  {
+   "id": "test_qs_page.Keys.test_dial_adjusts_the_focused_function_only",
+   "cls": "test_qs_page.Keys",
+   "s": 2.251,
+   "outcome": "ok"
+  }
+ ]
+}

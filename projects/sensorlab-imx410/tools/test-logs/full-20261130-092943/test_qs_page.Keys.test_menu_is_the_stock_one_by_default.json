@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.Keys.test_menu_is_the_stock_one_by_default"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.35,
+ "tests": [
+  {
+   "id": "test_qs_page.Keys.test_menu_is_the_stock_one_by_default",
+   "cls": "test_qs_page.Keys",
+   "s": 1.971,
+   "outcome": "ok"
+  }
+ ]
+}

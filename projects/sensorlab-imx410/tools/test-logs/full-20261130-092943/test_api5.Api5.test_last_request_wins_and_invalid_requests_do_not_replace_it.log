@@ -1,0 +1,6 @@
+test_last_request_wins_and_invalid_requests_do_not_replace_it (test_api5.Api5) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.183s
+
+OK

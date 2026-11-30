@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_runtime.FirstMenu.test_first_layout_writes_each_native_model_once_and_times_leave"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.39,
+ "tests": [
+  {
+   "id": "test_runtime.FirstMenu.test_first_layout_writes_each_native_model_once_and_times_leave",
+   "cls": "test_runtime.FirstMenu",
+   "s": 3.052,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.Tiles.test_first_qs_open_after_boot_equals_the_second"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.66,
+ "tests": [
+  {
+   "id": "test_slqs.Tiles.test_first_qs_open_after_boot_equals_the_second",
+   "cls": "test_slqs.Tiles",
+   "s": 4.329,
+   "outcome": "ok"
+  }
+ ]
+}

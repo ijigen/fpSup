@@ -1,0 +1,7 @@
+test_a_page_that_is_not_the_stock_bytes_is_not_edited (test_qsct.Registration)
+The edit list carries the stock word at each place it changes: a page ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.841s
+
+OK

@@ -1,0 +1,6 @@
+test_the_gain_word_does_not_change_the_correction (test_blv.BlvTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 9.028s
+
+OK

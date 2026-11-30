@@ -1,0 +1,7 @@
+test_fallback_fits_the_playing_clip (test_lv_update.UpdateTests)
+v0.7.20: our playback canvas up with an 8:5 clip -> the fallback fits 8:5 too. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.373s
+
+OK

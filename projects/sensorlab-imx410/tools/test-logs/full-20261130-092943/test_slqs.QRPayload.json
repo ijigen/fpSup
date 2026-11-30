@@ -1,0 +1,26 @@
+{
+ "names": [
+  "test_slqs.QRPayload.test_page_reference",
+  "test_slqs.QRPayload.test_reference_crc_and_layout"
+ ],
+ "ran": 2,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.5,
+ "tests": [
+  {
+   "id": "test_slqs.QRPayload.test_page_reference",
+   "cls": "test_slqs.QRPayload",
+   "s": 0.181,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.QRPayload.test_reference_crc_and_layout",
+   "cls": "test_slqs.QRPayload",
+   "s": 0.001,
+   "outcome": "ok"
+  }
+ ]
+}

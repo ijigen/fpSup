@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.Keys.test_api_2_tables_still_load"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 1,
+ "ok": true,
+ "wall": 0.42,
+ "tests": [
+  {
+   "id": "test_qs_page.Keys.test_api_2_tables_still_load",
+   "cls": "test_qs_page.Keys",
+   "s": 0.0,
+   "outcome": "skip"
+  }
+ ]
+}

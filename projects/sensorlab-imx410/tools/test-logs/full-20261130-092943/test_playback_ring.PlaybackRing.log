@@ -1,0 +1,37 @@
+test_actual_card_headers_single_frame_and_stream_prepare (test_playback_ring.PlaybackRing) ... ERROR
+test_cadence_only_changes_valid_enabled_selected_high_rate_clip (test_playback_ring.PlaybackRing) ... ERROR
+test_cap_and_allocator_failure_preserve_queue_cleanup_and_reuse (test_playback_ring.PlaybackRing) ... ok
+test_original_native_loop_reproduces_301st_descriptor_overwrite (test_playback_ring.PlaybackRing) ... ok
+
+======================================================================
+ERROR: test_actual_card_headers_single_frame_and_stream_prepare (test_playback_ring.PlaybackRing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_playback_ring.py", line 155, in test_actual_card_headers_single_frame_and_stream_prepare
+    rows=json.loads(CASES.read_text())['files']
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1256, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/validation/20261102-hirate-playback-diagnosis/media.json'
+
+======================================================================
+ERROR: test_cadence_only_changes_valid_enabled_selected_high_rate_clip (test_playback_ring.PlaybackRing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_playback_ring.py", line 174, in test_cadence_only_changes_valid_enabled_selected_high_rate_clip
+    row=json.loads(CASES.read_text())['files'][-2]
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1256, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/validation/20261102-hirate-playback-diagnosis/media.json'
+
+----------------------------------------------------------------------
+Ran 4 tests in 13.895s
+
+FAILED (errors=2)

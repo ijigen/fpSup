@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_playback_checked.CheckedPlayback.test_recorded_dng_headers_use_their_real_raster"
+ ],
+ "ran": 1,
+ "failures": 1,
+ "errors": 0,
+ "skipped": 0,
+ "ok": false,
+ "wall": 0.09,
+ "tests": [
+  {
+   "id": "test_playback_checked.CheckedPlayback.test_recorded_dng_headers_use_their_real_raster",
+   "cls": "test_playback_checked.CheckedPlayback",
+   "s": 0.001,
+   "outcome": "FAIL"
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+test_a_tall_record_gets_a_narrow_lv_box (test_apply.CommitTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.842s
+
+OK

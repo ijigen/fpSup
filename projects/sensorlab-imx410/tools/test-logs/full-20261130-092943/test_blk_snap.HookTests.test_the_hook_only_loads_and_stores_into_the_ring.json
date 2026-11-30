@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blk_snap.HookTests.test_the_hook_only_loads_and_stores_into_the_ring"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.6,
+ "tests": [
+  {
+   "id": "test_blk_snap.HookTests.test_the_hook_only_loads_and_stores_into_the_ring",
+   "cls": "test_blk_snap.HookTests",
+   "s": 2.515,
+   "outcome": "ok"
+  }
+ ]
+}

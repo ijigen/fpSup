@@ -1,0 +1,6 @@
+test_fallback_rgb_stays_native (test_lv_update.UpdateTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.492s
+
+OK

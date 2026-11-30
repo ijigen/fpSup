@@ -1,0 +1,7 @@
+test_first_qs_open_after_boot_equals_the_second (test_slqs.Tiles)
+Bei 2026-11-24: "the first QS open after boot shows FPS wrong" (and earlier: "blank until I change it"). ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 4.329s
+
+OK

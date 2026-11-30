@@ -1,0 +1,6 @@
+test_a_pedestal_outside_the_table_is_left_alone (test_blv.BlvTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.193s
+
+OK

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_open_sub_at_focuses_the_item_present_or_standalone"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.88,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_open_sub_at_focuses_the_item_present_or_standalone",
+   "cls": "test_api5.Api5",
+   "s": 4.468,
+   "outcome": "ok"
+  }
+ ]
+}

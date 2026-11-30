@@ -1,0 +1,7 @@
+test_qs_panel_value_text_contrast (test_site.Site)
+White value text over the lighter QS panel, on the brightest scene pixel (white line art at .75 over the ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK

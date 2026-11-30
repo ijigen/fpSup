@@ -1,0 +1,33 @@
+{
+ "names": [
+  "test_playback_raw14.Raw14Playback.test_guard_rejects_other_channels_frames_planes_and_stale_owners",
+  "test_playback_raw14.Raw14Playback.test_native_read_format_keeps_selected_bit_depth",
+  "test_playback_raw14.Raw14Playback.test_original_native_bug_is_reproduced_without_hook"
+ ],
+ "ran": 3,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.43,
+ "tests": [
+  {
+   "id": "test_playback_raw14.Raw14Playback.test_guard_rejects_other_channels_frames_planes_and_stale_owners",
+   "cls": "test_playback_raw14.Raw14Playback",
+   "s": 1.848,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_playback_raw14.Raw14Playback.test_native_read_format_keeps_selected_bit_depth",
+   "cls": "test_playback_raw14.Raw14Playback",
+   "s": 1.37,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_playback_raw14.Raw14Playback.test_original_native_bug_is_reproduced_without_hook",
+   "cls": "test_playback_raw14.Raw14Playback",
+   "s": 0.089,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_lv_page.LvPage.test_one_variable_many_objects_is_a_stock_form"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.58,
+ "tests": [
+  {
+   "id": "test_lv_page.LvPage.test_one_variable_many_objects_is_a_stock_form",
+   "cls": "test_lv_page.LvPage",
+   "s": 0.401,
+   "outcome": "ok"
+  }
+ ]
+}

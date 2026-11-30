@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_playback_checked.CheckedPlayback.test_selected_canvas_native_fieldangle_fits_nominal_lview_pool"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.76,
+ "tests": [
+  {
+   "id": "test_playback_checked.CheckedPlayback.test_selected_canvas_native_fieldangle_fits_nominal_lview_pool",
+   "cls": "test_playback_checked.CheckedPlayback",
+   "s": 1.666,
+   "outcome": "ok"
+  }
+ ]
+}

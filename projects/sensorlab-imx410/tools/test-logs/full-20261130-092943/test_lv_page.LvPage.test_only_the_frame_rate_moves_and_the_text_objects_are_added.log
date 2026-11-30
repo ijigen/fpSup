@@ -1,0 +1,6 @@
+test_only_the_frame_rate_moves_and_the_text_objects_are_added (test_lv_page.LvPage) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.710s
+
+OK

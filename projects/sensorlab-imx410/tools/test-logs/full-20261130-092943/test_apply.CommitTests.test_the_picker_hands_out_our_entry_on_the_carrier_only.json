@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_the_picker_hands_out_our_entry_on_the_carrier_only"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.05,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_the_picker_hands_out_our_entry_on_the_carrier_only",
+   "cls": "test_apply.CommitTests",
+   "s": 1.973,
+   "outcome": "ok"
+  }
+ ]
+}

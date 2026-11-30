@@ -1,0 +1,24 @@
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/tools/timed_unittest.py", line 59, in <module>
+    main()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/tools/timed_unittest.py", line 44, in main
+    suite = unittest.defaultTestLoader.loadTestsFromNames(names)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/loader.py", line 220, in loadTestsFromNames
+    suites = [self.loadTestsFromName(name, module) for name in names]
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/loader.py", line 220, in <listcomp>
+    suites = [self.loadTestsFromName(name, module) for name in names]
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/loader.py", line 154, in loadTestsFromName
+    module = __import__(module_name)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_lv_update.py", line 14, in <module>
+    import test_apply as T
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 32, in <module>
+    import smc                                                  # noqa: E402
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/imx410-lab/smc.py", line 17, in <module>
+    import reconstruct as RC
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/imx410-lab/offline/reconstruct.py", line 26, in <module>
+    import readout_export as X
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/imx410-lab/readout_export.py", line 16, in <module>
+    import bins
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/imx410-lab/bins.py", line 17, in <module>
+    MODES = {r['mode_id']: r for r in csv.DictReader(open(A))}
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/research/imx410/analysis/imx410_modes.csv'

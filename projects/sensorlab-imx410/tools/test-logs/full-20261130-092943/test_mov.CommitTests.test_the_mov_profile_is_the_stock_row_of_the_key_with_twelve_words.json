@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_mov.CommitTests.test_the_mov_profile_is_the_stock_row_of_the_key_with_twelve_words"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.51,
+ "tests": [
+  {
+   "id": "test_mov.CommitTests.test_the_mov_profile_is_the_stock_row_of_the_key_with_twelve_words",
+   "cls": "test_mov.CommitTests",
+   "s": 2.422,
+   "outcome": "ok"
+  }
+ ]
+}

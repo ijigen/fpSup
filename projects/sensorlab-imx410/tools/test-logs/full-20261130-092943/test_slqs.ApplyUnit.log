@@ -1,0 +1,12 @@
+test_dials_publish_current_fallback_pair_without_leaving_qs (test_slqs.ApplyUnit)
+Real BIN callbacks/commits + fallback veneer; LCD scheduling is not modeled. ... ok
+test_entry_arms_it_and_the_change_events_reach_ap_request (test_slqs.ApplyUnit) ... ok
+test_leave_flushes_the_owed_commit_once_the_descriptor_exists (test_slqs.ApplyUnit) ... ok
+test_playback_controls_and_ui_idle_are_integrated (test_slqs.ApplyUnit) ... ok
+test_sq_test_33_hands_out_the_first_frame_trace_read_only (test_slqs.ApplyUnit)
+v0.7.27test: op 33 a=0 -> the trace inside the apply state, a=1 -> its record count (0: no take yet) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 11.349s
+
+OK

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_af_box.AfBoxTests.test_an_unexpected_imgw_word_is_left_alone"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.32,
+ "tests": [
+  {
+   "id": "test_af_box.AfBoxTests.test_an_unexpected_imgw_word_is_left_alone",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 2.228,
+   "outcome": "ok"
+  }
+ ]
+}

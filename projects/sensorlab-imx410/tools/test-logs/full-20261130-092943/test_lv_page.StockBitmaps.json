@@ -1,0 +1,26 @@
+{
+ "names": [
+  "test_lv_page.StockBitmaps.test_fraction_and_unit_height_gaps_and_feet",
+  "test_lv_page.StockBitmaps.test_medium_is_centred_and_large_is_from_the_left"
+ ],
+ "ran": 2,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.86,
+ "tests": [
+  {
+   "id": "test_lv_page.StockBitmaps.test_fraction_and_unit_height_gaps_and_feet",
+   "cls": "test_lv_page.StockBitmaps",
+   "s": 0.621,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_page.StockBitmaps.test_medium_is_centred_and_large_is_from_the_left",
+   "cls": "test_lv_page.StockBitmaps",
+   "s": 0.017,
+   "outcome": "ok"
+  }
+ ]
+}

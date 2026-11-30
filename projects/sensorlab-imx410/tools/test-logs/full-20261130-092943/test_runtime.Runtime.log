@@ -1,0 +1,8 @@
+test_every_dc_uses_qs_rows_and_always_offers_custom (test_runtime.Runtime) ... ok
+test_recording_guard_does_not_change_selection (test_runtime.Runtime) ... ok
+test_selection_reaches_qs_and_apply_and_invalid_rows_are_rejected (test_runtime.Runtime) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 5.739s
+
+OK

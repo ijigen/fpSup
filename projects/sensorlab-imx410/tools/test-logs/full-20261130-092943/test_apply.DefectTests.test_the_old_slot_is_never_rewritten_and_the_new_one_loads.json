@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.DefectTests.test_the_old_slot_is_never_rewritten_and_the_new_one_loads"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.13,
+ "tests": [
+  {
+   "id": "test_apply.DefectTests.test_the_old_slot_is_never_rewritten_and_the_new_one_loads",
+   "cls": "test_apply.DefectTests",
+   "s": 2.049,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_lv_page.BatchMutant.test_unbatched_inserts_fail_the_insert_test"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.18,
+ "tests": [
+  {
+   "id": "test_lv_page.BatchMutant.test_unbatched_inserts_fail_the_insert_test",
+   "cls": "test_lv_page.BatchMutant",
+   "s": 0.962,
+   "outcome": "ok"
+  }
+ ]
+}

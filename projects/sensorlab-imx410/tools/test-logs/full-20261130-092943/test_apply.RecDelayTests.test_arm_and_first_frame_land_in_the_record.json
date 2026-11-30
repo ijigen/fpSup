@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.RecDelayTests.test_arm_and_first_frame_land_in_the_record"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.51,
+ "tests": [
+  {
+   "id": "test_apply.RecDelayTests.test_arm_and_first_frame_land_in_the_record",
+   "cls": "test_apply.RecDelayTests",
+   "s": 2.419,
+   "outcome": "ok"
+  }
+ ]
+}

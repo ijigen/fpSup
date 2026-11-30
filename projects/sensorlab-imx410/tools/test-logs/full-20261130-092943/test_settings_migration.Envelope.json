@@ -1,0 +1,47 @@
+{
+ "names": [
+  "test_settings_migration.Envelope.test_cli_refuses_to_overwrite_its_source",
+  "test_settings_migration.Envelope.test_default_bytes_match_both_frozen_builds",
+  "test_settings_migration.Envelope.test_invalid_envelopes_fail_closed_before_compile",
+  "test_settings_migration.Envelope.test_only_record_bytes_change_and_source_is_unchanged",
+  "test_settings_migration.Envelope.test_validation_mutations_are_detected"
+ ],
+ "ran": 5,
+ "failures": 0,
+ "errors": 1,
+ "skipped": 0,
+ "ok": false,
+ "wall": 5.41,
+ "tests": [
+  {
+   "id": "test_settings_migration.Envelope.test_cli_refuses_to_overwrite_its_source",
+   "cls": "test_settings_migration.Envelope",
+   "s": 0.006,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_settings_migration.Envelope.test_default_bytes_match_both_frozen_builds",
+   "cls": "test_settings_migration.Envelope",
+   "s": 4.891,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_settings_migration.Envelope.test_invalid_envelopes_fail_closed_before_compile",
+   "cls": "test_settings_migration.Envelope",
+   "s": 0.006,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_settings_migration.Envelope.test_only_record_bytes_change_and_source_is_unchanged",
+   "cls": "test_settings_migration.Envelope",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_settings_migration.Envelope.test_validation_mutations_are_detected",
+   "cls": "test_settings_migration.Envelope",
+   "s": 0.024,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+test_8_and_10_bit_tables_give_their_plane_codes_and_the_stock_black (test_apply.CommitTests)
+0.0.3test (Bei 11-08: 8 / 10-bit CinemaDNG): the record canvas takes the asked table's plane codes -- TAB1 10/10, ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.146s
+
+OK

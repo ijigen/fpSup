@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_site"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 1,
+ "skipped": 0,
+ "ok": false,
+ "wall": 0.35,
+ "tests": [
+  {
+   "id": "unittest.loader._FailedTest.test_site",
+   "cls": "unittest.loader._FailedTest",
+   "s": 0.0,
+   "outcome": "ERROR"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+test_layout_timing_words (test_api5.Api5)
+API 6 qsc_api.timing: the first layout load's phases in order (a +1000 us tick), then max / last / count ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.913s
+
+OK

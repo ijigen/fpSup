@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_mov.RouteTests.test_never_a_switch_for_any_setting_at_standby_and_at_rec"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 5.4,
+ "tests": [
+  {
+   "id": "test_mov.RouteTests.test_never_a_switch_for_any_setting_at_standby_and_at_rec",
+   "cls": "test_mov.RouteTests",
+   "s": 5.314,
+   "outcome": "ok"
+  }
+ ]
+}

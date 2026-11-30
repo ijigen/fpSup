@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_runtime.MenuBridge.test_mov_locks_sensor_rows_and_dng_unlocks"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.72,
+ "tests": [
+  {
+   "id": "test_runtime.MenuBridge.test_mov_locks_sensor_rows_and_dng_unlocks",
+   "cls": "test_runtime.MenuBridge",
+   "s": 4.409,
+   "outcome": "ok"
+  }
+ ]
+}

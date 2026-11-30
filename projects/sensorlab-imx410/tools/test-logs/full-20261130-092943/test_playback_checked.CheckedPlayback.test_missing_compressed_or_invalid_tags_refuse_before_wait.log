@@ -1,0 +1,6 @@
+test_missing_compressed_or_invalid_tags_refuse_before_wait (test_playback_checked.CheckedPlayback) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.656s
+
+OK

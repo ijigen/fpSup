@@ -1,0 +1,6 @@
+test_one_record_per_hook_call_with_every_word_from_its_address (test_blk_snap.HookTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.242s
+
+OK

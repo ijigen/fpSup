@@ -1,0 +1,11 @@
+test_dial_range_and_dial_on (test_qs_page.KeyClips) ... ok
+test_headphone_closing_key (test_qs_page.KeyClips)
+keyEvent '48' (the headphone volume) is on at 48 and off from 49 on; ... ok
+test_only_our_key_event_is_live_on_every_new_id (test_qs_page.KeyClips) ... ok
+test_stock_ids_keep_their_key_events (test_qs_page.KeyClips) ... ok
+test_the_model_reproduces_the_live_bug_on_the_stock_page (test_qs_page.KeyClips) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 11.127s
+
+OK

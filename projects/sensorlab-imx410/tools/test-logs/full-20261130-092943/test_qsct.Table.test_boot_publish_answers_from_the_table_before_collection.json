@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_boot_publish_answers_from_the_table_before_collection"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.24,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_boot_publish_answers_from_the_table_before_collection",
+   "cls": "test_qsct.Table",
+   "s": 1.916,
+   "outcome": "ok"
+  }
+ ]
+}

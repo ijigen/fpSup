@@ -1,0 +1,130 @@
+test_page_reference (test_slqs.QRPayload)
+the page's qrPack (node) = the Python reference ... ok
+test_reference_crc_and_layout (test_slqs.QRPayload)
+the Python reference itself: CRC-8/SMBUS check value, 213 data bits, 37 chars, the URL length ... ok
+test_flat_image_needs_no_relocation (test_slqs.Build) ... ERROR
+test_header_name_and_file_name_come_from_names_v4 (test_slqs.Build) ... ok
+test_link_refuses_what_needs_a_load_relocation (test_slqs.Build) ... ok
+test_recorded_bits_and_native_width_marks (test_slqs.Preview)
+v0.5.1test (Bei 10-30): FORMAT shows the RECORDED bits -- 14bit only for a true 1:1 14-bit recipe, 12bit for a ... ok
+test_default_pick_examples (test_slqs.Preview)
+Bei 10-29 / 10-30: the bits step compares the RECORDED bits, so HD 2K 29.97 / 59.94 / 90 -> 12b 3x3 (the scaled ... ok
+test_s16_back_to_hd_is_the_spec (test_slqs.Preview)
+live6: S16 -> HD came back with RES 6K / FPS 48.  The page does the same: RES +1 on S16 picked the x1 ratio ... ok
+test_sequences_reach_what_they_name (test_slqs.Preview)
+the scripts reach the states the review asked for (else a passing comparison proves little) ... ok
+test_00 (test_slqs.Preview) ... ERROR
+test_12 (test_slqs.Preview) ... ERROR
+test_qs_open (test_slqs.Tiles) ... ERROR
+test_mbps_footer_short (test_slqs.QR)
+live6: item 1 overflowed its box; now "UHS-II" / "91%/42%" (and "—" when lossless refuses) ... ERROR
+
+======================================================================
+ERROR: test_flat_image_needs_no_relocation (test_slqs.Build)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_slqs.py", line 973, in test_flat_image_needs_no_relocation
+    import slm_page
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/menu/slm_page.py", line 21, in <module>
+    import sl_lists as CSV
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/open-gate/build/sl_lists.py", line 37, in <module>
+    import imx410_plan as PL       # noqa: E402
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/open-gate/build/imx410_plan.py", line 519, in <module>
+    PROFILE = _profile()          # 底列:私有 id 指向它那一列(預設 = p83,OG3K 已驗證)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/open-gate/build/imx410_plan.py", line 516, in _profile
+    return pick_profile((r[R_RECW], r[R_RECH]))[0]
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/open-gate/build/imx410_block.py", line 582, in pick_profile
+    rows = _param_rows()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/open-gate/build/imx410_block.py", line 547, in _param_rows
+    for r in _param_json()["rows"]:
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/open-gate/build/imx410_block.py", line 537, in _param_json
+    return json.loads((root / _PROFILE_JSON).read_text())
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1256, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/research/other/external/FP3K-technical-handoff-2026-09-10/analysis/firmware/raw-profiles.json'
+
+======================================================================
+ERROR: test_00 (test_slqs.Preview)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_slqs.py", line 470, in test_00
+    def test_00(self): self.run_seq(0)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_slqs.py", line 466, in run_seq
+    c = boot()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_slqs.py", line 120, in boot
+    c.layout()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/test_qsct.py", line 354, in layout
+    r0, sp = self.call(LAY_SITE, r0=LAYOUT, thumb=True, sp=T3.STACK - 0x1004)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/test_qsct.py", line 325, in call
+    TC.emu_start(mu, pc | (1 if thumb else 0), T3.DONE, 20_000_000)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/testcache.py", line 266, in emu_start
+    mu.emu_start(begin, until, **kw)
+  File "/Users/dido/Library/Python/3.9/lib/python/site-packages/unicorn/unicorn_py3/unicorn.py", line 766, in emu_start
+    raise UcError(status)
+unicorn.unicorn_py3.unicorn.UcError: Invalid memory read (UC_ERR_READ_UNMAPPED)
+
+======================================================================
+ERROR: test_12 (test_slqs.Preview)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_slqs.py", line 483, in test_12
+    def test_12(self): self.run_seq(12)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_slqs.py", line 466, in run_seq
+    c = boot()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_slqs.py", line 120, in boot
+    c.layout()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/test_qsct.py", line 354, in layout
+    r0, sp = self.call(LAY_SITE, r0=LAYOUT, thumb=True, sp=T3.STACK - 0x1004)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/test_qsct.py", line 325, in call
+    TC.emu_start(mu, pc | (1 if thumb else 0), T3.DONE, 20_000_000)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/testcache.py", line 266, in emu_start
+    mu.emu_start(begin, until, **kw)
+  File "/Users/dido/Library/Python/3.9/lib/python/site-packages/unicorn/unicorn_py3/unicorn.py", line 766, in emu_start
+    raise UcError(status)
+unicorn.unicorn_py3.unicorn.UcError: Invalid memory read (UC_ERR_READ_UNMAPPED)
+
+======================================================================
+ERROR: test_qs_open (test_slqs.Tiles)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_slqs.py", line 708, in test_qs_open
+    c = boot()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_slqs.py", line 120, in boot
+    c.layout()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/test_qsct.py", line 354, in layout
+    r0, sp = self.call(LAY_SITE, r0=LAYOUT, thumb=True, sp=T3.STACK - 0x1004)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/test_qsct.py", line 325, in call
+    TC.emu_start(mu, pc | (1 if thumb else 0), T3.DONE, 20_000_000)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/testcache.py", line 266, in emu_start
+    mu.emu_start(begin, until, **kw)
+  File "/Users/dido/Library/Python/3.9/lib/python/site-packages/unicorn/unicorn_py3/unicorn.py", line 766, in emu_start
+    raise UcError(status)
+unicorn.unicorn_py3.unicorn.UcError: Invalid memory read (UC_ERR_READ_UNMAPPED)
+
+======================================================================
+ERROR: test_mbps_footer_short (test_slqs.QR)
+live6: item 1 overflowed its box; now "UHS-II" / "91%/42%" (and "—" when lossless refuses)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_slqs.py", line 1816, in test_mbps_footer_short
+    c = boot()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_slqs.py", line 120, in boot
+    c.layout()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/test_qsct.py", line 354, in layout
+    r0, sp = self.call(LAY_SITE, r0=LAYOUT, thumb=True, sp=T3.STACK - 0x1004)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/test_qsct.py", line 325, in call
+    TC.emu_start(mu, pc | (1 if thumb else 0), T3.DONE, 20_000_000)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/testcache.py", line 266, in emu_start
+    mu.emu_start(begin, until, **kw)
+  File "/Users/dido/Library/Python/3.9/lib/python/site-packages/unicorn/unicorn_py3/unicorn.py", line 766, in emu_start
+    raise UcError(status)
+unicorn.unicorn_py3.unicorn.UcError: Invalid memory read (UC_ERR_READ_UNMAPPED)
+
+----------------------------------------------------------------------
+Ran 13 tests in 7.253s
+
+FAILED (errors=5)

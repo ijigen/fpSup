@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_mov.RouteTests.test_the_old_slot_after_a_commit"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.13,
+ "tests": [
+  {
+   "id": "test_mov.RouteTests.test_the_old_slot_after_a_commit",
+   "cls": "test_mov.RouteTests",
+   "s": 1.983,
+   "outcome": "ok"
+  }
+ ]
+}

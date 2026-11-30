@@ -1,0 +1,8 @@
+test_every_blk_snap_line_is_behind_the_flag (test_blk_snap.BuildTests)
+the product (and the two older TEST builds) with every AP_BLK_SNAP_TEST block removed give the same ARM ... ok
+test_the_build_json_layout_is_the_decoders_and_the_tests (test_blk_snap.BuildTests) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 9.808s
+
+OK

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.EditorPages.test_sixteen_functions_incl_the_twin_overwrites"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.35,
+ "tests": [
+  {
+   "id": "test_qsct.EditorPages.test_sixteen_functions_incl_the_twin_overwrites",
+   "cls": "test_qsct.EditorPages",
+   "s": 2.061,
+   "outcome": "ok"
+  }
+ ]
+}

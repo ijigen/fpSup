@@ -1,0 +1,6 @@
+test_the_irq_site_calls_nothing_and_writes_only_the_trace (test_apply.FirstFrameTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.247s
+
+OK

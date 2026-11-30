@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.FirstFrameTests.test_the_digest_reads_exactly_its_addresses_uncached"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.4,
+ "tests": [
+  {
+   "id": "test_apply.FirstFrameTests.test_the_digest_reads_exactly_its_addresses_uncached",
+   "cls": "test_apply.FirstFrameTests",
+   "s": 2.312,
+   "outcome": "ok"
+  }
+ ]
+}

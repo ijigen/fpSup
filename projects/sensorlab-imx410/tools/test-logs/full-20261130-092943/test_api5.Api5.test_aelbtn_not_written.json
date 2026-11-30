@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_aelbtn_not_written"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 7.01,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_aelbtn_not_written",
+   "cls": "test_api5.Api5",
+   "s": 6.67,
+   "outcome": "ok"
+  }
+ ]
+}

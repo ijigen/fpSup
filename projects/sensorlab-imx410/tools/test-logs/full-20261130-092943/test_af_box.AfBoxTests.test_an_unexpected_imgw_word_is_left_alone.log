@@ -1,0 +1,7 @@
+test_an_unexpected_imgw_word_is_left_alone (test_af_box.AfBoxTests)
+entered AT the site with the stack as the function has it there, except imgW (sp+0x9C) is not D_w: the ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.228s
+
+OK

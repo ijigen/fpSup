@@ -1,0 +1,33 @@
+{
+ "names": [
+  "test_apply.CalcTests",
+  "test_apply.SourceTests",
+  "test_apply.PoolTests"
+ ],
+ "ran": 3,
+ "failures": 0,
+ "errors": 3,
+ "skipped": 0,
+ "ok": false,
+ "wall": 0.25,
+ "tests": [
+  {
+   "id": "unittest.loader._FailedTest.test_apply",
+   "cls": "unittest.loader._FailedTest",
+   "s": 0.0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "unittest.loader._FailedTest.test_apply",
+   "cls": "unittest.loader._FailedTest",
+   "s": 0.0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "unittest.loader._FailedTest.test_apply",
+   "cls": "unittest.loader._FailedTest",
+   "s": 0.0,
+   "outcome": "ERROR"
+  }
+ ]
+}

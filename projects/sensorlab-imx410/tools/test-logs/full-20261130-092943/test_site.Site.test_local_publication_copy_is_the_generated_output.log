@@ -1,0 +1,6 @@
+test_local_publication_copy_is_the_generated_output (test_site.Site) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.628s
+
+OK

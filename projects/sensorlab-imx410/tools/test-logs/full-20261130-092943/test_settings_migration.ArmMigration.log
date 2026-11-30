@@ -1,0 +1,44 @@
+test_actual_loader_loads_exact_selection_and_qs_slots (test_settings_migration.ArmMigration) ... ERROR
+test_changed_stock_placeholder_remains_owned_by_user (test_settings_migration.ArmMigration) ... ERROR
+test_corrupt_runtime_records_are_rejected_by_real_c (test_settings_migration.ArmMigration) ... ERROR
+
+======================================================================
+ERROR: test_actual_loader_loads_exact_selection_and_qs_slots (test_settings_migration.ArmMigration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_settings_migration.py", line 257, in test_actual_loader_loads_exact_selection_and_qs_slots
+    d = builds()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_settings_migration.py", line 55, in builds
+    default_matches_frozen=default[0] == (FROZEN / mod.file_name()).read_bytes(),
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1249, in read_bytes
+    with self.open(mode='rb') as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test-fixtures/settings-migration/frozen/SensorLab-IMX410_v0.1.1test.BIN'
+
+======================================================================
+ERROR: test_changed_stock_placeholder_remains_owned_by_user (test_settings_migration.ArmMigration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_settings_migration.py", line 312, in test_changed_stock_placeholder_remains_owned_by_user
+    c, original = arm_boot(stale=9)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_settings_migration.py", line 62, in arm_boot
+    qc = bytearray(d['QSCT']['migrated'][0])
+KeyError: 'QSCT'
+
+======================================================================
+ERROR: test_corrupt_runtime_records_are_rejected_by_real_c (test_settings_migration.ArmMigration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_settings_migration.py", line 303, in test_corrupt_runtime_records_are_rejected_by_real_c
+    c, original = arm_boot(corrupt=True)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_settings_migration.py", line 62, in arm_boot
+    qc = bytearray(d['QSCT']['migrated'][0])
+KeyError: 'QSCT'
+
+----------------------------------------------------------------------
+Ran 3 tests in 6.146s
+
+FAILED (errors=3)

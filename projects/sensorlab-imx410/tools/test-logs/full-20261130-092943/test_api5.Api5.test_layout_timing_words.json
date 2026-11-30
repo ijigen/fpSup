@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_layout_timing_words"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.33,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_layout_timing_words",
+   "cls": "test_api5.Api5",
+   "s": 1.913,
+   "outcome": "ok"
+  }
+ ]
+}

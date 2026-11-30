@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_runtime.FirstMenu.test_playback_page_frame_applied_at_the_first_menu"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.04,
+ "tests": [
+  {
+   "id": "test_runtime.FirstMenu.test_playback_page_frame_applied_at_the_first_menu",
+   "cls": "test_runtime.FirstMenu",
+   "s": 2.662,
+   "outcome": "ok"
+  }
+ ]
+}

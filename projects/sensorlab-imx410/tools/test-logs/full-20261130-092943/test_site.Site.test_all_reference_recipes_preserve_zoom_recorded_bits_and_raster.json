@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_site.Site.test_all_reference_recipes_preserve_zoom_recorded_bits_and_raster"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.32,
+ "tests": [
+  {
+   "id": "test_site.Site.test_all_reference_recipes_preserve_zoom_recorded_bits_and_raster",
+   "cls": "test_site.Site",
+   "s": 0.972,
+   "outcome": "ok"
+  }
+ ]
+}

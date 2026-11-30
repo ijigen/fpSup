@@ -1,0 +1,7 @@
+test_retry_object (test_qs_page.StockForm)
+the retry's page side: an object of ours whose any-change event on QSC_Rt writes QSC_Key <- 7 (what ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 6.225s
+
+OK

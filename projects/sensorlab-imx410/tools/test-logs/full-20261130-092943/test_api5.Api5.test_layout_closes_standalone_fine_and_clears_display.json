@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_layout_closes_standalone_fine_and_clears_display"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.3,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_layout_closes_standalone_fine_and_clears_display",
+   "cls": "test_api5.Api5",
+   "s": 2.85,
+   "outcome": "ok"
+  }
+ ]
+}

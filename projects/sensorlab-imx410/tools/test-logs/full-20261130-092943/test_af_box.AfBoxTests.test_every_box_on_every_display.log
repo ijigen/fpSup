@@ -1,0 +1,7 @@
+test_every_box_on_every_display (test_af_box.AfBoxTests)
+a pair whose imgH wraps on that display is converted on both axes; every other one is the ROM bit for bit ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 8.082s
+
+OK

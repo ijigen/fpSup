@@ -1,0 +1,65 @@
+test_each_compiled_mutant_fails_its_contract_assertion (test_runtime_mutations.Mutations) ... caught compiled mutant: request survives return to menu
+caught compiled mutant: recording guard omitted
+caught compiled mutant: self updates subscribed instead of confirmation
+caught compiled mutant: private refresh pulse ignored
+caught compiled mutant: menu pick pushes synchronously (v0.7.0test)
+caught compiled mutant: menu pick commits in the event
+caught compiled mutant: menu pick rewrites the models in the event
+caught compiled mutant: menu pick never applied at leave
+caught compiled mutant: format event rewrites the models
+caught compiled mutant: stale row after an earlier pick not checked
+caught compiled mutant: native format callback slot claimed
+caught compiled mutant: FPS CUSTOM opens on the FPS tile, not FINE
+caught compiled mutant: FPS CUSTOM still asks for fine mode
+caught compiled mutant: first-MENU setup builds the models twice
+caught compiled mutant: first leave times not kept
+caught compiled mutant: 4-digit FPS row text sent as a string id
+caught compiled mutant: menu pack loaded without binding the texts again
+caught compiled mutant: live-view rate written into the bank the GUI is showing
+caught compiled mutant: live-view decimals dropped
+caught compiled mutant: live-view decimals drawn in the integer font
+caught compiled mutant: live-view decimals start at the point
+caught compiled mutant: live-view decimal point not drawn
+caught compiled mutant: live-view decimal point after an integer rate
+caught compiled mutant: live-view large page point from the medium font
+caught compiled mutant: live-view large page drawn with the medium digits
+caught compiled mutant: live-view image markup not bottom-aligned
+caught compiled mutant: live-view slot ignores the decimals
+caught compiled mutant: live-view slot ignores the digit count
+caught compiled mutant: live-view text that is not a number drawn
+caught compiled mutant: live-view integer of five digits drawn
+caught compiled mutant: live-view decimals the page has no shape for drawn
+caught compiled mutant: live-view rate ending in a point drawn
+caught compiled mutant: live-view rejected text leaves the buffers
+caught compiled mutant: live-view group it left not blanked
+caught compiled mutant: live-view left group blanked on two variables only
+caught compiled mutant: live-view slot in use not remembered
+caught compiled mutant: live-view unit never posted
+caught compiled mutant: live-view unit posted on every publish
+caught compiled mutant: live-view unit posted to the decimals variable
+caught compiled mutant: live-view decimals posted to the integer variable
+caught compiled mutant: live-view decimals posted from the bank the GUI is showing
+caught compiled mutant: live-view large page built as the medium page
+caught compiled mutant: live-view unit variables never defined
+caught compiled mutant: live-view texts posted past our share of the GUI text arena
+caught compiled mutant: held-back live-view texts not counted
+caught compiled mutant: summary text posted past our share
+caught compiled mutant: no stock reserve in the text arena
+caught compiled mutant: the reserve is never given up
+caught compiled mutant: the reserve given up a round early
+caught compiled mutant: arena fill read at the wrong word
+caught compiled mutant: no round asked for held-back texts
+caught compiled mutant: a round asked for although nothing was held back
+caught compiled mutant: the again callback posts nothing
+caught compiled mutant: again flag never cleared
+caught compiled mutant: again rounds not counted
+caught compiled mutant: again callback never registered
+caught compiled mutant: live-view slot noted although its texts were held back
+caught compiled mutant: live-view pages never installed
+caught compiled mutant: pause not honoured
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 260.147s
+
+OK

@@ -1,0 +1,9 @@
+test_page_reference (test_slqs.QRPayload)
+the page's qrPack (node) = the Python reference ... ok
+test_reference_crc_and_layout (test_slqs.QRPayload)
+the Python reference itself: CRC-8/SMBUS check value, 213 data bits, 37 chars, the URL length ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.182s
+
+OK

@@ -1,0 +1,6 @@
+test_before_collection_every_record_passes (test_qs_page.Release) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.532s
+
+OK

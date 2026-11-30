@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_a_tall_record_gets_a_narrow_lv_box"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.96,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_a_tall_record_gets_a_narrow_lv_box",
+   "cls": "test_apply.CommitTests",
+   "s": 1.842,
+   "outcome": "ok"
+  }
+ ]
+}

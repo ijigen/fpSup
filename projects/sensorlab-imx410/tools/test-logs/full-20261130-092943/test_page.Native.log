@@ -1,0 +1,8 @@
+test_arm_fpui_stock_composes_both_pages_and_guards_reinstall (test_page.Native) ... ok
+test_guard_failure_publishes_neither_page (test_page.Native) ... ok
+test_native_firmware_parses_both_pages (test_page.Native) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 25.207s
+
+OK

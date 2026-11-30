@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.Preview.test_recipe_line_has_no_visible_suffix_and_one_decimal_rs"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.52,
+ "tests": [
+  {
+   "id": "test_slqs.Preview.test_recipe_line_has_no_visible_suffix_and_one_decimal_rs",
+   "cls": "test_slqs.Preview",
+   "s": 0.005,
+   "outcome": "ok"
+  }
+ ]
+}

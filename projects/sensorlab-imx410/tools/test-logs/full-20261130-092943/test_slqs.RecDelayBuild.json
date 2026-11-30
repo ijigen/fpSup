@@ -1,0 +1,26 @@
+{
+ "names": [
+  "test_slqs.RecDelayBuild.test_product_build_leaves_the_site",
+  "test_slqs.RecDelayBuild.test_test_build_hooks_journals_and_restores"
+ ],
+ "ran": 2,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 6.63,
+ "tests": [
+  {
+   "id": "test_slqs.RecDelayBuild.test_product_build_leaves_the_site",
+   "cls": "test_slqs.RecDelayBuild",
+   "s": 2.011,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.RecDelayBuild.test_test_build_hooks_journals_and_restores",
+   "cls": "test_slqs.RecDelayBuild",
+   "s": 1.236,
+   "outcome": "ok"
+  }
+ ]
+}

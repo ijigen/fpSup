@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_runtime.FirstMenu.test_live_view_frame_rate_moves_between_slots"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.17,
+ "tests": [
+  {
+   "id": "test_runtime.FirstMenu.test_live_view_frame_rate_moves_between_slots",
+   "cls": "test_runtime.FirstMenu",
+   "s": 3.842,
+   "outcome": "ok"
+  }
+ ]
+}

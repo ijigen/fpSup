@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.Preview.test_recorded_bits_and_native_width_marks"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.36,
+ "tests": [
+  {
+   "id": "test_slqs.Preview.test_recorded_bits_and_native_width_marks",
+   "cls": "test_slqs.Preview",
+   "s": 0.001,
+   "outcome": "ok"
+  }
+ ]
+}

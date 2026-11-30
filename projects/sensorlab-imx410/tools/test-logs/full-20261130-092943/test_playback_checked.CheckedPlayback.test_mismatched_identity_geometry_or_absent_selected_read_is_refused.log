@@ -1,0 +1,6 @@
+test_mismatched_identity_geometry_or_absent_selected_read_is_refused (test_playback_checked.CheckedPlayback) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.427s
+
+OK

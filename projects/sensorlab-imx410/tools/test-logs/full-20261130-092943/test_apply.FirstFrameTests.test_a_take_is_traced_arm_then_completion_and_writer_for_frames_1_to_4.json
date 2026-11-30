@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.FirstFrameTests.test_a_take_is_traced_arm_then_completion_and_writer_for_frames_1_to_4"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.23,
+ "tests": [
+  {
+   "id": "test_apply.FirstFrameTests.test_a_take_is_traced_arm_then_completion_and_writer_for_frames_1_to_4",
+   "cls": "test_apply.FirstFrameTests",
+   "s": 2.15,
+   "outcome": "ok"
+  }
+ ]
+}

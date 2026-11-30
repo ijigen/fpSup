@@ -1,0 +1,6 @@
+test_default_scale_is_written_for_anamorphic_recipes_and_read_back (test_apply.PlaybackTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.699s
+
+OK

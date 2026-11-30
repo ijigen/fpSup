@@ -1,0 +1,6 @@
+test_recording_starting_inside_the_commit_leaves_stock_and_owes (test_apply.TransactionTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.887s
+
+OK

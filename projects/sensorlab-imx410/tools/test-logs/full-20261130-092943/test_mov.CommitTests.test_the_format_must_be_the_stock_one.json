@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_mov.CommitTests.test_the_format_must_be_the_stock_one"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.27,
+ "tests": [
+  {
+   "id": "test_mov.CommitTests.test_the_format_must_be_the_stock_one",
+   "cls": "test_mov.CommitTests",
+   "s": 2.177,
+   "outcome": "ok"
+  }
+ ]
+}

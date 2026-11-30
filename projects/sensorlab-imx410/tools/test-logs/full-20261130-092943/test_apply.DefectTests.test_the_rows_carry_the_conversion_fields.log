@@ -1,0 +1,7 @@
+test_the_rows_carry_the_conversion_fields (test_apply.DefectTests)
+step 1: core's R68 (mode_rules) already has +08 = 1, +0C = 97 (0x61) and the window / types / offsets ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.815s
+
+OK

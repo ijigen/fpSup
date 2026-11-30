@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_early_table_dropped_when_the_functions_fail"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.06,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_early_table_dropped_when_the_functions_fail",
+   "cls": "test_qsct.Table",
+   "s": 0.793,
+   "outcome": "ok"
+  }
+ ]
+}

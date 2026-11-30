@@ -1,0 +1,6 @@
+test_first_layout_writes_each_native_model_once_and_times_leave (test_runtime.FirstMenu) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.052s
+
+OK

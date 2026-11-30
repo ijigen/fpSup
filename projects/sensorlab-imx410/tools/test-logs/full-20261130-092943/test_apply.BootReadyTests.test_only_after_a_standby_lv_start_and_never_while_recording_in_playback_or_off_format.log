@@ -1,0 +1,22 @@
+test_only_after_a_standby_lv_start_and_never_while_recording_in_playback_or_off_format (test_apply.BootReadyTests) ... ERROR
+
+======================================================================
+ERROR: test_only_after_a_standby_lv_start_and_never_while_recording_in_playback_or_off_format (test_apply.BootReadyTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 1931, in test_only_after_a_standby_lv_start_and_never_while_recording_in_playback_or_off_format
+    cam.open_clip(dng_tags(DNG_DIR / 'A001_261_000001.DNG'))
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 1463, in dng_tags
+    d = pathlib.Path(path).read_bytes()[:200000]
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1249, in read_bytes
+    with self.open(mode='rb') as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/qs-container/validation/2026-10-30-apply1/dng/A001_261_000001.DNG'
+
+----------------------------------------------------------------------
+Ran 1 test in 1.237s
+
+FAILED (errors=1)

@@ -1,0 +1,7281 @@
+{
+ "tier": "full",
+ "wall": 3134.1,
+ "warm": 7.4,
+ "workers": 10,
+ "strict": false,
+ "suites": {
+  "mutant:slqs": {
+   "jobs": 135,
+   "ran": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 14549.538798809052,
+   "failed_jobs": 3
+  },
+  "script:core": {
+   "jobs": 1,
+   "ran": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 189.79800605773926,
+   "failed_jobs": 0
+  },
+  "mutant:qsc": {
+   "jobs": 67,
+   "ran": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 1039.2655527591705,
+   "failed_jobs": 0
+  },
+  "mutant:qsc-page": {
+   "jobs": 128,
+   "ran": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 6088.179718971252,
+   "failed_jobs": 17
+  },
+  "mutant:apply": {
+   "jobs": 165,
+   "ran": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 1311.6021168231964,
+   "failed_jobs": 1
+  },
+  "mutant:blk-plan": {
+   "jobs": 1,
+   "ran": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 2.872493028640747,
+   "failed_jobs": 0
+  },
+  "mutant:lv-fit": {
+   "jobs": 1,
+   "ran": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 18.21835684776306,
+   "failed_jobs": 0
+  },
+  "mutant:blk-snap": {
+   "jobs": 1,
+   "ran": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 26.12820792198181,
+   "failed_jobs": 0
+  },
+  "mutant:core": {
+   "jobs": 97,
+   "ran": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 4624.851366519928,
+   "failed_jobs": 0
+  },
+  "mutant:blv": {
+   "jobs": 1,
+   "ran": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 50.876548051834106,
+   "failed_jobs": 0
+  },
+  "mutant:mov": {
+   "jobs": 1,
+   "ran": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 201.0501492023468,
+   "failed_jobs": 0
+  },
+  "mutant:menu": {
+   "jobs": 1,
+   "ran": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 6.16294002532959,
+   "failed_jobs": 0
+  },
+  "unit:slqs": {
+   "jobs": 68,
+   "ran": 84,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 434.05399680137634,
+   "failed_jobs": 0
+  },
+  "unit:lv-routes": {
+   "jobs": 1,
+   "ran": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 2.5820400714874268,
+   "failed_jobs": 0
+  },
+  "unit:lv-branches": {
+   "jobs": 1,
+   "ran": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 4.271045207977295,
+   "failed_jobs": 0
+  },
+  "unit:pb-entry": {
+   "jobs": 1,
+   "ran": 5,
+   "failures": 1,
+   "errors": 5,
+   "skipped": 0,
+   "cpu": 2.1126649379730225,
+   "failed_jobs": 1
+  },
+  "unit:lv-outer": {
+   "jobs": 1,
+   "ran": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 2.6630609035491943,
+   "failed_jobs": 0
+  },
+  "unit:blk-snap": {
+   "jobs": 10,
+   "ran": 18,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 23.80098056793213,
+   "failed_jobs": 0
+  },
+  "unit:qsc-page": {
+   "jobs": 38,
+   "ran": 75,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "cpu": 205.52980494499207,
+   "failed_jobs": 0
+  },
+  "unit:hirate-preview": {
+   "jobs": 1,
+   "ran": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 4.407628059387207,
+   "failed_jobs": 0
+  },
+  "unit:apply": {
+   "jobs": 80,
+   "ran": 92,
+   "failures": 0,
+   "errors": 10,
+   "skipped": 0,
+   "cpu": 182.11265206336975,
+   "failed_jobs": 9
+  },
+  "unit:mov": {
+   "jobs": 19,
+   "ran": 28,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 71.90007901191711,
+   "failed_jobs": 0
+  },
+  "unit:ui-layers": {
+   "jobs": 1,
+   "ran": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 3.120640993118286,
+   "failed_jobs": 0
+  },
+  "unit:settings-migration": {
+   "jobs": 4,
+   "ran": 10,
+   "failures": 0,
+   "errors": 5,
+   "skipped": 0,
+   "cpu": 28.643834114074707,
+   "failed_jobs": 3
+  },
+  "unit:af-box": {
+   "jobs": 12,
+   "ran": 12,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 35.64783596992493,
+   "failed_jobs": 0
+  },
+  "unit:lv-update": {
+   "jobs": 7,
+   "ran": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 22.09305763244629,
+   "failed_jobs": 0
+  },
+  "unit:lv-fit": {
+   "jobs": 2,
+   "ran": 12,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 3.3793699741363525,
+   "failed_jobs": 0
+  },
+  "unit:pb-page": {
+   "jobs": 1,
+   "ran": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 1.8774669170379639,
+   "failed_jobs": 0
+  },
+  "unit:hirate-route": {
+   "jobs": 1,
+   "ran": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 3.6600842475891113,
+   "failed_jobs": 0
+  },
+  "unit:blv": {
+   "jobs": 12,
+   "ran": 12,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 36.302576780319214,
+   "failed_jobs": 0
+  },
+  "unit:pb-ring": {
+   "jobs": 1,
+   "ran": 4,
+   "failures": 0,
+   "errors": 2,
+   "skipped": 0,
+   "cpu": 14.107931137084961,
+   "failed_jobs": 1
+  },
+  "unit:dc-steps": {
+   "jobs": 1,
+   "ran": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 23.013478994369507,
+   "failed_jobs": 0
+  },
+  "unit:pb-raw14": {
+   "jobs": 1,
+   "ran": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 3.5001659393310547,
+   "failed_jobs": 0
+  },
+  "unit:qsc": {
+   "jobs": 42,
+   "ran": 45,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 63.65616726875305,
+   "failed_jobs": 0
+  },
+  "unit:menu-runtime": {
+   "jobs": 21,
+   "ran": 23,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 105.00999140739441,
+   "failed_jobs": 0
+  },
+  "unit:site": {
+   "jobs": 9,
+   "ran": 9,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 17.962014198303223,
+   "failed_jobs": 0
+  },
+  "unit:qr-present": {
+   "jobs": 1,
+   "ran": 3,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 8.71512484550476,
+   "failed_jobs": 0
+  },
+  "unit:menu-lv-page": {
+   "jobs": 12,
+   "ran": 13,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 95.38791537284851,
+   "failed_jobs": 0
+  },
+  "unit:menu-page": {
+   "jobs": 2,
+   "ran": 13,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 28.210752964019775,
+   "failed_jobs": 0
+  },
+  "unit:pb-checked": {
+   "jobs": 10,
+   "ran": 10,
+   "failures": 1,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 15.688239812850952,
+   "failed_jobs": 1
+  },
+  "unit:qsc-api5": {
+   "jobs": 17,
+   "ran": 17,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 59.77757525444031,
+   "failed_jobs": 0
+  },
+  "unit:menu": {
+   "jobs": 4,
+   "ran": 15,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 1.2909283638000488,
+   "failed_jobs": 0
+  },
+  "unit:blk-plan": {
+   "jobs": 1,
+   "ran": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 0.5165820121765137,
+   "failed_jobs": 0
+  },
+  "unit:menu-runtime-mutations": {
+   "jobs": 1,
+   "ran": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 260.7610013484955,
+   "failed_jobs": 0
+  }
+ },
+ "jobs": [
+  {
+   "label": "mut:slqs:95",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 368.85
+  },
+  {
+   "label": "mut:slqs:86",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 344.35
+  },
+  {
+   "label": "mut:slqs:61",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 344.06
+  },
+  {
+   "label": "mut:slqs:88",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 337.24
+  },
+  {
+   "label": "mut:slqs:32",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 326.06
+  },
+  {
+   "label": "mut:slqs:33",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 324.69
+  },
+  {
+   "label": "mut:slqs:60",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 297.2
+  },
+  {
+   "label": "mut:slqs:87",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 268.84
+  },
+  {
+   "label": "mut:slqs:124",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 262.85
+  },
+  {
+   "label": "mut:slqs:125",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 261.54
+  },
+  {
+   "label": "mut:slqs:126",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 261.32
+  },
+  {
+   "label": "test_runtime_mutations.Mutations.test_each_compiled_mutant_fails_its_contract_assertion",
+   "suite": "menu-runtime-mutations",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 260.76
+  },
+  {
+   "label": "mut:slqs:122",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 258.66
+  },
+  {
+   "label": "mut:slqs:115",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 247.86
+  },
+  {
+   "label": "mut:slqs:114",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 246.31
+  },
+  {
+   "label": "mut:slqs:68",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 240.83
+  },
+  {
+   "label": "mut:slqs:59",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 236.31
+  },
+  {
+   "label": "mut:slqs:69",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 227.2
+  },
+  {
+   "label": "mut:slqs:57",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 224.56
+  },
+  {
+   "label": "mut:slqs:130",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 223.65
+  },
+  {
+   "label": "mut:slqs:123",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 223.52
+  },
+  {
+   "label": "mut:slqs:67",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 223.49
+  },
+  {
+   "label": "mut:slqs:132",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 223.45
+  },
+  {
+   "label": "mut:slqs:53",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 222.08
+  },
+  {
+   "label": "mut:slqs:79",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 221.89
+  },
+  {
+   "label": "mut:slqs:116",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 220.98
+  },
+  {
+   "label": "mut:slqs:50",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 216.65
+  },
+  {
+   "label": "mut:slqs:49",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 216.4
+  },
+  {
+   "label": "mut:slqs:96",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 213.06
+  },
+  {
+   "label": "mut:slqs:52",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 207.04
+  },
+  {
+   "label": "mut:mov:0",
+   "suite": "mov",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 201.05
+  },
+  {
+   "label": "core:full",
+   "suite": "core",
+   "kind": "script",
+   "rc": 0,
+   "secs": 189.8
+  },
+  {
+   "label": "mut:slqs:121",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 179.63
+  },
+  {
+   "label": "mut:slqs:48",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 158.08
+  },
+  {
+   "label": "mut:slqs:134",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 151.94
+  },
+  {
+   "label": "mut:slqs:58",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 144.42
+  },
+  {
+   "label": "mut:slqs:103",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 141.23
+  },
+  {
+   "label": "mut:slqs:43",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 141.03
+  },
+  {
+   "label": "mut:slqs:78",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 139.78
+  },
+  {
+   "label": "mut:slqs:105",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 136.8
+  },
+  {
+   "label": "mut:qsc-page:47",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 134.94
+  },
+  {
+   "label": "mut:qsc-page:46",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 134.61
+  },
+  {
+   "label": "mut:qsc-page:45",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 134.61
+  },
+  {
+   "label": "mut:slqs:104",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 133.71
+  },
+  {
+   "label": "mut:slqs:99",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 133.01
+  },
+  {
+   "label": "mut:slqs:97",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 132.96
+  },
+  {
+   "label": "mut:qsc-page:44",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 132.29
+  },
+  {
+   "label": "mut:qsc-page:49",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 132.2
+  },
+  {
+   "label": "mut:qsc-page:48",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 131.36
+  },
+  {
+   "label": "mut:slqs:98",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 128.21
+  },
+  {
+   "label": "mut:slqs:44",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 126.32
+  },
+  {
+   "label": "mut:slqs:106",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 126.13
+  },
+  {
+   "label": "mut:qsc-page:50",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 125.34
+  },
+  {
+   "label": "mut:qsc-page:52",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 125.03
+  },
+  {
+   "label": "mut:slqs:107",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 124.39
+  },
+  {
+   "label": "mut:slqs:110",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 121.07
+  },
+  {
+   "label": "mut:slqs:111",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 120.72
+  },
+  {
+   "label": "mut:slqs:42",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 120.02
+  },
+  {
+   "label": "mut:slqs:108",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 119.79
+  },
+  {
+   "label": "mut:slqs:41",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 119.25
+  },
+  {
+   "label": "mut:qsc-page:37",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 119.18
+  },
+  {
+   "label": "mut:slqs:109",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 118.73
+  },
+  {
+   "label": "mut:qsc-page:51",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 117.46
+  },
+  {
+   "label": "mut:slqs:113",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 117.33
+  },
+  {
+   "label": "mut:qsc-page:38",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 116.32
+  },
+  {
+   "label": "mut:slqs:112",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 116.08
+  },
+  {
+   "label": "mut:slqs:102",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 114.37
+  },
+  {
+   "label": "mut:qsc-page:36",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 112.99
+  },
+  {
+   "label": "mut:qsc-page:31",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 107.45
+  },
+  {
+   "label": "mut:qsc-page:5",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 107.44
+  },
+  {
+   "label": "mut:qsc-page:28",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 104.29
+  },
+  {
+   "label": "mut:qsc-page:121",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 104.12
+  },
+  {
+   "label": "mut:qsc-page:53",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 103.89
+  },
+  {
+   "label": "mut:qsc-page:93",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 102.97
+  },
+  {
+   "label": "mut:qsc-page:68",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 101.88
+  },
+  {
+   "label": "mut:slqs:36",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 99.67
+  },
+  {
+   "label": "mut:slqs:28",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 99.19
+  },
+  {
+   "label": "mut:slqs:37",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 98.18
+  },
+  {
+   "label": "mut:slqs:30",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 97.15
+  },
+  {
+   "label": "mut:slqs:29",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 94.52
+  },
+  {
+   "label": "mut:slqs:20",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 93.55
+  },
+  {
+   "label": "mut:qsc-page:29",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 93.39
+  },
+  {
+   "label": "mut:qsc-page:27",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 92.79
+  },
+  {
+   "label": "mut:slqs:34",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 92.0
+  },
+  {
+   "label": "mut:slqs:71",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 91.38
+  },
+  {
+   "label": "mut:qsc-page:25",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 91.23
+  },
+  {
+   "label": "mut:slqs:129",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 89.41
+  },
+  {
+   "label": "mut:qsc-page:15",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 85.79
+  },
+  {
+   "label": "mut:slqs:38",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 85.73
+  },
+  {
+   "label": "mut:qsc-page:33",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 84.71
+  },
+  {
+   "label": "mut:qsc-page:16",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 84.22
+  },
+  {
+   "label": "mut:qsc-page:17",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 83.52
+  },
+  {
+   "label": "mut:slqs:35",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 82.55
+  },
+  {
+   "label": "mut:qsc-page:34",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 81.22
+  },
+  {
+   "label": "mut:qsc-page:118",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 81.05
+  },
+  {
+   "label": "mut:qsc-page:10",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 80.04
+  },
+  {
+   "label": "mut:slqs:23",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 79.46
+  },
+  {
+   "label": "mut:slqs:56",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 78.14
+  },
+  {
+   "label": "mut:slqs:47",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 77.63
+  },
+  {
+   "label": "mut:slqs:62",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 77.56
+  },
+  {
+   "label": "mut:qsc-page:12",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 77.45
+  },
+  {
+   "label": "mut:slqs:76",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 76.76
+  },
+  {
+   "label": "mut:slqs:94",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 76.53
+  },
+  {
+   "label": "mut:qsc-page:13",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 75.41
+  },
+  {
+   "label": "mut:qsc-page:64",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 75.3
+  },
+  {
+   "label": "mut:qsc-page:9",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 75.14
+  },
+  {
+   "label": "mut:qsc-page:0",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 72.88
+  },
+  {
+   "label": "mut:qsc-page:8",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 71.41
+  },
+  {
+   "label": "mut:qsc-page:4",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 71.09
+  },
+  {
+   "label": "mut:slqs:17",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 70.65
+  },
+  {
+   "label": "mut:qsc-page:6",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 70.64
+  },
+  {
+   "label": "mut:slqs:77",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 69.97
+  },
+  {
+   "label": "mut:qsc-page:83",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 68.76
+  },
+  {
+   "label": "mut:slqs:25",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 67.88
+  },
+  {
+   "label": "mut:slqs:21",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 67.54
+  },
+  {
+   "label": "mut:slqs:70",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 66.04
+  },
+  {
+   "label": "mut:slqs:75",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 65.62
+  },
+  {
+   "label": "mut:qsc-page:81",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 65.44
+  },
+  {
+   "label": "mut:slqs:92",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 64.3
+  },
+  {
+   "label": "mut:slqs:51",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 63.8
+  },
+  {
+   "label": "mut:qsc-page:80",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 63.5
+  },
+  {
+   "label": "mut:slqs:131",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 63.44
+  },
+  {
+   "label": "mut:qsc-page:77",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 62.97
+  },
+  {
+   "label": "test_lv_page.Native.test_native_firmware_parses_both_pages",
+   "suite": "menu-lv-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 62.62
+  },
+  {
+   "label": "mut:qsc-page:61",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 62.02
+  },
+  {
+   "label": "mut:qsc-page:76",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 61.27
+  },
+  {
+   "label": "mut:qsc-page:82",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 60.58
+  },
+  {
+   "label": "mut:slqs:46",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 60.49
+  },
+  {
+   "label": "mut:slqs:128",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 59.5
+  },
+  {
+   "label": "mut:qsc-page:122",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 59.19
+  },
+  {
+   "label": "mut:slqs:100",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 59.07
+  },
+  {
+   "label": "mut:slqs:16",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 57.97
+  },
+  {
+   "label": "mut:qsc-page:124",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 57.93
+  },
+  {
+   "label": "mut:qsc-page:123",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 57.75
+  },
+  {
+   "label": "mut:qsc-page:125",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 56.7
+  },
+  {
+   "label": "mut:slqs:72",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 56.32
+  },
+  {
+   "label": "mut:qsc-page:100",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 55.78
+  },
+  {
+   "label": "mut:slqs:55",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 55.63
+  },
+  {
+   "label": "mut:qsc-page:72",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 54.99
+  },
+  {
+   "label": "mut:slqs:45",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 54.31
+  },
+  {
+   "label": "mut:qsc-page:126",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 54.06
+  },
+  {
+   "label": "mut:slqs:54",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 53.94
+  },
+  {
+   "label": "mut:slqs:84",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 53.72
+  },
+  {
+   "label": "mut:slqs:82",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 52.84
+  },
+  {
+   "label": "mut:qsc-page:3",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 52.32
+  },
+  {
+   "label": "mut:slqs:127",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 52.19
+  },
+  {
+   "label": "mut:core:96",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 51.52
+  },
+  {
+   "label": "mut:qsc-page:127",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 51.36
+  },
+  {
+   "label": "mut:qsc-page:1",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 51.33
+  },
+  {
+   "label": "mut:slqs:40",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 51.09
+  },
+  {
+   "label": "mut:slqs:133",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 51.05
+  },
+  {
+   "label": "mut:blv:0",
+   "suite": "blv",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 50.88
+  },
+  {
+   "label": "mut:core:26",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 50.85
+  },
+  {
+   "label": "mut:core:95",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 50.81
+  },
+  {
+   "label": "mut:qsc-page:2",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 50.72
+  },
+  {
+   "label": "mut:slqs:120",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 50.69
+  },
+  {
+   "label": "mut:core:90",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 50.42
+  },
+  {
+   "label": "mut:core:86",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 50.31
+  },
+  {
+   "label": "mut:core:87",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 50.26
+  },
+  {
+   "label": "mut:core:91",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 50.14
+  },
+  {
+   "label": "mut:core:89",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 50.09
+  },
+  {
+   "label": "mut:core:85",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 49.97
+  },
+  {
+   "label": "mut:core:84",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 49.92
+  },
+  {
+   "label": "mut:core:92",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 49.88
+  },
+  {
+   "label": "mut:core:88",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 49.87
+  },
+  {
+   "label": "mut:core:82",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 49.86
+  },
+  {
+   "label": "mut:core:78",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 49.78
+  },
+  {
+   "label": "mut:core:83",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 49.7
+  },
+  {
+   "label": "mut:slqs:118",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 49.42
+  },
+  {
+   "label": "mut:core:79",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 49.4
+  },
+  {
+   "label": "mut:core:93",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 49.3
+  },
+  {
+   "label": "mut:core:59",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 49.23
+  },
+  {
+   "label": "mut:core:61",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 49.16
+  },
+  {
+   "label": "mut:core:57",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 49.15
+  },
+  {
+   "label": "mut:qsc-page:54",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 49.07
+  },
+  {
+   "label": "mut:core:80",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 49.0
+  },
+  {
+   "label": "mut:core:54",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.92
+  },
+  {
+   "label": "mut:core:53",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.86
+  },
+  {
+   "label": "mut:core:55",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.8
+  },
+  {
+   "label": "mut:core:76",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.78
+  },
+  {
+   "label": "mut:core:56",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.74
+  },
+  {
+   "label": "mut:core:60",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.72
+  },
+  {
+   "label": "mut:core:81",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.64
+  },
+  {
+   "label": "mut:core:77",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.61
+  },
+  {
+   "label": "mut:slqs:119",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.6
+  },
+  {
+   "label": "mut:core:62",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.4
+  },
+  {
+   "label": "mut:core:75",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.38
+  },
+  {
+   "label": "mut:core:48",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.34
+  },
+  {
+   "label": "mut:core:94",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.29
+  },
+  {
+   "label": "mut:core:63",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.18
+  },
+  {
+   "label": "mut:slqs:117",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.08
+  },
+  {
+   "label": "mut:core:64",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.08
+  },
+  {
+   "label": "mut:core:47",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 48.07
+  },
+  {
+   "label": "mut:qsc-page:55",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.95
+  },
+  {
+   "label": "mut:core:51",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.94
+  },
+  {
+   "label": "mut:core:58",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.82
+  },
+  {
+   "label": "mut:core:49",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.82
+  },
+  {
+   "label": "mut:core:69",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.81
+  },
+  {
+   "label": "mut:core:52",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.76
+  },
+  {
+   "label": "mut:core:65",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.73
+  },
+  {
+   "label": "mut:core:46",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.67
+  },
+  {
+   "label": "mut:core:67",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.67
+  },
+  {
+   "label": "mut:core:50",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.62
+  },
+  {
+   "label": "mut:core:70",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.6
+  },
+  {
+   "label": "mut:core:12",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.5
+  },
+  {
+   "label": "mut:core:45",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.46
+  },
+  {
+   "label": "mut:core:66",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.42
+  },
+  {
+   "label": "mut:core:74",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.36
+  },
+  {
+   "label": "mut:core:68",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.29
+  },
+  {
+   "label": "mut:core:18",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.23
+  },
+  {
+   "label": "mut:core:14",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.17
+  },
+  {
+   "label": "mut:core:71",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 47.14
+  },
+  {
+   "label": "mut:core:73",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.97
+  },
+  {
+   "label": "mut:core:23",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.95
+  },
+  {
+   "label": "mut:core:15",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.83
+  },
+  {
+   "label": "mut:core:35",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.83
+  },
+  {
+   "label": "mut:core:72",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.82
+  },
+  {
+   "label": "mut:core:17",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.79
+  },
+  {
+   "label": "mut:core:16",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.74
+  },
+  {
+   "label": "mut:core:11",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.74
+  },
+  {
+   "label": "mut:core:37",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.73
+  },
+  {
+   "label": "mut:core:13",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.69
+  },
+  {
+   "label": "mut:core:42",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.67
+  },
+  {
+   "label": "mut:core:41",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.6
+  },
+  {
+   "label": "mut:core:6",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.58
+  },
+  {
+   "label": "mut:core:9",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.58
+  },
+  {
+   "label": "mut:core:10",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.57
+  },
+  {
+   "label": "mut:core:8",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.54
+  },
+  {
+   "label": "mut:core:22",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.54
+  },
+  {
+   "label": "mut:core:44",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.52
+  },
+  {
+   "label": "mut:core:36",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.48
+  },
+  {
+   "label": "mut:core:20",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.47
+  },
+  {
+   "label": "mut:qsc-page:62",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.43
+  },
+  {
+   "label": "mut:core:30",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.42
+  },
+  {
+   "label": "mut:core:4",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.4
+  },
+  {
+   "label": "mut:core:31",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.37
+  },
+  {
+   "label": "mut:core:19",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.35
+  },
+  {
+   "label": "mut:core:34",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.33
+  },
+  {
+   "label": "mut:core:43",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.32
+  },
+  {
+   "label": "mut:core:21",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.31
+  },
+  {
+   "label": "mut:core:25",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.28
+  },
+  {
+   "label": "mut:core:32",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.27
+  },
+  {
+   "label": "mut:core:2",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.15
+  },
+  {
+   "label": "mut:core:38",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.09
+  },
+  {
+   "label": "mut:core:27",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 46.08
+  },
+  {
+   "label": "mut:core:33",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 45.99
+  },
+  {
+   "label": "mut:core:7",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 45.95
+  },
+  {
+   "label": "mut:core:40",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 45.94
+  },
+  {
+   "label": "mut:core:5",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 45.94
+  },
+  {
+   "label": "mut:core:28",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 45.93
+  },
+  {
+   "label": "mut:core:24",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 45.91
+  },
+  {
+   "label": "mut:core:0",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 45.86
+  },
+  {
+   "label": "mut:core:29",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 45.84
+  },
+  {
+   "label": "mut:core:39",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 45.54
+  },
+  {
+   "label": "mut:core:1",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 45.52
+  },
+  {
+   "label": "mut:core:3",
+   "suite": "core",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 44.96
+  },
+  {
+   "label": "mut:slqs:83",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 44.37
+  },
+  {
+   "label": "mut:qsc-page:69",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 41.36
+  },
+  {
+   "label": "mut:qsc-page:11",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 40.57
+  },
+  {
+   "label": "mut:qsc-page:73",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 38.3
+  },
+  {
+   "label": "mut:qsc-page:7",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 37.94
+  },
+  {
+   "label": "mut:slqs:5",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 37.54
+  },
+  {
+   "label": "mut:slqs:24",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 37.21
+  },
+  {
+   "label": "mut:slqs:4",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 35.56
+  },
+  {
+   "label": "mut:qsc-page:32",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 35.3
+  },
+  {
+   "label": "mut:qsc-page:21",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 32.93
+  },
+  {
+   "label": "mut:qsc-page:20",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 32.4
+  },
+  {
+   "label": "mut:slqs:22",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 31.8
+  },
+  {
+   "label": "mut:qsc:40",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 31.78
+  },
+  {
+   "label": "mut:slqs:81",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 31.7
+  },
+  {
+   "label": "mut:qsc-page:86",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 31.29
+  },
+  {
+   "label": "mut:qsc:41",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 31.02
+  },
+  {
+   "label": "mut:qsc:46",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 30.99
+  },
+  {
+   "label": "mut:qsc-page:96",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 30.69
+  },
+  {
+   "label": "mut:slqs:13",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 30.68
+  },
+  {
+   "label": "mut:qsc-page:95",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 30.63
+  },
+  {
+   "label": "mut:slqs:26",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 30.28
+  },
+  {
+   "label": "mut:qsc-page:92",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 30.04
+  },
+  {
+   "label": "mut:qsc-page:94",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 29.52
+  },
+  {
+   "label": "mut:slqs:14",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 29.52
+  },
+  {
+   "label": "mut:qsc-page:91",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 29.38
+  },
+  {
+   "label": "mut:slqs:80",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 29.33
+  },
+  {
+   "label": "mut:slqs:74",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 29.29
+  },
+  {
+   "label": "mut:qsc:39",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 29.27
+  },
+  {
+   "label": "mut:slqs:73",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 29.15
+  },
+  {
+   "label": "mut:qsc-page:119",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 28.83
+  },
+  {
+   "label": "mut:qsc-page:22",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 28.72
+  },
+  {
+   "label": "mut:qsc:54",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 28.62
+  },
+  {
+   "label": "mut:qsc:45",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 28.23
+  },
+  {
+   "label": "mut:qsc-page:18",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 27.94
+  },
+  {
+   "label": "mut:qsc-page:71",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 27.85
+  },
+  {
+   "label": "mut:qsc-page:19",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 27.83
+  },
+  {
+   "label": "mut:slqs:65",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 27.82
+  },
+  {
+   "label": "mut:qsc-page:90",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 27.73
+  },
+  {
+   "label": "mut:qsc-page:88",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 27.7
+  },
+  {
+   "label": "mut:qsc:55",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 27.27
+  },
+  {
+   "label": "mut:blk-snap:0",
+   "suite": "blk-snap",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 26.13
+  },
+  {
+   "label": "mut:qsc-page:117",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 26.05
+  },
+  {
+   "label": "mut:qsc:50",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 25.86
+  },
+  {
+   "label": "mut:qsc-page:84",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 25.72
+  },
+  {
+   "label": "test_page.Native",
+   "suite": "menu-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 25.54
+  },
+  {
+   "label": "mut:qsc:33",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 25.5
+  },
+  {
+   "label": "mut:qsc:42",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 25.22
+  },
+  {
+   "label": "mut:qsc:57",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 25.11
+  },
+  {
+   "label": "mut:qsc-page:30",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 24.73
+  },
+  {
+   "label": "mut:qsc:56",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 24.71
+  },
+  {
+   "label": "mut:qsc-page:89",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 24.57
+  },
+  {
+   "label": "mut:slqs:85",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 24.57
+  },
+  {
+   "label": "mut:slqs:101",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 24.51
+  },
+  {
+   "label": "mut:slqs:27",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 24.26
+  },
+  {
+   "label": "mut:qsc:38",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 23.86
+  },
+  {
+   "label": "mut:qsc:58",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 23.63
+  },
+  {
+   "label": "test_lv_page.Mutants.test_each_changed_constant_fails_the_layout_test",
+   "suite": "menu-lv-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 23.48
+  },
+  {
+   "label": "test_slqs.Record",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 23.44
+  },
+  {
+   "label": "test_slqs.QR.test_auto_main_all_slots_without_focus_or_ael",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 23.3
+  },
+  {
+   "label": "mut:slqs:1",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 23.27
+  },
+  {
+   "label": "mut:slqs:12",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 23.23
+  },
+  {
+   "label": "mut:qsc:0",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 23.23
+  },
+  {
+   "label": "mut:slqs:0",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 23.1
+  },
+  {
+   "label": "mut:slqs:8",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 23.07
+  },
+  {
+   "label": "test_dc_steps.DialStops",
+   "suite": "dc-steps",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 23.01
+  },
+  {
+   "label": "mut:slqs:19",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 22.9
+  },
+  {
+   "label": "mut:qsc:53",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 22.6
+  },
+  {
+   "label": "mut:qsc:31",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 22.43
+  },
+  {
+   "label": "mut:qsc:29",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 22.38
+  },
+  {
+   "label": "mut:qsc:36",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 22.27
+  },
+  {
+   "label": "mut:qsc-page:78",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 21.92
+  },
+  {
+   "label": "mut:qsc-page:66",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 21.86
+  },
+  {
+   "label": "mut:qsc:35",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 21.79
+  },
+  {
+   "label": "mut:qsc:5",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 21.63
+  },
+  {
+   "label": "mut:qsc-page:70",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 21.58
+  },
+  {
+   "label": "mut:qsc-page:65",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 21.49
+  },
+  {
+   "label": "mut:qsc-page:67",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 21.48
+  },
+  {
+   "label": "mut:qsc:61",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 21.35
+  },
+  {
+   "label": "mut:slqs:10",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 21.3
+  },
+  {
+   "label": "mut:qsc:44",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 21.29
+  },
+  {
+   "label": "mut:qsc:30",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 21.26
+  },
+  {
+   "label": "mut:qsc-page:63",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 21.23
+  },
+  {
+   "label": "mut:qsc:60",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 21.22
+  },
+  {
+   "label": "mut:qsc:59",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 21.17
+  },
+  {
+   "label": "mut:apply:122",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 20.03
+  },
+  {
+   "label": "mut:qsc:1",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 19.95
+  },
+  {
+   "label": "mut:qsc:37",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 19.92
+  },
+  {
+   "label": "mut:slqs:31",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 19.84
+  },
+  {
+   "label": "mut:slqs:89",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 19.69
+  },
+  {
+   "label": "mut:slqs:2",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 19.58
+  },
+  {
+   "label": "mut:qsc:7",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 19.52
+  },
+  {
+   "label": "mut:qsc:32",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 19.43
+  },
+  {
+   "label": "mut:slqs:18",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 19.21
+  },
+  {
+   "label": "mut:slqs:11",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 19.19
+  },
+  {
+   "label": "mut:qsc-page:35",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 18.99
+  },
+  {
+   "label": "mut:slqs:3",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 18.98
+  },
+  {
+   "label": "mut:qsc:3",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 18.97
+  },
+  {
+   "label": "mut:slqs:7",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 18.75
+  },
+  {
+   "label": "mut:qsc:4",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 18.71
+  },
+  {
+   "label": "mut:slqs:6",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 18.64
+  },
+  {
+   "label": "mut:apply:124",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 18.56
+  },
+  {
+   "label": "test_qs_page.MainQS",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 18.54
+  },
+  {
+   "label": "mut:slqs:93",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 18.51
+  },
+  {
+   "label": "mut:apply:126",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 18.45
+  },
+  {
+   "label": "mut:apply:123",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 18.44
+  },
+  {
+   "label": "mut:slqs:9",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 18.3
+  },
+  {
+   "label": "mut:qsc:6",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 18.28
+  },
+  {
+   "label": "mut:lv-fit:0",
+   "suite": "lv-fit",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 18.22
+  },
+  {
+   "label": "mut:apply:127",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 18.14
+  },
+  {
+   "label": "test_qs_page.Layer",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 17.9
+  },
+  {
+   "label": "mut:slqs:91",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 17.85
+  },
+  {
+   "label": "mut:qsc-page:43",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 17.82
+  },
+  {
+   "label": "test_slqs.QsBig.test_page_and_camera_agree",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 17.76
+  },
+  {
+   "label": "mut:apply:131",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 17.73
+  },
+  {
+   "label": "mut:apply:125",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 17.71
+  },
+  {
+   "label": "mut:qsc:49",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 17.62
+  },
+  {
+   "label": "mut:slqs:90",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 17.38
+  },
+  {
+   "label": "mut:qsc:15",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 17.09
+  },
+  {
+   "label": "test_slqs.RatioTile",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 16.96
+  },
+  {
+   "label": "mut:slqs:39",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 16.7
+  },
+  {
+   "label": "test_qs_page.TextRule",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 16.62
+  },
+  {
+   "label": "mut:qsc:48",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 16.62
+  },
+  {
+   "label": "test_mov.FormulaTests",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 16.46
+  },
+  {
+   "label": "mut:qsc:25",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 16.41
+  },
+  {
+   "label": "test_apply.ResyncTests",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 15.81
+  },
+  {
+   "label": "mut:qsc:62",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 15.77
+  },
+  {
+   "label": "mut:qsc-page:42",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 15.72
+  },
+  {
+   "label": "test_slqs.Preview.test_18",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 15.58
+  },
+  {
+   "label": "mut:apply:130",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 15.47
+  },
+  {
+   "label": "mut:qsc-page:74",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 14.91
+  },
+  {
+   "label": "mut:qsc-page:75",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 14.74
+  },
+  {
+   "label": "test_slqs.Exact",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 14.72
+  },
+  {
+   "label": "mut:qsc-page:41",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 14.39
+  },
+  {
+   "label": "mut:qsc-page:59",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 14.32
+  },
+  {
+   "label": "test_playback_ring.PlaybackRing",
+   "suite": "pb-ring",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 14.11
+  },
+  {
+   "label": "mut:qsc-page:60",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 13.73
+  },
+  {
+   "label": "mut:qsc-page:39",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 13.6
+  },
+  {
+   "label": "test_qs_page.StockForm.test_id_change_into_ours_replays_our_grey",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 13.25
+  },
+  {
+   "label": "mut:qsc:63",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 13.12
+  },
+  {
+   "label": "test_slqs.Preview.test_23",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 13.07
+  },
+  {
+   "label": "mut:apply:129",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.97
+  },
+  {
+   "label": "mut:apply:119",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.82
+  },
+  {
+   "label": "mut:apply:109",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.73
+  },
+  {
+   "label": "mut:apply:108",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.63
+  },
+  {
+   "label": "mut:apply:104",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.61
+  },
+  {
+   "label": "mut:apply:128",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.58
+  },
+  {
+   "label": "mut:apply:107",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.41
+  },
+  {
+   "label": "mut:qsc-page:14",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.37
+  },
+  {
+   "label": "mut:apply:121",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.36
+  },
+  {
+   "label": "mut:apply:111",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.31
+  },
+  {
+   "label": "mut:apply:120",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.24
+  },
+  {
+   "label": "mut:apply:110",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.2
+  },
+  {
+   "label": "mut:apply:116",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.16
+  },
+  {
+   "label": "mut:apply:115",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.15
+  },
+  {
+   "label": "mut:apply:118",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.12
+  },
+  {
+   "label": "mut:qsc:66",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.05
+  },
+  {
+   "label": "mut:apply:113",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 12.01
+  },
+  {
+   "label": "test_slqs.Preview.test_22",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 12.0
+  },
+  {
+   "label": "test_slqs.Preview.test_09",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 12.0
+  },
+  {
+   "label": "mut:apply:112",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 11.96
+  },
+  {
+   "label": "test_runtime.MenuBridge.test_confirm_event_only_records_and_leave_applies",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 11.92
+  },
+  {
+   "label": "test_qs_page.KeyClips",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 11.89
+  },
+  {
+   "label": "mut:apply:102",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 11.85
+  },
+  {
+   "label": "test_slqs.ApplyUnit",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 11.81
+  },
+  {
+   "label": "mut:apply:114",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 11.8
+  },
+  {
+   "label": "test_slqs.Preview.test_17",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 11.76
+  },
+  {
+   "label": "test_slqs.Preview.test_07",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 11.56
+  },
+  {
+   "label": "mut:slqs:15",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 11.45
+  },
+  {
+   "label": "test_qs_page.Recipe024",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 11.19
+  },
+  {
+   "label": "mut:qsc-page:103",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 10.45
+  },
+  {
+   "label": "test_qs_page.StockForm.test_stock_k_grey_as_stock_for_every_sequence",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 10.37
+  },
+  {
+   "label": "test_slqs.Preview.test_08",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 10.26
+  },
+  {
+   "label": "test_blv.BlvTests.test_the_gain_word_does_not_change_the_correction",
+   "suite": "blv",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 10.16
+  },
+  {
+   "label": "mut:apply:106",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 10.15
+  },
+  {
+   "label": "test_runtime.FirstMenu.test_first_layout_fits_the_harness_instruction_budget",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 10.1
+  },
+  {
+   "label": "mut:qsc-page:105",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 10.09
+  },
+  {
+   "label": "mut:apply:141",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 10.04
+  },
+  {
+   "label": "test_blk_snap.BuildTests",
+   "suite": "blk-snap",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 10.0
+  },
+  {
+   "label": "test_slqs.Preview.test_11",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 9.99
+  },
+  {
+   "label": "mut:apply:105",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.97
+  },
+  {
+   "label": "test_slqs.Preview.test_19",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 9.88
+  },
+  {
+   "label": "mut:apply:144",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.86
+  },
+  {
+   "label": "mut:apply:142",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.82
+  },
+  {
+   "label": "mut:apply:146",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.76
+  },
+  {
+   "label": "mut:apply:145",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.74
+  },
+  {
+   "label": "test_runtime.MenuBridge.test_fps_custom_opens_the_fps_sub_qs_on_fine",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 9.74
+  },
+  {
+   "label": "mut:apply:103",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.74
+  },
+  {
+   "label": "mut:apply:143",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.74
+  },
+  {
+   "label": "test_settings_migration.CpuX2Removed.test_a_saved_cpu_x2_selection_restores_isp_hbin_1",
+   "suite": "settings-migration",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 9.62
+  },
+  {
+   "label": "mut:qsc-page:57",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.59
+  },
+  {
+   "label": "mut:apply:147",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.59
+  },
+  {
+   "label": "mut:apply:149",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.59
+  },
+  {
+   "label": "mut:apply:148",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.48
+  },
+  {
+   "label": "mut:apply:163",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.46
+  },
+  {
+   "label": "mut:apply:161",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.46
+  },
+  {
+   "label": "mut:apply:117",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.43
+  },
+  {
+   "label": "mut:apply:162",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.37
+  },
+  {
+   "label": "mut:apply:150",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.36
+  },
+  {
+   "label": "mut:qsc:26",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.29
+  },
+  {
+   "label": "mut:apply:151",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.15
+  },
+  {
+   "label": "mut:qsc-page:101",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.14
+  },
+  {
+   "label": "mut:qsc-page:97",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.12
+  },
+  {
+   "label": "test_slqs.Preview.test_14",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 9.11
+  },
+  {
+   "label": "mut:apply:156",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.1
+  },
+  {
+   "label": "mut:apply:73",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.1
+  },
+  {
+   "label": "mut:qsc:27",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.06
+  },
+  {
+   "label": "mut:qsc-page:115",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.05
+  },
+  {
+   "label": "mut:apply:71",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.03
+  },
+  {
+   "label": "mut:apply:72",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 9.03
+  },
+  {
+   "label": "mut:apply:159",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.97
+  },
+  {
+   "label": "mut:apply:153",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.91
+  },
+  {
+   "label": "test_slqs.Preview.test_00",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 8.9
+  },
+  {
+   "label": "test_qs_page.Tiles",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 8.89
+  },
+  {
+   "label": "test_slqs.Preview.test_06",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 8.88
+  },
+  {
+   "label": "mut:qsc-page:112",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.85
+  },
+  {
+   "label": "mut:apply:152",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.85
+  },
+  {
+   "label": "mut:apply:160",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.83
+  },
+  {
+   "label": "mut:apply:157",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.83
+  },
+  {
+   "label": "mut:qsc-page:108",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.79
+  },
+  {
+   "label": "mut:apply:158",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.76
+  },
+  {
+   "label": "test_qr_present.Present",
+   "suite": "qr-present",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 8.72
+  },
+  {
+   "label": "mut:apply:154",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.68
+  },
+  {
+   "label": "mut:apply:50",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.67
+  },
+  {
+   "label": "mut:qsc:17",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.66
+  },
+  {
+   "label": "test_af_box.AfBoxTests.test_every_box_on_every_display",
+   "suite": "af-box",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 8.64
+  },
+  {
+   "label": "mut:apply:155",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.63
+  },
+  {
+   "label": "mut:apply:47",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.61
+  },
+  {
+   "label": "mut:apply:52",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.61
+  },
+  {
+   "label": "mut:apply:48",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.6
+  },
+  {
+   "label": "test_qs_page.PageStrip",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 8.59
+  },
+  {
+   "label": "mut:apply:49",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.55
+  },
+  {
+   "label": "mut:qsc-page:107",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.55
+  },
+  {
+   "label": "mut:apply:86",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.54
+  },
+  {
+   "label": "mut:qsc:22",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.47
+  },
+  {
+   "label": "mut:apply:53",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.47
+  },
+  {
+   "label": "mut:apply:51",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.45
+  },
+  {
+   "label": "mut:qsc-page:98",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.36
+  },
+  {
+   "label": "mut:qsc-page:111",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.36
+  },
+  {
+   "label": "test_slqs.Preview.test_15",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 8.35
+  },
+  {
+   "label": "mut:qsc-page:106",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.28
+  },
+  {
+   "label": "mut:apply:33",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.27
+  },
+  {
+   "label": "mut:qsc-page:102",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.24
+  },
+  {
+   "label": "mut:apply:45",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.22
+  },
+  {
+   "label": "mut:apply:34",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.21
+  },
+  {
+   "label": "mut:qsc-page:120",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.19
+  },
+  {
+   "label": "mut:qsc-page:56",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.19
+  },
+  {
+   "label": "mut:qsc:23",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.17
+  },
+  {
+   "label": "mut:qsc:16",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.09
+  },
+  {
+   "label": "mut:qsc:24",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 8.05
+  },
+  {
+   "label": "test_slqs.Preview.test_21",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 8.02
+  },
+  {
+   "label": "mut:qsc-page:113",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 7.98
+  },
+  {
+   "label": "mut:qsc-page:99",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 7.98
+  },
+  {
+   "label": "test_slqs.Preview.test_20",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 7.78
+  },
+  {
+   "label": "test_slqs.Tiles.test_mov_option_tiles_and_the_apply_selection",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 7.7
+  },
+  {
+   "label": "test_slqs.Preview.test_13",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 7.67
+  },
+  {
+   "label": "mut:qsc-page:85",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 7.5
+  },
+  {
+   "label": "test_slqs.Preview.test_01",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 7.48
+  },
+  {
+   "label": "mut:apply:5",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 7.37
+  },
+  {
+   "label": "mut:qsc-page:110",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 7.37
+  },
+  {
+   "label": "test_api5.Api5.test_aelbtn_not_written",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 7.26
+  },
+  {
+   "label": "mut:qsc-page:87",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 7.22
+  },
+  {
+   "label": "test_qs_page.StockForm.test_at_our_ids_only_our_events_play",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 7.17
+  },
+  {
+   "label": "test_qs_page.StockForm.test_every_stock_value_group_hides_our_member",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 7.12
+  },
+  {
+   "label": "mut:apply:7",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 7.12
+  },
+  {
+   "label": "mut:apply:0",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 7.06
+  },
+  {
+   "label": "mut:apply:164",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.99
+  },
+  {
+   "label": "test_slqs.RecDelayBuild",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 6.96
+  },
+  {
+   "label": "test_qs_page.StockForm.test_id_change_into_ours_plays_our_group",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 6.96
+  },
+  {
+   "label": "mut:apply:135",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.94
+  },
+  {
+   "label": "mut:apply:8",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.93
+  },
+  {
+   "label": "mut:qsc:19",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.9
+  },
+  {
+   "label": "test_settings_migration.ArmMigration",
+   "suite": "settings-migration",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 6.89
+  },
+  {
+   "label": "test_slqs.Preview.test_05",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 6.84
+  },
+  {
+   "label": "mut:apply:95",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.83
+  },
+  {
+   "label": "test_slqs.Preview.test_16",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 6.82
+  },
+  {
+   "label": "mut:apply:6",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.8
+  },
+  {
+   "label": "mut:apply:140",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.79
+  },
+  {
+   "label": "mut:apply:136",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.79
+  },
+  {
+   "label": "test_apply.FirstFrameTests.test_record_start_arms_frame_1_before_the_bufa1_start",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 6.78
+  },
+  {
+   "label": "mut:apply:132",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.77
+  },
+  {
+   "label": "mut:apply:93",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.74
+  },
+  {
+   "label": "test_qs_page.StockForm.test_frame_event_on_at_our_ids_only",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 6.74
+  },
+  {
+   "label": "test_apply.DcSweepTests.test_every_og_width_and_height_crops_the_source_and_keeps_standby",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 6.73
+  },
+  {
+   "label": "mut:apply:137",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.73
+  },
+  {
+   "label": "mut:apply:91",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.69
+  },
+  {
+   "label": "test_qs_page.StockForm.test_retry_object",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 6.67
+  },
+  {
+   "label": "mut:qsc:65",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.66
+  },
+  {
+   "label": "test_settings_migration.Qsc2Record.test_qsc2_record_carried_and_a_damaged_one_refused",
+   "suite": "settings-migration",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 6.65
+  },
+  {
+   "label": "mut:qsc:9",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.63
+  },
+  {
+   "label": "mut:qsc:64",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.63
+  },
+  {
+   "label": "mut:qsc:8",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.62
+  },
+  {
+   "label": "mut:apply:9",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.62
+  },
+  {
+   "label": "test_qs_page.StockForm.test_our_value_group_is_the_stock_form",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 6.61
+  },
+  {
+   "label": "mut:apply:10",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.6
+  },
+  {
+   "label": "mut:qsc:2",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.58
+  },
+  {
+   "label": "test_slqs.Preview.test_10",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 6.57
+  },
+  {
+   "label": "mut:apply:92",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.54
+  },
+  {
+   "label": "mut:apply:139",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.54
+  },
+  {
+   "label": "mut:qsc:10",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.53
+  },
+  {
+   "label": "mut:apply:94",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.52
+  },
+  {
+   "label": "mut:apply:97",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.52
+  },
+  {
+   "label": "mut:apply:11",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.51
+  },
+  {
+   "label": "mut:apply:14",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.51
+  },
+  {
+   "label": "mut:qsc:11",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.49
+  },
+  {
+   "label": "mut:apply:134",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.43
+  },
+  {
+   "label": "mut:apply:15",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.41
+  },
+  {
+   "label": "mut:apply:12",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.41
+  },
+  {
+   "label": "mut:apply:133",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.39
+  },
+  {
+   "label": "mut:apply:138",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.38
+  },
+  {
+   "label": "mut:qsc:12",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.36
+  },
+  {
+   "label": "mut:apply:16",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.36
+  },
+  {
+   "label": "mut:apply:85",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.35
+  },
+  {
+   "label": "mut:apply:98",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.35
+  },
+  {
+   "label": "mut:apply:69",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.35
+  },
+  {
+   "label": "mut:apply:99",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.31
+  },
+  {
+   "label": "mut:qsc:18",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.29
+  },
+  {
+   "label": "mut:apply:96",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.28
+  },
+  {
+   "label": "mut:apply:76",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.28
+  },
+  {
+   "label": "mut:apply:70",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.28
+  },
+  {
+   "label": "test_runtime.Runtime",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 6.27
+  },
+  {
+   "label": "mut:apply:32",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.26
+  },
+  {
+   "label": "mut:qsc:28",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.26
+  },
+  {
+   "label": "mut:apply:13",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.25
+  },
+  {
+   "label": "mut:apply:101",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.23
+  },
+  {
+   "label": "mut:apply:19",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.23
+  },
+  {
+   "label": "test_mov.CommitTests.test_vmax_is_the_floor_and_the_sensor_is_0_to_491_ppm_fast",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 6.22
+  },
+  {
+   "label": "mut:apply:29",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.19
+  },
+  {
+   "label": "mut:apply:18",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.18
+  },
+  {
+   "label": "mut:menu:0",
+   "suite": "menu",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.16
+  },
+  {
+   "label": "mut:apply:83",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.15
+  },
+  {
+   "label": "mut:apply:23",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.13
+  },
+  {
+   "label": "mut:apply:26",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.1
+  },
+  {
+   "label": "mut:apply:22",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.1
+  },
+  {
+   "label": "mut:apply:30",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.08
+  },
+  {
+   "label": "mut:apply:28",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.07
+  },
+  {
+   "label": "mut:apply:84",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.07
+  },
+  {
+   "label": "mut:apply:31",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.06
+  },
+  {
+   "label": "mut:apply:75",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.06
+  },
+  {
+   "label": "mut:apply:2",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.05
+  },
+  {
+   "label": "test_slqs.Preview.test_03",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 6.03
+  },
+  {
+   "label": "mut:apply:74",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.0
+  },
+  {
+   "label": "mut:apply:24",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.0
+  },
+  {
+   "label": "mut:apply:27",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.0
+  },
+  {
+   "label": "mut:apply:17",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 6.0
+  },
+  {
+   "label": "mut:apply:20",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.99
+  },
+  {
+   "label": "mut:qsc:21",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.98
+  },
+  {
+   "label": "mut:qsc:20",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.98
+  },
+  {
+   "label": "test_slqs.Preview.test_04",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.97
+  },
+  {
+   "label": "test_slqs.Preview.test_12",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.96
+  },
+  {
+   "label": "mut:apply:46",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.92
+  },
+  {
+   "label": "mut:apply:90",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.91
+  },
+  {
+   "label": "mut:apply:68",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.88
+  },
+  {
+   "label": "mut:apply:21",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.86
+  },
+  {
+   "label": "mut:apply:62",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.84
+  },
+  {
+   "label": "mut:apply:1",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.83
+  },
+  {
+   "label": "mut:apply:65",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.79
+  },
+  {
+   "label": "mut:apply:64",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.78
+  },
+  {
+   "label": "test_slqs.Tiles.test_recipe_layout_v022",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.72
+  },
+  {
+   "label": "mut:apply:89",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.66
+  },
+  {
+   "label": "mut:apply:3",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.64
+  },
+  {
+   "label": "mut:apply:66",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.63
+  },
+  {
+   "label": "test_slqs.Tiles.test_no_3x1_reason",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.63
+  },
+  {
+   "label": "mut:apply:39",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.63
+  },
+  {
+   "label": "mut:apply:87",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.61
+  },
+  {
+   "label": "mut:apply:4",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.58
+  },
+  {
+   "label": "mut:apply:41",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.57
+  },
+  {
+   "label": "test_mov.RouteTests.test_never_a_switch_for_any_setting_at_standby_and_at_rec",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.51
+  },
+  {
+   "label": "test_settings_migration.Envelope",
+   "suite": "settings-migration",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 5.49
+  },
+  {
+   "label": "mut:apply:37",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.48
+  },
+  {
+   "label": "mut:apply:67",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.47
+  },
+  {
+   "label": "mut:apply:63",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.47
+  },
+  {
+   "label": "test_slqs.Tiles.test_format_dial_writes_the_stock_depth_by_the_menu_rows_setter",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.45
+  },
+  {
+   "label": "test_slqs.QR.test_triple_buffer_and_present",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.43
+  },
+  {
+   "label": "test_site.Site.test_crc_canonical_pad_version_and_invalid_input",
+   "suite": "site",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.43
+  },
+  {
+   "label": "mut:apply:61",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.42
+  },
+  {
+   "label": "test_slqs.Preview.test_02",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.42
+  },
+  {
+   "label": "mut:apply:35",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.42
+  },
+  {
+   "label": "mut:apply:57",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.41
+  },
+  {
+   "label": "mut:apply:38",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.39
+  },
+  {
+   "label": "mut:apply:54",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.39
+  },
+  {
+   "label": "mut:apply:60",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.38
+  },
+  {
+   "label": "mut:apply:59",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.38
+  },
+  {
+   "label": "mut:apply:40",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.37
+  },
+  {
+   "label": "mut:apply:88",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.36
+  },
+  {
+   "label": "test_api5.Api5.test_recording_or_non_cine_at_consumption_discards_request",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.36
+  },
+  {
+   "label": "mut:apply:56",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.35
+  },
+  {
+   "label": "test_mov.CommitTests.test_every_v1_case_is_accepted_at_its_carriers",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.33
+  },
+  {
+   "label": "mut:apply:25",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.31
+  },
+  {
+   "label": "test_runtime.MenuBridge.test_custom_reselection_queues_open_and_recording_refuses",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.31
+  },
+  {
+   "label": "mut:apply:100",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.3
+  },
+  {
+   "label": "mut:apply:58",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.23
+  },
+  {
+   "label": "mut:apply:55",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 5.15
+  },
+  {
+   "label": "test_qs_page.Api4",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.11
+  },
+  {
+   "label": "test_slqs.QR.test_updates_across_rotating_buffers_then_restores_submenu",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.07
+  },
+  {
+   "label": "test_api5.Api5.test_open_sub_at_focuses_the_item_present_or_standalone",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.99
+  },
+  {
+   "label": "test_qs_page.Guide",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.98
+  },
+  {
+   "label": "test_mov.FirmwareTests",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.88
+  },
+  {
+   "label": "test_runtime.MenuBridge.test_mov_locks_sensor_rows_and_dng_unlocks",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.85
+  },
+  {
+   "label": "test_slqs.Tiles.test_first_qs_open_after_boot_equals_the_second",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.74
+  },
+  {
+   "label": "test_runtime.FirstMenu.test_texts_are_held_back_past_our_share_of_the_gui_text_arena",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.71
+  },
+  {
+   "label": "test_runtime.FirstMenu.test_pause_keeps_stock_across_layouts",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.66
+  },
+  {
+   "label": "mut:apply:42",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 4.65
+  },
+  {
+   "label": "test_slqs.QR.test_native_owner_and_absent_tile_prevent_paint",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.64
+  },
+  {
+   "label": "test_api5.Api5.test_blur_on_focus_move_back_and_layout_not_on_dials",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.59
+  },
+  {
+   "label": "test_site.Site.test_schema_and_random_decode_match_camera_reference",
+   "suite": "site",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.54
+  },
+  {
+   "label": "test_lv_update.UpdateTests.test_og_independent_res_dimensions_follow_output_without_leave",
+   "suite": "lv-update",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.5
+  },
+  {
+   "label": "test_slqs.Tiles.test_main_qs_layout_v021",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.49
+  },
+  {
+   "label": "test_apply.SourceTests",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.47
+  },
+  {
+   "label": "test_hirate_preview.HighRatePreview",
+   "suite": "hirate-preview",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.41
+  },
+  {
+   "label": "test_slqs.QR.test_locked_while_recording",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.41
+  },
+  {
+   "label": "test_api5.Api5.test_api9_fine_and_sub_on_one_function",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.37
+  },
+  {
+   "label": "test_slqs.Tiles.test_recipe_sub_qs_has_seven_items",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.36
+  },
+  {
+   "label": "test_runtime.FirstMenu.test_live_view_frame_rate_is_the_fps_rows_text_as_stock_digit_images",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.31
+  },
+  {
+   "label": "test_qs_page.Footer",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.3
+  },
+  {
+   "label": "test_runtime.MenuBridge.test_native_models_private_confirm_and_silent_sync",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.3
+  },
+  {
+   "label": "test_slqs.QR.test_uic_record_lookup_matches_firmware_and_refuses_missing_or_invalid",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.27
+  },
+  {
+   "label": "test_lv_branches.BranchTests",
+   "suite": "lv-branches",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.27
+  },
+  {
+   "label": "test_runtime.FirstMenu.test_the_reserve_is_given_up_after_four_rounds_that_made_no_way",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.27
+  },
+  {
+   "label": "test_runtime.FirstMenu.test_live_view_frame_rate_moves_between_slots",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.27
+  },
+  {
+   "label": "test_qs_page.StrBuf",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.26
+  },
+  {
+   "label": "test_runtime.MenuBridge.test_format_notification_unlocks_same_page_without_applying_settings",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.22
+  },
+  {
+   "label": "mut:apply:44",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 4.2
+  },
+  {
+   "label": "test_blv.BlvTests.test_pedestal_and_truncation_per_recipe",
+   "suite": "blv",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.19
+  },
+  {
+   "label": "test_slqs.QR.test_update_only_and_idle_do_not_flip_stale_qs",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.14
+  },
+  {
+   "label": "test_api5.Api5.test_stock_focus_dial_and_exit_preserve_settings",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.12
+  },
+  {
+   "label": "test_slqs.Build.test_flat_image_needs_no_relocation",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.1
+  },
+  {
+   "label": "test_apply.PlaybackV1Tests",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 3.99
+  },
+  {
+   "label": "test_runtime.MenuBridge.test_recording_rejects_confirmed_preset_before_state_changes",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.96
+  },
+  {
+   "label": "test_lv_update.UpdateTests.test_fallback_follows_each_selection_without_leave",
+   "suite": "lv-update",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.92
+  },
+  {
+   "label": "test_api5.Api5.test_client_lock_rechecked_and_rejected_request_keeps_prior",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.81
+  },
+  {
+   "label": "test_api5.Api5.test_sub_open_is_queued_once_and_returns_to_replacement",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.81
+  },
+  {
+   "label": "test_api5.Api5.test_absent_function_opens_standalone_sub_or_fine",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.8
+  },
+  {
+   "label": "test_slqs.QR.test_live_payload_is_the_selection",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.8
+  },
+  {
+   "label": "mut:apply:43",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 3.73
+  },
+  {
+   "label": "mut:apply:79",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 3.72
+  },
+  {
+   "label": "mut:apply:81",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 3.71
+  },
+  {
+   "label": "test_apply.CalcTests.test_limit_denominator_ties",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.7
+  },
+  {
+   "label": "test_runtime.MenuBridge.test_stale_row_after_an_earlier_pick_is_checked",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.69
+  },
+  {
+   "label": "mut:apply:80",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 3.69
+  },
+  {
+   "label": "test_api5.Api5.test_last_request_wins_and_invalid_requests_do_not_replace_it",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.68
+  },
+  {
+   "label": "test_hirate_route.HighRateRoute",
+   "suite": "hirate-route",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.66
+  },
+  {
+   "label": "test_runtime.FirstMenu.test_text_posts_are_unchanged_without_the_arena_pointer",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.63
+  },
+  {
+   "label": "mut:apply:82",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 3.62
+  },
+  {
+   "label": "test_slqs.QR.test_observer_rejects_other_dimensions_and_untouched_hidden_buffers",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.58
+  },
+  {
+   "label": "test_runtime.FirstMenu.test_live_view_slot_is_not_noted_while_its_texts_wait",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.58
+  },
+  {
+   "label": "test_runtime.FirstMenu.test_the_menu_pack_load_binds_the_texts_again",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.57
+  },
+  {
+   "label": "mut:apply:78",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 3.52
+  },
+  {
+   "label": "test_playback_raw14.Raw14Playback",
+   "suite": "pb-raw14",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.5
+  },
+  {
+   "label": "test_runtime.FirstMenu.test_first_layout_writes_each_native_model_once_and_times_leave",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.48
+  },
+  {
+   "label": "test_lv_update.UpdateTests.test_fallback_inactive_and_playback_stay_native",
+   "suite": "lv-update",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.44
+  },
+  {
+   "label": "mut:apply:77",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 3.42
+  },
+  {
+   "label": "test_qsct.EditorPages.test_sixteen_functions_incl_the_twin_overwrites",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.42
+  },
+  {
+   "label": "test_api5.Api5.test_layout_closes_standalone_fine_and_clears_display",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.37
+  },
+  {
+   "label": "test_blv.BlvTests.test_a_pedestal_outside_the_table_is_left_alone",
+   "suite": "blv",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.35
+  },
+  {
+   "label": "test_slqs.QR.test_mbps_footer_short",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.34
+  },
+  {
+   "label": "test_apply.RecDelayTests.test_the_test_build_claims_and_hooks_the_site",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.28
+  },
+  {
+   "label": "test_apply.CalcTests.test_every_recipe_of_dc_res_cases_against_the_python",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.27
+  },
+  {
+   "label": "test_lv_fit.ProductFitTests",
+   "suite": "lv-fit",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.2
+  },
+  {
+   "label": "test_slqs.QR.test_encoder_matrix",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.19
+  },
+  {
+   "label": "test_af_box.AfBoxTests.test_a_pair_that_is_not_our_box_is_the_rom",
+   "suite": "af-box",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.18
+  },
+  {
+   "label": "test_qsct.Table.test_stock_area_never_changes_through_qs_open_edit_save",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.15
+  },
+  {
+   "label": "test_ui_layers.UIIsolation",
+   "suite": "ui-layers",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.12
+  },
+  {
+   "label": "test_runtime.FirstMenu.test_playback_page_frame_applied_at_the_first_menu",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.1
+  },
+  {
+   "label": "test_api5.Api5.test_editor_hides_replacement_rows_and_keeps_other_functions",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.07
+  },
+  {
+   "label": "test_site.Site.test_english_default_and_complete_translations",
+   "suite": "site",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.03
+  },
+  {
+   "label": "test_api5.Api5.test_lock_icon_clear_of_the_text",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.03
+  },
+  {
+   "label": "test_qsct.EditorPages.test_both_pages_initialise_every_new_id",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 3.01
+  },
+  {
+   "label": "test_qsct.Header.test_header_display_name_and_file_name",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.94
+  },
+  {
+   "label": "test_slqs.QR.test_refused_without_a_free_slot_after_the_gui",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.92
+  },
+  {
+   "label": "test_apply.TransactionTests.test_any_failure_restores_stock",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.91
+  },
+  {
+   "label": "test_apply.PlaybackTests.test_default_scale_is_written_for_anamorphic_recipes_and_read_back",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.9
+  },
+  {
+   "label": "test_apply.DefectTests.test_the_firmware_converter_equals_the_python_port_for_every_recipe",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.89
+  },
+  {
+   "label": "test_mov.CommitTests.test_the_recipe_gates",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.88
+  },
+  {
+   "label": "test_slqs.QR.test_c_pack_equals_reference",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.87
+  },
+  {
+   "label": "mut:blk-plan:0",
+   "suite": "blk-plan",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 2.87
+  },
+  {
+   "label": "test_qs_page.Keys.test_dial_adjusts_the_focused_function_only",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.8
+  },
+  {
+   "label": "test_qsct.EditorPages.test_page_structure_and_budget",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.78
+  },
+  {
+   "label": "test_blv.BlvTests.test_every_recipe_has_the_video_clamp_bits",
+   "suite": "blv",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.7
+  },
+  {
+   "label": "test_af_box.AfBoxTests.test_playback_is_the_rom",
+   "suite": "af-box",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.7
+  },
+  {
+   "label": "test_mov.KeyFillTests",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.69
+  },
+  {
+   "label": "test_mov.CommitTests.test_the_settings_gates",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.69
+  },
+  {
+   "label": "test_qs_page.Keys.test_recording_greys_and_locks",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.69
+  },
+  {
+   "label": "test_lv_update.UpdateTests.test_fallback_rgb_stays_native",
+   "suite": "lv-update",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.68
+  },
+  {
+   "label": "test_blk_snap.HookTests.test_the_hook_only_loads_and_stores_into_the_ring",
+   "suite": "blk-snap",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.68
+  },
+  {
+   "label": "test_page.PageStructure",
+   "suite": "menu-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.67
+  },
+  {
+   "label": "test_lv_outer.OuterCompositionTests",
+   "suite": "lv-outer",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.66
+  },
+  {
+   "label": "test_mov.CommitTests.test_the_mov_profile_is_the_stock_row_of_the_key_with_twelve_words",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.6
+  },
+  {
+   "label": "test_af_box.AfBoxTests.test_a_16_9_slot_is_the_rom",
+   "suite": "af-box",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.59
+  },
+  {
+   "label": "test_mov.RouteTests.test_a_stock_standby_keeps_rec_stock",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.58
+  },
+  {
+   "label": "test_lv_routes.Wv4Routes",
+   "suite": "lv-routes",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.58
+  },
+  {
+   "label": "test_apply.RecDelayTests.test_arm_and_first_frame_land_in_the_record",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.58
+  },
+  {
+   "label": "test_qs_page.Keys.test_ael_opens_the_sub_qs_with_the_function_on_tile_1_and_returns",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.56
+  },
+  {
+   "label": "test_lv_update.UpdateTests.test_fallback_fits_the_playing_clip",
+   "suite": "lv-update",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.55
+  },
+  {
+   "label": "test_af_box.AfBoxTests.test_no_display_is_the_rom",
+   "suite": "af-box",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.55
+  },
+  {
+   "label": "test_af_box.AfBoxTests.test_the_square_recipe_s_own_box",
+   "suite": "af-box",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.54
+  },
+  {
+   "label": "test_af_box.AfBoxTests.test_sensor_lab_inactive_is_the_rom",
+   "suite": "af-box",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.54
+  },
+  {
+   "label": "test_lv_update.UpdateTests.test_fallback_exact_sixteen_nine",
+   "suite": "lv-update",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.52
+  },
+  {
+   "label": "test_af_box.AfBoxTests.test_the_other_branch_and_no_frame_use_the_fit_too",
+   "suite": "af-box",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.51
+  },
+  {
+   "label": "test_lv_update.UpdateTests.test_hook_preserves_registers_control_state_and_original_stack",
+   "suite": "lv-update",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.49
+  },
+  {
+   "label": "test_qsct.Table.test_a_record_with_the_replaced_stock_ids_gives_ours",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.49
+  },
+  {
+   "label": "test_slqs.Tiles.test_qs_open",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.48
+  },
+  {
+   "label": "test_blv.BlvTests.test_pedestal_1024_and_rwzm_is_a_no_op",
+   "suite": "blv",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.47
+  },
+  {
+   "label": "test_slqs.Apply.test_apply_hook_records_the_effective_selection",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.47
+  },
+  {
+   "label": "test_apply.FirstFrameTests.test_the_digest_reads_exactly_its_addresses_uncached",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.46
+  },
+  {
+   "label": "test_blv.BlvTests.test_applied_but_not_picked_is_untouched",
+   "suite": "blv",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.46
+  },
+  {
+   "label": "test_apply.DefectTests.test_recording_safety",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.45
+  },
+  {
+   "label": "test_af_box.AfBoxTests.test_imgw_is_never_zero",
+   "suite": "af-box",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.44
+  },
+  {
+   "label": "test_qs_page.Keys.test_menu_is_the_stock_one_by_default",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.43
+  },
+  {
+   "label": "test_mov.RouteTests.test_another_route_while_ours_runs_is_answered_ours_and_counted",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.42
+  },
+  {
+   "label": "test_api5.Api5.test_layout_timing_words",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.41
+  },
+  {
+   "label": "test_apply.FirstFrameTests.test_stock_modes_are_never_traced_or_touched",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.41
+  },
+  {
+   "label": "test_apply.FirstFrameTests.test_a_normal_first_frame_traces_the_overwritten_sentinel",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.4
+  },
+  {
+   "label": "test_apply.FirstFrameTests.test_the_irq_site_calls_nothing_and_writes_only_the_trace",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.4
+  },
+  {
+   "label": "test_blv.BlvTests.test_a_template_it_does_not_know_is_left_alone",
+   "suite": "blv",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.4
+  },
+  {
+   "label": "test_af_box.AfBoxTests.test_an_unexpected_imgw_word_is_left_alone",
+   "suite": "af-box",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.39
+  },
+  {
+   "label": "test_qs_page.Keys.test_leaving_qs_with_the_sub_qs_up_restores_the_layout",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.39
+  },
+  {
+   "label": "test_blv.BlvTests.test_a_table_for_another_depth_is_not_used",
+   "suite": "blv",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.39
+  },
+  {
+   "label": "test_blv.BlvTests.test_bei_take_numbers",
+   "suite": "blv",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.38
+  },
+  {
+   "label": "test_apply.DefectTests.test_stock_behaviour_when_no_table_can_be_made",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.37
+  },
+  {
+   "label": "test_apply.FirstFrameTests.test_true_14_bit_lines",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.36
+  },
+  {
+   "label": "test_apply.FirstFrameTests.test_completions_ahead_of_the_writer_are_capped_at_four_each",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.36
+  },
+  {
+   "label": "test_apply.DefectTests.test_the_firmwares_own_translating_path_computes_the_same_table",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.34
+  },
+  {
+   "label": "test_mov.CommitTests.test_the_format_must_be_the_stock_one",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.33
+  },
+  {
+   "label": "test_apply.FirstFrameTests.test_the_trace_resets_per_take_and_stops_after_four_frames",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.33
+  },
+  {
+   "label": "test_mov.CheckTests.test_check_agrees_with_the_commit",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.32
+  },
+  {
+   "label": "test_qsct.Table.test_boot_publish_answers_from_the_table_before_collection",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.32
+  },
+  {
+   "label": "test_mov.RouteTests.test_a_cinema_dng_slot_never_gives_the_mov_standby",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.31
+  },
+  {
+   "label": "test_apply.InstallTests",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.3
+  },
+  {
+   "label": "test_apply.CommitTests.test_8_and_10_bit_tables_give_their_plane_codes_and_the_stock_black",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.29
+  },
+  {
+   "label": "test_apply.FirstFrameTests.test_a_take_is_traced_arm_then_completion_and_writer_for_frames_1_to_4",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.29
+  },
+  {
+   "label": "test_apply.RecDelayTests.test_a_stock_take_has_no_arm",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.29
+  },
+  {
+   "label": "test_apply.CommitTests.test_frame_rate_gates_widen_only_for_the_live_carrier",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.29
+  },
+  {
+   "label": "test_blv.BlvTests.test_without_a_fresh_blk_nothing_moves",
+   "suite": "blv",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.28
+  },
+  {
+   "label": "test_blk_snap.HookTests.test_true_14_is_recorded_as_12_from_the_firmware_and_14_answered",
+   "suite": "blk-snap",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.27
+  },
+  {
+   "label": "test_apply.DefectTests.test_our_id_loads_our_table_stock_ids_and_off_pass_through",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.26
+  },
+  {
+   "label": "test_apply.CommitTests.test_dng_rate_and_binfilt",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.25
+  },
+  {
+   "label": "test_playback_checked.CheckedPlayback.test_stock_custom_stock_and_live_are_isolated",
+   "suite": "pb-checked",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.24
+  },
+  {
+   "label": "test_apply.CommitTests.test_a_visible_one_row_past_the_cap_runs_standby_cut_to_it",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.22
+  },
+  {
+   "label": "test_apply.DefectTests.test_the_old_slot_is_never_rewritten_and_the_new_one_loads",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.21
+  },
+  {
+   "label": "test_apply.FirstFrameTests.test_an_unfinished_trace_never_spills_into_a_stock_take",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.21
+  },
+  {
+   "label": "test_apply.CommitTests.test_a_fast_recipe_rides_119_88_with_the_real_engine_rate_and_the_clock_open",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.21
+  },
+  {
+   "label": "test_mov.RouteTests.test_the_old_slot_after_a_commit",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.2
+  },
+  {
+   "label": "test_af_box.AfBoxTests.test_0_0_13_regression_the_square_on_the_measured_display_is_changed",
+   "suite": "af-box",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.2
+  },
+  {
+   "label": "test_apply.DefectTests.test_a_cached_block_hands_dfec_the_uncached_alias",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.2
+  },
+  {
+   "label": "test_apply.CommitTests.test_rec_start_never_changes_the_route",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.19
+  },
+  {
+   "label": "test_apply.CommitTests.test_true_14_bit_gets_the_14_bit_black_level_and_scaled_14_a_12_bit_container",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.18
+  },
+  {
+   "label": "test_apply.TransactionTests.test_never_while_recording_owed_until_flush",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.18
+  },
+  {
+   "label": "test_apply.CommitTests.test_v32_writes_no_window_for_our_ids_and_vpro_gives_row_171",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.17
+  },
+  {
+   "label": "test_apply.PlaybackTests.test_stock_clips_are_not_touched",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 2.17
+  },
+  {
+   "label": "test_apply.TransactionTests.test_two_ids_rotate_and_the_old_slot_survives_one_commit",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.17
+  },
+  {
+   "label": "test_mov.RouteTests.test_standby_and_rec_are_ours_through_the_real_configurator",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.16
+  },
+  {
+   "label": "test_apply.CommitTests.test_the_virtual_profile_is_isp_formula_row_over_profile_171",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.15
+  },
+  {
+   "label": "test_apply.TransactionTests.test_a_request_during_a_commit_is_committed_once_more_after_it",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.15
+  },
+  {
+   "label": "test_apply.RecDelayTests.test_zero_is_a_pass_through",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.15
+  },
+  {
+   "label": "test_apply.CommitTests.test_lv_descriptors_aspect_and_ratio_follow_the_record",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.14
+  },
+  {
+   "label": "test_mov.RouteTests.test_cinema_dng_routes_stay_stock_with_a_mov_slot",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.14
+  },
+  {
+   "label": "test_apply.RecDelayTests.test_the_ring_keeps_the_last_sixteen",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.14
+  },
+  {
+   "label": "test_mov.RouteTests.test_the_magnifier_and_a_stock_lv_stay_stock",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.13
+  },
+  {
+   "label": "test_apply.TransactionTests.test_the_change_event_commits_at_once_and_identical_is_idle",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.13
+  },
+  {
+   "label": "test_apply.CommitTests.test_standby_runs_our_mode_on_profile_5_with_the_preview_words",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.13
+  },
+  {
+   "label": "test_apply.RecDelayTests.test_n_sleeps_n_ms_then_calls_down",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.13
+  },
+  {
+   "label": "test_apply.CommitTests.test_the_picker_hands_out_our_entry_on_the_carrier_only",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.12
+  },
+  {
+   "label": "test_playback_entry.NativeEntryTests",
+   "suite": "pb-entry",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 2.11
+  },
+  {
+   "label": "test_apply.CommitTests.test_the_mode_set_programs_what_the_vmode_path_programs",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.1
+  },
+  {
+   "label": "test_apply.CommitTests.test_a_refused_selection_keeps_the_stock_lv_shape_through_rec_start",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.09
+  },
+  {
+   "label": "test_apply.RecDelayTests.test_not_attached_is_straight_down",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.07
+  },
+  {
+   "label": "test_qsct.Table.test_first_creation_copies_the_user_and_takes_the_replaced",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.07
+  },
+  {
+   "label": "test_apply.TransactionTests.test_lv_not_running_flips_without_reload",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.05
+  },
+  {
+   "label": "test_mov.CommitTests.test_a_cinema_dng_commit_is_unchanged",
+   "suite": "mov",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.05
+  },
+  {
+   "label": "test_apply.TransactionTests.test_recording_starting_inside_the_commit_leaves_stock_and_owes",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.05
+  },
+  {
+   "label": "test_qsct.EditorPages.test_own_title_images",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.04
+  },
+  {
+   "label": "test_apply.CommitTests.test_v1_tables_and_r10_are_smc_create_through_the_firmwares_lookups",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.04
+  },
+  {
+   "label": "test_apply.CommitTests.test_a_tall_record_gets_a_narrow_lv_box",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.03
+  },
+  {
+   "label": "test_apply.RecDelayTests.test_the_product_build_never_touches_the_site",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.02
+  },
+  {
+   "label": "test_qsct.EditorPages.test_the_delta_table_maps_every_stock_byte",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.98
+  },
+  {
+   "label": "test_qsct.Headphone",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.96
+  },
+  {
+   "label": "test_playback_checked.CheckedPlayback.test_selected_custom_clips_reach_prepare_with_their_own_raster",
+   "suite": "pb-checked",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.94
+  },
+  {
+   "label": "test_qsct.Table.test_client_away_shows_the_user_and_comes_back",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.89
+  },
+  {
+   "label": "test_pb_page.PlaybackPageTests",
+   "suite": "pb-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.88
+  },
+  {
+   "label": "mut:qsc-page:23",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 1.88
+  },
+  {
+   "label": "test_playback_checked.CheckedPlayback.test_selected_canvas_native_fieldangle_fits_nominal_lview_pool",
+   "suite": "pb-checked",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.82
+  },
+  {
+   "label": "test_playback_checked.CheckedPlayback.test_missing_compressed_or_invalid_tags_refuse_before_wait",
+   "suite": "pb-checked",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.79
+  },
+  {
+   "label": "test_playback_checked.CheckedPlayback.test_default_scale_is_from_selected_file_not_current_live_recipe",
+   "suite": "pb-checked",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.77
+  },
+  {
+   "label": "test_qs_page.SubTiles.test_tile_parts",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.71
+  },
+  {
+   "label": "test_lv_page.LvPage.test_header_is_current",
+   "suite": "menu-lv-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.7
+  },
+  {
+   "label": "mut:qsc-page:26",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 1.69
+  },
+  {
+   "label": "test_apply.PlaybackTests.test_own_model_text_row_for_sizes_without_tiles",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.67
+  },
+  {
+   "label": "test_blk_snap.OracleTests",
+   "suite": "blk-snap",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.65
+  },
+  {
+   "label": "test_apply.PoolTests.test_sizes",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.64
+  },
+  {
+   "label": "mut:qsc-page:24",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 1.62
+  },
+  {
+   "label": "test_apply.CalcTests.test_the_standby_gate_against_its_rules",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.61
+  },
+  {
+   "label": "test_playback_checked.CheckedPlayback.test_native_prepare_allocates_stock_output_and_passes_selected_shape",
+   "suite": "pb-checked",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.59
+  },
+  {
+   "label": "test_playback_checked.CheckedPlayback.test_mismatched_identity_geometry_or_absent_selected_read_is_refused",
+   "suite": "pb-checked",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.56
+  },
+  {
+   "label": "test_apply.PlaybackTests.test_the_index_view_reads_many_clips_the_one_built_wins",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 1.56
+  },
+  {
+   "label": "test_playback_checked.CheckedPlayback.test_native_prepare_returns_failure_when_the_reader_has_no_frame",
+   "suite": "pb-checked",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.54
+  },
+  {
+   "label": "test_apply.PlaybackTests.test_sizes_without_tiles_keep_their_numbers_for_the_text_row",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.53
+  },
+  {
+   "label": "mut:qsc:47",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 1.53
+  },
+  {
+   "label": "test_blk_snap.HookTests.test_attach_writes_the_header_and_nothing_else",
+   "suite": "blk-snap",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.52
+  },
+  {
+   "label": "test_qsct.Registration.test_first_layout_load_collects_the_client",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.51
+  },
+  {
+   "label": "test_apply.PlaybackTests.test_14_bit_rides_the_12_bit_profile_with_the_14_bit_code",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.5
+  },
+  {
+   "label": "test_qsct.Registration.test_load_order_does_not_matter",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.45
+  },
+  {
+   "label": "mut:qsc-page:40",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 1.45
+  },
+  {
+   "label": "test_qsct.EditorPages.test_the_freeze_precondition_is_gone",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.44
+  },
+  {
+   "label": "test_apply.PlaybackTests.test_hud_size_tiles",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 1.43
+  },
+  {
+   "label": "test_blk_snap.HookTests.test_one_record_per_hook_call_with_every_word_from_its_address",
+   "suite": "blk-snap",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.41
+  },
+  {
+   "label": "test_apply.PlaybackTests.test_default_scale_also_applies_when_the_raster_matches_stock",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.41
+  },
+  {
+   "label": "test_blk_snap.HookTests.test_not_attached_records_nothing_and_answers_the_same",
+   "suite": "blk-snap",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.41
+  },
+  {
+   "label": "mut:qsc-page:114",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 1.4
+  },
+  {
+   "label": "test_site.Site.test_all_reference_recipes_preserve_zoom_recorded_bits_and_raster",
+   "suite": "site",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.4
+  },
+  {
+   "label": "mut:qsc-page:104",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 1.4
+  },
+  {
+   "label": "test_blv.BlvTests.test_stock_is_untouched",
+   "suite": "blv",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.38
+  },
+  {
+   "label": "test_apply.PlaybackTests.test_the_mode_switch",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 1.38
+  },
+  {
+   "label": "test_af_box.AfBoxTests.test_the_unhooked_rom_gives_the_windows_measured_on_the_camera",
+   "suite": "af-box",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.38
+  },
+  {
+   "label": "test_apply.BootReadyTests.test_only_after_a_standby_lv_start_and_never_while_recording_in_playback_or_off_format",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 1.37
+  },
+  {
+   "label": "test_qs_page.Keys.test_the_converter_knows_the_sub_ids",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.37
+  },
+  {
+   "label": "test_apply.PlaybackTests.test_pb_resolution_override_is_off_by_default",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.37
+  },
+  {
+   "label": "test_blk_snap.HookTests.test_the_ring_wraps_and_the_decoder_orders_it",
+   "suite": "blk-snap",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.34
+  },
+  {
+   "label": "test_blk_snap.HookTests.test_the_plane_code_handed_down_is_recorded",
+   "suite": "blk-snap",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.34
+  },
+  {
+   "label": "mut:qsc-page:79",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 1.34
+  },
+  {
+   "label": "test_qsct.Table.test_never_creates_or_writes_a_file_that_is_not_ours",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.33
+  },
+  {
+   "label": "test_qsct.EditorPages.test_visible_maximum_and_total_count",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.32
+  },
+  {
+   "label": "test_apply.RouteSweepTests.test_every_qs_recipe_can_run_standby",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.31
+  },
+  {
+   "label": "mut:qsc-page:109",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 1.31
+  },
+  {
+   "label": "test_qsct.Table.test_record_written_at_save_and_read_next_boot",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.29
+  },
+  {
+   "label": "test_playback_checked.CheckedPlayback.test_selected_clip_survives_index_cache_churn_and_equal_crop",
+   "suite": "pb-checked",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.29
+  },
+  {
+   "label": "mut:qsc:13",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 1.27
+  },
+  {
+   "label": "test_qsct.Table.test_a_damaged_record_is_a_first_creation",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.25
+  },
+  {
+   "label": "test_qs_page.Keys.test_texts_on_qs_open",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.25
+  },
+  {
+   "label": "test_apply.CalcTests.test_near_16_9_and_boxes_against_isp_custom",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.24
+  },
+  {
+   "label": "test_lv_page.BatchMutant.test_unbatched_inserts_fail_the_insert_test",
+   "suite": "menu-lv-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.23
+  },
+  {
+   "label": "test_qsct.Registration.test_two_clients_in_load_order",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.22
+  },
+  {
+   "label": "test_api5.Api5.test_still_lists_and_no_replacement_untouched",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.22
+  },
+  {
+   "label": "test_qsct.CsvRows",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.21
+  },
+  {
+   "label": "mut:qsc:34",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 1.21
+  },
+  {
+   "label": "test_qsct.Table.test_api10_slot_reads_the_table",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.2
+  },
+  {
+   "label": "test_qsct.Registration.test_seventeen_functions_take_sixteen",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.19
+  },
+  {
+   "label": "test_slqs.Build.test_link_refuses_what_needs_a_load_relocation",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.19
+  },
+  {
+   "label": "mut:qsc:51",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 1.18
+  },
+  {
+   "label": "test_qs_page.Release.test_another_layers_copy_passes",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.18
+  },
+  {
+   "label": "test_qsct.Table.test_each_replaced_read_site_reads_the_table_in_cine",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.17
+  },
+  {
+   "label": "mut:qsc:52",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 1.16
+  },
+  {
+   "label": "test_qsct.Registration.test_bad_functions_are_refused_one_by_one",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.16
+  },
+  {
+   "label": "test_lv_page.LvPage.test_reference_applier_matches_builder",
+   "suite": "menu-lv-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.16
+  },
+  {
+   "label": "test_site.Site.test_local_publication_copy_is_the_generated_output",
+   "suite": "site",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.15
+  },
+  {
+   "label": "test_qs_page.Keys.test_sub_ids_are_ours_for_the_headphone_guard",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.14
+  },
+  {
+   "label": "test_qsct.Table.test_no_early_table_while_entries_run_or_with_zqs",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.14
+  },
+  {
+   "label": "test_qsct.Table.test_early_table_dropped_when_the_functions_fail",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.14
+  },
+  {
+   "label": "test_qs_page.Keys.test_ael_without_sub_items_does_nothing",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.14
+  },
+  {
+   "label": "test_qsct.Registration.test_a_page_that_is_not_the_stock_bytes_is_not_edited",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.13
+  },
+  {
+   "label": "test_lv_page.LvPage.test_budgets_and_object_graph",
+   "suite": "menu-lv-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.13
+  },
+  {
+   "label": "test_site.Site.test_data_rate_uses_recorded_depth_and_actual_raster",
+   "suite": "site",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.12
+  },
+  {
+   "label": "test_qsct.Registration.test_zqs_on_the_card_stands_the_container_down",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.12
+  },
+  {
+   "label": "test_qs_page.Keys.test_value_is_drawn_in_the_stock_bold_glyphs",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.11
+  },
+  {
+   "label": "test_qsct.Table.test_not_replaced_sites_hit_the_stock_area",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.11
+  },
+  {
+   "label": "test_qsct.Registration.test_nothing_new_before_collection",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.11
+  },
+  {
+   "label": "mut:qsc:14",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 1.09
+  },
+  {
+   "label": "test_qs_page.Release.test_not_while_it_is_the_one_loading",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.07
+  },
+  {
+   "label": "test_qsct.Table.test_qsc1_record_converted",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.07
+  },
+  {
+   "label": "test_runtime.FirstMenu.test_live_view_frame_rate_unit_for_every_kind_of_rate",
+   "suite": "menu-runtime",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.06
+  },
+  {
+   "label": "test_qs_page.Release.test_released_once_after_another_layout",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.06
+  },
+  {
+   "label": "test_qsct.Table.test_first_creation_plain_functions_copy_the_user",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.05
+  },
+  {
+   "label": "test_qs_page.Release.test_not_cached_counts_as_parsed_fresh",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.04
+  },
+  {
+   "label": "test_qsct.Table.test_recording_defers_the_record",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.04
+  },
+  {
+   "label": "test_qs_page.Release.test_before_collection_every_record_passes",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.03
+  },
+  {
+   "label": "test_qs_page.Release.test_not_when_someone_else_holds_it",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.02
+  },
+  {
+   "label": "mut:qsc:43",
+   "suite": "qsc",
+   "kind": "mutant",
+   "rc": 0,
+   "secs": 1.01
+  },
+  {
+   "label": "test_qsct.Table.test_only_one_call_site_feeds_the_flash_buffer",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.01
+  },
+  {
+   "label": "test_qsct.Registration.test_entry_installs_and_journals_every_site",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.99
+  },
+  {
+   "label": "test_lv_page.LvPage.test_one_insert_per_new_object_not_per_record",
+   "suite": "menu-lv-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.97
+  },
+  {
+   "label": "test_apply.DefectTests.test_the_rows_carry_the_conversion_fields",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.96
+  },
+  {
+   "label": "test_lv_page.LvPage.test_only_the_frame_rate_moves_and_the_text_objects_are_added",
+   "suite": "menu-lv-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.96
+  },
+  {
+   "label": "test_lv_page.StockBitmaps",
+   "suite": "menu-lv-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.94
+  },
+  {
+   "label": "test_qsct.Table.test_each_replaced_site_is_stock_in_still",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.93
+  },
+  {
+   "label": "test_qsct.Table.test_the_site_list_is_every_caller",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.93
+  },
+  {
+   "label": "test_qsct.Table.test_no_client_or_before_collection_everything_stock",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.92
+  },
+  {
+   "label": "test_qsct.Table.test_no_record_before_collection",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.9
+  },
+  {
+   "label": "test_qs_page.Release.test_not_when_the_layer_did_not_build",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.9
+  },
+  {
+   "label": "test_qsct.Registration.test_api_answers_the_ids",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.89
+  },
+  {
+   "label": "test_apply.CalcTests.test_carrier_and_f32",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.79
+  },
+  {
+   "label": "test_menu.Capacity",
+   "suite": "menu",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.73
+  },
+  {
+   "label": "test_apply.CalcTests.test_every_recipe_also_at_144_fps",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.7
+  },
+  {
+   "label": "test_apply.CalcTests.test_limit_denominator_and_dng_rate_rules",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.69
+  },
+  {
+   "label": "test_slqs.Preview.test_qr_hidden_without_recipe",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.67
+  },
+  {
+   "label": "test_lv_page.LvPage.test_one_variable_many_objects_is_a_stock_form",
+   "suite": "menu-lv-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.66
+  },
+  {
+   "label": "test_slqs.Preview.test_recipe_line_has_no_visible_suffix_and_one_decimal_rs",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.65
+  },
+  {
+   "label": "test_slqs.Preview.test_custom_quality_keys_include_crop_dimensions",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.64
+  },
+  {
+   "label": "test_slqs.Preview.test_stock_depth_reaches_format_mbps_and_default",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.61
+  },
+  {
+   "label": "test_slqs.QRPayload",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.6
+  },
+  {
+   "label": "test_slqs.Preview.test_qr_auto_visibility_and_payload",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.57
+  },
+  {
+   "label": "test_blk_plan.Plan",
+   "suite": "blk-plan",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.52
+  },
+  {
+   "label": "test_qs_page.Keys.test_api_2_tables_still_load",
+   "suite": "qsc-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.5
+  },
+  {
+   "label": "mut:slqs:66",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 0.5
+  },
+  {
+   "label": "mut:slqs:64",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 0.49
+  },
+  {
+   "label": "test_api5.Api5.test_small_qs_lock_clear_of_the_large_value",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.49
+  },
+  {
+   "label": "mut:slqs:63",
+   "suite": "slqs",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 0.48
+  },
+  {
+   "label": "test_slqs.Preview.test_format_dial_options_and_true_14",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.47
+  },
+  {
+   "label": "test_site.Site.test_simulator_alias_redirects_with_the_hash",
+   "suite": "site",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.46
+  },
+  {
+   "label": "test_slqs.Preview.test_recorded_bits_and_native_width_marks",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.46
+  },
+  {
+   "label": "test_slqs.Preview.test_default_pick_examples",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.45
+  },
+  {
+   "label": "mut:qsc-page:116",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 0.45
+  },
+  {
+   "label": "test_site.Site.test_layout_simulator_right_on_desktop_after_the_diagram_on_phones",
+   "suite": "site",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.44
+  },
+  {
+   "label": "mut:qsc-page:58",
+   "suite": "qsc-page",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 0.43
+  },
+  {
+   "label": "test_slqs.Preview.test_s16_back_to_hd_is_the_spec",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.42
+  },
+  {
+   "label": "test_slqs.Build.test_header_name_and_file_name_come_from_names_v4",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.42
+  },
+  {
+   "label": "test_qsct.OwnImages.test_pack_in_the_go_file",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.41
+  },
+  {
+   "label": "test_slqs.Preview.test_sequences_reach_what_they_name",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.41
+  },
+  {
+   "label": "test_slqs.Preview.test_og3k_hint_is_the_effective_recipes_merge",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.41
+  },
+  {
+   "label": "test_api5.Api5.test_title_qs_lock_clear_of_large_value",
+   "suite": "qsc-api5",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.41
+  },
+  {
+   "label": "test_slqs.Preview.test_isp_bins_count_in_the_hint",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.4
+  },
+  {
+   "label": "test_site.Site.test_qs_panel_value_text_contrast",
+   "suite": "site",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.38
+  },
+  {
+   "label": "test_menu.Lists",
+   "suite": "menu",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.3
+  },
+  {
+   "label": "test_lv_page.StockEdge.test_black_edge_is_two_solid_pixels_and_a_soft_third",
+   "suite": "menu-lv-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.27
+  },
+  {
+   "label": "test_lv_page.LvPage.test_image_sizes_and_feet_are_the_stock_images",
+   "suite": "menu-lv-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.27
+  },
+  {
+   "label": "test_apply.DefectTests.test_negative_control_the_pre_change_unit_loads_table_97_untranslated",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 0.24
+  },
+  {
+   "label": "test_apply.CommitTests.test_stock_cdng_tables_share_the_sensor_mode_per_key",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.19
+  },
+  {
+   "label": "mut:apply:36",
+   "suite": "apply",
+   "kind": "mutant",
+   "rc": 1,
+   "secs": 0.19
+  },
+  {
+   "label": "test_blk_snap.DecoderTests",
+   "suite": "blk-snap",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.18
+  },
+  {
+   "label": "test_lv_fit.StockFitTests",
+   "suite": "lv-fit",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.18
+  },
+  {
+   "label": "test_apply.RecDelayTests.test_the_site_in_the_image",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.16
+  },
+  {
+   "label": "test_apply.FirstFrameTests.test_the_sites",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.16
+  },
+  {
+   "label": "test_blv.BlvTests.test_the_core_holds_no_formula",
+   "suite": "blv",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.16
+  },
+  {
+   "label": "test_apply.PlaybackTests.test_a001_261_gets_its_own_raster_and_nothing_else_moves",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 0.15
+  },
+  {
+   "label": "test_playback_checked.CheckedPlayback.test_recorded_dng_headers_use_their_real_raster",
+   "suite": "pb-checked",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 0.15
+  },
+  {
+   "label": "test_apply.DefectTests.test_the_converted_tables_cover_the_measured_hot_pixels",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 0.14
+  },
+  {
+   "label": "test_menu.Plan",
+   "suite": "menu",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.13
+  },
+  {
+   "label": "test_menu.Csv",
+   "suite": "menu",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.13
+  }
+ ]
+}

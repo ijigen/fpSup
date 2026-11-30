@@ -1,0 +1,7 @@
+test_image_sizes_and_feet_are_the_stock_images (test_lv_page.LvPage)
+DIGIT_W / DOT / FRAC_W / FRAC_H / INT_FOOT / FRAC_FOOT / the blank columns: the stock images themselves ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.023s
+
+OK

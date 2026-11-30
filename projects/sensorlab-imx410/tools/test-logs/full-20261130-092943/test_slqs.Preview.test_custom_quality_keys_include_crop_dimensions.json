@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.Preview.test_custom_quality_keys_include_crop_dimensions"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.56,
+ "tests": [
+  {
+   "id": "test_slqs.Preview.test_custom_quality_keys_include_crop_dimensions",
+   "cls": "test_slqs.Preview",
+   "s": 0.063,
+   "outcome": "ok"
+  }
+ ]
+}

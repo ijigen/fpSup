@@ -1,0 +1,9 @@
+test_guard_failure_keeps_the_runtime_entry (test_pb_page.PlaybackPageTests) ... ok
+test_header_is_current_and_stock_frames_remain_identical (test_pb_page.PlaybackPageTests) ... ok
+test_native_record_counts_and_unchanged_objects (test_pb_page.PlaybackPageTests) ... ok
+test_real_fpui_stock_applier_matches_reference_and_preserves_firmware (test_pb_page.PlaybackPageTests) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.705s
+
+OK

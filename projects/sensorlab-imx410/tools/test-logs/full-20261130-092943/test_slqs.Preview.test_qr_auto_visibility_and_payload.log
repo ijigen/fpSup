@@ -1,0 +1,7 @@
+test_qr_auto_visibility_and_payload (test_slqs.Preview)
+The QR is already visible before any input; AEL/focus do not toggle it, and changes refresh its payload. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.008s
+
+OK

@@ -1,0 +1,7 @@
+test_lock_icon_clear_of_the_text (test_api5.Api5)
+The drawn geometry: an inline image in a tile drawText starts at the line top, rect y + (h - font size) / 2 ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.567s
+
+OK

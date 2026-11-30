@@ -1,0 +1,100 @@
+{
+ "names": [
+  "test_slqs.QRPayload",
+  "test_slqs.Build",
+  "test_slqs.Preview.test_recorded_bits_and_native_width_marks",
+  "test_slqs.Preview.test_default_pick_examples",
+  "test_slqs.Preview.test_s16_back_to_hd_is_the_spec",
+  "test_slqs.Preview.test_sequences_reach_what_they_name",
+  "test_slqs.Preview.test_00",
+  "test_slqs.Preview.test_12",
+  "test_slqs.Tiles.test_qs_open",
+  "test_slqs.QR.test_mbps_footer_short"
+ ],
+ "ran": 13,
+ "failures": 0,
+ "errors": 4,
+ "skipped": 0,
+ "ok": false,
+ "wall": 7.22,
+ "tests": [
+  {
+   "id": "test_slqs.QRPayload.test_page_reference",
+   "cls": "test_slqs.QRPayload",
+   "s": 0.235,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.QRPayload.test_reference_crc_and_layout",
+   "cls": "test_slqs.QRPayload",
+   "s": 0.002,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.Build.test_flat_image_needs_no_relocation",
+   "cls": "test_slqs.Build",
+   "s": 0.796,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.Build.test_header_name_and_file_name_come_from_names_v4",
+   "cls": "test_slqs.Build",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.Build.test_link_refuses_what_needs_a_load_relocation",
+   "cls": "test_slqs.Build",
+   "s": 0.546,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.Preview.test_recorded_bits_and_native_width_marks",
+   "cls": "test_slqs.Preview",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.Preview.test_default_pick_examples",
+   "cls": "test_slqs.Preview",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.Preview.test_s16_back_to_hd_is_the_spec",
+   "cls": "test_slqs.Preview",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.Preview.test_sequences_reach_what_they_name",
+   "cls": "test_slqs.Preview",
+   "s": 0.001,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.Preview.test_00",
+   "cls": "test_slqs.Preview",
+   "s": 4.477,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_slqs.Preview.test_12",
+   "cls": "test_slqs.Preview",
+   "s": 0.256,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_slqs.Tiles.test_qs_open",
+   "cls": "test_slqs.Tiles",
+   "s": 0.249,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_slqs.QR.test_mbps_footer_short",
+   "cls": "test_slqs.QR",
+   "s": 0.252,
+   "outcome": "ERROR"
+  }
+ ]
+}

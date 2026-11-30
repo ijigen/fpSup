@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blv.BlvTests.test_the_gain_word_does_not_change_the_correction"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 9.12,
+ "tests": [
+  {
+   "id": "test_blv.BlvTests.test_the_gain_word_does_not_change_the_correction",
+   "cls": "test_blv.BlvTests",
+   "s": 9.028,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blv.BlvTests.test_pedestal_1024_and_rwzm_is_a_no_op"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.39,
+ "tests": [
+  {
+   "id": "test_blv.BlvTests.test_pedestal_1024_and_rwzm_is_a_no_op",
+   "cls": "test_blv.BlvTests",
+   "s": 2.286,
+   "outcome": "ok"
+  }
+ ]
+}

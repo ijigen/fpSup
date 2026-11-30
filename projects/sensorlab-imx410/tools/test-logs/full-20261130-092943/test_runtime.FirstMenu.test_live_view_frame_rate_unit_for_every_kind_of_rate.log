@@ -1,0 +1,7 @@
+test_live_view_frame_rate_unit_for_every_kind_of_rate (test_runtime.FirstMenu)
+0.0.15test: every rate the FPS tile can show is drawn -- standard with decimals (23.976, 29.97, 59.94), ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.575s
+
+OK

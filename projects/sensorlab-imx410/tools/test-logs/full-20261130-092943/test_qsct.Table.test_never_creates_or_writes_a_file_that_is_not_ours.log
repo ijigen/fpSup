@@ -1,0 +1,6 @@
+test_never_creates_or_writes_a_file_that_is_not_ours (test_qsct.Table) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.802s
+
+OK

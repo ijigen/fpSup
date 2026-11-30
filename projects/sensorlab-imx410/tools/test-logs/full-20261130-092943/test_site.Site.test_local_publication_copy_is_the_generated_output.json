@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_site.Site.test_local_publication_copy_is_the_generated_output"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.02,
+ "tests": [
+  {
+   "id": "test_site.Site.test_local_publication_copy_is_the_generated_output",
+   "cls": "test_site.Site",
+   "s": 0.628,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+test_text_posts_are_unchanged_without_the_arena_pointer (test_runtime.FirstMenu)
+no buffer pointer to read (the harness's other tests; a firmware state we did not foresee): every text is ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.100s
+
+OK

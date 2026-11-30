@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.Apply.test_apply_hook_records_the_effective_selection"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.41,
+ "tests": [
+  {
+   "id": "test_slqs.Apply.test_apply_hook_records_the_effective_selection",
+   "cls": "test_slqs.Apply",
+   "s": 2.113,
+   "outcome": "ok"
+  }
+ ]
+}

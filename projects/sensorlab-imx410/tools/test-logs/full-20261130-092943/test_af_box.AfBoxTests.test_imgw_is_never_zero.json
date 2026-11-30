@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_af_box.AfBoxTests.test_imgw_is_never_zero"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.38,
+ "tests": [
+  {
+   "id": "test_af_box.AfBoxTests.test_imgw_is_never_zero",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 2.294,
+   "outcome": "ok"
+  }
+ ]
+}

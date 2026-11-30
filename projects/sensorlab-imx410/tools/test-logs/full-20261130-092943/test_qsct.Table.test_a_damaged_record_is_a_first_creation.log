@@ -1,0 +1,6 @@
+test_a_damaged_record_is_a_first_creation (test_qsct.Table) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.879s
+
+OK

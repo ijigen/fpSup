@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_af_box.AfBoxTests.test_the_other_branch_and_no_frame_use_the_fit_too"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.41,
+ "tests": [
+  {
+   "id": "test_af_box.AfBoxTests.test_the_other_branch_and_no_frame_use_the_fit_too",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 2.308,
+   "outcome": "ok"
+  }
+ ]
+}

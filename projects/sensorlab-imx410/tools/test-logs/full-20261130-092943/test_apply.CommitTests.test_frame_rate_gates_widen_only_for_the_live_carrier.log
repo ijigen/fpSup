@@ -1,0 +1,6 @@
+test_frame_rate_gates_widen_only_for_the_live_carrier (test_apply.CommitTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.138s
+
+OK

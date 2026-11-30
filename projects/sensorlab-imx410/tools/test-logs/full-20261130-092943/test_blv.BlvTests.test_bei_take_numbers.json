@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blv.BlvTests.test_bei_take_numbers"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.31,
+ "tests": [
+  {
+   "id": "test_blv.BlvTests.test_bei_take_numbers",
+   "cls": "test_blv.BlvTests",
+   "s": 2.208,
+   "outcome": "ok"
+  }
+ ]
+}

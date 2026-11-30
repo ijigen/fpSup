@@ -1,0 +1,7 @@
+test_pack_in_the_go_file (test_qsct.OwnImages)
+0.0.14test: the go FT4S file carries QS-Share's own title images as its image pack (fpui_install loads it ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.093s
+
+OK

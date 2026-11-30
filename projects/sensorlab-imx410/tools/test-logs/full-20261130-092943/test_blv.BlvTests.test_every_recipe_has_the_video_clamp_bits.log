@@ -1,0 +1,7 @@
+test_every_recipe_has_the_video_clamp_bits (test_blv.BlvTests)
+0.0.9test: a 3:2 readout (the formula leaves the bits off: stock's stills modes) records with them on ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.533s
+
+OK

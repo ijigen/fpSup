@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.Tiles.test_mov_option_tiles_and_the_apply_selection"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 7.64,
+ "tests": [
+  {
+   "id": "test_slqs.Tiles.test_mov_option_tiles_and_the_apply_selection",
+   "cls": "test_slqs.Tiles",
+   "s": 7.067,
+   "outcome": "ok"
+  }
+ ]
+}

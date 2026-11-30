@@ -1,0 +1,7 @@
+test_every_stock_value_group_hides_our_member (test_qs_page.StockForm)
+0.0.8test: each stock value group of Icon02 (the 42 that set a shared value object's is-visible) gets one pair: ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 6.661s
+
+OK

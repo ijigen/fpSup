@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Registration.test_entry_installs_and_journals_every_site"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.92,
+ "tests": [
+  {
+   "id": "test_qsct.Registration.test_entry_installs_and_journals_every_site",
+   "cls": "test_qsct.Registration",
+   "s": 0.61,
+   "outcome": "ok"
+  }
+ ]
+}

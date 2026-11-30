@@ -1,0 +1,7 @@
+test_one_variable_many_objects_is_a_stock_form (test_lv_page.LvPage)
+how "FPS" reaches its nine objects: each has its own appVariableEvent naming the same variable -- what the ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.401s
+
+OK

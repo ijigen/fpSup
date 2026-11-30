@@ -1,0 +1,40 @@
+{
+ "names": [
+  "test_lv_routes.Wv4Routes.test_active_live_slot_does_not_override_the_rgb_classifier",
+  "test_lv_routes.Wv4Routes.test_inactive_route_preserves_the_native_classifier_and_pair",
+  "test_lv_routes.Wv4Routes.test_playback_routes_preserve_the_native_classifier_and_pair",
+  "test_lv_routes.Wv4Routes.test_rgb_classifier_site_is_not_patched"
+ ],
+ "ran": 4,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.48,
+ "tests": [
+  {
+   "id": "test_lv_routes.Wv4Routes.test_active_live_slot_does_not_override_the_rgb_classifier",
+   "cls": "test_lv_routes.Wv4Routes",
+   "s": 2.089,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_routes.Wv4Routes.test_inactive_route_preserves_the_native_classifier_and_pair",
+   "cls": "test_lv_routes.Wv4Routes",
+   "s": 0.024,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_routes.Wv4Routes.test_playback_routes_preserve_the_native_classifier_and_pair",
+   "cls": "test_lv_routes.Wv4Routes",
+   "s": 0.181,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_routes.Wv4Routes.test_rgb_classifier_site_is_not_patched",
+   "cls": "test_lv_routes.Wv4Routes",
+   "s": 0.07,
+   "outcome": "ok"
+  }
+ ]
+}

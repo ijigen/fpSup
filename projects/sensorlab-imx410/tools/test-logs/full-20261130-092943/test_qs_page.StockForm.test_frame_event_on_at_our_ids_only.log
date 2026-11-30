@@ -1,0 +1,7 @@
+test_frame_event_on_at_our_ids_only (test_qs_page.StockForm)
+our player: QSMENU's event on QSC_F<k> -> controlAnimation (owner Icon02, our group, frame QSC_F<k>); its type ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 6.302s
+
+OK

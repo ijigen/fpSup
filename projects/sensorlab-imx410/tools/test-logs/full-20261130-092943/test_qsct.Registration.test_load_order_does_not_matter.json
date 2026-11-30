@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Registration.test_load_order_does_not_matter"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.38,
+ "tests": [
+  {
+   "id": "test_qsct.Registration.test_load_order_does_not_matter",
+   "cls": "test_qsct.Registration",
+   "s": 1.101,
+   "outcome": "ok"
+  }
+ ]
+}

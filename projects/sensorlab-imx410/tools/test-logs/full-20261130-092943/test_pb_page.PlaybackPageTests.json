@@ -1,0 +1,40 @@
+{
+ "names": [
+  "test_pb_page.PlaybackPageTests.test_guard_failure_keeps_the_runtime_entry",
+  "test_pb_page.PlaybackPageTests.test_header_is_current_and_stock_frames_remain_identical",
+  "test_pb_page.PlaybackPageTests.test_native_record_counts_and_unchanged_objects",
+  "test_pb_page.PlaybackPageTests.test_real_fpui_stock_applier_matches_reference_and_preserves_firmware"
+ ],
+ "ran": 4,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.8,
+ "tests": [
+  {
+   "id": "test_pb_page.PlaybackPageTests.test_guard_failure_keeps_the_runtime_entry",
+   "cls": "test_pb_page.PlaybackPageTests",
+   "s": 1.62,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_pb_page.PlaybackPageTests.test_header_is_current_and_stock_frames_remain_identical",
+   "cls": "test_pb_page.PlaybackPageTests",
+   "s": 0.015,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_pb_page.PlaybackPageTests.test_native_record_counts_and_unchanged_objects",
+   "cls": "test_pb_page.PlaybackPageTests",
+   "s": 0.036,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_pb_page.PlaybackPageTests.test_real_fpui_stock_applier_matches_reference_and_preserves_firmware",
+   "cls": "test_pb_page.PlaybackPageTests",
+   "s": 0.035,
+   "outcome": "ok"
+  }
+ ]
+}

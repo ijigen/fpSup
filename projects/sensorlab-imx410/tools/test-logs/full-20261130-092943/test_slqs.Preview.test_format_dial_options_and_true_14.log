@@ -1,0 +1,7 @@
+test_format_dial_options_and_true_14 (test_slqs.Preview)
+0.0.4test: FORMAT's options are 8bit / 10bit / <own>bit / MOV (grey); on a true 14-bit recipe the RAW bit ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.008s
+
+OK

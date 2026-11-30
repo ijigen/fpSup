@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.QR.test_triple_buffer_and_present"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 5.32,
+ "tests": [
+  {
+   "id": "test_slqs.QR.test_triple_buffer_and_present",
+   "cls": "test_slqs.QR",
+   "s": 4.918,
+   "outcome": "ok"
+  }
+ ]
+}

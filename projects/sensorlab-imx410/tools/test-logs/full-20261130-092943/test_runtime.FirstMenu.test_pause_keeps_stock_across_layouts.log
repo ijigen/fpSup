@@ -1,0 +1,7 @@
+test_pause_keeps_stock_across_layouts (test_runtime.FirstMenu)
+sq_test 30: 1 = stock now and no push from leave() / dials / the menu until 0 (sq_test 22 is undone by the ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 4.233s
+
+OK

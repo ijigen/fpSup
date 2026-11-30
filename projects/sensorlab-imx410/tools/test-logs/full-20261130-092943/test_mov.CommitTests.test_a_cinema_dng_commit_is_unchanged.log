@@ -1,0 +1,7 @@
+test_a_cinema_dng_commit_is_unchanged (test_mov.CommitTests)
+the same recipe in CinemaDNG: no MOV slot, the TAB3 entry, no MOV words ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.894s
+
+OK

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_af_box.AfBoxTests.test_the_unhooked_rom_gives_the_windows_measured_on_the_camera"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.3,
+ "tests": [
+  {
+   "id": "test_af_box.AfBoxTests.test_the_unhooked_rom_gives_the_windows_measured_on_the_camera",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 1.201,
+   "outcome": "ok"
+  }
+ ]
+}

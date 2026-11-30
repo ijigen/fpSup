@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.TransactionTests.test_recording_starting_inside_the_commit_leaves_stock_and_owes"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.97,
+ "tests": [
+  {
+   "id": "test_apply.TransactionTests.test_recording_starting_inside_the_commit_leaves_stock_and_owes",
+   "cls": "test_apply.TransactionTests",
+   "s": 1.887,
+   "outcome": "ok"
+  }
+ ]
+}

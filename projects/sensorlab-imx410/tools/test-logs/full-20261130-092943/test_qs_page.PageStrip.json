@@ -1,0 +1,33 @@
+{
+ "names": [
+  "test_qs_page.PageStrip.test_cursor_off_and_arrow_events",
+  "test_qs_page.PageStrip.test_no_menu_switch_by_default",
+  "test_qs_page.PageStrip.test_strip_objects"
+ ],
+ "ran": 3,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 8.51,
+ "tests": [
+  {
+   "id": "test_qs_page.PageStrip.test_cursor_off_and_arrow_events",
+   "cls": "test_qs_page.PageStrip",
+   "s": 0.007,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.PageStrip.test_no_menu_switch_by_default",
+   "cls": "test_qs_page.PageStrip",
+   "s": 0.07,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.PageStrip.test_strip_objects",
+   "cls": "test_qs_page.PageStrip",
+   "s": 3.283,
+   "outcome": "ok"
+  }
+ ]
+}

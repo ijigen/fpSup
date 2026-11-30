@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_lv_update.UpdateTests.test_fallback_fits_the_playing_clip"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.47,
+ "tests": [
+  {
+   "id": "test_lv_update.UpdateTests.test_fallback_fits_the_playing_clip",
+   "cls": "test_lv_update.UpdateTests",
+   "s": 2.373,
+   "outcome": "ok"
+  }
+ ]
+}

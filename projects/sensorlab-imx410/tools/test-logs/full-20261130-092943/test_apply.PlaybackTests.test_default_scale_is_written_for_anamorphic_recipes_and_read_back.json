@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.PlaybackTests.test_default_scale_is_written_for_anamorphic_recipes_and_read_back"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.8,
+ "tests": [
+  {
+   "id": "test_apply.PlaybackTests.test_default_scale_is_written_for_anamorphic_recipes_and_read_back",
+   "cls": "test_apply.PlaybackTests",
+   "s": 2.699,
+   "outcome": "ok"
+  }
+ ]
+}

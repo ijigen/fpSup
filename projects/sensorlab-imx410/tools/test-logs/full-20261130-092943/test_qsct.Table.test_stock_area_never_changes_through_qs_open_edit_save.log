@@ -1,0 +1,6 @@
+test_stock_area_never_changes_through_qs_open_edit_save (test_qsct.Table) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.733s
+
+OK

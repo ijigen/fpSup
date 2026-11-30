@@ -1,0 +1,40 @@
+{
+ "names": [
+  "test_playback_ring.PlaybackRing.test_actual_card_headers_single_frame_and_stream_prepare",
+  "test_playback_ring.PlaybackRing.test_cadence_only_changes_valid_enabled_selected_high_rate_clip",
+  "test_playback_ring.PlaybackRing.test_cap_and_allocator_failure_preserve_queue_cleanup_and_reuse",
+  "test_playback_ring.PlaybackRing.test_original_native_loop_reproduces_301st_descriptor_overwrite"
+ ],
+ "ran": 4,
+ "failures": 0,
+ "errors": 2,
+ "skipped": 0,
+ "ok": false,
+ "wall": 13.99,
+ "tests": [
+  {
+   "id": "test_playback_ring.PlaybackRing.test_actual_card_headers_single_frame_and_stream_prepare",
+   "cls": "test_playback_ring.PlaybackRing",
+   "s": 0.001,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_playback_ring.PlaybackRing.test_cadence_only_changes_valid_enabled_selected_high_rate_clip",
+   "cls": "test_playback_ring.PlaybackRing",
+   "s": 0.0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_playback_ring.PlaybackRing.test_cap_and_allocator_failure_preserve_queue_cleanup_and_reuse",
+   "cls": "test_playback_ring.PlaybackRing",
+   "s": 13.509,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_playback_ring.PlaybackRing.test_original_native_loop_reproduces_301st_descriptor_overwrite",
+   "cls": "test_playback_ring.PlaybackRing",
+   "s": 0.385,
+   "outcome": "ok"
+  }
+ ]
+}

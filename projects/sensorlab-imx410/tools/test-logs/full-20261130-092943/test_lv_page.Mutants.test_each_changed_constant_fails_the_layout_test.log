@@ -1,0 +1,6 @@
+test_each_changed_constant_fails_the_layout_test (test_lv_page.Mutants) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 23.250s
+
+OK

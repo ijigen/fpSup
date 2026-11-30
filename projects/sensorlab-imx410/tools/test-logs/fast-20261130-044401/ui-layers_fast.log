@@ -1,0 +1,20 @@
+test_ui_layers (unittest.loader._FailedTest) ... ERROR
+
+======================================================================
+ERROR: test_ui_layers (unittest.loader._FailedTest)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_ui_layers
+Traceback (most recent call last):
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/loader.py", line 154, in loadTestsFromName
+    module = __import__(module_name)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_ui_layers.py", line 17, in <module>
+    import test_apply as T
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 30, in <module>
+    import quality as Q                                         # noqa: E402
+ModuleNotFoundError: No module named 'quality'
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)

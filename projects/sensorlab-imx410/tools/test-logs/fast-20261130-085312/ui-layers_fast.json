@@ -1,0 +1,25 @@
+{
+ "names": [
+  "test_ui_layers"
+ ],
+ "ran": 2,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 5.14,
+ "tests": [
+  {
+   "id": "test_ui_layers.UIIsolation.test_rgb_bitmap_fit_is_native_while_custom_live_is_active",
+   "cls": "test_ui_layers.UIIsolation",
+   "s": 4.704,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_ui_layers.UIIsolation.test_yuv_live_fit_retains_custom_aspect",
+   "cls": "test_ui_layers.UIIsolation",
+   "s": 0.134,
+   "outcome": "ok"
+  }
+ ]
+}

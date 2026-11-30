@@ -1,0 +1,7 @@
+test_apply_hook_records_the_effective_selection (test_slqs.Apply)
+sq_apply: the effective recipe's readout key, HMAX and the VMAX step of the selected rate (the smallest VMAX ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.113s
+
+OK

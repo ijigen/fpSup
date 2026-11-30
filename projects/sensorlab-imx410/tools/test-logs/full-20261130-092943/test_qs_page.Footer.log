@@ -1,0 +1,11 @@
+test_arrows_only_with_adjust_and_hint_only_with_sub_items (test_qs_page.Footer) ... ok
+test_nothing_without_options (test_qs_page.Footer) ... ok
+test_options_centred_and_boxed_and_following_the_dial (test_qs_page.Footer) ... ok
+test_slot_formula_centres_every_count (test_qs_page.Footer)
+n options sit on slots 8 - n + 2q: centred on the 1024 px strip (slot j's centre 64 (j + 1)). ... ok
+test_spinner_and_approximate_lines_in_the_sub_qs (test_qs_page.Footer) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 3.927s
+
+OK

@@ -1,0 +1,7 @@
+test_the_firmwares_own_translating_path_computes_the_same_table (test_apply.DefectTests)
+FUN_c030e2a0 with xlate = 1 (its >0.5 s still path) converts our id itself into its class-0 buffer: it must ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.197s
+
+OK

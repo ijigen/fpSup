@@ -1,0 +1,47 @@
+{
+ "names": [
+  "test_menu.Lists.test_bit_row",
+  "test_menu.Lists.test_custom_rows_open_the_sub_qs",
+  "test_menu.Lists.test_rows_are_the_pages",
+  "test_menu.Lists.test_std_mode",
+  "test_menu.Lists.test_the_states_reach_every_case"
+ ],
+ "ran": 5,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.22,
+ "tests": [
+  {
+   "id": "test_menu.Lists.test_bit_row",
+   "cls": "test_menu.Lists",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Lists.test_custom_rows_open_the_sub_qs",
+   "cls": "test_menu.Lists",
+   "s": 0.002,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Lists.test_rows_are_the_pages",
+   "cls": "test_menu.Lists",
+   "s": 0.064,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Lists.test_std_mode",
+   "cls": "test_menu.Lists",
+   "s": 0.001,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Lists.test_the_states_reach_every_case",
+   "cls": "test_menu.Lists",
+   "s": 0.0,
+   "outcome": "ok"
+  }
+ ]
+}

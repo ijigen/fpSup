@@ -1,0 +1,7 @@
+test_update_only_and_idle_do_not_flip_stale_qs (test_slqs.QR)
+A background/update-only UIC round must leave both framebuffer bytes and front pointer alone. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.721s
+
+OK

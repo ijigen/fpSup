@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.TransactionTests.test_never_while_recording_owed_until_flush"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.11,
+ "tests": [
+  {
+   "id": "test_apply.TransactionTests.test_never_while_recording_owed_until_flush",
+   "cls": "test_apply.TransactionTests",
+   "s": 2.025,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+test_one_insert_per_new_object_not_per_record (test_lv_page.LvPage)
+the applier moves the rest of the page for every INSERT (113 KB here), so the new records go in batched ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.741s
+
+OK

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.StockForm.test_frame_event_on_at_our_ids_only"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 6.61,
+ "tests": [
+  {
+   "id": "test_qs_page.StockForm.test_frame_event_on_at_our_ids_only",
+   "cls": "test_qs_page.StockForm",
+   "s": 0.011,
+   "outcome": "ok"
+  }
+ ]
+}

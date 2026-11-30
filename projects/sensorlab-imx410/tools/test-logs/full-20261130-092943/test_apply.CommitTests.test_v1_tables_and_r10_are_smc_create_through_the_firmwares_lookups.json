@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_v1_tables_and_r10_are_smc_create_through_the_firmwares_lookups"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.96,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_v1_tables_and_r10_are_smc_create_through_the_firmwares_lookups",
+   "cls": "test_apply.CommitTests",
+   "s": 1.874,
+   "outcome": "ok"
+  }
+ ]
+}

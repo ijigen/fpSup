@@ -1,0 +1,6 @@
+test_two_ids_rotate_and_the_old_slot_survives_one_commit (test_apply.TransactionTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.982s
+
+OK

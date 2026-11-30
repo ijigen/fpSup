@@ -1,0 +1,10 @@
+test_lock_rounding_and_aspect (test_slqs.Exact)
+rh(w / asp), rw(h * asp) for the page's aspects, and |p.w/p.h - asp| < 0.002 ... ok
+test_ratios_widths_heights (test_slqs.Exact) ... ok
+test_texts (test_slqs.Exact)
+mm (px * (35.9 / 6048)).toFixed(1) for every even px, kLabel for every 16th width, (w / h).toFixed(3) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 14.250s
+
+OK

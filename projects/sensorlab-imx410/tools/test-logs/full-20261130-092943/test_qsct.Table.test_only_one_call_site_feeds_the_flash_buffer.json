@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_only_one_call_site_feeds_the_flash_buffer"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.95,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_only_one_call_site_feeds_the_flash_buffer",
+   "cls": "test_qsct.Table",
+   "s": 0.629,
+   "outcome": "ok"
+  }
+ ]
+}

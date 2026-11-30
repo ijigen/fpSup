@@ -1,0 +1,7 @@
+test_imgw_is_never_zero (test_af_box.AfBoxTests)
+a sliver of a box on a low display: the fit rounds to 0, the firmware's own floor of 1 is kept ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.294s
+
+OK

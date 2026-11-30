@@ -1,0 +1,6 @@
+test_link_refuses_what_needs_a_load_relocation (test_slqs.Build) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.099s
+
+OK

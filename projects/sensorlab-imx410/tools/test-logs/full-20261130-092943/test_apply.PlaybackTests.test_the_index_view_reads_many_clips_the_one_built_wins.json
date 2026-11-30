@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.PlaybackTests.test_the_index_view_reads_many_clips_the_one_built_wins"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 1,
+ "skipped": 0,
+ "ok": false,
+ "wall": 1.5,
+ "tests": [
+  {
+   "id": "test_apply.PlaybackTests.test_the_index_view_reads_many_clips_the_one_built_wins",
+   "cls": "test_apply.PlaybackTests",
+   "s": 1.412,
+   "outcome": "ERROR"
+  }
+ ]
+}

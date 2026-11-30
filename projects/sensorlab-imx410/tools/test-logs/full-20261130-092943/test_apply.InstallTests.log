@@ -1,0 +1,8 @@
+test_a_refused_claim_arms_nothing (test_apply.InstallTests) ... ok
+test_armed_but_nothing_applied_everything_goes_down (test_apply.InstallTests) ... ok
+test_init_claims_every_site_and_arms_through_cave_veneers (test_apply.InstallTests) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.143s
+
+OK

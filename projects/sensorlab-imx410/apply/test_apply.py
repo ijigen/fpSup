@@ -161,8 +161,7 @@ STATUS_KEYS = ('bytes abi armed active cur mode_id pid result detail commits ref
                'canvases recrates standby_picks carrier carrier_sets fast commit_us gated blacks '
                'defc defc_builds defc_skips defc_loads defc_last '
                'first_arms first_skips first_checks first_intact first_ok first_miss trace_n trace_lost '
-               'resync_calls resync_skips resync_us resync_seen resync_ours rec_bits low_picks '
-               'mov mov_sby mov_sby_stock mov_picks mov_gap mov_odd mov_v5 mov_canvases').split()
+               'resync_calls resync_skips resync_us resync_seen resync_ours rec_bits low_picks').split()
 
 
 def sel_bytes(sel, valid=1, fmt=0, kh=1, kv=1, km=0, standby=1, abi=None, **over):
@@ -399,23 +398,18 @@ class SourceTests(unittest.TestCase):
     def test_sites_are_the_images_words_and_kinds_fit(self):
         src = (HERE / 'ap.c').read_text()
         sites = re.findall(r'\{0x([0-9A-F]{8})u, 0x([0-9A-F]{8})u, (K_\w+)\}', src)
-        self.assertEqual(len(sites), 57)                              # 0.0.2test: + the TEST build's recdly (ifdef)
-                                                                      # 2026-11-30: + mov, movx, v5gen, movsby, v5sby
+        self.assertEqual(len(sites), 52)                              # 0.0.2test: + the TEST build's recdly (ifdef)
                                                                       # 11-16: + blv (the BlackLevel value)
                                                                       # 11-19: + afbox (the AF-frame conversion)
         self.assertEqual(sites[-1][0], '{:08X}'.format(RD_SITE), 'the TEST build\'s entry stays last (AP_SITES = H_* order)')
-        self.assertEqual(sites[-7], ('C0686ACC', 'E3550000', 'K_MID'))
-        self.assertEqual(sites[-6:-1], [('C043BB00', 'EB0004AC', 'K_BL'), ('C043B988', 'E92D4070', 'K_ENTRY'),
-                                        ('C043C290', 'EB0003C0', 'K_BL'), ('C043B598', 'EB00067E', 'K_BL'),
-                                        ('C043C0F8', 'EB0003E6', 'K_BL')])   # 2026-11-30 MOV v1 (test_mov)
+        self.assertEqual(sites[-2], ('C0686ACC', 'E3550000', 'K_MID'))
         for a, w, kind in sites:
             a, w = int(a, 16), int(w, 16)
             self.assertEqual(iw(a), w, f'{a:#x}')
             branch = (w & 0x0E000000) == 0x0A000000
             self.assertEqual(branch, a in (0xC031B660, 0xC032DDF0, 0xC032DE70, 0xC02CA1C0, 0xC02CA21C, 0xC05BDE80,
                                            0xC05BDFE8, 0xC05BDC9C, 0xC05C2DE8, DEFC_SITE, FF_ARM, FF_FIX, RS_SITE, RS_SITE2,
-                                           0xC0379180, 0xC02CA2A0, 0xC043BB00, 0xC043C290, 0xC043B598, 0xC043C0F8),
-                             f'{a:#x}')
+                                           0xC0379180, 0xC02CA2A0), f'{a:#x}')
             if kind == 'K_MID':
                 self.assertIn(w, (0xE3A00002, 0xE3A00003, 0xE1A01004, 0xE1A00001, 0xE300EE04, 0xE28D102C,
                                   0xE3550000))                 # 11-19: afbox's cmp r5, #0 (sets flags: replayed last)
@@ -471,8 +465,7 @@ class InstallTests(unittest.TestCase):
             self.assertIn(w >> 24, (0xEA, 0xEB), f'{a:#x}')
             self.assertEqual(w >> 24 == 0xEB, a in (0xC031B660, 0xC032DDF0, 0xC032DE70, 0xC043A18C, 0xC043A19C, 0xC02CA1C0,
                                                     0xC02CA21C, 0xC05BDE80, 0xC05BDFE8, 0xC05BDC9C, 0xC05C2DE8, DEFC_SITE,
-                                                    FF_ARM, FF_FIX, RS_SITE, RS_SITE2, 0xC02CA2A0,
-                                                    0xC043BB00, 0xC043C290, 0xC043B598, 0xC043C0F8))   # 2026-11-30 MOV v1
+                                                    FF_ARM, FF_FIX, RS_SITE, RS_SITE2, 0xC02CA2A0))
             cave = (a + 8 + ((w & 0xFFFFFF) << 8 >> 6 if not w & 0x800000 else ((w & 0xFFFFFF) | ~0xFFFFFF) << 2)) & 0xFFFFFFFF
             self.assertEqual(cam.w(cave), 0xE51FF004)
             self.assertTrue(MEM <= cam.w(cave + 4) < MEM + 0x8000)
@@ -3208,7 +3201,7 @@ MUTANTS = [
     ('ap_calc.c', '        w->spec.bits = 12;\n', '', 'CalcTests'),
     ('ap_calc.c', 'if (w->spec.bits == 14 && !(w->spec.zh == 1024 && w->spec.zv == 1024 && w->spec.hbin == 1 && w->spec.vbin == 1))', 'if (w->spec.bits == 14 && !(w->spec.hbin == 1 && w->spec.vbin == 1))', 'CalcTests'),
     ('ap.c', 'u32 n = (A->cur & 1u) ^ 1u;', 'u32 n = 0;', 'TransactionTests'),
-    ('ap.c', 'if (rc) { ap_to_stock(A); return ap_finish(A, sel->fmt ? AP_E_MOV : rc,', 'if (rc) { return ap_finish(A, sel->fmt ? AP_E_MOV : rc,', 'TransactionTests'),
+    ('ap.c', 'if (rc) { ap_to_stock(A); return ap_finish(A, rc, o->detail); }', 'if (rc) return ap_finish(A, rc, o->detail);', 'TransactionTests'),
     ('ap.c', 'A->owed = !ap_same(&A->want, &A->have) ||', 'A->owed = 1 ||', 'TransactionTests'),
     ('ap.c', 'u32 again = A->seq != seq && !ap_same(&A->want, &A->have) && rc != AP_PENDING;', 'u32 again = 0u * seq;', 'TransactionTests'),
     ('ap.c', 'u32 mine = A->owed && !A->in_commit;\n    if (mine) A->in_commit = 1;\n    u32 owed', 'u32 mine = A->owed;\n    if (mine) A->in_commit = 1;\n    u32 owed', 'TransactionTests'),

@@ -1,0 +1,40 @@
+{
+ "names": [
+  "test_qs_page.MainQS.test_hint_text_ours",
+  "test_qs_page.MainQS.test_one_line_label_centred_and_mark_thin",
+  "test_qs_page.MainQS.test_own_title_image",
+  "test_qs_page.MainQS.test_title_function_has_no_icon"
+ ],
+ "ran": 4,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 18.45,
+ "tests": [
+  {
+   "id": "test_qs_page.MainQS.test_hint_text_ours",
+   "cls": "test_qs_page.MainQS",
+   "s": 2.58,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.MainQS.test_one_line_label_centred_and_mark_thin",
+   "cls": "test_qs_page.MainQS",
+   "s": 0.173,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.MainQS.test_own_title_image",
+   "cls": "test_qs_page.MainQS",
+   "s": 7.96,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.MainQS.test_title_function_has_no_icon",
+   "cls": "test_qs_page.MainQS",
+   "s": 0.039,
+   "outcome": "ok"
+  }
+ ]
+}

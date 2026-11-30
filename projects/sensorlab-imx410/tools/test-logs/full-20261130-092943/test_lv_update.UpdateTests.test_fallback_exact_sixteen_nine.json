@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_lv_update.UpdateTests.test_fallback_exact_sixteen_nine"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.45,
+ "tests": [
+  {
+   "id": "test_lv_update.UpdateTests.test_fallback_exact_sixteen_nine",
+   "cls": "test_lv_update.UpdateTests",
+   "s": 2.364,
+   "outcome": "ok"
+  }
+ ]
+}

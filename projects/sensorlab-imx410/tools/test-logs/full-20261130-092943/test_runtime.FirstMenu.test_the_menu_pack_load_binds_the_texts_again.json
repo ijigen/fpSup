@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_runtime.FirstMenu.test_the_menu_pack_load_binds_the_texts_again"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.45,
+ "tests": [
+  {
+   "id": "test_runtime.FirstMenu.test_the_menu_pack_load_binds_the_texts_again",
+   "cls": "test_runtime.FirstMenu",
+   "s": 3.14,
+   "outcome": "ok"
+  }
+ ]
+}

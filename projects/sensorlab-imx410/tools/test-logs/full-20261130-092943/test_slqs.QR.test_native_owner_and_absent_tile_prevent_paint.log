@@ -1,0 +1,7 @@
+test_native_owner_and_absent_tile_prevent_paint (test_slqs.QR)
+Text preparation on a non-QS page must not paint QR over liveview or menus. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 4.132s
+
+OK

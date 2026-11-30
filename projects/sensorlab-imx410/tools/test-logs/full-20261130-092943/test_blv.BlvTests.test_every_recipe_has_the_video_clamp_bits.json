@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blv.BlvTests.test_every_recipe_has_the_video_clamp_bits"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.63,
+ "tests": [
+  {
+   "id": "test_blv.BlvTests.test_every_recipe_has_the_video_clamp_bits",
+   "cls": "test_blv.BlvTests",
+   "s": 2.533,
+   "outcome": "ok"
+  }
+ ]
+}

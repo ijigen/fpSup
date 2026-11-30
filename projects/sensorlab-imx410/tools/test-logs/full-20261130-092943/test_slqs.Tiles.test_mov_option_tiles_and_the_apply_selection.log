@@ -1,0 +1,7 @@
+test_mov_option_tiles_and_the_apply_selection (test_slqs.Tiles)
+0.1.1test MOV v1: FORMAT's MOV option is open when the recipe passes the MOV gates at the stock movie size (the ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 7.067s
+
+OK

@@ -1,0 +1,10 @@
+test_external_empty_source_fits_once_via_streaming_dispatch (test_lv_outer.OuterCompositionTests) ... ok
+test_external_nonempty_source_does_not_fit_twice (test_lv_outer.OuterCompositionTests) ... ok
+test_product_streaming_chain_keeps_both_widths (test_lv_outer.OuterCompositionTests) ... ok
+test_rgb_streaming_keeps_the_native_bitmap_shape (test_lv_outer.OuterCompositionTests) ... ok
+test_strict_observer_rejects_unknown_native_execution (test_lv_outer.OuterCompositionTests) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 4.403s
+
+OK

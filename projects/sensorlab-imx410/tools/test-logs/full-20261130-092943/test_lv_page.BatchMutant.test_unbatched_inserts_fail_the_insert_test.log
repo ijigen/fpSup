@@ -1,0 +1,6 @@
+test_unbatched_inserts_fail_the_insert_test (test_lv_page.BatchMutant) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.962s
+
+OK

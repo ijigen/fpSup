@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.QR.test_live_payload_is_the_selection"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.72,
+ "tests": [
+  {
+   "id": "test_slqs.QR.test_live_payload_is_the_selection",
+   "cls": "test_slqs.QR",
+   "s": 3.376,
+   "outcome": "ok"
+  }
+ ]
+}

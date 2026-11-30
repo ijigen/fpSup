@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_still_lists_and_no_replacement_untouched"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.16,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_still_lists_and_no_replacement_untouched",
+   "cls": "test_api5.Api5",
+   "s": 0.71,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "names": [
+  "test_hirate_route.HighRateRoute.test_high_to_low_reselect_restores_independent_preview",
+  "test_hirate_route.HighRateRoute.test_record_tap_preference_keeps_source_and_visible_bounds",
+  "test_hirate_route.HighRateRoute.test_reported_3x6_recipes_use_the_record_tap_above_stock_rates",
+  "test_hirate_route.HighRateRoute.test_stock_rate_preview_policy_is_unchanged"
+ ],
+ "ran": 4,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.57,
+ "tests": [
+  {
+   "id": "test_hirate_route.HighRateRoute.test_high_to_low_reselect_restores_independent_preview",
+   "cls": "test_hirate_route.HighRateRoute",
+   "s": 2.1,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_hirate_route.HighRateRoute.test_record_tap_preference_keeps_source_and_visible_bounds",
+   "cls": "test_hirate_route.HighRateRoute",
+   "s": 0.701,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_hirate_route.HighRateRoute.test_reported_3x6_recipes_use_the_record_tap_above_stock_rates",
+   "cls": "test_hirate_route.HighRateRoute",
+   "s": 0.459,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_hirate_route.HighRateRoute.test_stock_rate_preview_policy_is_unchanged",
+   "cls": "test_hirate_route.HighRateRoute",
+   "s": 0.204,
+   "outcome": "ok"
+  }
+ ]
+}

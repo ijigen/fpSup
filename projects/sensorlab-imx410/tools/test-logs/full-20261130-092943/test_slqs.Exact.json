@@ -1,0 +1,33 @@
+{
+ "names": [
+  "test_slqs.Exact.test_lock_rounding_and_aspect",
+  "test_slqs.Exact.test_ratios_widths_heights",
+  "test_slqs.Exact.test_texts"
+ ],
+ "ran": 3,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 14.65,
+ "tests": [
+  {
+   "id": "test_slqs.Exact.test_lock_rounding_and_aspect",
+   "cls": "test_slqs.Exact",
+   "s": 4.902,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.Exact.test_ratios_widths_heights",
+   "cls": "test_slqs.Exact",
+   "s": 4.372,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.Exact.test_texts",
+   "cls": "test_slqs.Exact",
+   "s": 2.984,
+   "outcome": "ok"
+  }
+ ]
+}

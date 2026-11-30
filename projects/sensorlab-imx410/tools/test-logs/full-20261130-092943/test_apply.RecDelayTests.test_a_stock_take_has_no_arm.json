@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.RecDelayTests.test_a_stock_take_has_no_arm"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.21,
+ "tests": [
+  {
+   "id": "test_apply.RecDelayTests.test_a_stock_take_has_no_arm",
+   "cls": "test_apply.RecDelayTests",
+   "s": 2.132,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.PlaybackTests.test_default_scale_also_applies_when_the_raster_matches_stock"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.33,
+ "tests": [
+  {
+   "id": "test_apply.PlaybackTests.test_default_scale_also_applies_when_the_raster_matches_stock",
+   "cls": "test_apply.PlaybackTests",
+   "s": 1.243,
+   "outcome": "ok"
+  }
+ ]
+}

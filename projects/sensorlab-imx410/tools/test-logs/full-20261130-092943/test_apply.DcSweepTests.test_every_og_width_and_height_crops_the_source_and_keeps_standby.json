@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.DcSweepTests.test_every_og_width_and_height_crops_the_source_and_keeps_standby"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 6.57,
+ "tests": [
+  {
+   "id": "test_apply.DcSweepTests.test_every_og_width_and_height_crops_the_source_and_keeps_standby",
+   "cls": "test_apply.DcSweepTests",
+   "s": 6.493,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.Release.test_not_when_someone_else_holds_it"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.95,
+ "tests": [
+  {
+   "id": "test_qs_page.Release.test_not_when_someone_else_holds_it",
+   "cls": "test_qs_page.Release",
+   "s": 0.613,
+   "outcome": "ok"
+  }
+ ]
+}

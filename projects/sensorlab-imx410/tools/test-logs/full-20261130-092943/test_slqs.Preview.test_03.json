@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.Preview.test_03"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 5.95,
+ "tests": [
+  {
+   "id": "test_slqs.Preview.test_03",
+   "cls": "test_slqs.Preview",
+   "s": 5.582,
+   "outcome": "ok"
+  }
+ ]
+}

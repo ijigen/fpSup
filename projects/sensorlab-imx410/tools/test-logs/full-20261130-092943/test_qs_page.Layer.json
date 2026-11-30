@@ -1,0 +1,54 @@
+{
+ "names": [
+  "test_qs_page.Layer.test_collected_and_built",
+  "test_qs_page.Layer.test_header_budget_covers_the_page",
+  "test_qs_page.Layer.test_new_local_ids_are_unique_per_object",
+  "test_qs_page.Layer.test_no_record_shared_with_the_res_custom_qs_recipe",
+  "test_qs_page.Layer.test_the_camera_builds_what_the_reference_builds",
+  "test_qs_page.Layer.test_untouched_records_pass_as_they_are"
+ ],
+ "ran": 6,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 17.77,
+ "tests": [
+  {
+   "id": "test_qs_page.Layer.test_collected_and_built",
+   "cls": "test_qs_page.Layer",
+   "s": 0.001,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Layer.test_header_budget_covers_the_page",
+   "cls": "test_qs_page.Layer",
+   "s": 0.406,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Layer.test_new_local_ids_are_unique_per_object",
+   "cls": "test_qs_page.Layer",
+   "s": 0.009,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Layer.test_no_record_shared_with_the_res_custom_qs_recipe",
+   "cls": "test_qs_page.Layer",
+   "s": 0.001,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Layer.test_the_camera_builds_what_the_reference_builds",
+   "cls": "test_qs_page.Layer",
+   "s": 1.156,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Layer.test_untouched_records_pass_as_they_are",
+   "cls": "test_qs_page.Layer",
+   "s": 0.017,
+   "outcome": "ok"
+  }
+ ]
+}

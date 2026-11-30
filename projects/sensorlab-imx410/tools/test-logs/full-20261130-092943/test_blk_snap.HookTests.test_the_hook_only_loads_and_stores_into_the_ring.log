@@ -1,0 +1,7 @@
+test_the_hook_only_loads_and_stores_into_the_ring (test_blk_snap.HookTests)
+writes: the ring, the apply unit's own memory, the stack -- never a register or firmware state; and the ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.515s
+
+OK

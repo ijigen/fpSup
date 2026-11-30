@@ -1,0 +1,47 @@
+{
+ "names": [
+  "test_apply.ResyncTests.test_a_contset_switch_gets_it_too",
+  "test_apply.ResyncTests.test_frame_periods_v27_ignores_are_skipped_without_a_call",
+  "test_apply.ResyncTests.test_our_record_start_runs_the_native_pause_resume_once_before_the_bufa1_arm",
+  "test_apply.ResyncTests.test_stock_record_starts_are_untouched",
+  "test_apply.ResyncTests.test_the_site"
+ ],
+ "ran": 5,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 15.72,
+ "tests": [
+  {
+   "id": "test_apply.ResyncTests.test_a_contset_switch_gets_it_too",
+   "cls": "test_apply.ResyncTests",
+   "s": 4.014,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.ResyncTests.test_frame_periods_v27_ignores_are_skipped_without_a_call",
+   "cls": "test_apply.ResyncTests",
+   "s": 3.852,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.ResyncTests.test_our_record_start_runs_the_native_pause_resume_once_before_the_bufa1_arm",
+   "cls": "test_apply.ResyncTests",
+   "s": 4.071,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.ResyncTests.test_stock_record_starts_are_untouched",
+   "cls": "test_apply.ResyncTests",
+   "s": 3.699,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.ResyncTests.test_the_site",
+   "cls": "test_apply.ResyncTests",
+   "s": 0.0,
+   "outcome": "ok"
+  }
+ ]
+}

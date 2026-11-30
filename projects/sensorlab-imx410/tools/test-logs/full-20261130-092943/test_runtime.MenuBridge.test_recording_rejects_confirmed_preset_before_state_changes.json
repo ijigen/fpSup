@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_runtime.MenuBridge.test_recording_rejects_confirmed_preset_before_state_changes"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.89,
+ "tests": [
+  {
+   "id": "test_runtime.MenuBridge.test_recording_rejects_confirmed_preset_before_state_changes",
+   "cls": "test_runtime.MenuBridge",
+   "s": 3.525,
+   "outcome": "ok"
+  }
+ ]
+}

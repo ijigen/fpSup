@@ -1,0 +1,49 @@
+{
+ "names": [
+  "test_lv_branches"
+ ],
+ "ran": 6,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 5.93,
+ "tests": [
+  {
+   "id": "test_lv_branches.BranchTests.test_a_sixteen_nine_clip_keeps_the_stock_playback_fit",
+   "cls": "test_lv_branches.BranchTests",
+   "s": 4.902,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_branches.BranchTests.test_both_native_yuv_branches_keep_custom_eight_fifths",
+   "cls": "test_lv_branches.BranchTests",
+   "s": 0.121,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_branches.BranchTests.test_inactive_and_stock_playback_keep_native_three_two",
+   "cls": "test_lv_branches.BranchTests",
+   "s": 0.145,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_branches.BranchTests.test_our_playback_canvas_fits_the_clip_in_both_branches",
+   "cls": "test_lv_branches.BranchTests",
+   "s": 0.106,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_branches.BranchTests.test_rgb_ui_stays_native_for_both_states",
+   "cls": "test_lv_branches.BranchTests",
+   "s": 0.246,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_branches.BranchTests.test_true_sixteen_nine_is_not_fitted_as_three_two",
+   "cls": "test_lv_branches.BranchTests",
+   "s": 0.176,
+   "outcome": "ok"
+  }
+ ]
+}

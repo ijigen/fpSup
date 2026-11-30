@@ -1,0 +1,6 @@
+test_absent_function_opens_standalone_sub_or_fine (test_api5.Api5) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.349s
+
+OK

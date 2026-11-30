@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.EditorPages.test_visible_maximum_and_total_count"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.25,
+ "tests": [
+  {
+   "id": "test_qsct.EditorPages.test_visible_maximum_and_total_count",
+   "cls": "test_qsct.EditorPages",
+   "s": 0.083,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,2 @@
+  caught   record not checked  <- Record.test_a_damaged_record_is_the_default
+1/1 mutants caught

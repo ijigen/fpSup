@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.FirstFrameTests.test_a_normal_first_frame_traces_the_overwritten_sentinel"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.34,
+ "tests": [
+  {
+   "id": "test_apply.FirstFrameTests.test_a_normal_first_frame_traces_the_overwritten_sentinel",
+   "cls": "test_apply.FirstFrameTests",
+   "s": 2.245,
+   "outcome": "ok"
+  }
+ ]
+}

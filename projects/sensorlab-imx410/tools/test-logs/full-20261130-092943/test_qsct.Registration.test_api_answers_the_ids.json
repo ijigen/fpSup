@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Registration.test_api_answers_the_ids"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.83,
+ "tests": [
+  {
+   "id": "test_qsct.Registration.test_api_answers_the_ids",
+   "cls": "test_qsct.Registration",
+   "s": 0.593,
+   "outcome": "ok"
+  }
+ ]
+}

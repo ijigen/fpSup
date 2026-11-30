@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Registration.test_zqs_on_the_card_stands_the_container_down"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.05,
+ "tests": [
+  {
+   "id": "test_qsct.Registration.test_zqs_on_the_card_stands_the_container_down",
+   "cls": "test_qsct.Registration",
+   "s": 0.771,
+   "outcome": "ok"
+  }
+ ]
+}

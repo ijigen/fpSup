@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_playback_checked.CheckedPlayback.test_missing_compressed_or_invalid_tags_refuse_before_wait"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.74,
+ "tests": [
+  {
+   "id": "test_playback_checked.CheckedPlayback.test_missing_compressed_or_invalid_tags_refuse_before_wait",
+   "cls": "test_playback_checked.CheckedPlayback",
+   "s": 1.656,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_mov.CheckTests.test_check_agrees_with_the_commit"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.23,
+ "tests": [
+  {
+   "id": "test_mov.CheckTests.test_check_agrees_with_the_commit",
+   "cls": "test_mov.CheckTests",
+   "s": 2.134,
+   "outcome": "ok"
+  }
+ ]
+}

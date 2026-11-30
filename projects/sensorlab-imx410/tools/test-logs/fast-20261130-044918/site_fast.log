@@ -1,0 +1,30 @@
+test_all_reference_recipes_preserve_zoom_recorded_bits_and_raster (test_site.Site) ... ok
+test_crc_canonical_pad_version_and_invalid_input (test_site.Site) ... ok
+test_data_rate_uses_recorded_depth_and_actual_raster (test_site.Site) ... ok
+test_english_default_and_complete_translations (test_site.Site) ... ok
+test_layout_simulator_right_on_desktop_after_the_diagram_on_phones (test_site.Site) ... ok
+test_local_publication_copy_is_the_generated_output (test_site.Site) ... test_qs_panel_value_text_contrast (test_site.Site)
+White value text over the lighter QS panel, on the brightest scene pixel (white line art at .75 over the ... ok
+test_schema_and_random_decode_match_camera_reference (test_site.Site) ... ok
+test_simulator_alias_redirects_with_the_hash (test_site.Site) ... ok
+
+======================================================================
+FAIL: test_local_publication_copy_is_the_generated_output (test_site.Site) (name='wasm_info.json')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/site/test_site.py", line 132, in test_local_publication_copy_is_the_generated_output
+    self.assertEqual((out / name).read_bytes(), contents)
+AssertionError: b'{\n[26 chars]: "0.0.14test",\n    "core_fingerprint": "e1da[1475 chars]n}\n' != b'{\n[26 chars]: "0.1.0test",\n    "core_fingerprint": "e1dab[1474 chars]n}\n'
+
+======================================================================
+FAIL: test_local_publication_copy_is_the_generated_output (test_site.Site) (name='README.md')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/site/test_site.py", line 132, in test_local_publication_copy_is_the_generated_output
+    self.assertEqual((out / name).read_bytes(), contents)
+AssertionError: b"# S[644 chars] **0.0.14test** C calculation core and QR enco[487 chars]d.\n" != b"# S[644 chars] **0.1.0test** C calculation core and QR encod[486 chars]d.\n"
+
+----------------------------------------------------------------------
+Ran 9 tests in 10.084s
+
+FAILED (failures=2)

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_not_replaced_sites_hit_the_stock_area"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.03,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_not_replaced_sites_hit_the_stock_area",
+   "cls": "test_qsct.Table",
+   "s": 0.781,
+   "outcome": "ok"
+  }
+ ]
+}

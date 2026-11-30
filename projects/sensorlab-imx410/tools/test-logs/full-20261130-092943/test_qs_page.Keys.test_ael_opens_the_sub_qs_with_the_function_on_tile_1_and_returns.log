@@ -1,0 +1,7 @@
+test_ael_opens_the_sub_qs_with_the_function_on_tile_1_and_returns (test_qs_page.Keys)
+§10 (Bei 10-29): the function moves to tile 1 (focused), its sub-items follow, the rest ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.150s
+
+OK

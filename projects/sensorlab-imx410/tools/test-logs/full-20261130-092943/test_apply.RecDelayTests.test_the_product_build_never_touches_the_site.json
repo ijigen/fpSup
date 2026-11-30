@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.RecDelayTests.test_the_product_build_never_touches_the_site"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.96,
+ "tests": [
+  {
+   "id": "test_apply.RecDelayTests.test_the_product_build_never_touches_the_site",
+   "cls": "test_apply.RecDelayTests",
+   "s": 1.878,
+   "outcome": "ok"
+  }
+ ]
+}

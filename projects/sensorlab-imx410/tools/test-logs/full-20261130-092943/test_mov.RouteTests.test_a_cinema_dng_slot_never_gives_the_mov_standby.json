@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_mov.RouteTests.test_a_cinema_dng_slot_never_gives_the_mov_standby"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.24,
+ "tests": [
+  {
+   "id": "test_mov.RouteTests.test_a_cinema_dng_slot_never_gives_the_mov_standby",
+   "cls": "test_mov.RouteTests",
+   "s": 2.147,
+   "outcome": "ok"
+  }
+ ]
+}

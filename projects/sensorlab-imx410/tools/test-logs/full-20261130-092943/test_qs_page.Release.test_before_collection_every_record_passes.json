@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.Release.test_before_collection_every_record_passes"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.95,
+ "tests": [
+  {
+   "id": "test_qs_page.Release.test_before_collection_every_record_passes",
+   "cls": "test_qs_page.Release",
+   "s": 0.532,
+   "outcome": "ok"
+  }
+ ]
+}

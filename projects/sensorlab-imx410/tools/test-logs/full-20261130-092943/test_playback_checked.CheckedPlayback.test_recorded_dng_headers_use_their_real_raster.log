@@ -1,0 +1,14 @@
+test_recorded_dng_headers_use_their_real_raster (test_playback_checked.CheckedPlayback) ... FAIL
+
+======================================================================
+FAIL: test_recorded_dng_headers_use_their_real_raster (test_playback_checked.CheckedPlayback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_playback_checked.py", line 150, in test_recorded_dng_headers_use_their_real_raster
+    self.assertGreaterEqual(len(paths),3,'recorded fixtures must be present')
+AssertionError: 0 not greater than or equal to 3 : recorded fixtures must be present
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

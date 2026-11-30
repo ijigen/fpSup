@@ -1,0 +1,8 @@
+test_guard_rejects_other_channels_frames_planes_and_stale_owners (test_playback_raw14.Raw14Playback) ... ok
+test_native_read_format_keeps_selected_bit_depth (test_playback_raw14.Raw14Playback) ... ok
+test_original_native_bug_is_reproduced_without_hook (test_playback_raw14.Raw14Playback) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 3.307s
+
+OK

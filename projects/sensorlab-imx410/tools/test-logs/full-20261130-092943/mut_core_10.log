@@ -1,0 +1,3 @@
+  mutant hd range inclusive                         -> 40 mismatches (caught)
+mutants: 1/1 caught
+PASS

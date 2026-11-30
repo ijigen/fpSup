@@ -1,0 +1,47 @@
+{
+ "names": [
+  "test_mov.FormulaTests.test_a_grid_against_the_research_tools_formula",
+  "test_mov.FormulaTests.test_it_gives_back_every_stock_scaled_row_word_for_word",
+  "test_mov.FormulaTests.test_offsets",
+  "test_mov.FormulaTests.test_the_refusals",
+  "test_mov.FormulaTests.test_the_v1_readouts"
+ ],
+ "ran": 5,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 16.39,
+ "tests": [
+  {
+   "id": "test_mov.FormulaTests.test_a_grid_against_the_research_tools_formula",
+   "cls": "test_mov.FormulaTests",
+   "s": 14.014,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_mov.FormulaTests.test_it_gives_back_every_stock_scaled_row_word_for_word",
+   "cls": "test_mov.FormulaTests",
+   "s": 1.548,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_mov.FormulaTests.test_offsets",
+   "cls": "test_mov.FormulaTests",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_mov.FormulaTests.test_the_refusals",
+   "cls": "test_mov.FormulaTests",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_mov.FormulaTests.test_the_v1_readouts",
+   "cls": "test_mov.FormulaTests",
+   "s": 0.0,
+   "outcome": "ok"
+  }
+ ]
+}

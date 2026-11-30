@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blv.BlvTests.test_a_table_for_another_depth_is_not_used"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.29,
+ "tests": [
+  {
+   "id": "test_blv.BlvTests.test_a_table_for_another_depth_is_not_used",
+   "cls": "test_blv.BlvTests",
+   "s": 2.183,
+   "outcome": "ok"
+  }
+ ]
+}

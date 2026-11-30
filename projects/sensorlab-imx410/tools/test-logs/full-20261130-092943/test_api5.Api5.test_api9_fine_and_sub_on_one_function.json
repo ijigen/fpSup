@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_api9_fine_and_sub_on_one_function"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.25,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_api9_fine_and_sub_on_one_function",
+   "cls": "test_api5.Api5",
+   "s": 3.93,
+   "outcome": "ok"
+  }
+ ]
+}

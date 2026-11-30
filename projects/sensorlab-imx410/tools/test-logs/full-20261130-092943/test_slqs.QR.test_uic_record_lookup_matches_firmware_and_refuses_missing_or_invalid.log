@@ -1,0 +1,6 @@
+test_uic_record_lookup_matches_firmware_and_refuses_missing_or_invalid (test_slqs.QR) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.753s
+
+OK

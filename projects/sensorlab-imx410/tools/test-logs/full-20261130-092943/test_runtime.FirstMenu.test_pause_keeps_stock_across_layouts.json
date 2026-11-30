@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_runtime.FirstMenu.test_pause_keeps_stock_across_layouts"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.57,
+ "tests": [
+  {
+   "id": "test_runtime.FirstMenu.test_pause_keeps_stock_across_layouts",
+   "cls": "test_runtime.FirstMenu",
+   "s": 4.233,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_absent_function_opens_standalone_sub_or_fine"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.71,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_absent_function_opens_standalone_sub_or_fine",
+   "cls": "test_api5.Api5",
+   "s": 3.348,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "names": [
+  "test_lv_update"
+ ],
+ "ran": 7,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 5.92,
+ "tests": [
+  {
+   "id": "test_lv_update.UpdateTests.test_fallback_exact_sixteen_nine",
+   "cls": "test_lv_update.UpdateTests",
+   "s": 3.206,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_update.UpdateTests.test_fallback_fits_the_playing_clip",
+   "cls": "test_lv_update.UpdateTests",
+   "s": 0.105,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_update.UpdateTests.test_fallback_follows_each_selection_without_leave",
+   "cls": "test_lv_update.UpdateTests",
+   "s": 0.474,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_update.UpdateTests.test_fallback_inactive_and_playback_stay_native",
+   "cls": "test_lv_update.UpdateTests",
+   "s": 0.378,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_update.UpdateTests.test_fallback_rgb_stays_native",
+   "cls": "test_lv_update.UpdateTests",
+   "s": 0.162,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_update.UpdateTests.test_hook_preserves_registers_control_state_and_original_stack",
+   "cls": "test_lv_update.UpdateTests",
+   "s": 0.126,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_update.UpdateTests.test_og_independent_res_dimensions_follow_output_without_leave",
+   "cls": "test_lv_update.UpdateTests",
+   "s": 1.233,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_mov.CommitTests.test_the_recipe_gates"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.8,
+ "tests": [
+  {
+   "id": "test_mov.CommitTests.test_the_recipe_gates",
+   "cls": "test_mov.CommitTests",
+   "s": 2.682,
+   "outcome": "ok"
+  }
+ ]
+}

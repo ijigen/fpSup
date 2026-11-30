@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.Keys.test_texts_on_qs_open"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.19,
+ "tests": [
+  {
+   "id": "test_qs_page.Keys.test_texts_on_qs_open",
+   "cls": "test_qs_page.Keys",
+   "s": 0.807,
+   "outcome": "ok"
+  }
+ ]
+}

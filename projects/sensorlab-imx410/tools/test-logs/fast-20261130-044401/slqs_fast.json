@@ -1,0 +1,82 @@
+{
+ "names": [
+  "test_slqs.QRPayload",
+  "test_slqs.Build",
+  "test_slqs.Preview.test_recorded_bits_and_native_width_marks",
+  "test_slqs.Preview.test_default_pick_examples",
+  "test_slqs.Preview.test_s16_back_to_hd_is_the_spec",
+  "test_slqs.Preview.test_sequences_reach_what_they_name",
+  "test_slqs.Preview.test_00",
+  "test_slqs.Preview.test_12",
+  "test_slqs.Tiles.test_qs_open",
+  "test_slqs.QR.test_mbps_footer_short"
+ ],
+ "ran": 10,
+ "failures": 0,
+ "errors": 10,
+ "skipped": 0,
+ "ok": false,
+ "wall": 0.8,
+ "tests": [
+  {
+   "id": "unittest.loader._FailedTest.test_slqs",
+   "cls": "unittest.loader._FailedTest",
+   "s": 0.0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "unittest.loader._FailedTest.test_slqs",
+   "cls": "unittest.loader._FailedTest",
+   "s": 0.0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "unittest.loader._FailedTest.test_slqs",
+   "cls": "unittest.loader._FailedTest",
+   "s": 0.0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "unittest.loader._FailedTest.test_slqs",
+   "cls": "unittest.loader._FailedTest",
+   "s": 0.0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "unittest.loader._FailedTest.test_slqs",
+   "cls": "unittest.loader._FailedTest",
+   "s": 0.0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "unittest.loader._FailedTest.test_slqs",
+   "cls": "unittest.loader._FailedTest",
+   "s": 0.0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "unittest.loader._FailedTest.test_slqs",
+   "cls": "unittest.loader._FailedTest",
+   "s": 0.0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "unittest.loader._FailedTest.test_slqs",
+   "cls": "unittest.loader._FailedTest",
+   "s": 0.0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "unittest.loader._FailedTest.test_slqs",
+   "cls": "unittest.loader._FailedTest",
+   "s": 0.0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "unittest.loader._FailedTest.test_slqs",
+   "cls": "unittest.loader._FailedTest",
+   "s": 0.0,
+   "outcome": "ERROR"
+  }
+ ]
+}

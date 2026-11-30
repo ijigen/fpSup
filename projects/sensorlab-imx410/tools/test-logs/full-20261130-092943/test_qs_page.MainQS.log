@@ -1,0 +1,11 @@
+test_hint_text_ours (test_qs_page.MainQS) ... ok
+test_one_line_label_centred_and_mark_thin (test_qs_page.MainQS) ... ok
+test_own_title_image (test_qs_page.MainQS)
+0.0.14test (Bei 2026-11-26: private icons): a QSC_F_TITLE function naming QS-Share's own image (qss_recipe) ... ok
+test_title_function_has_no_icon (test_qs_page.MainQS)
+boot_c: tile 2 = A (menu_crop look, an icon), tile 3 = C (QSC_F_TITLE): Icon01 width / height 0 at C's id ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 18.126s
+
+OK

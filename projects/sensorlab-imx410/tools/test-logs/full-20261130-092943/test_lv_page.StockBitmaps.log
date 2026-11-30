@@ -1,0 +1,9 @@
+test_fraction_and_unit_height_gaps_and_feet (test_lv_page.StockBitmaps)
+UNIT_SIZE / UNIT_GAP / UNIT_RAISE bases: in every stock bitmap the fraction digits and "FPS" are 18..19 px ... ok
+test_medium_is_centred_and_large_is_from_the_left (test_lv_page.StockBitmaps)
+CENTRE: on MEDIUM the clip gives each of the ten rates x and width with x + width / 2 = 103..104.5; on ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.638s
+
+OK

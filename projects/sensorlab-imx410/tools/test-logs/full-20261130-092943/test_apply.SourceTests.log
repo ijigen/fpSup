@@ -1,0 +1,9 @@
+test_link_flat_is_the_sup_builders_copy (test_apply.SourceTests)
+build_apply.link_flat must stay the logic of qs/build_slqs.py's (read, not imported). ... ok
+test_sites_are_the_images_words_and_kinds_fit (test_apply.SourceTests) ... ok
+test_the_unit_has_no_writable_data_and_fits (test_apply.SourceTests) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 3.638s
+
+OK

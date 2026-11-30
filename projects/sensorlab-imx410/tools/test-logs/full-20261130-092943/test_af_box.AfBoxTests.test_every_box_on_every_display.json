@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_af_box.AfBoxTests.test_every_box_on_every_display"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 8.16,
+ "tests": [
+  {
+   "id": "test_af_box.AfBoxTests.test_every_box_on_every_display",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 8.082,
+   "outcome": "ok"
+  }
+ ]
+}

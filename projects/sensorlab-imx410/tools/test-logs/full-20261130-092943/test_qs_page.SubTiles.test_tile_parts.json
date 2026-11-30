@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.SubTiles.test_tile_parts"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.65,
+ "tests": [
+  {
+   "id": "test_qs_page.SubTiles.test_tile_parts",
+   "cls": "test_qs_page.SubTiles",
+   "s": 1.374,
+   "outcome": "ok"
+  }
+ ]
+}

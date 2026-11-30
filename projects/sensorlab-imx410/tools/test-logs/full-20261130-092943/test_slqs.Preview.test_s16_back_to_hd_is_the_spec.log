@@ -1,0 +1,7 @@
+test_s16_back_to_hd_is_the_spec (test_slqs.Preview)
+live6: S16 -> HD came back with RES 6K / FPS 48.  The page does the same: RES +1 on S16 picked the x1 ratio ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.008s
+
+OK

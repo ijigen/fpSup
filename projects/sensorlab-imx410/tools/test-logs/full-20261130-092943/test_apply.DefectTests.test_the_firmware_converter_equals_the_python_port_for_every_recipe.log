@@ -1,0 +1,6 @@
+test_the_firmware_converter_equals_the_python_port_for_every_recipe (test_apply.DefectTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.742s
+
+OK

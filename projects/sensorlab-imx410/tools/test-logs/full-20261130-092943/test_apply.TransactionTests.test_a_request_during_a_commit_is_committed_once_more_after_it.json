@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.TransactionTests.test_a_request_during_a_commit_is_committed_once_more_after_it"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.09,
+ "tests": [
+  {
+   "id": "test_apply.TransactionTests.test_a_request_during_a_commit_is_committed_once_more_after_it",
+   "cls": "test_apply.TransactionTests",
+   "s": 2.003,
+   "outcome": "ok"
+  }
+ ]
+}

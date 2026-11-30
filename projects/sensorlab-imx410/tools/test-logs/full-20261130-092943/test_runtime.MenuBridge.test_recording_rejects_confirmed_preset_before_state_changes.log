@@ -1,0 +1,6 @@
+test_recording_rejects_confirmed_preset_before_state_changes (test_runtime.MenuBridge) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.525s
+
+OK

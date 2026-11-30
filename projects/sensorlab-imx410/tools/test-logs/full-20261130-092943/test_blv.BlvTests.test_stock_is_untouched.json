@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blv.BlvTests.test_stock_is_untouched"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.3,
+ "tests": [
+  {
+   "id": "test_blv.BlvTests.test_stock_is_untouched",
+   "cls": "test_blv.BlvTests",
+   "s": 1.212,
+   "outcome": "ok"
+  }
+ ]
+}

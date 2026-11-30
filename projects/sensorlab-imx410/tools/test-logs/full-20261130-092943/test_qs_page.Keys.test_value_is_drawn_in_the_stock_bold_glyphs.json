@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.Keys.test_value_is_drawn_in_the_stock_bold_glyphs"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.05,
+ "tests": [
+  {
+   "id": "test_qs_page.Keys.test_value_is_drawn_in_the_stock_bold_glyphs",
+   "cls": "test_qs_page.Keys",
+   "s": 0.692,
+   "outcome": "ok"
+  }
+ ]
+}

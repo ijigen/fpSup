@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.QR.test_locked_while_recording"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.34,
+ "tests": [
+  {
+   "id": "test_slqs.QR.test_locked_while_recording",
+   "cls": "test_slqs.QR",
+   "s": 3.969,
+   "outcome": "ok"
+  }
+ ]
+}

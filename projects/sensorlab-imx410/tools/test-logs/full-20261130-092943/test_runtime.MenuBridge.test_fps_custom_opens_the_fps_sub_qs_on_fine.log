@@ -1,0 +1,7 @@
+test_fps_custom_opens_the_fps_sub_qs_on_fine (test_runtime.MenuBridge)
+v0.7.0test (Bei 10-30 A): the menu's FPS CUSTOM opens the FPS sub-QS focused on FINE -- with FPS in the ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 9.301s
+
+OK

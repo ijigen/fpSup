@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_mov.RouteTests.test_a_stock_standby_keeps_rec_stock"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.47,
+ "tests": [
+  {
+   "id": "test_mov.RouteTests.test_a_stock_standby_keeps_rec_stock",
+   "cls": "test_mov.RouteTests",
+   "s": 2.369,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+test_the_change_event_commits_at_once_and_identical_is_idle (test_apply.TransactionTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.978s
+
+OK

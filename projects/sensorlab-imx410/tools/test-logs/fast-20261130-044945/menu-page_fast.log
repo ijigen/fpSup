@@ -1,0 +1,15 @@
+test_actual_lossless_row_composes_in_both_orders (test_page.PageStructure) ... ok
+test_budget_graph_typed_refs_and_local_namespaces (test_page.PageStructure) ... ok
+test_confirm_pulses_only_follow_native_commit_and_same_custom_reopens (test_page.PageStructure) ... ok
+test_dc_all_seven_labels_and_cursors_fit_the_viewport (test_page.PageStructure) ... ok
+test_format_change_uses_native_binding_and_private_refresh_pulse (test_page.PageStructure) ... ok
+test_go_uses_shared_mutable_request_and_known_change_form (test_page.PageStructure) ... ok
+test_header_current_pack_private_and_format_grey (test_page.PageStructure) ... ok
+test_max_index_bindings_all_clamps_cursor_pairs_and_shrink (test_page.PageStructure) ... ok
+test_reference_applier_matches_builder (test_page.PageStructure) ... ok
+test_renamed_subtrees_leave_stock_other_rows_unchanged (test_page.PageStructure) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 1.603s
+
+OK

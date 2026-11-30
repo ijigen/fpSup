@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_no_record_before_collection"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.83,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_no_record_before_collection",
+   "cls": "test_qsct.Table",
+   "s": 0.528,
+   "outcome": "ok"
+  }
+ ]
+}

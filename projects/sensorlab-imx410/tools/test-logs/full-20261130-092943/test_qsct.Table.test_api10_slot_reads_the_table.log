@@ -1,0 +1,7 @@
+test_api10_slot_reads_the_table (test_qsct.Table)
+0.0.13test API 10 slot(k): our table in CINE (a client that looked its tile up with FUN_c0061b08 itself -- ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.843s
+
+OK

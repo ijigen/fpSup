@@ -1,0 +1,7 @@
+test_own_model_text_row_for_sizes_without_tiles (test_apply.PlaybackTests)
+v0.7.21test: a clip whose size is not a stock movie size gets PB_OwnModel 1 -- the pixel-size row of ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.517s
+
+OK

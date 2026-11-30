@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_first_creation_copies_the_user_and_takes_the_replaced"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.0,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_first_creation_copies_the_user_and_takes_the_replaced",
+   "cls": "test_qsct.Table",
+   "s": 1.719,
+   "outcome": "ok"
+  }
+ ]
+}

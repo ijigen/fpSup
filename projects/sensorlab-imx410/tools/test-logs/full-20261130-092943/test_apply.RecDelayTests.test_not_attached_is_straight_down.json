@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.RecDelayTests.test_not_attached_is_straight_down"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.0,
+ "tests": [
+  {
+   "id": "test_apply.RecDelayTests.test_not_attached_is_straight_down",
+   "cls": "test_apply.RecDelayTests",
+   "s": 1.919,
+   "outcome": "ok"
+  }
+ ]
+}

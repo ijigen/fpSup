@@ -1,0 +1,54 @@
+{
+ "names": [
+  "test_lv_fit.StockFitTests.test_eight_fifths_is_stretched_to_three_halves",
+  "test_lv_fit.StockFitTests.test_injected_snap_bypass_changes_the_observed_failure",
+  "test_lv_fit.StockFitTests.test_live3_source_ratios_follow_the_native_snap",
+  "test_lv_fit.StockFitTests.test_native_rounding_half_away",
+  "test_lv_fit.StockFitTests.test_snap_thresholds",
+  "test_lv_fit.StockFitTests.test_strict_execution_guard_rejects_unknown_native_code"
+ ],
+ "ran": 6,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.11,
+ "tests": [
+  {
+   "id": "test_lv_fit.StockFitTests.test_eight_fifths_is_stretched_to_three_halves",
+   "cls": "test_lv_fit.StockFitTests",
+   "s": 0.015,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_fit.StockFitTests.test_injected_snap_bypass_changes_the_observed_failure",
+   "cls": "test_lv_fit.StockFitTests",
+   "s": 0.013,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_fit.StockFitTests.test_live3_source_ratios_follow_the_native_snap",
+   "cls": "test_lv_fit.StockFitTests",
+   "s": 0.014,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_fit.StockFitTests.test_native_rounding_half_away",
+   "cls": "test_lv_fit.StockFitTests",
+   "s": 0.01,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_fit.StockFitTests.test_snap_thresholds",
+   "cls": "test_lv_fit.StockFitTests",
+   "s": 0.012,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_fit.StockFitTests.test_strict_execution_guard_rejects_unknown_native_code",
+   "cls": "test_lv_fit.StockFitTests",
+   "s": 0.006,
+   "outcome": "ok"
+  }
+ ]
+}

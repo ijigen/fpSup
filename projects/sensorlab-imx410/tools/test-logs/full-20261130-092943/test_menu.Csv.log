@@ -1,0 +1,9 @@
+test_round_trip_and_room (test_menu.Csv) ... ok
+test_text_rules (test_menu.Csv) ... ok
+test_the_last_row_needs_its_crlf (test_menu.Csv) ... ok
+test_writer_is_the_stock_form (test_menu.Csv) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.031s
+
+OK

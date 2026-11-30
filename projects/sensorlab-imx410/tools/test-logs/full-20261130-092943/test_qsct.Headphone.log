@@ -1,0 +1,9 @@
+test_before_collection_the_setter_always_runs (test_qsct.Headphone) ... ok
+test_dial_on_our_tile_does_not_set_the_volume (test_qsct.Headphone) ... ok
+test_the_callback_is_only_the_quick_set_guis (test_qsct.Headphone)
+FUN_c0582ab0 is built (movw/movt) only in UicGuiMenuQs v25 (subscribe, ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.675s
+
+OK

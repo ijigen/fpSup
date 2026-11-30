@@ -1,0 +1,33 @@
+{
+ "names": [
+  "test_apply.SourceTests.test_link_flat_is_the_sup_builders_copy",
+  "test_apply.SourceTests.test_sites_are_the_images_words_and_kinds_fit",
+  "test_apply.SourceTests.test_the_unit_has_no_writable_data_and_fits"
+ ],
+ "ran": 3,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.76,
+ "tests": [
+  {
+   "id": "test_apply.SourceTests.test_link_flat_is_the_sup_builders_copy",
+   "cls": "test_apply.SourceTests",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.SourceTests.test_sites_are_the_images_words_and_kinds_fit",
+   "cls": "test_apply.SourceTests",
+   "s": 0.008,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.SourceTests.test_the_unit_has_no_writable_data_and_fits",
+   "cls": "test_apply.SourceTests",
+   "s": 3.63,
+   "outcome": "ok"
+  }
+ ]
+}

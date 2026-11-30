@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.RecDelayTests.test_zero_is_a_pass_through"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.07,
+ "tests": [
+  {
+   "id": "test_apply.RecDelayTests.test_zero_is_a_pass_through",
+   "cls": "test_apply.RecDelayTests",
+   "s": 1.985,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+test_no_3x1_reason (test_slqs.Tiles)
+0.0.5test: a merge the sensor has no mode for is greyed "no 3x1" (HW_MODES has no 3x1, §72). At 12b 3x2 the ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 5.034s
+
+OK

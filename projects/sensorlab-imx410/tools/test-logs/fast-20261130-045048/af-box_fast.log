@@ -1,0 +1,25 @@
+test_0_0_13_regression_the_square_on_the_measured_display_is_changed (test_af_box.AfBoxTests)
+0.0.13test: D = 1024 x 682, pair 1072 x 1080, hook armed, window still y0 = 4 (its guard compared the box ... ok
+test_a_16_9_slot_is_the_rom (test_af_box.AfBoxTests) ... ok
+test_a_pair_that_is_not_our_box_is_the_rom (test_af_box.AfBoxTests)
+each of these pairs wraps on the LCD: only `the pair is our box` keeps them stock ... ok
+test_an_unexpected_imgw_word_is_left_alone (test_af_box.AfBoxTests)
+entered AT the site with the stack as the function has it there, except imgW (sp+0x9C) is not D_w: the ... ok
+test_every_box_on_every_display (test_af_box.AfBoxTests)
+a pair whose imgH wraps on that display is converted on both axes; every other one is the ROM bit for bit ... ok
+test_imgw_is_never_zero (test_af_box.AfBoxTests)
+a sliver of a box on a low display: the fit rounds to 0, the firmware's own floor of 1 is kept ... ok
+test_no_display_is_the_rom (test_af_box.AfBoxTests) ... ok
+test_playback_is_the_rom (test_af_box.AfBoxTests) ... ok
+test_sensor_lab_inactive_is_the_rom (test_af_box.AfBoxTests) ... ok
+test_the_other_branch_and_no_frame_use_the_fit_too (test_af_box.AfBoxTests)
+the mode's +0x54 != 2 and the frame's flag 0: X / Y scale by imgW / imgH with no offset (C0686BD8) ... ok
+test_the_square_recipe_s_own_box (test_af_box.AfBoxTests)
+no fixture on the slot: the box the product's own commit made for a square record ... ok
+test_the_unhooked_rom_gives_the_windows_measured_on_the_camera (test_af_box.AfBoxTests)
+the eleven rows of LOG.md (af_model.MEASURED): pair, D, raster, visible as read back; the frame is fitted ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 8.827s
+
+OK

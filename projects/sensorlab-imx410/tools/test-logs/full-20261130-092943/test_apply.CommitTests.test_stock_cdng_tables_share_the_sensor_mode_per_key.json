@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_stock_cdng_tables_share_the_sensor_mode_per_key"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.1,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_stock_cdng_tables_share_the_sensor_mode_per_key",
+   "cls": "test_apply.CommitTests",
+   "s": 0.011,
+   "outcome": "ok"
+  }
+ ]
+}

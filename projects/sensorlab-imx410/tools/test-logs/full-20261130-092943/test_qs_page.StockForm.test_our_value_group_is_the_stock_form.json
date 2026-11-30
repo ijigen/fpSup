@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.StockForm.test_our_value_group_is_the_stock_form"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 6.49,
+ "tests": [
+  {
+   "id": "test_qs_page.StockForm.test_our_value_group_is_the_stock_form",
+   "cls": "test_qs_page.StockForm",
+   "s": 0.01,
+   "outcome": "ok"
+  }
+ ]
+}

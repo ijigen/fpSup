@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_lv_update.UpdateTests.test_fallback_rgb_stays_native"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.59,
+ "tests": [
+  {
+   "id": "test_lv_update.UpdateTests.test_fallback_rgb_stays_native",
+   "cls": "test_lv_update.UpdateTests",
+   "s": 2.492,
+   "outcome": "ok"
+  }
+ ]
+}

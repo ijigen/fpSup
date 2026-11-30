@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.RecDelayTests.test_the_site_in_the_image"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.09,
+ "tests": [
+  {
+   "id": "test_apply.RecDelayTests.test_the_site_in_the_image",
+   "cls": "test_apply.RecDelayTests",
+   "s": 0.007,
+   "outcome": "ok"
+  }
+ ]
+}

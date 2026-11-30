@@ -1,0 +1,81 @@
+{
+ "names": [
+  "test_apply.CalcTests",
+  "test_apply.SourceTests",
+  "test_apply.PoolTests"
+ ],
+ "ran": 11,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 13.34,
+ "tests": [
+  {
+   "id": "test_apply.CalcTests.test_carrier_and_f32",
+   "cls": "test_apply.CalcTests",
+   "s": 1.51,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.CalcTests.test_every_recipe_also_at_144_fps",
+   "cls": "test_apply.CalcTests",
+   "s": 1.025,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.CalcTests.test_every_recipe_of_dc_res_cases_against_the_python",
+   "cls": "test_apply.CalcTests",
+   "s": 2.55,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.CalcTests.test_limit_denominator_and_dng_rate_rules",
+   "cls": "test_apply.CalcTests",
+   "s": 1.072,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.CalcTests.test_limit_denominator_ties",
+   "cls": "test_apply.CalcTests",
+   "s": 3.493,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.CalcTests.test_near_16_9_and_boxes_against_isp_custom",
+   "cls": "test_apply.CalcTests",
+   "s": 0.998,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.CalcTests.test_the_standby_gate_against_its_rules",
+   "cls": "test_apply.CalcTests",
+   "s": 0.42,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.SourceTests.test_link_flat_is_the_sup_builders_copy",
+   "cls": "test_apply.SourceTests",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.SourceTests.test_sites_are_the_images_words_and_kinds_fit",
+   "cls": "test_apply.SourceTests",
+   "s": 0.007,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.SourceTests.test_the_unit_has_no_writable_data_and_fits",
+   "cls": "test_apply.SourceTests",
+   "s": 1.943,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_apply.PoolTests.test_sizes",
+   "cls": "test_apply.PoolTests",
+   "s": 0.116,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+test_the_ring_wraps_and_the_decoder_orders_it (test_blk_snap.HookTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.176s
+
+OK

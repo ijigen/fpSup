@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.Keys.test_recording_greys_and_locks"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.61,
+ "tests": [
+  {
+   "id": "test_qs_page.Keys.test_recording_greys_and_locks",
+   "cls": "test_qs_page.Keys",
+   "s": 2.157,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CalcTests.test_carrier_and_f32"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.73,
+ "tests": [
+  {
+   "id": "test_apply.CalcTests.test_carrier_and_f32",
+   "cls": "test_apply.CalcTests",
+   "s": 0.644,
+   "outcome": "ok"
+  }
+ ]
+}

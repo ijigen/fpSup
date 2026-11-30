@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CalcTests.test_limit_denominator_and_dng_rate_rules"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.63,
+ "tests": [
+  {
+   "id": "test_apply.CalcTests.test_limit_denominator_and_dng_rate_rules",
+   "cls": "test_apply.CalcTests",
+   "s": 0.515,
+   "outcome": "ok"
+  }
+ ]
+}

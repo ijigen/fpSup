@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.FirstFrameTests.test_record_start_arms_frame_1_before_the_bufa1_start"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 6.69,
+ "tests": [
+  {
+   "id": "test_apply.FirstFrameTests.test_record_start_arms_frame_1_before_the_bufa1_start",
+   "cls": "test_apply.FirstFrameTests",
+   "s": 6.592,
+   "outcome": "ok"
+  }
+ ]
+}

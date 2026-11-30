@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blv.BlvTests.test_applied_but_not_picked_is_untouched"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.38,
+ "tests": [
+  {
+   "id": "test_blv.BlvTests.test_applied_but_not_picked_is_untouched",
+   "cls": "test_blv.BlvTests",
+   "s": 2.276,
+   "outcome": "ok"
+  }
+ ]
+}

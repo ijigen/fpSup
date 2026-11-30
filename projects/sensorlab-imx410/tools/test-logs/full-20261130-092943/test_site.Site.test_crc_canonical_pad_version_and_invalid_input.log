@@ -1,0 +1,6 @@
+test_crc_canonical_pad_version_and_invalid_input (test_site.Site) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 4.261s
+
+OK

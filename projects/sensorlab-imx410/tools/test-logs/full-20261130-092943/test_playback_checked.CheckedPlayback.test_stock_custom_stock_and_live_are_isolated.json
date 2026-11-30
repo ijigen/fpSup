@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_playback_checked.CheckedPlayback.test_stock_custom_stock_and_live_are_isolated"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.19,
+ "tests": [
+  {
+   "id": "test_playback_checked.CheckedPlayback.test_stock_custom_stock_and_live_are_isolated",
+   "cls": "test_playback_checked.CheckedPlayback",
+   "s": 2.088,
+   "outcome": "ok"
+  }
+ ]
+}

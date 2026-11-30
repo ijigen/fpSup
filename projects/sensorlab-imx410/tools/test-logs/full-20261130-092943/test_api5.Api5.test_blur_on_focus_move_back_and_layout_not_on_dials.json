@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_blur_on_focus_move_back_and_layout_not_on_dials"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.52,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_blur_on_focus_move_back_and_layout_not_on_dials",
+   "cls": "test_api5.Api5",
+   "s": 4.205,
+   "outcome": "ok"
+  }
+ ]
+}

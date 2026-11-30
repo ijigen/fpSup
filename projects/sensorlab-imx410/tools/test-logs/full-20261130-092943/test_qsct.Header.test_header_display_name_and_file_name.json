@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Header.test_header_display_name_and_file_name"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.85,
+ "tests": [
+  {
+   "id": "test_qsct.Header.test_header_display_name_and_file_name",
+   "cls": "test_qsct.Header",
+   "s": 2.603,
+   "outcome": "ok"
+  }
+ ]
+}

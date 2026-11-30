@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.EditorPages.test_the_freeze_precondition_is_gone"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.37,
+ "tests": [
+  {
+   "id": "test_qsct.EditorPages.test_the_freeze_precondition_is_gone",
+   "cls": "test_qsct.EditorPages",
+   "s": 0.318,
+   "outcome": "ok"
+  }
+ ]
+}

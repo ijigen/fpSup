@@ -1,0 +1,10 @@
+test_a_full_arena_holds_nothing_back (test_qs_page.StrBuf) ... ok
+test_no_blank_posts_at_the_first_layout (test_qs_page.StrBuf) ... ok
+test_no_footer_text_post_at_all (test_qs_page.StrBuf) ... ok
+test_the_arena_room_does_not_matter (test_qs_page.StrBuf) ... ok
+test_the_harness_refuses_a_callback_for_our_own_post (test_qs_page.StrBuf) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 3.804s
+
+OK

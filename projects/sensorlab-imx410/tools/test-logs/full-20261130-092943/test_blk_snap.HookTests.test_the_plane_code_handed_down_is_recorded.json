@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blk_snap.HookTests.test_the_plane_code_handed_down_is_recorded"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.28,
+ "tests": [
+  {
+   "id": "test_blk_snap.HookTests.test_the_plane_code_handed_down_is_recorded",
+   "cls": "test_blk_snap.HookTests",
+   "s": 1.195,
+   "outcome": "ok"
+  }
+ ]
+}

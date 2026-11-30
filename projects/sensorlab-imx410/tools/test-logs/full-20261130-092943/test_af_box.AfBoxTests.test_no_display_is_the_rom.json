@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_af_box.AfBoxTests.test_no_display_is_the_rom"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.47,
+ "tests": [
+  {
+   "id": "test_af_box.AfBoxTests.test_no_display_is_the_rom",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 2.379,
+   "outcome": "ok"
+  }
+ ]
+}

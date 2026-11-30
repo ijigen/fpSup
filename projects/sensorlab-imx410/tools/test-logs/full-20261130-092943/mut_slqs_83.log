@@ -1,0 +1,2 @@
+  caught   Math.round half down  <- Exact.test_lock_rounding_and_aspect
+1/1 mutants caught

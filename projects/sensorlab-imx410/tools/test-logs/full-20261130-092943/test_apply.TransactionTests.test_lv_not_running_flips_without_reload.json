@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.TransactionTests.test_lv_not_running_flips_without_reload"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.97,
+ "tests": [
+  {
+   "id": "test_apply.TransactionTests.test_lv_not_running_flips_without_reload",
+   "cls": "test_apply.TransactionTests",
+   "s": 1.849,
+   "outcome": "ok"
+  }
+ ]
+}

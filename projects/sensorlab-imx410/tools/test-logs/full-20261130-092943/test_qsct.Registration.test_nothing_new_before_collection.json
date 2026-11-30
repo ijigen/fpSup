@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Registration.test_nothing_new_before_collection"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.04,
+ "tests": [
+  {
+   "id": "test_qsct.Registration.test_nothing_new_before_collection",
+   "cls": "test_qsct.Registration",
+   "s": 0.764,
+   "outcome": "ok"
+  }
+ ]
+}

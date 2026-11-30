@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_mov.CommitTests.test_every_v1_case_is_accepted_at_its_carriers"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 5.24,
+ "tests": [
+  {
+   "id": "test_mov.CommitTests.test_every_v1_case_is_accepted_at_its_carriers",
+   "cls": "test_mov.CommitTests",
+   "s": 5.159,
+   "outcome": "ok"
+  }
+ ]
+}

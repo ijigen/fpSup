@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_site.Site.test_simulator_alias_redirects_with_the_hash"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.39,
+ "tests": [
+  {
+   "id": "test_site.Site.test_simulator_alias_redirects_with_the_hash",
+   "cls": "test_site.Site",
+   "s": 0.052,
+   "outcome": "ok"
+  }
+ ]
+}

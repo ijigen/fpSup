@@ -1,0 +1,85 @@
+{
+ "names": [
+  "test_lv_fit"
+ ],
+ "ran": 12,
+ "failures": 0,
+ "errors": 6,
+ "skipped": 0,
+ "ok": false,
+ "wall": 0.48,
+ "tests": [
+  {
+   "id": "test_lv_fit.ProductFitTests.test_actual_live3_recipe_pairs_keep_their_calculated_aspect",
+   "cls": "test_lv_fit.ProductFitTests",
+   "s": 0.148,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_lv_fit.ProductFitTests.test_equal_pair_at_an_unrelated_pointer_keeps_the_stock_fit",
+   "cls": "test_lv_fit.ProductFitTests",
+   "s": 0.053,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_lv_fit.ProductFitTests.test_inactive_live_slot_keeps_the_stock_fit",
+   "cls": "test_lv_fit.ProductFitTests",
+   "s": 0.047,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_lv_fit.ProductFitTests.test_live_slot_pair_keeps_eight_fifths_through_the_real_fitter",
+   "cls": "test_lv_fit.ProductFitTests",
+   "s": 0.036,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_lv_fit.ProductFitTests.test_playback_active_keeps_the_stock_fit",
+   "cls": "test_lv_fit.ProductFitTests",
+   "s": 0.043,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_lv_fit.ProductFitTests.test_stock_playback_canvas_keeps_the_stock_fit",
+   "cls": "test_lv_fit.ProductFitTests",
+   "s": 0.037,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_lv_fit.StockFitTests.test_eight_fifths_is_stretched_to_three_halves",
+   "cls": "test_lv_fit.StockFitTests",
+   "s": 0.017,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_fit.StockFitTests.test_injected_snap_bypass_changes_the_observed_failure",
+   "cls": "test_lv_fit.StockFitTests",
+   "s": 0.015,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_fit.StockFitTests.test_live3_source_ratios_follow_the_native_snap",
+   "cls": "test_lv_fit.StockFitTests",
+   "s": 0.016,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_fit.StockFitTests.test_native_rounding_half_away",
+   "cls": "test_lv_fit.StockFitTests",
+   "s": 0.007,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_fit.StockFitTests.test_snap_thresholds",
+   "cls": "test_lv_fit.StockFitTests",
+   "s": 0.011,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_fit.StockFitTests.test_strict_execution_guard_rejects_unknown_native_code",
+   "cls": "test_lv_fit.StockFitTests",
+   "s": 0.007,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+test_recording_or_non_cine_at_consumption_discards_request (test_api5.Api5) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 4.727s
+
+OK

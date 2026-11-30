@@ -1,0 +1,34 @@
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/tools/timed_unittest.py", line 59, in <module>
+    main()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/tools/timed_unittest.py", line 44, in main
+    suite = unittest.defaultTestLoader.loadTestsFromNames(names)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/loader.py", line 220, in loadTestsFromNames
+    suites = [self.loadTestsFromName(name, module) for name in names]
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/loader.py", line 220, in <listcomp>
+    suites = [self.loadTestsFromName(name, module) for name in names]
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/loader.py", line 154, in loadTestsFromName
+    module = __import__(module_name)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/menu/test_page.py", line 18, in <module>
+    import slm_page as P
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/menu/slm_page.py", line 21, in <module>
+    import sl_lists as CSV
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/open-gate/build/sl_lists.py", line 37, in <module>
+    import imx410_plan as PL       # noqa: E402
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/open-gate/build/imx410_plan.py", line 519, in <module>
+    PROFILE = _profile()          # 底列:私有 id 指向它那一列(預設 = p83,OG3K 已驗證)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/open-gate/build/imx410_plan.py", line 516, in _profile
+    return pick_profile((r[R_RECW], r[R_RECH]))[0]
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/open-gate/build/imx410_block.py", line 582, in pick_profile
+    rows = _param_rows()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/open-gate/build/imx410_block.py", line 547, in _param_rows
+    for r in _param_json()["rows"]:
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/open-gate/build/imx410_block.py", line 537, in _param_json
+    return json.loads((root / _PROFILE_JSON).read_text())
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1256, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/research/other/external/FP3K-technical-handoff-2026-09-10/analysis/firmware/raw-profiles.json'

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_runtime_mutations.Mutations.test_each_compiled_mutant_fails_its_contract_assertion"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 260.7,
+ "tests": [
+  {
+   "id": "test_runtime_mutations.Mutations.test_each_compiled_mutant_fails_its_contract_assertion",
+   "cls": "test_runtime_mutations.Mutations",
+   "s": 260.147,
+   "outcome": "ok"
+  }
+ ]
+}

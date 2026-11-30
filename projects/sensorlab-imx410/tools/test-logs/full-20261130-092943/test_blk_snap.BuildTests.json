@@ -1,0 +1,26 @@
+{
+ "names": [
+  "test_blk_snap.BuildTests.test_every_blk_snap_line_is_behind_the_flag",
+  "test_blk_snap.BuildTests.test_the_build_json_layout_is_the_decoders_and_the_tests"
+ ],
+ "ran": 2,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 9.93,
+ "tests": [
+  {
+   "id": "test_blk_snap.BuildTests.test_every_blk_snap_line_is_behind_the_flag",
+   "cls": "test_blk_snap.BuildTests",
+   "s": 9.807,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blk_snap.BuildTests.test_the_build_json_layout_is_the_decoders_and_the_tests",
+   "cls": "test_blk_snap.BuildTests",
+   "s": 0.001,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "names": [
+  "test_qs_page.Recipe024.test_a_long_label_counts",
+  "test_qs_page.Recipe024.test_a_long_reason_widens_the_pitch",
+  "test_qs_page.Recipe024.test_an_even_count_takes_an_even_pitch",
+  "test_qs_page.Recipe024.test_bracket_part_in_the_plain_font",
+  "test_qs_page.Recipe024.test_short_lines_keep_the_128_px_pitch",
+  "test_qs_page.Recipe024.test_the_window_centres_the_current_option"
+ ],
+ "ran": 6,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 11.08,
+ "tests": [
+  {
+   "id": "test_qs_page.Recipe024.test_a_long_label_counts",
+   "cls": "test_qs_page.Recipe024",
+   "s": 7.222,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Recipe024.test_a_long_reason_widens_the_pitch",
+   "cls": "test_qs_page.Recipe024",
+   "s": 0.686,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Recipe024.test_an_even_count_takes_an_even_pitch",
+   "cls": "test_qs_page.Recipe024",
+   "s": 0.454,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Recipe024.test_bracket_part_in_the_plain_font",
+   "cls": "test_qs_page.Recipe024",
+   "s": 0.541,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Recipe024.test_short_lines_keep_the_128_px_pitch",
+   "cls": "test_qs_page.Recipe024",
+   "s": 0.56,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Recipe024.test_the_window_centres_the_current_option",
+   "cls": "test_qs_page.Recipe024",
+   "s": 1.314,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+test_pedestal_1024_and_rwzm_is_a_no_op (test_blv.BlvTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.286s
+
+OK

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.TransactionTests.test_two_ids_rotate_and_the_old_slot_survives_one_commit"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.1,
+ "tests": [
+  {
+   "id": "test_apply.TransactionTests.test_two_ids_rotate_and_the_old_slot_survives_one_commit",
+   "cls": "test_apply.TransactionTests",
+   "s": 1.982,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.QR.test_observer_rejects_other_dimensions_and_untouched_hidden_buffers"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.51,
+ "tests": [
+  {
+   "id": "test_slqs.QR.test_observer_rejects_other_dimensions_and_untouched_hidden_buffers",
+   "cls": "test_slqs.QR",
+   "s": 3.027,
+   "outcome": "ok"
+  }
+ ]
+}

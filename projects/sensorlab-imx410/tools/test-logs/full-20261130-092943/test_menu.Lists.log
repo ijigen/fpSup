@@ -1,0 +1,10 @@
+test_bit_row (test_menu.Lists) ... ok
+test_custom_rows_open_the_sub_qs (test_menu.Lists) ... ok
+test_rows_are_the_pages (test_menu.Lists) ... ok
+test_std_mode (test_menu.Lists) ... ok
+test_the_states_reach_every_case (test_menu.Lists) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.188s
+
+OK

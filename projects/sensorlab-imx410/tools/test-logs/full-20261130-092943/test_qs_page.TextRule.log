@@ -1,0 +1,11 @@
+test_a_change_in_the_yellow_line_alone_is_posted (test_qs_page.TextRule)
+0.0.10test: the yellow (approximate) small line is compared like the others -- a change in it alone posts the ... ok
+test_development_small_line_probe (test_qs_page.TextRule)
+qc_dbg_small (development only, state words set with the shell): tile k's small line replaced by a string of ... ok
+test_small_line_is_the_clients_text (test_qs_page.TextRule) ... ok
+test_value_table (test_qs_page.TextRule) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 16.180s
+
+OK

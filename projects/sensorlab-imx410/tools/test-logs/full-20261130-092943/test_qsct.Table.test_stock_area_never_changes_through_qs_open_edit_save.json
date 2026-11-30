@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_stock_area_never_changes_through_qs_open_edit_save"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.06,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_stock_area_never_changes_through_qs_open_edit_save",
+   "cls": "test_qsct.Table",
+   "s": 2.733,
+   "outcome": "ok"
+  }
+ ]
+}

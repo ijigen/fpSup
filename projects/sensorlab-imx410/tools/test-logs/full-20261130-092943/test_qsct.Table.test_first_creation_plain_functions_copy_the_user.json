@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_first_creation_plain_functions_copy_the_user"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.97,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_first_creation_plain_functions_copy_the_user",
+   "cls": "test_qsct.Table",
+   "s": 0.666,
+   "outcome": "ok"
+  }
+ ]
+}

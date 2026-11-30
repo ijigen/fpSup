@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Registration.test_a_page_that_is_not_the_stock_bytes_is_not_edited"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.07,
+ "tests": [
+  {
+   "id": "test_qsct.Registration.test_a_page_that_is_not_the_stock_bytes_is_not_edited",
+   "cls": "test_qsct.Registration",
+   "s": 0.841,
+   "outcome": "ok"
+  }
+ ]
+}

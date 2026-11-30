@@ -1,0 +1,7 @@
+test_triple_buffer_and_present (test_slqs.QR)
+The live7 failure, modelled: the main layer's three rotating buffers; per cycle the GUI (UIC) repaints into the ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 4.918s
+
+OK

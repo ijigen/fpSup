@@ -1,0 +1,14 @@
+{
+ "file": "SensorLab-IMX410_v0.0.19test.BIN",
+ "bytes": 264780,
+ "sha256": "c226023e3fb36c90858e1adc731c109e5fa0707b62c381357708cc27aa4b6789",
+ "sup_id": "SL41",
+ "entry": 51143,
+ "code": 264426,
+ "code_off": 72,
+ "state_off": 264832,
+ "dma_off": 657728,
+ "block_size": 660800,
+ "rec_off": 264500,
+ "sq_test_off": 40795
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_recording_or_non_cine_at_consumption_discards_request"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 5.23,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_recording_or_non_cine_at_consumption_discards_request",
+   "cls": "test_api5.Api5",
+   "s": 4.722,
+   "outcome": "ok"
+  }
+ ]
+}

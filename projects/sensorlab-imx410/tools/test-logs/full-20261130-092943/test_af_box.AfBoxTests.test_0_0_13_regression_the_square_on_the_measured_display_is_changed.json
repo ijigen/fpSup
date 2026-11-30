@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_af_box.AfBoxTests.test_0_0_13_regression_the_square_on_the_measured_display_is_changed"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.13,
+ "tests": [
+  {
+   "id": "test_af_box.AfBoxTests.test_0_0_13_regression_the_square_on_the_measured_display_is_changed",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 2.047,
+   "outcome": "ok"
+  }
+ ]
+}

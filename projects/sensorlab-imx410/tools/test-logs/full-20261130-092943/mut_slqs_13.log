@@ -1,0 +1,2 @@
+  caught   link: data relocations accepted  <- Build.test_link_refuses_what_needs_a_load_relocation
+1/1 mutants caught

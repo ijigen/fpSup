@@ -1,0 +1,9 @@
+test_counts_the_edit_is_built_on (test_menu.Plan) ... ok
+test_every_stock_name_of_a_row_is_renamed (test_menu.Plan) ... ok
+test_guards_hold_the_stock_words (test_menu.Plan) ... ok
+test_private_names (test_menu.Plan) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.021s
+
+OK

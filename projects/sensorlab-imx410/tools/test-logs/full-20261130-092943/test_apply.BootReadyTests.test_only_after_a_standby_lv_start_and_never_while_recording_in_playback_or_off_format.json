@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.BootReadyTests.test_only_after_a_standby_lv_start_and_never_while_recording_in_playback_or_off_format"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 1,
+ "skipped": 0,
+ "ok": false,
+ "wall": 1.32,
+ "tests": [
+  {
+   "id": "test_apply.BootReadyTests.test_only_after_a_standby_lv_start_and_never_while_recording_in_playback_or_off_format",
+   "cls": "test_apply.BootReadyTests",
+   "s": 1.237,
+   "outcome": "ERROR"
+  }
+ ]
+}

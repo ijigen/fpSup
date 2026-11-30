@@ -1,0 +1,7 @@
+test_editor_hides_replacement_rows_and_keeps_other_functions (test_api5.Api5)
+0.0.8test step 2 (Bei 2026-11-26): the replaced stock rows (UI 17 DC, 20 FORMAT, 21 RES, 22 FPS) are not ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.386s
+
+OK

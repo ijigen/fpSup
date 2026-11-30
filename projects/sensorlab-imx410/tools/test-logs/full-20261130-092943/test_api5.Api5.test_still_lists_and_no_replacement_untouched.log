@@ -1,0 +1,7 @@
+test_still_lists_and_no_replacement_untouched (test_api5.Api5)
+0.0.8test step 2: without a replacing function the CINE lists keep every stock row, ours appended. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.710s
+
+OK

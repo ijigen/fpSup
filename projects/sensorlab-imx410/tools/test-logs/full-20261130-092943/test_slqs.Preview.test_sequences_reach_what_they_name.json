@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.Preview.test_sequences_reach_what_they_name"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.33,
+ "tests": [
+  {
+   "id": "test_slqs.Preview.test_sequences_reach_what_they_name",
+   "cls": "test_slqs.Preview",
+   "s": 0.001,
+   "outcome": "ok"
+  }
+ ]
+}

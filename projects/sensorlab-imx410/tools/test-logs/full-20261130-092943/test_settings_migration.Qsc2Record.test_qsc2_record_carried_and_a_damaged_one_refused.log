@@ -1,0 +1,24 @@
+test_qsc2_record_carried_and_a_damaged_one_refused (test_settings_migration.Qsc2Record) ... ERROR
+
+======================================================================
+ERROR: test_qsc2_record_carried_and_a_damaged_one_refused (test_settings_migration.Qsc2Record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_settings_migration.py", line 238, in test_qsc2_record_carried_and_a_damaged_one_refused
+    path, rec = qsc2_source(tmp)
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_settings_migration.py", line 217, in qsc2_source
+    data, info = builds()['QSCT']['default']
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test_settings_migration.py", line 55, in builds
+    default_matches_frozen=default[0] == (FROZEN / mod.file_name()).read_bytes(),
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1249, in read_bytes
+    with self.open(mode='rb') as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/qs/test-fixtures/settings-migration/frozen/SensorLab-IMX410_v0.1.1test.BIN'
+
+----------------------------------------------------------------------
+Ran 1 test in 6.099s
+
+FAILED (errors=1)

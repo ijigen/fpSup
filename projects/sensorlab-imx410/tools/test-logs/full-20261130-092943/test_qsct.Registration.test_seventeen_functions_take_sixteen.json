@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Registration.test_seventeen_functions_take_sixteen"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.12,
+ "tests": [
+  {
+   "id": "test_qsct.Registration.test_seventeen_functions_take_sixteen",
+   "cls": "test_qsct.Registration",
+   "s": 0.844,
+   "outcome": "ok"
+  }
+ ]
+}

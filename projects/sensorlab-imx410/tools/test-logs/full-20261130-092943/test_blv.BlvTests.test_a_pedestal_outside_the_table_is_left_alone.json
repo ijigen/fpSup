@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blv.BlvTests.test_a_pedestal_outside_the_table_is_left_alone"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.28,
+ "tests": [
+  {
+   "id": "test_blv.BlvTests.test_a_pedestal_outside_the_table_is_left_alone",
+   "cls": "test_blv.BlvTests",
+   "s": 3.192,
+   "outcome": "ok"
+  }
+ ]
+}

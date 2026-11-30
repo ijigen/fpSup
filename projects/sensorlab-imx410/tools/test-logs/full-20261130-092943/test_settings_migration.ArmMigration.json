@@ -1,0 +1,33 @@
+{
+ "names": [
+  "test_settings_migration.ArmMigration.test_actual_loader_loads_exact_selection_and_qs_slots",
+  "test_settings_migration.ArmMigration.test_changed_stock_placeholder_remains_owned_by_user",
+  "test_settings_migration.ArmMigration.test_corrupt_runtime_records_are_rejected_by_real_c"
+ ],
+ "ran": 3,
+ "failures": 0,
+ "errors": 3,
+ "skipped": 0,
+ "ok": false,
+ "wall": 6.8,
+ "tests": [
+  {
+   "id": "test_settings_migration.ArmMigration.test_actual_loader_loads_exact_selection_and_qs_slots",
+   "cls": "test_settings_migration.ArmMigration",
+   "s": 6.145,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_settings_migration.ArmMigration.test_changed_stock_placeholder_remains_owned_by_user",
+   "cls": "test_settings_migration.ArmMigration",
+   "s": 0.0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_settings_migration.ArmMigration.test_corrupt_runtime_records_are_rejected_by_real_c",
+   "cls": "test_settings_migration.ArmMigration",
+   "s": 0.0,
+   "outcome": "ERROR"
+  }
+ ]
+}

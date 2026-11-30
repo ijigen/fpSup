@@ -1,0 +1,7 @@
+test_stale_row_after_an_earlier_pick_is_checked (test_runtime.MenuBridge)
+two picks in one menu visit: the second list is stale until leave(); a row it no longer offers is refused ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.171s
+
+OK

@@ -1,0 +1,267 @@
+{
+ "tier": "fast",
+ "wall": 24.0,
+ "warm": 0.0,
+ "workers": 10,
+ "strict": false,
+ "suites": {
+  "unit:blk-plan": {
+   "jobs": 1,
+   "ran": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 0.4269986152648926,
+   "failed_jobs": 0
+  },
+  "unit:menu": {
+   "jobs": 1,
+   "ran": 15,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 1.0215420722961426,
+   "failed_jobs": 0
+  },
+  "unit:menu-page": {
+   "jobs": 1,
+   "ran": 10,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 2.3861329555511475,
+   "failed_jobs": 0
+  },
+  "unit:lv-fit": {
+   "jobs": 1,
+   "ran": 12,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 4.539877891540527,
+   "failed_jobs": 0
+  },
+  "unit:lv-routes": {
+   "jobs": 1,
+   "ran": 4,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 5.400327920913696,
+   "failed_jobs": 0
+  },
+  "unit:lv-outer": {
+   "jobs": 1,
+   "ran": 5,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 5.716578960418701,
+   "failed_jobs": 0
+  },
+  "unit:ui-layers": {
+   "jobs": 1,
+   "ran": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 5.738919973373413,
+   "failed_jobs": 0
+  },
+  "unit:af-box": {
+   "jobs": 1,
+   "ran": 12,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 9.102236986160278,
+   "failed_jobs": 0
+  },
+  "unit:blv": {
+   "jobs": 1,
+   "ran": 12,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 9.644984245300293,
+   "failed_jobs": 0
+  },
+  "unit:lv-branches": {
+   "jobs": 1,
+   "ran": 6,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 6.449851036071777,
+   "failed_jobs": 0
+  },
+  "unit:site": {
+   "jobs": 1,
+   "ran": 9,
+   "failures": 1,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 11.107074975967407,
+   "failed_jobs": 1
+  },
+  "unit:qsc": {
+   "jobs": 1,
+   "ran": 2,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 5.476987838745117,
+   "failed_jobs": 0
+  },
+  "unit:lv-update": {
+   "jobs": 1,
+   "ran": 7,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 7.892886161804199,
+   "failed_jobs": 0
+  },
+  "unit:apply": {
+   "jobs": 1,
+   "ran": 11,
+   "failures": 1,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 14.407536029815674,
+   "failed_jobs": 1
+  },
+  "unit:slqs": {
+   "jobs": 1,
+   "ran": 13,
+   "failures": 1,
+   "errors": 4,
+   "skipped": 0,
+   "cpu": 16.247997283935547,
+   "failed_jobs": 1
+  },
+  "script:core": {
+   "jobs": 1,
+   "ran": 0,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "cpu": 24.021886825561523,
+   "failed_jobs": 0
+  }
+ },
+ "jobs": [
+  {
+   "label": "core:fast",
+   "suite": "core",
+   "kind": "script",
+   "rc": 0,
+   "secs": 24.02
+  },
+  {
+   "label": "slqs:fast",
+   "suite": "slqs",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 16.25
+  },
+  {
+   "label": "apply:fast",
+   "suite": "apply",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 14.41
+  },
+  {
+   "label": "site:fast",
+   "suite": "site",
+   "kind": "unit",
+   "rc": 1,
+   "secs": 11.11
+  },
+  {
+   "label": "blv:fast",
+   "suite": "blv",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 9.64
+  },
+  {
+   "label": "af-box:fast",
+   "suite": "af-box",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 9.1
+  },
+  {
+   "label": "lv-update:fast",
+   "suite": "lv-update",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 7.89
+  },
+  {
+   "label": "lv-branches:fast",
+   "suite": "lv-branches",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 6.45
+  },
+  {
+   "label": "ui-layers:fast",
+   "suite": "ui-layers",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.74
+  },
+  {
+   "label": "lv-outer:fast",
+   "suite": "lv-outer",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.72
+  },
+  {
+   "label": "qsc:fast",
+   "suite": "qsc",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.48
+  },
+  {
+   "label": "lv-routes:fast",
+   "suite": "lv-routes",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 5.4
+  },
+  {
+   "label": "lv-fit:fast",
+   "suite": "lv-fit",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 4.54
+  },
+  {
+   "label": "menu-page:fast",
+   "suite": "menu-page",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 2.39
+  },
+  {
+   "label": "menu:fast",
+   "suite": "menu",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 1.02
+  },
+  {
+   "label": "blk-plan:fast",
+   "suite": "blk-plan",
+   "kind": "unit",
+   "rc": 0,
+   "secs": 0.43
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+test_cursor_off_and_arrow_events (test_qs_page.PageStrip) ... ok
+test_no_menu_switch_by_default (test_qs_page.PageStrip)
+v0.2.2 (live run 3): the stock 'Menu' keyEvent of every tile is as stock -- no clip of ours, no ... ok
+test_strip_objects (test_qs_page.PageStrip) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 8.182s
+
+OK

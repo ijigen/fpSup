@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CalcTests.test_near_16_9_and_boxes_against_isp_custom"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.19,
+ "tests": [
+  {
+   "id": "test_apply.CalcTests.test_near_16_9_and_boxes_against_isp_custom",
+   "cls": "test_apply.CalcTests",
+   "s": 1.11,
+   "outcome": "ok"
+  }
+ ]
+}

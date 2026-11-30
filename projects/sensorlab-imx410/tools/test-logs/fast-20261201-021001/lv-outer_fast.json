@@ -1,0 +1,43 @@
+{
+ "names": [
+  "test_lv_outer"
+ ],
+ "ran": 5,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.49,
+ "tests": [
+  {
+   "id": "test_lv_outer.OuterCompositionTests.test_external_empty_source_fits_once_via_streaming_dispatch",
+   "cls": "test_lv_outer.OuterCompositionTests",
+   "s": 4.161,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_outer.OuterCompositionTests.test_external_nonempty_source_does_not_fit_twice",
+   "cls": "test_lv_outer.OuterCompositionTests",
+   "s": 0.025,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_outer.OuterCompositionTests.test_product_streaming_chain_keeps_both_widths",
+   "cls": "test_lv_outer.OuterCompositionTests",
+   "s": 0.064,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_outer.OuterCompositionTests.test_rgb_streaming_keeps_the_native_bitmap_shape",
+   "cls": "test_lv_outer.OuterCompositionTests",
+   "s": 0.094,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_outer.OuterCompositionTests.test_strict_observer_rejects_unknown_native_execution",
+   "cls": "test_lv_outer.OuterCompositionTests",
+   "s": 0.059,
+   "outcome": "ok"
+  }
+ ]
+}

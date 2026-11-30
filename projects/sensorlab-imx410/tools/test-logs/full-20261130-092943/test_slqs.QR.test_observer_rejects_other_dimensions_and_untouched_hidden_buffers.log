@@ -1,0 +1,7 @@
+test_observer_rejects_other_dimensions_and_untouched_hidden_buffers (test_slqs.QR)
+A descriptor for another layer must not be written; hidden QR must not paint a new buffer. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.027s
+
+OK

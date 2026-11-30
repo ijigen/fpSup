@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.Preview.test_isp_bins_count_in_the_hint"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.34,
+ "tests": [
+  {
+   "id": "test_slqs.Preview.test_isp_bins_count_in_the_hint",
+   "cls": "test_slqs.Preview",
+   "s": 0.0,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+test_a_record_with_the_replaced_stock_ids_gives_ours (test_qsct.Table)
+0.0.13test (camera 0.0.12test: after MENU and back MV_QSMENU_QS1..4 = 20 17 21 22, the stock FORMAT / DC / RES / ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.116s
+
+OK

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.PlaybackTests.test_a001_261_gets_its_own_raster_and_nothing_else_moves"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 1,
+ "skipped": 0,
+ "ok": false,
+ "wall": 0.09,
+ "tests": [
+  {
+   "id": "test_apply.PlaybackTests.test_a001_261_gets_its_own_raster_and_nothing_else_moves",
+   "cls": "test_apply.PlaybackTests",
+   "s": 0.001,
+   "outcome": "ERROR"
+  }
+ ]
+}

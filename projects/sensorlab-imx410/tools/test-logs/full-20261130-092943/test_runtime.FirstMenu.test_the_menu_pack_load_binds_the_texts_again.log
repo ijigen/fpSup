@@ -1,0 +1,7 @@
+test_the_menu_pack_load_binds_the_texts_again (test_runtime.FirstMenu)
+The stock pack load unbinds the texts already on screen and the GUI draws their keys ("1474" for ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.140s
+
+OK

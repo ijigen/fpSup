@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_v32_writes_no_window_for_our_ids_and_vpro_gives_row_171"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.07,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_v32_writes_no_window_for_our_ids_and_vpro_gives_row_171",
+   "cls": "test_apply.CommitTests",
+   "s": 1.993,
+   "outcome": "ok"
+  }
+ ]
+}

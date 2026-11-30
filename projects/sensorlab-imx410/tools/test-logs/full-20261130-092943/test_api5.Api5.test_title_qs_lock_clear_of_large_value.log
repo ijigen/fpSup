@@ -1,0 +1,7 @@
+test_title_qs_lock_clear_of_large_value (test_api5.Api5)
+Explicit native drawImage rect; no assumption about inline text alignment. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.014s
+
+OK

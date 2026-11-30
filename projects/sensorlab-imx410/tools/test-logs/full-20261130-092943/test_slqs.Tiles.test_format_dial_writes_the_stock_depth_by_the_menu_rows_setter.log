@@ -1,0 +1,7 @@
+test_format_dial_writes_the_stock_depth_by_the_menu_rows_setter (test_slqs.Tiles)
+0.0.4test (Bei 11-08): FORMAT dials 8 / 10 / RAW bit; each step calls the menu BIT row's stock setter ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 5.002s
+
+OK

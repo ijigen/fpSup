@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.OwnImages.test_pack_in_the_go_file"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.35,
+ "tests": [
+  {
+   "id": "test_qsct.OwnImages.test_pack_in_the_go_file",
+   "cls": "test_qsct.OwnImages",
+   "s": 0.093,
+   "outcome": "ok"
+  }
+ ]
+}

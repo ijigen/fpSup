@@ -1,0 +1,7 @@
+test_api_2_tables_still_load (test_qs_page.Keys)
+A client built against API 2 (magic QSF1, 48-byte functions, 16-byte sub-items) keeps working. ... skipped 'needs validation/qstest_v0.2.0.BIN (not in every checkout)'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK (skipped=1)

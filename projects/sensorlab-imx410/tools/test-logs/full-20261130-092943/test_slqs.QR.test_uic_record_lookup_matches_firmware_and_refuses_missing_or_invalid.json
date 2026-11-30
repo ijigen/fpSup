@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.QR.test_uic_record_lookup_matches_firmware_and_refuses_missing_or_invalid"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.21,
+ "tests": [
+  {
+   "id": "test_slqs.QR.test_uic_record_lookup_matches_firmware_and_refuses_missing_or_invalid",
+   "cls": "test_slqs.QR",
+   "s": 3.753,
+   "outcome": "ok"
+  }
+ ]
+}

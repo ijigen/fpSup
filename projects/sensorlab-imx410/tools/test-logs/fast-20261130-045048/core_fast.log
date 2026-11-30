@@ -1,0 +1,156 @@
+ARM: .text 24592 B, rodata 21312 B, data/bss 0 B; undefined none; relocations ['R_ARM_PREL31', 'R_ARM_THM_CALL', 'R_ARM_THM_MOVT_PREL', 'R_ARM_THM_MOVW_PREL_NC'] 
+  [quality proofs done in 0.1 s, 0.2 s]
+  [proofs done in 0.0 s, 0.2 s]
+  [isp done in 0.6 s, 0.7 s]
+  [matrix done in 0.7 s, 0.7 s]
+  [vmax ties done in 1.0 s, 1.1 s]
+  [tol proofs done in 2.3 s, 2.3 s]
+  [fps done in 3.0 s, 3.1 s]
+  [smc-synthetic done in 3.0 s, 3.1 s]
+  [grid done in 3.2 s, 3.3 s]
+  [exact done in 13.8 s, 13.8 s]
+  [quality done in 19.4 s, 19.4 s]
+  exact limits accept/reject        174 compared,      0 mismatches
+  exact limits args replay         3303 compared,      0 mismatches
+  exact limits count                174 compared,      0 mismatches
+  exact limits quality             3303 compared,      0 mismatches
+  exact limits visible / nominal      163 compared,      0 mismatches
+  exact limits vmargin floor        174 compared,      0 mismatches
+  exact limits vmargin keeps the readout      174 compared,      0 mismatches
+  exact merge invariant               1 compared,      0 mismatches
+  exact merge invariant can fail (no spare rows)        1 compared,      0 mismatches
+  exact page preset accept/reject       57 compared,      0 mismatches
+  exact page preset args replay      930 compared,      0 mismatches
+  exact page preset count            57 compared,      0 mismatches
+  exact page preset quality         930 compared,      0 mismatches
+  exact page preset visible / nominal       57 compared,      0 mismatches
+  exact page preset vmargin floor       57 compared,      0 mismatches
+  exact page preset vmargin keeps the readout       57 compared,      0 mismatches
+  fps-sweep accept/reject         80820 compared,      0 mismatches
+  fps-sweep plan fields           27874 compared,      0 mismatches
+  fps-sweep vmax                  27875 compared,      0 mismatches
+  grid accept/reject              89031 compared,      0 mismatches
+  grid plan fields                11836 compared,      0 mismatches
+  grid smc accept/reject            600 compared,      0 mismatches
+  grid smc rows+attrs               600 compared,      0 mismatches
+  isp-random plan                  8000 compared,      0 mismatches
+  isp-random row                    800 compared,      0 mismatches
+  matrix-json accept/reject          92 compared,      0 mismatches
+  matrix-json isp plan               92 compared,      0 mismatches
+  matrix-json isp row                92 compared,      0 mismatches
+  matrix-json plan fields            92 compared,      0 mismatches
+  matrix-json smc accept/reject       92 compared,      0 mismatches
+  matrix-json smc rows+attrs         92 compared,      0 mismatches
+  matrix-live accept/reject          92 compared,      0 mismatches
+  matrix-live isp plan               92 compared,      0 mismatches
+  matrix-live isp row                92 compared,      0 mismatches
+  matrix-live plan fields            92 compared,      0 mismatches
+  matrix-live smc accept/reject       92 compared,      0 mismatches
+  matrix-live smc rows+attrs         92 compared,      0 mismatches
+  matrix-live window=plan            92 compared,      0 mismatches
+  proof C tol predicates         453124 compared,      0 mismatches
+  proof js toFixed                49592 compared,      0 mismatches
+  proof round(fps, 3)             12109 compared,      0 mismatches
+  proof tol predicates           390681 compared,      0 mismatches
+  quality R11 edge accept/reject       60 compared,      0 mismatches
+  quality R11 edge args replay      180 compared,      0 mismatches
+  quality R11 edge count             60 compared,      0 mismatches
+  quality R11 edge quality          180 compared,      0 mismatches
+  quality R11 line_hmax           57160 compared,      0 mismatches
+  quality R16 edge accept/reject       48 compared,      0 mismatches
+  quality R16 edge args replay     1728 compared,      0 mismatches
+  quality R16 edge count             48 compared,      0 mismatches
+  quality R16 edge quality         1728 compared,      0 mismatches
+  quality R16 edge settings accept/reject    12761 compared,      0 mismatches
+  quality R16 edge settings plan     9305 compared,      0 mismatches
+  quality R16 edge settings spec     1728 compared,      0 mismatches
+  quality every VMAX step           335 compared,      0 mismatches
+  quality flat accept/reject          2 compared,      0 mismatches
+  quality flat args replay           62 compared,      0 mismatches
+  quality flat count                  2 compared,      0 mismatches
+  quality flat quality               62 compared,      0 mismatches
+  quality flat settings accept/reject      526 compared,      0 mismatches
+  quality flat settings plan        402 compared,      0 mismatches
+  quality flat settings spec         62 compared,      0 mismatches
+  quality near cap accept/reject      273 compared,      0 mismatches
+  quality near cap args replay     4039 compared,      0 mismatches
+  quality near cap count            273 compared,      0 mismatches
+  quality near cap quality         4039 compared,      0 mismatches
+  quality near cap settings accept/reject    30120 compared,      0 mismatches
+  quality near cap settings plan    22042 compared,      0 mismatches
+  quality near cap settings spec     4039 compared,      0 mismatches
+  quality preset = matrix.json        1 compared,      0 mismatches
+  quality preset R16 cases            1 compared,      0 mismatches
+  quality preset uncapped accept/reject       32 compared,      0 mismatches
+  quality preset uncapped args replay      647 compared,      0 mismatches
+  quality preset uncapped count       32 compared,      0 mismatches
+  quality preset uncapped quality      647 compared,      0 mismatches
+  quality preset@59.94 accept/reject       32 compared,      0 mismatches
+  quality preset@59.94 args replay      647 compared,      0 mismatches
+  quality preset@59.94 count         32 compared,      0 mismatches
+  quality preset@59.94 quality      647 compared,      0 mismatches
+  quality random accept/reject      150 compared,      0 mismatches
+  quality random args replay        452 compared,      0 mismatches
+  quality random count              139 compared,      0 mismatches
+  quality random quality            452 compared,      0 mismatches
+  quality random settings accept/reject     3347 compared,      0 mismatches
+  quality random settings plan     2443 compared,      0 mismatches
+  quality random settings spec      452 compared,      0 mismatches
+  quality tol 0.0 small RES accept/reject        5 compared,      0 mismatches
+  quality tol 0.0 small RES args replay      218 compared,      0 mismatches
+  quality tol 0.0 small RES count        5 compared,      0 mismatches
+  quality tol 0.0 small RES quality      218 compared,      0 mismatches
+  quality tol 0.0 small RES settings accept/reject     1598 compared,      0 mismatches
+  quality tol 0.0 small RES settings plan     1162 compared,      0 mismatches
+  quality tol 0.0 small RES settings spec      218 compared,      0 mismatches
+  quality tol 0.0 small RES visible / nominal        5 compared,      0 mismatches
+  quality tol 0.0 small RES vmargin floor        5 compared,      0 mismatches
+  quality tol 0.0 small RES vmargin keeps the readout        5 compared,      0 mismatches
+  quality tol 0.02 preset accept/reject       32 compared,      0 mismatches
+  quality tol 0.02 preset args replay      699 compared,      0 mismatches
+  quality tol 0.02 preset count       32 compared,      0 mismatches
+  quality tol 0.02 preset quality      699 compared,      0 mismatches
+  quality tol 0.02 preset settings accept/reject     5144 compared,      0 mismatches
+  quality tol 0.02 preset settings plan     3746 compared,      0 mismatches
+  quality tol 0.02 preset settings spec      699 compared,      0 mismatches
+  quality tol 0.02 preset visible / nominal       32 compared,      0 mismatches
+  quality tol 0.02 preset vmargin floor       32 compared,      0 mismatches
+  quality tol 0.02 preset vmargin keeps the readout       32 compared,      0 mismatches
+  quality tol 0.02 small RES accept/reject        5 compared,      0 mismatches
+  quality tol 0.02 small RES args replay      254 compared,      0 mismatches
+  quality tol 0.02 small RES count        5 compared,      0 mismatches
+  quality tol 0.02 small RES quality      254 compared,      0 mismatches
+  quality tol 0.02 small RES settings accept/reject     1853 compared,      0 mismatches
+  quality tol 0.02 small RES settings plan     1345 compared,      0 mismatches
+  quality tol 0.02 small RES settings spec      254 compared,      0 mismatches
+  quality tol 0.02 small RES visible / nominal        5 compared,      0 mismatches
+  quality tol 0.02 small RES vmargin floor        5 compared,      0 mismatches
+  quality tol 0.02 small RES vmargin keeps the readout        5 compared,      0 mismatches
+  quality tol 0.03 small RES accept/reject        5 compared,      0 mismatches
+  quality tol 0.03 small RES args replay      254 compared,      0 mismatches
+  quality tol 0.03 small RES count        5 compared,      0 mismatches
+  quality tol 0.03 small RES quality      254 compared,      0 mismatches
+  quality tol 0.03 small RES settings accept/reject     1853 compared,      0 mismatches
+  quality tol 0.03 small RES settings plan     1345 compared,      0 mismatches
+  quality tol 0.03 small RES settings spec      254 compared,      0 mismatches
+  quality tol 0.03 small RES visible / nominal        5 compared,      0 mismatches
+  quality tol 0.03 small RES vmargin floor        5 compared,      0 mismatches
+  quality tol 0.03 small RES vmargin keeps the readout        5 compared,      0 mismatches
+  quality tol full height accept/reject      132 compared,      0 mismatches
+  quality tol full height args replay     3223 compared,      0 mismatches
+  quality tol full height count      132 compared,      0 mismatches
+  quality tol full height quality     3223 compared,      0 mismatches
+  quality tol full height visible / nominal      132 compared,      0 mismatches
+  quality tol full height vmargin floor      132 compared,      0 mismatches
+  quality tol full height vmargin keeps the readout      132 compared,      0 mismatches
+  quality tol random accept/reject       40 compared,      0 mismatches
+  quality tol random args replay     1126 compared,      0 mismatches
+  quality tol random count           40 compared,      0 mismatches
+  quality tol random quality       1126 compared,      0 mismatches
+  quality tol random visible / nominal       39 compared,      0 mismatches
+  quality tol random vmargin floor       40 compared,      0 mismatches
+  quality tol random vmargin keeps the readout       40 compared,      0 mismatches
+  smc-synthetic accept/reject      1500 compared,      0 mismatches
+  smc-synthetic rows+attrs         1462 compared,      0 mismatches
+  vmax at round() ties           150000 compared,      0 mismatches
+PASS

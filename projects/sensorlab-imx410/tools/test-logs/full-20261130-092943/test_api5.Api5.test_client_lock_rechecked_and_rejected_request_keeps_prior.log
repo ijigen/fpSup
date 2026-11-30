@@ -1,0 +1,6 @@
+test_client_lock_rechecked_and_rejected_request_keeps_prior (test_api5.Api5) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.429s
+
+OK

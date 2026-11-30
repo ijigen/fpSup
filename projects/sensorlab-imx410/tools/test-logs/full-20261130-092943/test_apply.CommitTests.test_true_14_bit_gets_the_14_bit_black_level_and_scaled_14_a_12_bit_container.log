@@ -1,0 +1,6 @@
+test_true_14_bit_gets_the_14_bit_black_level_and_scaled_14_a_12_bit_container (test_apply.CommitTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.037s
+
+OK

@@ -1,0 +1,7 @@
+test_boot_publish_answers_from_the_table_before_collection (test_qsct.Table)
+0.0.10test: the boot publish (C04CB864) reads the 8 slots before the first layout load (camera 0.0.8test: ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.917s
+
+OK

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.QR.test_native_owner_and_absent_tile_prevent_paint"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.55,
+ "tests": [
+  {
+   "id": "test_slqs.QR.test_native_owner_and_absent_tile_prevent_paint",
+   "cls": "test_slqs.QR",
+   "s": 4.131,
+   "outcome": "ok"
+  }
+ ]
+}

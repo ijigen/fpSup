@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_the_mode_set_programs_what_the_vmode_path_programs"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.02,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_the_mode_set_programs_what_the_vmode_path_programs",
+   "cls": "test_apply.CommitTests",
+   "s": 1.939,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+test_record_written_at_save_and_read_next_boot (test_qsct.Table) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.981s
+
+OK

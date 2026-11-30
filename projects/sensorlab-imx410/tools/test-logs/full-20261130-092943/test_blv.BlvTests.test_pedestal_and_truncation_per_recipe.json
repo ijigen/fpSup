@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blv.BlvTests.test_pedestal_and_truncation_per_recipe"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.12,
+ "tests": [
+  {
+   "id": "test_blv.BlvTests.test_pedestal_and_truncation_per_recipe",
+   "cls": "test_blv.BlvTests",
+   "s": 4.019,
+   "outcome": "ok"
+  }
+ ]
+}

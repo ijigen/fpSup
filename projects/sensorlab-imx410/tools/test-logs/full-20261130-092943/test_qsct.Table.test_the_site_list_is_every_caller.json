@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_the_site_list_is_every_caller"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.86,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_the_site_list_is_every_caller",
+   "cls": "test_qsct.Table",
+   "s": 0.588,
+   "outcome": "ok"
+  }
+ ]
+}

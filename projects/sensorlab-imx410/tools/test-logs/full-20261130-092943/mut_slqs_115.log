@@ -1,0 +1,2 @@
+  caught   QR: format bits without the xor mask  <- QR.test_encoder_matrix
+1/1 mutants caught

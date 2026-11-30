@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_lv_page.LvPage.test_reference_applier_matches_builder"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.09,
+ "tests": [
+  {
+   "id": "test_lv_page.LvPage.test_reference_applier_matches_builder",
+   "cls": "test_lv_page.LvPage",
+   "s": 0.896,
+   "outcome": "ok"
+  }
+ ]
+}

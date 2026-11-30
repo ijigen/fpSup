@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_lv_page.LvPage.test_only_the_frame_rate_moves_and_the_text_objects_are_added"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.89,
+ "tests": [
+  {
+   "id": "test_lv_page.LvPage.test_only_the_frame_rate_moves_and_the_text_objects_are_added",
+   "cls": "test_lv_page.LvPage",
+   "s": 0.71,
+   "outcome": "ok"
+  }
+ ]
+}

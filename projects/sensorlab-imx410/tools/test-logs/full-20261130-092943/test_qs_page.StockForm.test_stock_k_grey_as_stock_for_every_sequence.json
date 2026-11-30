@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.StockForm.test_stock_k_grey_as_stock_for_every_sequence"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 10.27,
+ "tests": [
+  {
+   "id": "test_qs_page.StockForm.test_stock_k_grey_as_stock_for_every_sequence",
+   "cls": "test_qs_page.StockForm",
+   "s": 3.867,
+   "outcome": "ok"
+  }
+ ]
+}

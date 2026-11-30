@@ -1,0 +1,7 @@
+test_applied_but_not_picked_is_untouched (test_blv.BlvTests)
+our slot is live but the picker has not handed it out: the record is stock's ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.276s
+
+OK

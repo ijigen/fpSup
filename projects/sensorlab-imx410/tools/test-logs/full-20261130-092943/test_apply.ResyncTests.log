@@ -1,0 +1,11 @@
+test_a_contset_switch_gets_it_too (test_apply.ResyncTests)
+if ContSet_Adr1 ever switches itself (mode not yet current), the same sequence runs there, once ... ok
+test_frame_periods_v27_ignores_are_skipped_without_a_call (test_apply.ResyncTests) ... ok
+test_our_record_start_runs_the_native_pause_resume_once_before_the_bufa1_arm (test_apply.ResyncTests) ... ok
+test_stock_record_starts_are_untouched (test_apply.ResyncTests) ... ok
+test_the_site (test_apply.ResyncTests) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 15.637s
+
+OK

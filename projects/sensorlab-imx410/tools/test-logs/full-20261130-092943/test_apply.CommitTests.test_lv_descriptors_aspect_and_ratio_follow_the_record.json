@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_lv_descriptors_aspect_and_ratio_follow_the_record"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.05,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_lv_descriptors_aspect_and_ratio_follow_the_record",
+   "cls": "test_apply.CommitTests",
+   "s": 1.957,
+   "outcome": "ok"
+  }
+ ]
+}

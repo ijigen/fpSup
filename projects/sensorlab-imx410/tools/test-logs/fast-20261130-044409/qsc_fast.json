@@ -1,0 +1,25 @@
+{
+ "names": [
+  "test_qsct.CsvRows"
+ ],
+ "ran": 2,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.89,
+ "tests": [
+  {
+   "id": "test_qsct.CsvRows.test_every_cine_list_gets_our_rows_after_the_stock_ones",
+   "cls": "test_qsct.CsvRows",
+   "s": 0.145,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qsct.CsvRows.test_the_label_is_literal_text_not_an_id",
+   "cls": "test_qsct.CsvRows",
+   "s": 0.0,
+   "outcome": "ok"
+  }
+ ]
+}

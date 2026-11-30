@@ -1,0 +1,40 @@
+{
+ "names": [
+  "test_menu.Csv.test_round_trip_and_room",
+  "test_menu.Csv.test_text_rules",
+  "test_menu.Csv.test_the_last_row_needs_its_crlf",
+  "test_menu.Csv.test_writer_is_the_stock_form"
+ ],
+ "ran": 4,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.06,
+ "tests": [
+  {
+   "id": "test_menu.Csv.test_round_trip_and_room",
+   "cls": "test_menu.Csv",
+   "s": 0.024,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Csv.test_text_rules",
+   "cls": "test_menu.Csv",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Csv.test_the_last_row_needs_its_crlf",
+   "cls": "test_menu.Csv",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Csv.test_writer_is_the_stock_form",
+   "cls": "test_menu.Csv",
+   "s": 0.007,
+   "outcome": "ok"
+  }
+ ]
+}

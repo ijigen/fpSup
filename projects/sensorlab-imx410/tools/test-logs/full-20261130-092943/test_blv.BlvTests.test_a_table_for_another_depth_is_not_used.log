@@ -1,0 +1,7 @@
+test_a_table_for_another_depth_is_not_used (test_blv.BlvTests)
+a 12-bit recipe's table never lands on a 14-bit tag (plane code 1: the depth query answers 14) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.183s
+
+OK

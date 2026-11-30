@@ -1,0 +1,6 @@
+test_every_qs_recipe_can_run_standby (test_apply.RouteSweepTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.177s
+
+OK

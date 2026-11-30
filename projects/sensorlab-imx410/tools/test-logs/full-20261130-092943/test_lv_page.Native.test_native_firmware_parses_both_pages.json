@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_lv_page.Native.test_native_firmware_parses_both_pages"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 62.53,
+ "tests": [
+  {
+   "id": "test_lv_page.Native.test_native_firmware_parses_both_pages",
+   "cls": "test_lv_page.Native",
+   "s": 62.325,
+   "outcome": "ok"
+  }
+ ]
+}

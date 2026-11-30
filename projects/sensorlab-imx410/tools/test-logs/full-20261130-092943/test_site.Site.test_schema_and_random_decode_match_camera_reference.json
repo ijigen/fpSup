@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_site.Site.test_schema_and_random_decode_match_camera_reference"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.48,
+ "tests": [
+  {
+   "id": "test_site.Site.test_schema_and_random_decode_match_camera_reference",
+   "cls": "test_site.Site",
+   "s": 4.137,
+   "outcome": "ok"
+  }
+ ]
+}

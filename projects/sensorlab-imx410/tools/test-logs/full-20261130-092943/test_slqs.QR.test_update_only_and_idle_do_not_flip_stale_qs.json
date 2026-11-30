@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.QR.test_update_only_and_idle_do_not_flip_stale_qs"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.07,
+ "tests": [
+  {
+   "id": "test_slqs.QR.test_update_only_and_idle_do_not_flip_stale_qs",
+   "cls": "test_slqs.QR",
+   "s": 3.721,
+   "outcome": "ok"
+  }
+ ]
+}

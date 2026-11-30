@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.StockForm.test_retry_object"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 6.55,
+ "tests": [
+  {
+   "id": "test_qs_page.StockForm.test_retry_object",
+   "cls": "test_qs_page.StockForm",
+   "s": 0.073,
+   "outcome": "ok"
+  }
+ ]
+}

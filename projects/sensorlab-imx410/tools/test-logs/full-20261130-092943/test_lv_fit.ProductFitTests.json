@@ -1,0 +1,54 @@
+{
+ "names": [
+  "test_lv_fit.ProductFitTests.test_actual_live3_recipe_pairs_keep_their_calculated_aspect",
+  "test_lv_fit.ProductFitTests.test_equal_pair_at_an_unrelated_pointer_keeps_the_stock_fit",
+  "test_lv_fit.ProductFitTests.test_inactive_live_slot_keeps_the_stock_fit",
+  "test_lv_fit.ProductFitTests.test_live_slot_pair_keeps_eight_fifths_through_the_real_fitter",
+  "test_lv_fit.ProductFitTests.test_playback_active_keeps_the_stock_fit",
+  "test_lv_fit.ProductFitTests.test_stock_playback_canvas_keeps_the_stock_fit"
+ ],
+ "ran": 6,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.11,
+ "tests": [
+  {
+   "id": "test_lv_fit.ProductFitTests.test_actual_live3_recipe_pairs_keep_their_calculated_aspect",
+   "cls": "test_lv_fit.ProductFitTests",
+   "s": 2.527,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_fit.ProductFitTests.test_equal_pair_at_an_unrelated_pointer_keeps_the_stock_fit",
+   "cls": "test_lv_fit.ProductFitTests",
+   "s": 0.088,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_fit.ProductFitTests.test_inactive_live_slot_keeps_the_stock_fit",
+   "cls": "test_lv_fit.ProductFitTests",
+   "s": 0.084,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_fit.ProductFitTests.test_live_slot_pair_keeps_eight_fifths_through_the_real_fitter",
+   "cls": "test_lv_fit.ProductFitTests",
+   "s": 0.094,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_fit.ProductFitTests.test_playback_active_keeps_the_stock_fit",
+   "cls": "test_lv_fit.ProductFitTests",
+   "s": 0.157,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_lv_fit.ProductFitTests.test_stock_playback_canvas_keeps_the_stock_fit",
+   "cls": "test_lv_fit.ProductFitTests",
+   "s": 0.129,
+   "outcome": "ok"
+  }
+ ]
+}

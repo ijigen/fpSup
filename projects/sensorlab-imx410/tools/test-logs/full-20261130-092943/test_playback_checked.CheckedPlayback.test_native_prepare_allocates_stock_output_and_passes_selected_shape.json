@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_playback_checked.CheckedPlayback.test_native_prepare_allocates_stock_output_and_passes_selected_shape"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.52,
+ "tests": [
+  {
+   "id": "test_playback_checked.CheckedPlayback.test_native_prepare_allocates_stock_output_and_passes_selected_shape",
+   "cls": "test_playback_checked.CheckedPlayback",
+   "s": 1.448,
+   "outcome": "ok"
+  }
+ ]
+}

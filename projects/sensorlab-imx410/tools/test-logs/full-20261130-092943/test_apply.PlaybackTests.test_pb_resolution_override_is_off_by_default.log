@@ -1,0 +1,6 @@
+test_pb_resolution_override_is_off_by_default (test_apply.PlaybackTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.210s
+
+OK

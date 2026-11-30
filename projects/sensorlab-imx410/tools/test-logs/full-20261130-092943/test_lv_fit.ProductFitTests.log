@@ -1,0 +1,11 @@
+test_actual_live3_recipe_pairs_keep_their_calculated_aspect (test_lv_fit.ProductFitTests) ... ok
+test_equal_pair_at_an_unrelated_pointer_keeps_the_stock_fit (test_lv_fit.ProductFitTests) ... ok
+test_inactive_live_slot_keeps_the_stock_fit (test_lv_fit.ProductFitTests) ... ok
+test_live_slot_pair_keeps_eight_fifths_through_the_real_fitter (test_lv_fit.ProductFitTests) ... ok
+test_playback_active_keeps_the_stock_fit (test_lv_fit.ProductFitTests) ... ok
+test_stock_playback_canvas_keeps_the_stock_fit (test_lv_fit.ProductFitTests) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 3.079s
+
+OK

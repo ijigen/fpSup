@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CalcTests.test_limit_denominator_ties"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.63,
+ "tests": [
+  {
+   "id": "test_apply.CalcTests.test_limit_denominator_ties",
+   "cls": "test_apply.CalcTests",
+   "s": 3.549,
+   "outcome": "ok"
+  }
+ ]
+}

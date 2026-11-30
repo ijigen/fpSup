@@ -1,0 +1,7 @@
+test_the_converter_knows_the_sub_ids (test_qs_page.Keys)
+The QS GUI turns QS_QSMode (UI) into +0xBC (internal) with the converter: 65..72 <-> 70..77. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.726s
+
+OK

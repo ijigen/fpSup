@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CalcTests.test_the_standby_gate_against_its_rules"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.94,
+ "tests": [
+  {
+   "id": "test_apply.CalcTests.test_the_standby_gate_against_its_rules",
+   "cls": "test_apply.CalcTests",
+   "s": 0.838,
+   "outcome": "ok"
+  }
+ ]
+}

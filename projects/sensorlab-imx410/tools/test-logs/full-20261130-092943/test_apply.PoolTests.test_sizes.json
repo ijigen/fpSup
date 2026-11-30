@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.PoolTests.test_sizes"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.57,
+ "tests": [
+  {
+   "id": "test_apply.PoolTests.test_sizes",
+   "cls": "test_apply.PoolTests",
+   "s": 1.486,
+   "outcome": "ok"
+  }
+ ]
+}

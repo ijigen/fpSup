@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_a_refused_selection_keeps_the_stock_lv_shape_through_rec_start"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.03,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_a_refused_selection_keeps_the_stock_lv_shape_through_rec_start",
+   "cls": "test_apply.CommitTests",
+   "s": 1.953,
+   "outcome": "ok"
+  }
+ ]
+}

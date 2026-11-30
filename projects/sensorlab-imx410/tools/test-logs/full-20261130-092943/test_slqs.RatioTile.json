@@ -1,0 +1,40 @@
+{
+ "names": [
+  "test_slqs.RatioTile.test_common_aligned_cinema_and_tolerance_labels",
+  "test_slqs.RatioTile.test_dc_res_small_icon_and_live_large_value",
+  "test_slqs.RatioTile.test_native_lock_only_on_ratio_and_cleared_on_exit",
+  "test_slqs.RatioTile.test_ratio_lock_has_client_text_fallback"
+ ],
+ "ran": 4,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 16.88,
+ "tests": [
+  {
+   "id": "test_slqs.RatioTile.test_common_aligned_cinema_and_tolerance_labels",
+   "cls": "test_slqs.RatioTile",
+   "s": 2.128,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.RatioTile.test_dc_res_small_icon_and_live_large_value",
+   "cls": "test_slqs.RatioTile",
+   "s": 6.191,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.RatioTile.test_native_lock_only_on_ratio_and_cleared_on_exit",
+   "cls": "test_slqs.RatioTile",
+   "s": 4.377,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.RatioTile.test_ratio_lock_has_client_text_fallback",
+   "cls": "test_slqs.RatioTile",
+   "s": 3.804,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+test_5040_applies_and_survives_save_and_reload (test_dc_steps.DialStops) ... ok
+test_front_retains_16_pixel_steps_and_leaves_mark (test_dc_steps.DialStops) ... ok
+test_height_and_res_do_not_get_dc_width_stops (test_dc_steps.DialStops) ... ok
+test_rear_stops_both_directions_with_ratio_locked (test_dc_steps.DialStops) ... ok
+test_rear_stops_both_directions_without_changing_free_height (test_dc_steps.DialStops) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 22.559s
+
+OK

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CalcTests.test_every_recipe_also_at_144_fps"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.64,
+ "tests": [
+  {
+   "id": "test_apply.CalcTests.test_every_recipe_also_at_144_fps",
+   "cls": "test_apply.CalcTests",
+   "s": 0.537,
+   "outcome": "ok"
+  }
+ ]
+}

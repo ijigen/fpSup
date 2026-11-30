@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blv.BlvTests.test_without_a_fresh_blk_nothing_moves"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.21,
+ "tests": [
+  {
+   "id": "test_blv.BlvTests.test_without_a_fresh_blk_nothing_moves",
+   "cls": "test_blv.BlvTests",
+   "s": 2.124,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "names": [
+  "test_qs_page.TextRule.test_a_change_in_the_yellow_line_alone_is_posted",
+  "test_qs_page.TextRule.test_development_small_line_probe",
+  "test_qs_page.TextRule.test_small_line_is_the_clients_text",
+  "test_qs_page.TextRule.test_value_table"
+ ],
+ "ran": 4,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 16.55,
+ "tests": [
+  {
+   "id": "test_qs_page.TextRule.test_a_change_in_the_yellow_line_alone_is_posted",
+   "cls": "test_qs_page.TextRule",
+   "s": 1.927,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.TextRule.test_development_small_line_probe",
+   "cls": "test_qs_page.TextRule",
+   "s": 0.824,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.TextRule.test_small_line_is_the_clients_text",
+   "cls": "test_qs_page.TextRule",
+   "s": 3.009,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.TextRule.test_value_table",
+   "cls": "test_qs_page.TextRule",
+   "s": 10.42,
+   "outcome": "ok"
+  }
+ ]
+}

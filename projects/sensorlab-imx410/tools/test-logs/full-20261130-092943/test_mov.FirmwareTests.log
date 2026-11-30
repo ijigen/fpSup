@@ -1,0 +1,10 @@
+test_cinema_dng_hooks_stay_idle_for_a_mov_pick (test_mov.FirmwareTests) ... ok
+test_gs_is_class_0_for_the_mov_pid (test_mov.FirmwareTests) ... ok
+test_lv_bytes_never_above_the_stock_row_of_the_key (test_mov.FirmwareTests) ... ok
+test_v5_gives_our_entry_the_stock_display_block_of_its_key (test_mov.FirmwareTests) ... ok
+test_v5_gives_our_standby_the_stock_movie_standby_block (test_mov.FirmwareTests) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 4.720s
+
+OK

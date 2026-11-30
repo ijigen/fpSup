@@ -1,0 +1,11 @@
+test_a_grid_against_the_research_tools_formula (test_mov.FormulaTests)
+tools/mov_research.py mov_canvas (float ceil8 / Python round, the design §4), written out here, against the C ... ok
+test_it_gives_back_every_stock_scaled_row_word_for_word (test_mov.FormulaTests) ... ok
+test_offsets (test_mov.FormulaTests) ... ok
+test_the_refusals (test_mov.FormulaTests) ... ok
+test_the_v1_readouts (test_mov.FormulaTests) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 16.286s
+
+OK

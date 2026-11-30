@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_dng_rate_and_binfilt"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.18,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_dng_rate_and_binfilt",
+   "cls": "test_apply.CommitTests",
+   "s": 2.097,
+   "outcome": "ok"
+  }
+ ]
+}

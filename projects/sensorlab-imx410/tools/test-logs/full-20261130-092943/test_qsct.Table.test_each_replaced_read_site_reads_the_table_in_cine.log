@@ -1,0 +1,6 @@
+test_each_replaced_read_site_reads_the_table_in_cine (test_qsct.Table) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.827s
+
+OK

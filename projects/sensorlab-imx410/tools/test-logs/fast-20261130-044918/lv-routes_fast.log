@@ -1,0 +1,9 @@
+test_active_live_slot_does_not_override_the_rgb_classifier (test_lv_routes.Wv4Routes) ... ok
+test_inactive_route_preserves_the_native_classifier_and_pair (test_lv_routes.Wv4Routes) ... ok
+test_playback_routes_preserve_the_native_classifier_and_pair (test_lv_routes.Wv4Routes) ... ok
+test_rgb_classifier_site_is_not_patched (test_lv_routes.Wv4Routes) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 3.487s
+
+OK

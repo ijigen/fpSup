@@ -1,0 +1,83 @@
+test_actual_live3_recipe_pairs_keep_their_calculated_aspect (test_lv_fit.ProductFitTests) ... ERROR
+test_equal_pair_at_an_unrelated_pointer_keeps_the_stock_fit (test_lv_fit.ProductFitTests) ... ERROR
+test_inactive_live_slot_keeps_the_stock_fit (test_lv_fit.ProductFitTests) ... ERROR
+test_live_slot_pair_keeps_eight_fifths_through_the_real_fitter (test_lv_fit.ProductFitTests) ... ERROR
+test_playback_active_keeps_the_stock_fit (test_lv_fit.ProductFitTests) ... ERROR
+test_stock_playback_canvas_keeps_the_stock_fit (test_lv_fit.ProductFitTests) ... ERROR
+test_eight_fifths_is_stretched_to_three_halves (test_lv_fit.StockFitTests) ... ok
+test_injected_snap_bypass_changes_the_observed_failure (test_lv_fit.StockFitTests) ... ok
+test_live3_source_ratios_follow_the_native_snap (test_lv_fit.StockFitTests) ... ok
+test_native_rounding_half_away (test_lv_fit.StockFitTests) ... ok
+test_snap_thresholds (test_lv_fit.StockFitTests) ... ok
+test_strict_execution_guard_rejects_unknown_native_code (test_lv_fit.StockFitTests) ... ok
+
+======================================================================
+ERROR: test_actual_live3_recipe_pairs_keep_their_calculated_aspect (test_lv_fit.ProductFitTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_lv_fit.py", line 293, in test_actual_live3_recipe_pairs_keep_their_calculated_aspect
+    import test_apply as T
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 30, in <module>
+    import quality as Q                                         # noqa: E402
+ModuleNotFoundError: No module named 'quality'
+
+======================================================================
+ERROR: test_equal_pair_at_an_unrelated_pointer_keeps_the_stock_fit (test_lv_fit.ProductFitTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_lv_fit.py", line 305, in test_equal_pair_at_an_unrelated_pointer_keeps_the_stock_fit
+    c = self.live()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_lv_fit.py", line 263, in live
+    import test_apply as T
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 30, in <module>
+    import quality as Q                                         # noqa: E402
+ModuleNotFoundError: No module named 'quality'
+
+======================================================================
+ERROR: test_inactive_live_slot_keeps_the_stock_fit (test_lv_fit.ProductFitTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_lv_fit.py", line 311, in test_inactive_live_slot_keeps_the_stock_fit
+    c = self.live()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_lv_fit.py", line 263, in live
+    import test_apply as T
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 30, in <module>
+    import quality as Q                                         # noqa: E402
+ModuleNotFoundError: No module named 'quality'
+
+======================================================================
+ERROR: test_live_slot_pair_keeps_eight_fifths_through_the_real_fitter (test_lv_fit.ProductFitTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_lv_fit.py", line 287, in test_live_slot_pair_keeps_eight_fifths_through_the_real_fitter
+    c = self.live()
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_lv_fit.py", line 263, in live
+    import test_apply as T
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 30, in <module>
+    import quality as Q                                         # noqa: E402
+ModuleNotFoundError: No module named 'quality'
+
+======================================================================
+ERROR: test_playback_active_keeps_the_stock_fit (test_lv_fit.ProductFitTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_lv_fit.py", line 317, in test_playback_active_keeps_the_stock_fit
+    import test_apply as T
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 30, in <module>
+    import quality as Q                                         # noqa: E402
+ModuleNotFoundError: No module named 'quality'
+
+======================================================================
+ERROR: test_stock_playback_canvas_keeps_the_stock_fit (test_lv_fit.ProductFitTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_lv_fit.py", line 325, in test_stock_playback_canvas_keeps_the_stock_fit
+    import test_apply as T
+  File "/Users/dido/Developer.localized/SIGMAfp_re/worktrees/qs-uic/projects/sensorlab-imx410/apply/test_apply.py", line 30, in <module>
+    import quality as Q                                         # noqa: E402
+ModuleNotFoundError: No module named 'quality'
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.293s
+
+FAILED (errors=6)

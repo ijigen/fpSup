@@ -1,0 +1,6 @@
+test_selected_clip_survives_index_cache_churn_and_equal_crop (test_playback_checked.CheckedPlayback) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.137s
+
+OK

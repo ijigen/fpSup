@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.DefectTests.test_the_firmware_converter_equals_the_python_port_for_every_recipe"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.82,
+ "tests": [
+  {
+   "id": "test_apply.DefectTests.test_the_firmware_converter_equals_the_python_port_for_every_recipe",
+   "cls": "test_apply.DefectTests",
+   "s": 2.742,
+   "outcome": "ok"
+  }
+ ]
+}

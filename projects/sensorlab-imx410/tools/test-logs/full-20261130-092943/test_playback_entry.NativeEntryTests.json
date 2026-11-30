@@ -1,0 +1,71 @@
+{
+ "names": [
+  "test_playback_entry.NativeEntryTests.test_header_and_player_must_match",
+  "test_playback_entry.NativeEntryTests.test_header_reader_is_bounded_and_rejects_ambiguous_ifd",
+  "test_playback_entry.NativeEntryTests.test_native_parser_omission_does_not_admit_compressed_or_missing_tag",
+  "test_playback_entry.NativeEntryTests.test_rate_restriction_is_exercised_from_rom_not_a_success_stub",
+  "test_playback_entry.NativeEntryTests.test_recorded_files_pass_native_selection_parser_and_prepare"
+ ],
+ "ran": 5,
+ "failures": 1,
+ "errors": 5,
+ "skipped": 0,
+ "ok": false,
+ "wall": 1.99,
+ "tests": [
+  {
+   "id": "test_playback_entry.NativeEntryTests.test_header_and_player_must_match",
+   "cls": "test_playback_entry.NativeEntryTests",
+   "s": 1.608,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_playback_entry.NativeEntryTests.test_header_reader_is_bounded_and_rejects_ambiguous_ifd",
+   "cls": "test_playback_entry.NativeEntryTests",
+   "s": 0.291,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_playback_entry.NativeEntryTests.test_native_parser_omission_does_not_admit_compressed_or_missing_tag",
+   "cls": "test_playback_entry.NativeEntryTests",
+   "s": 0.001,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_playback_entry.NativeEntryTests.test_rate_restriction_is_exercised_from_rom_not_a_success_stub",
+   "cls": "test_playback_entry.NativeEntryTests",
+   "s": 0.0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_playback_entry.NativeEntryTests.test_recorded_files_pass_native_selection_parser_and_prepare",
+   "cls": "test_playback_entry.NativeEntryTests",
+   "s": 0.0,
+   "outcome": "FAIL"
+  },
+  {
+   "id": "test_playback_entry.NativeEntryTests.test_native_parser_omission_does_not_admit_compressed_or_missing_tag (kind='compressed')",
+   "cls": "test_playback_entry.NativeEntryTests.test_native_parser_omission_does_not_admit_compressed_or_missing_tag (kind='compressed')",
+   "s": 0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_playback_entry.NativeEntryTests.test_native_parser_omission_does_not_admit_compressed_or_missing_tag (kind='missing')",
+   "cls": "test_playback_entry.NativeEntryTests.test_native_parser_omission_does_not_admit_compressed_or_missing_tag (kind='missing')",
+   "s": 0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_playback_entry.NativeEntryTests.test_native_parser_omission_does_not_admit_compressed_or_missing_tag (kind='wrong_type')",
+   "cls": "test_playback_entry.NativeEntryTests.test_native_parser_omission_does_not_admit_compressed_or_missing_tag (kind='wrong_type')",
+   "s": 0,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_playback_entry.NativeEntryTests.test_native_parser_omission_does_not_admit_compressed_or_missing_tag (kind='wrong_count')",
+   "cls": "test_playback_entry.NativeEntryTests.test_native_parser_omission_does_not_admit_compressed_or_missing_tag (kind='wrong_count')",
+   "s": 0,
+   "outcome": "ERROR"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+test_bei_take_numbers (test_blv.BlvTests)
+12v2-like 1:1 12 bit, pedestal 1021: 255.992 -> 254.867 (data measured 254.776; 11-16 table) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.208s
+
+OK

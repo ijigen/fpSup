@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_af_box.AfBoxTests.test_a_16_9_slot_is_the_rom"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.51,
+ "tests": [
+  {
+   "id": "test_af_box.AfBoxTests.test_a_16_9_slot_is_the_rom",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 2.419,
+   "outcome": "ok"
+  }
+ ]
+}

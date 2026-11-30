@@ -1,0 +1,47 @@
+{
+ "names": [
+  "test_mov.FirmwareTests.test_cinema_dng_hooks_stay_idle_for_a_mov_pick",
+  "test_mov.FirmwareTests.test_gs_is_class_0_for_the_mov_pid",
+  "test_mov.FirmwareTests.test_lv_bytes_never_above_the_stock_row_of_the_key",
+  "test_mov.FirmwareTests.test_v5_gives_our_entry_the_stock_display_block_of_its_key",
+  "test_mov.FirmwareTests.test_v5_gives_our_standby_the_stock_movie_standby_block"
+ ],
+ "ran": 5,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.81,
+ "tests": [
+  {
+   "id": "test_mov.FirmwareTests.test_cinema_dng_hooks_stay_idle_for_a_mov_pick",
+   "cls": "test_mov.FirmwareTests",
+   "s": 2.019,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_mov.FirmwareTests.test_gs_is_class_0_for_the_mov_pid",
+   "cls": "test_mov.FirmwareTests",
+   "s": 0.055,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_mov.FirmwareTests.test_lv_bytes_never_above_the_stock_row_of_the_key",
+   "cls": "test_mov.FirmwareTests",
+   "s": 1.782,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_mov.FirmwareTests.test_v5_gives_our_entry_the_stock_display_block_of_its_key",
+   "cls": "test_mov.FirmwareTests",
+   "s": 0.714,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_mov.FirmwareTests.test_v5_gives_our_standby_the_stock_movie_standby_block",
+   "cls": "test_mov.FirmwareTests",
+   "s": 0.151,
+   "outcome": "ok"
+  }
+ ]
+}

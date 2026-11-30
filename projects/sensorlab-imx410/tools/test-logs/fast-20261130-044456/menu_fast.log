@@ -1,0 +1,20 @@
+test_no_state_needs_more_rows (test_menu.Capacity) ... ok
+test_too_many_maxima_fall_back_to_the_common_rates (test_menu.Capacity) ... ok
+test_round_trip_and_room (test_menu.Csv) ... ok
+test_text_rules (test_menu.Csv) ... ok
+test_the_last_row_needs_its_crlf (test_menu.Csv) ... ok
+test_writer_is_the_stock_form (test_menu.Csv) ... ok
+test_bit_row (test_menu.Lists) ... ok
+test_custom_rows_open_the_sub_qs (test_menu.Lists) ... ok
+test_rows_are_the_pages (test_menu.Lists) ... ok
+test_std_mode (test_menu.Lists) ... ok
+test_the_states_reach_every_case (test_menu.Lists) ... ok
+test_counts_the_edit_is_built_on (test_menu.Plan) ... ok
+test_every_stock_name_of_a_row_is_renamed (test_menu.Plan) ... ok
+test_guards_hold_the_stock_words (test_menu.Plan) ... ok
+test_private_names (test_menu.Plan) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.535s
+
+OK

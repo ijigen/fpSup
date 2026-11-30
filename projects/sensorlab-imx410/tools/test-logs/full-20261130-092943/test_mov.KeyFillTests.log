@@ -1,0 +1,7 @@
+test_the_route_reads_those_bytes (test_mov.KeyFillTests) ... ok
+test_the_settings_offsets_are_the_firmwares (test_mov.KeyFillTests) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.530s
+
+OK

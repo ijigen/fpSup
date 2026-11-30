@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.EditorPages.test_both_pages_initialise_every_new_id"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.9,
+ "tests": [
+  {
+   "id": "test_qsct.EditorPages.test_both_pages_initialise_every_new_id",
+   "cls": "test_qsct.EditorPages",
+   "s": 1.633,
+   "outcome": "ok"
+  }
+ ]
+}

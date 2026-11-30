@@ -1,0 +1,7 @@
+test_value_is_drawn_in_the_stock_bold_glyphs (test_qs_page.Keys)
+0.0.9test (Bei after SS3670): the value is the stock values' glyph set (font_menu_LB) inline in the member's ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.692s
+
+OK

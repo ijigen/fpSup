@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qs_page.Release.test_another_layers_copy_passes"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.09,
+ "tests": [
+  {
+   "id": "test_qs_page.Release.test_another_layers_copy_passes",
+   "cls": "test_qs_page.Release",
+   "s": 0.658,
+   "outcome": "ok"
+  }
+ ]
+}

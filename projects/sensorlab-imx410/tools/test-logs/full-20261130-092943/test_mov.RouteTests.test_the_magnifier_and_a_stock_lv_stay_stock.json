@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_mov.RouteTests.test_the_magnifier_and_a_stock_lv_stay_stock"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.06,
+ "tests": [
+  {
+   "id": "test_mov.RouteTests.test_the_magnifier_and_a_stock_lv_stay_stock",
+   "cls": "test_mov.RouteTests",
+   "s": 1.963,
+   "outcome": "ok"
+  }
+ ]
+}

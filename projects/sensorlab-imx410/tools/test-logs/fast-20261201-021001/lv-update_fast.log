@@ -1,0 +1,13 @@
+test_fallback_exact_sixteen_nine (test_lv_update.UpdateTests) ... ok
+test_fallback_fits_the_playing_clip (test_lv_update.UpdateTests)
+v0.7.20: our playback canvas up with an 8:5 clip -> the fallback fits 8:5 too. ... ok
+test_fallback_follows_each_selection_without_leave (test_lv_update.UpdateTests) ... ok
+test_fallback_inactive_and_playback_stay_native (test_lv_update.UpdateTests) ... ok
+test_fallback_rgb_stays_native (test_lv_update.UpdateTests) ... ok
+test_hook_preserves_registers_control_state_and_original_stack (test_lv_update.UpdateTests) ... ok
+test_og_independent_res_dimensions_follow_output_without_leave (test_lv_update.UpdateTests) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 5.221s
+
+OK

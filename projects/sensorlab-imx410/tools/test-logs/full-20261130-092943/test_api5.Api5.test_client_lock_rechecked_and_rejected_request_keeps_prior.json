@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_api5.Api5.test_client_lock_rechecked_and_rejected_request_keeps_prior"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.71,
+ "tests": [
+  {
+   "id": "test_api5.Api5.test_client_lock_rechecked_and_rejected_request_keeps_prior",
+   "cls": "test_api5.Api5",
+   "s": 3.429,
+   "outcome": "ok"
+  }
+ ]
+}

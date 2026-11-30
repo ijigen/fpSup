@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.QR.test_auto_main_all_slots_without_focus_or_ael"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 23.2,
+ "tests": [
+  {
+   "id": "test_slqs.QR.test_auto_main_all_slots_without_focus_or_ael",
+   "cls": "test_slqs.QR",
+   "s": 22.764,
+   "outcome": "ok"
+  }
+ ]
+}

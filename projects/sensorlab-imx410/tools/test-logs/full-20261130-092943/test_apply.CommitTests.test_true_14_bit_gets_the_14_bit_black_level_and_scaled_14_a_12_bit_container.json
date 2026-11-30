@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_true_14_bit_gets_the_14_bit_black_level_and_scaled_14_a_12_bit_container"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.11,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_true_14_bit_gets_the_14_bit_black_level_and_scaled_14_a_12_bit_container",
+   "cls": "test_apply.CommitTests",
+   "s": 2.037,
+   "outcome": "ok"
+  }
+ ]
+}

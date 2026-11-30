@@ -1,0 +1,6 @@
+test_native_prepare_returns_failure_when_the_reader_has_no_frame (test_playback_checked.CheckedPlayback) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.391s
+
+OK

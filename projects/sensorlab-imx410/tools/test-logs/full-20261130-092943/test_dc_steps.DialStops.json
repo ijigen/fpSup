@@ -1,0 +1,47 @@
+{
+ "names": [
+  "test_dc_steps.DialStops.test_5040_applies_and_survives_save_and_reload",
+  "test_dc_steps.DialStops.test_front_retains_16_pixel_steps_and_leaves_mark",
+  "test_dc_steps.DialStops.test_height_and_res_do_not_get_dc_width_stops",
+  "test_dc_steps.DialStops.test_rear_stops_both_directions_with_ratio_locked",
+  "test_dc_steps.DialStops.test_rear_stops_both_directions_without_changing_free_height"
+ ],
+ "ran": 5,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 22.88,
+ "tests": [
+  {
+   "id": "test_dc_steps.DialStops.test_5040_applies_and_survives_save_and_reload",
+   "cls": "test_dc_steps.DialStops",
+   "s": 5.537,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_dc_steps.DialStops.test_front_retains_16_pixel_steps_and_leaves_mark",
+   "cls": "test_dc_steps.DialStops",
+   "s": 1.943,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_dc_steps.DialStops.test_height_and_res_do_not_get_dc_width_stops",
+   "cls": "test_dc_steps.DialStops",
+   "s": 6.48,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_dc_steps.DialStops.test_rear_stops_both_directions_with_ratio_locked",
+   "cls": "test_dc_steps.DialStops",
+   "s": 4.276,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_dc_steps.DialStops.test_rear_stops_both_directions_without_changing_free_height",
+   "cls": "test_dc_steps.DialStops",
+   "s": 4.323,
+   "outcome": "ok"
+  }
+ ]
+}

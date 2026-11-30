@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_api10_slot_reads_the_table"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.12,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_api10_slot_reads_the_table",
+   "cls": "test_qsct.Table",
+   "s": 0.843,
+   "outcome": "ok"
+  }
+ ]
+}

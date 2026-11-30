@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_lv_page.LvPage.test_one_insert_per_new_object_not_per_record"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.92,
+ "tests": [
+  {
+   "id": "test_lv_page.LvPage.test_one_insert_per_new_object_not_per_record",
+   "cls": "test_lv_page.LvPage",
+   "s": 0.741,
+   "outcome": "ok"
+  }
+ ]
+}

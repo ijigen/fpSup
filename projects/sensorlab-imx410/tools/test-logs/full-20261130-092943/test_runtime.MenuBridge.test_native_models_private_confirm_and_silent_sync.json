@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_runtime.MenuBridge.test_native_models_private_confirm_and_silent_sync"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.19,
+ "tests": [
+  {
+   "id": "test_runtime.MenuBridge.test_native_models_private_confirm_and_silent_sync",
+   "cls": "test_runtime.MenuBridge",
+   "s": 3.797,
+   "outcome": "ok"
+  }
+ ]
+}

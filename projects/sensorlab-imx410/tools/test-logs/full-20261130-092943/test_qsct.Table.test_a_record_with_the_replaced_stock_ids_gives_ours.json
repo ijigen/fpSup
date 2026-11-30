@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_a_record_with_the_replaced_stock_ids_gives_ours"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.43,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_a_record_with_the_replaced_stock_ids_gives_ours",
+   "cls": "test_qsct.Table",
+   "s": 2.116,
+   "outcome": "ok"
+  }
+ ]
+}

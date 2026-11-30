@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_playback_checked.CheckedPlayback.test_selected_clip_survives_index_cache_churn_and_equal_crop"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.22,
+ "tests": [
+  {
+   "id": "test_playback_checked.CheckedPlayback.test_selected_clip_survives_index_cache_churn_and_equal_crop",
+   "cls": "test_playback_checked.CheckedPlayback",
+   "s": 1.137,
+   "outcome": "ok"
+  }
+ ]
+}

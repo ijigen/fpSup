@@ -1,0 +1,7 @@
+test_cinema_dng_routes_stay_stock_with_a_mov_slot (test_mov.RouteTests)
+the format went CinemaDNG without a commit: the kind-1 standby stays stock (H_MOVSBY acts in MOV only) and a ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.976s
+
+OK

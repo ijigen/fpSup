@@ -1,0 +1,7 @@
+test_sizes_without_tiles_keep_their_numbers_for_the_text_row (test_apply.PlaybackTests)
+v0.7.22test (Bei 11-03: the text row read "0x0"): with the HUD tile experiment off (the product), v5/v6 ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.366s
+
+OK

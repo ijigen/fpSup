@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_mov.RouteTests.test_another_route_while_ours_runs_is_answered_ours_and_counted"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.29,
+ "tests": [
+  {
+   "id": "test_mov.RouteTests.test_another_route_while_ours_runs_is_answered_ours_and_counted",
+   "cls": "test_mov.RouteTests",
+   "s": 2.202,
+   "outcome": "ok"
+  }
+ ]
+}

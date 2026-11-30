@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_qsc1_record_converted"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.99,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_qsc1_record_converted",
+   "cls": "test_qsct.Table",
+   "s": 0.72,
+   "outcome": "ok"
+  }
+ ]
+}

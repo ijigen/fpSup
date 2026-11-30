@@ -1,0 +1,15 @@
+test_bei_recipe_code_is_reproduced_bit_for_bit (test_blk_plan.Plan) ... ok
+test_deterministic (test_blk_plan.Plan) ... ok
+test_each_representative_belongs_to_its_stratum_at_every_iso (test_blk_plan.Plan) ... ok
+test_every_code_decodes_to_its_own_recipe (test_blk_plan.Plan) ... ok
+test_every_recipe_is_in_exactly_one_stratum_and_every_stratum_is_taken (test_blk_plan.Plan) ... ok
+test_phase_zero_is_the_formula_check (test_blk_plan.Plan) ... ok
+test_rate_is_23976_when_reachable_else_the_maximum (test_blk_plan.Plan) ... ok
+test_the_clamp_factor_is_core_c_rule (test_blk_plan.Plan) ... ok
+test_the_representative_has_the_median_window_area (test_blk_plan.Plan) ... ok
+test_window_and_crct_factors (test_blk_plan.Plan) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.272s
+
+OK

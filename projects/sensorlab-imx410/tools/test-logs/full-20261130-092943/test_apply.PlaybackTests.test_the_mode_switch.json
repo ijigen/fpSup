@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.PlaybackTests.test_the_mode_switch"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 1,
+ "skipped": 0,
+ "ok": false,
+ "wall": 1.31,
+ "tests": [
+  {
+   "id": "test_apply.PlaybackTests.test_the_mode_switch",
+   "cls": "test_apply.PlaybackTests",
+   "s": 1.223,
+   "outcome": "ERROR"
+  }
+ ]
+}

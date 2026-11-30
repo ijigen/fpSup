@@ -1,0 +1,7 @@
+test_confirm_event_only_records_and_leave_applies (test_runtime.MenuBridge)
+v0.7.1test (live v1 item 3: OK on 2K in the RES popup froze the camera). Inside the change event: no push, ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 11.452s
+
+OK

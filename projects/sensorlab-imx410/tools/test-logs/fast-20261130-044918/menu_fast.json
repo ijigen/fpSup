@@ -1,0 +1,103 @@
+{
+ "names": [
+  "test_menu"
+ ],
+ "ran": 15,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.68,
+ "tests": [
+  {
+   "id": "test_menu.Capacity.test_no_state_needs_more_rows",
+   "cls": "test_menu.Capacity",
+   "s": 0.341,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Capacity.test_too_many_maxima_fall_back_to_the_common_rates",
+   "cls": "test_menu.Capacity",
+   "s": 0.002,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Csv.test_round_trip_and_room",
+   "cls": "test_menu.Csv",
+   "s": 0.016,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Csv.test_text_rules",
+   "cls": "test_menu.Csv",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Csv.test_the_last_row_needs_its_crlf",
+   "cls": "test_menu.Csv",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Csv.test_writer_is_the_stock_form",
+   "cls": "test_menu.Csv",
+   "s": 0.008,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Lists.test_bit_row",
+   "cls": "test_menu.Lists",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Lists.test_custom_rows_open_the_sub_qs",
+   "cls": "test_menu.Lists",
+   "s": 0.002,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Lists.test_rows_are_the_pages",
+   "cls": "test_menu.Lists",
+   "s": 0.075,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Lists.test_std_mode",
+   "cls": "test_menu.Lists",
+   "s": 0.001,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Lists.test_the_states_reach_every_case",
+   "cls": "test_menu.Lists",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Plan.test_counts_the_edit_is_built_on",
+   "cls": "test_menu.Plan",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Plan.test_every_stock_name_of_a_row_is_renamed",
+   "cls": "test_menu.Plan",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Plan.test_guards_hold_the_stock_words",
+   "cls": "test_menu.Plan",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_menu.Plan.test_private_names",
+   "cls": "test_menu.Plan",
+   "s": 0.001,
+   "outcome": "ok"
+  }
+ ]
+}

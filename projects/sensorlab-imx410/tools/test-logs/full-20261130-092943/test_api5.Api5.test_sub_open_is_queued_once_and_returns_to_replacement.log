@@ -1,0 +1,6 @@
+test_sub_open_is_queued_once_and_returns_to_replacement (test_api5.Api5) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.331s
+
+OK

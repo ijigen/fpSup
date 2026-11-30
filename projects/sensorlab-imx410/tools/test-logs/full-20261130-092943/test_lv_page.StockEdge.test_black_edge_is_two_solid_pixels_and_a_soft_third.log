@@ -1,0 +1,7 @@
+test_black_edge_is_two_solid_pixels_and_a_soft_third (test_lv_page.StockEdge)
+EDGE_OFFSETS' target: around the fraction digits and "FPS" of the stock bitmaps the non-bright opaque ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.023s
+
+OK

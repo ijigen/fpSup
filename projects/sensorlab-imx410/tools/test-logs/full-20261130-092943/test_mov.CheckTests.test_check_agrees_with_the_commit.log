@@ -1,0 +1,6 @@
+test_check_agrees_with_the_commit (test_mov.CheckTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.134s
+
+OK

@@ -1,0 +1,6 @@
+test_native_prepare_allocates_stock_output_and_passes_selected_shape (test_playback_checked.CheckedPlayback) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.448s
+
+OK

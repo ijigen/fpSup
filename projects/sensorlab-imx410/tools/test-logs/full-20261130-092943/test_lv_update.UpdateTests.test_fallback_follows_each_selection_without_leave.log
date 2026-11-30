@@ -1,0 +1,6 @@
+test_fallback_follows_each_selection_without_leave (test_lv_update.UpdateTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.074s
+
+OK

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_runtime.MenuBridge.test_confirm_event_only_records_and_leave_applies"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 11.85,
+ "tests": [
+  {
+   "id": "test_runtime.MenuBridge.test_confirm_event_only_records_and_leave_applies",
+   "cls": "test_runtime.MenuBridge",
+   "s": 11.452,
+   "outcome": "ok"
+  }
+ ]
+}

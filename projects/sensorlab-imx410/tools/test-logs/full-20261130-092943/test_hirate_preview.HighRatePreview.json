@@ -1,0 +1,47 @@
+{
+ "names": [
+  "test_hirate_preview.HighRatePreview.test_canvas_words_follow_the_shared_formula",
+  "test_hirate_preview.HighRatePreview.test_native_carriers_and_custom_rates_carry_the_high_rate_field",
+  "test_hirate_preview.HighRatePreview.test_native_stock_100_120_reference_has_one_and_30_60_have_zero",
+  "test_hirate_preview.HighRatePreview.test_return_to_low_rate_clears_the_field",
+  "test_hirate_preview.HighRatePreview.test_standby_stock_and_deactivation_do_not_inherit_high_rate_field"
+ ],
+ "ran": 5,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.32,
+ "tests": [
+  {
+   "id": "test_hirate_preview.HighRatePreview.test_canvas_words_follow_the_shared_formula",
+   "cls": "test_hirate_preview.HighRatePreview",
+   "s": 2.92,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_hirate_preview.HighRatePreview.test_native_carriers_and_custom_rates_carry_the_high_rate_field",
+   "cls": "test_hirate_preview.HighRatePreview",
+   "s": 0.966,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_hirate_preview.HighRatePreview.test_native_stock_100_120_reference_has_one_and_30_60_have_zero",
+   "cls": "test_hirate_preview.HighRatePreview",
+   "s": 0.058,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_hirate_preview.HighRatePreview.test_return_to_low_rate_clears_the_field",
+   "cls": "test_hirate_preview.HighRatePreview",
+   "s": 0.155,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_hirate_preview.HighRatePreview.test_standby_stock_and_deactivation_do_not_inherit_high_rate_field",
+   "cls": "test_hirate_preview.HighRatePreview",
+   "s": 0.133,
+   "outcome": "ok"
+  }
+ ]
+}

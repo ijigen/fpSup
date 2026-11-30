@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.QR.test_refused_without_a_free_slot_after_the_gui"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.82,
+ "tests": [
+  {
+   "id": "test_slqs.QR.test_refused_without_a_free_slot_after_the_gui",
+   "cls": "test_slqs.QR",
+   "s": 2.42,
+   "outcome": "ok"
+  }
+ ]
+}

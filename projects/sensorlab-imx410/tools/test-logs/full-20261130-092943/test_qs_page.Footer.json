@@ -1,0 +1,47 @@
+{
+ "names": [
+  "test_qs_page.Footer.test_arrows_only_with_adjust_and_hint_only_with_sub_items",
+  "test_qs_page.Footer.test_nothing_without_options",
+  "test_qs_page.Footer.test_options_centred_and_boxed_and_following_the_dial",
+  "test_qs_page.Footer.test_slot_formula_centres_every_count",
+  "test_qs_page.Footer.test_spinner_and_approximate_lines_in_the_sub_qs"
+ ],
+ "ran": 5,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.23,
+ "tests": [
+  {
+   "id": "test_qs_page.Footer.test_arrows_only_with_adjust_and_hint_only_with_sub_items",
+   "cls": "test_qs_page.Footer",
+   "s": 2.13,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Footer.test_nothing_without_options",
+   "cls": "test_qs_page.Footer",
+   "s": 0.773,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Footer.test_options_centred_and_boxed_and_following_the_dial",
+   "cls": "test_qs_page.Footer",
+   "s": 0.597,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Footer.test_slot_formula_centres_every_count",
+   "cls": "test_qs_page.Footer",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Footer.test_spinner_and_approximate_lines_in_the_sub_qs",
+   "cls": "test_qs_page.Footer",
+   "s": 0.428,
+   "outcome": "ok"
+  }
+ ]
+}

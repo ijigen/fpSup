@@ -1,0 +1,12 @@
+test_a_sixteen_nine_clip_keeps_the_stock_playback_fit (test_lv_branches.BranchTests) ... ok
+test_both_native_yuv_branches_keep_custom_eight_fifths (test_lv_branches.BranchTests) ... ok
+test_inactive_and_stock_playback_keep_native_three_two (test_lv_branches.BranchTests) ... ok
+test_our_playback_canvas_fits_the_clip_in_both_branches (test_lv_branches.BranchTests)
+v0.7.20 (Bei 11-03: G9B-...zI plays squashed, its preview is right): with our playback canvas up ... ok
+test_rgb_ui_stays_native_for_both_states (test_lv_branches.BranchTests) ... ok
+test_true_sixteen_nine_is_not_fitted_as_three_two (test_lv_branches.BranchTests) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 4.015s
+
+OK

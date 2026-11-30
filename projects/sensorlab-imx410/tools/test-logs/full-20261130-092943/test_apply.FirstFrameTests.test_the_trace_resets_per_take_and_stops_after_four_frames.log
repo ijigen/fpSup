@@ -1,0 +1,6 @@
+test_the_trace_resets_per_take_and_stops_after_four_frames (test_apply.FirstFrameTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.173s
+
+OK

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.EditorPages.test_own_title_images"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.98,
+ "tests": [
+  {
+   "id": "test_qsct.EditorPages.test_own_title_images",
+   "cls": "test_qsct.EditorPages",
+   "s": 0.778,
+   "outcome": "ok"
+  }
+ ]
+}

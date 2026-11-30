@@ -1,0 +1,6 @@
+test_lv_not_running_flips_without_reload (test_apply.TransactionTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.849s
+
+OK

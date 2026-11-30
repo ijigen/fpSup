@@ -1,0 +1,6 @@
+test_completions_ahead_of_the_writer_are_capped_at_four_each (test_apply.FirstFrameTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.206s
+
+OK

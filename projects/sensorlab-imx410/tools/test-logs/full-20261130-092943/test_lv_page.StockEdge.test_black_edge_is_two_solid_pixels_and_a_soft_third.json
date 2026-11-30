@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_lv_page.StockEdge.test_black_edge_is_two_solid_pixels_and_a_soft_third"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.2,
+ "tests": [
+  {
+   "id": "test_lv_page.StockEdge.test_black_edge_is_two_solid_pixels_and_a_soft_third",
+   "cls": "test_lv_page.StockEdge",
+   "s": 0.023,
+   "outcome": "ok"
+  }
+ ]
+}

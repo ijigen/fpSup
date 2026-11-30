@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.DefectTests.test_negative_control_the_pre_change_unit_loads_table_97_untranslated"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 1,
+ "skipped": 0,
+ "ok": false,
+ "wall": 0.16,
+ "tests": [
+  {
+   "id": "test_apply.DefectTests.test_negative_control_the_pre_change_unit_loads_table_97_untranslated",
+   "cls": "test_apply.DefectTests",
+   "s": 0.083,
+   "outcome": "ERROR"
+  }
+ ]
+}

@@ -1,7 +1,5 @@
 # MOV feasibility: Sensor Lab readout recipe, stock MOV output (2026-11-08, offline research only)
 
-> 2026-11-30: the implementation design is `MOV_DESIGN.md` (evidence `validation/20261130-mov-research/`, `tools/mov_research.py`).
-
 The question (Bei 11-08, 「…MOV」): can a virtual sensor mode plus a virtual profile feed MOV (H.264) at a non-stock
 readout, while the encoder still sees a stock size (UHD / FHD)? Nothing was implemented.
 Evidence: `tools/mov_feasibility.py` (unicorn + `out/MAIN_c0000000.bin`, apply unit armed) →

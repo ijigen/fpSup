@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_client_away_shows_the_user_and_comes_back"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.69,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_client_away_shows_the_user_and_comes_back",
+   "cls": "test_qsct.Table",
+   "s": 1.379,
+   "outcome": "ok"
+  }
+ ]
+}

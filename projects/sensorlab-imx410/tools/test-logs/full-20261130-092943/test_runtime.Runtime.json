@@ -1,0 +1,33 @@
+{
+ "names": [
+  "test_runtime.Runtime.test_every_dc_uses_qs_rows_and_always_offers_custom",
+  "test_runtime.Runtime.test_recording_guard_does_not_change_selection",
+  "test_runtime.Runtime.test_selection_reaches_qs_and_apply_and_invalid_rows_are_rejected"
+ ],
+ "ran": 3,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 6.2,
+ "tests": [
+  {
+   "id": "test_runtime.Runtime.test_every_dc_uses_qs_rows_and_always_offers_custom",
+   "cls": "test_runtime.Runtime",
+   "s": 2.187,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_runtime.Runtime.test_recording_guard_does_not_change_selection",
+   "cls": "test_runtime.Runtime",
+   "s": 1.653,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_runtime.Runtime.test_selection_reaches_qs_and_apply_and_invalid_rows_are_rejected",
+   "cls": "test_runtime.Runtime",
+   "s": 1.895,
+   "outcome": "ok"
+  }
+ ]
+}

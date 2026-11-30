@@ -1,0 +1,7 @@
+test_first_layout_fits_the_harness_instruction_budget (test_runtime.FirstMenu)
+0.0.16test: the first layout after boot (the menu setup + the two live-view page copies) returns within ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 9.605s
+
+OK

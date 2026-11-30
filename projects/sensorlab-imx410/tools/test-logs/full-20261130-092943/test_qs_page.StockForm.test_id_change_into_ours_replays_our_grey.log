@@ -1,0 +1,7 @@
+test_id_change_into_ours_replays_our_grey (test_qs_page.StockForm)
+0.0.12test (SS3676: RECIPE dark): a tile built on a stock id whose function is greyed (its ActDeact event plays ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 12.726s
+
+OK

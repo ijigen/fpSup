@@ -1,0 +1,26 @@
+{
+ "names": [
+  "test_qs_page.Guide.test_given_back",
+  "test_qs_page.Guide.test_no_aelbtn_from_c"
+ ],
+ "ran": 2,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.63,
+ "tests": [
+  {
+   "id": "test_qs_page.Guide.test_given_back",
+   "cls": "test_qs_page.Guide",
+   "s": 3.121,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_qs_page.Guide.test_no_aelbtn_from_c",
+   "cls": "test_qs_page.Guide",
+   "s": 1.16,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+test_a_refused_selection_keeps_the_stock_lv_shape_through_rec_start (test_apply.CommitTests)
+v0.7.1test squeezed a stock readout under our LV box; v0.7.2test refuses the selection, so the LV box and the ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.953s
+
+OK

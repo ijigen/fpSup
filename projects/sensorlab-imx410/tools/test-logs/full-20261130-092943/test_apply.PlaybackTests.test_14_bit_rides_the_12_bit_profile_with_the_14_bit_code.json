@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.PlaybackTests.test_14_bit_rides_the_12_bit_profile_with_the_14_bit_code"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.44,
+ "tests": [
+  {
+   "id": "test_apply.PlaybackTests.test_14_bit_rides_the_12_bit_profile_with_the_14_bit_code",
+   "cls": "test_apply.PlaybackTests",
+   "s": 1.352,
+   "outcome": "ok"
+  }
+ ]
+}

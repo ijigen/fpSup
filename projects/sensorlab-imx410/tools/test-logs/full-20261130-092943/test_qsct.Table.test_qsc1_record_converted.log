@@ -1,0 +1,7 @@
+test_qsc1_record_converted (test_qsct.Table)
+0.0.7test's record (QSC1, 16 x {key, placeholder}): CINE slot 2 ours (placeholder 12 still there) -> ours; ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.720s
+
+OK

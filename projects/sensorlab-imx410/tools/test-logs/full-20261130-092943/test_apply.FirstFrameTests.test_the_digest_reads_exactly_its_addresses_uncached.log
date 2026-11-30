@@ -1,0 +1,6 @@
+test_the_digest_reads_exactly_its_addresses_uncached (test_apply.FirstFrameTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.312s
+
+OK

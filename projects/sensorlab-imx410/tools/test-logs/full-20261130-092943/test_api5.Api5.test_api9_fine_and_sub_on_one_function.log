@@ -1,0 +1,7 @@
+test_api9_fine_and_sub_on_one_function (test_api5.Api5)
+0.0.2test (Bei 11-07, SensorLab's FPS): a function with fine() AND a sub-QS registers; AEL on its tile is the ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.930s
+
+OK

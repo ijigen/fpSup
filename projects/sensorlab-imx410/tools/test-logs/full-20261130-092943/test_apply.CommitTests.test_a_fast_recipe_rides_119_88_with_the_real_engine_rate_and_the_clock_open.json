@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_a_fast_recipe_rides_119_88_with_the_real_engine_rate_and_the_clock_open"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.15,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_a_fast_recipe_rides_119_88_with_the_real_engine_rate_and_the_clock_open",
+   "cls": "test_apply.CommitTests",
+   "s": 2.073,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.FirstFrameTests.test_an_unfinished_trace_never_spills_into_a_stock_take"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.14,
+ "tests": [
+  {
+   "id": "test_apply.FirstFrameTests.test_an_unfinished_trace_never_spills_into_a_stock_take",
+   "cls": "test_apply.FirstFrameTests",
+   "s": 2.051,
+   "outcome": "ok"
+  }
+ ]
+}

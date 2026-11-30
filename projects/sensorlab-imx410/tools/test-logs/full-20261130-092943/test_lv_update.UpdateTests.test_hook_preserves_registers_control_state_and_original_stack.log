@@ -1,0 +1,6 @@
+test_hook_preserves_registers_control_state_and_original_stack (test_lv_update.UpdateTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.339s
+
+OK

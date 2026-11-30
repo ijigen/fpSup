@@ -1,0 +1,6 @@
+test_flat_image_needs_no_relocation (test_slqs.Build) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.634s
+
+OK

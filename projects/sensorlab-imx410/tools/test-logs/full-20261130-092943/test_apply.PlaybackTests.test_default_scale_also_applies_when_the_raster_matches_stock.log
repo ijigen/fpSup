@@ -1,0 +1,6 @@
+test_default_scale_also_applies_when_the_raster_matches_stock (test_apply.PlaybackTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.243s
+
+OK

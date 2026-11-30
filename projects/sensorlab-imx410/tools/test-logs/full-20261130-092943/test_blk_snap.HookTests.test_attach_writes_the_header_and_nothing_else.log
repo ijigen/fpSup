@@ -1,0 +1,6 @@
+test_attach_writes_the_header_and_nothing_else (test_blk_snap.HookTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.359s
+
+OK

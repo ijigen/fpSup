@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.Tiles.test_format_dial_writes_the_stock_depth_by_the_menu_rows_setter"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 5.36,
+ "tests": [
+  {
+   "id": "test_slqs.Tiles.test_format_dial_writes_the_stock_depth_by_the_menu_rows_setter",
+   "cls": "test_slqs.Tiles",
+   "s": 5.002,
+   "outcome": "ok"
+  }
+ ]
+}

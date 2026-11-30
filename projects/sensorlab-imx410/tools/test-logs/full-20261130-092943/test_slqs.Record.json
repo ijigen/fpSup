@@ -1,0 +1,54 @@
+{
+ "names": [
+  "test_slqs.Record.test_a_damaged_record_is_the_default",
+  "test_slqs.Record.test_fps_recipe_kernels_restored",
+  "test_slqs.Record.test_locked_while_recording",
+  "test_slqs.Record.test_never_creates_or_writes_a_file_that_is_not_ours",
+  "test_slqs.Record.test_stock_settings_untouched",
+  "test_slqs.Record.test_written_at_leave_and_restored_next_boot"
+ ],
+ "ran": 6,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 23.34,
+ "tests": [
+  {
+   "id": "test_slqs.Record.test_a_damaged_record_is_the_default",
+   "cls": "test_slqs.Record",
+   "s": 9.045,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.Record.test_fps_recipe_kernels_restored",
+   "cls": "test_slqs.Record",
+   "s": 3.764,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.Record.test_locked_while_recording",
+   "cls": "test_slqs.Record",
+   "s": 2.223,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.Record.test_never_creates_or_writes_a_file_that_is_not_ours",
+   "cls": "test_slqs.Record",
+   "s": 2.03,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.Record.test_stock_settings_untouched",
+   "cls": "test_slqs.Record",
+   "s": 2.682,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_slqs.Record.test_written_at_leave_and_restored_next_boot",
+   "cls": "test_slqs.Record",
+   "s": 3.231,
+   "outcome": "ok"
+  }
+ ]
+}

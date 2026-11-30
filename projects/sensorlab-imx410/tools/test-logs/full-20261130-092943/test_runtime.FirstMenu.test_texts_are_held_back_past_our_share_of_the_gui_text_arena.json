@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_runtime.FirstMenu.test_texts_are_held_back_past_our_share_of_the_gui_text_arena"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.6,
+ "tests": [
+  {
+   "id": "test_runtime.FirstMenu.test_texts_are_held_back_past_our_share_of_the_gui_text_arena",
+   "cls": "test_runtime.FirstMenu",
+   "s": 4.274,
+   "outcome": "ok"
+  }
+ ]
+}

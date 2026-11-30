@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.Build.test_header_name_and_file_name_come_from_names_v4"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.36,
+ "tests": [
+  {
+   "id": "test_slqs.Build.test_header_name_and_file_name_come_from_names_v4",
+   "cls": "test_slqs.Build",
+   "s": 0.001,
+   "outcome": "ok"
+  }
+ ]
+}

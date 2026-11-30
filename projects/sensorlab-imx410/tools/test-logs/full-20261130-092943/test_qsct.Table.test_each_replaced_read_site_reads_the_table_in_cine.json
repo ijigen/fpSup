@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Table.test_each_replaced_read_site_reads_the_table_in_cine"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.08,
+ "tests": [
+  {
+   "id": "test_qsct.Table.test_each_replaced_read_site_reads_the_table_in_cine",
+   "cls": "test_qsct.Table",
+   "s": 0.827,
+   "outcome": "ok"
+  }
+ ]
+}

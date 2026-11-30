@@ -1,0 +1,7 @@
+test_mbps_footer_short (test_slqs.QR)
+live6: item 1 overflowed its box; now "UHS-II" / "91%/42%" (and "—" when lossless refuses) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.877s
+
+OK

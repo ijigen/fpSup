@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blk_snap.HookTests.test_the_ring_wraps_and_the_decoder_orders_it"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.27,
+ "tests": [
+  {
+   "id": "test_blk_snap.HookTests.test_the_ring_wraps_and_the_decoder_orders_it",
+   "cls": "test_blk_snap.HookTests",
+   "s": 1.176,
+   "outcome": "ok"
+  }
+ ]
+}

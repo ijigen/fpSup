@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_the_virtual_profile_is_isp_formula_row_over_profile_171"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.1,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_the_virtual_profile_is_isp_formula_row_over_profile_171",
+   "cls": "test_apply.CommitTests",
+   "s": 2.016,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+test_sizes (test_apply.PoolTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.487s
+
+OK
+
+  playback FieldAngle bytes (firmware arithmetic):
+    p51 UHD8 stock                    14,752,488  1.00 x p51
+    p71 UHD12 stock                   14,725,488  1.00 x p51
+    A001_261 2000x1320                 6,419,320  0.44 x p51
+    OG3K 3008x2000 (live-proven)      11,153,160  0.76 x p51
+    DC 6048x3402 1:1                  36,120,128  2.45 x p51
+    DC 6048x4040 1:1                  42,815,976  2.90 x p51
+    DC 6048x4040 1:1 14-bit           42,815,976  2.90 x p51

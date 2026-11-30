@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blk_snap.HookTests.test_one_record_per_hook_call_with_every_word_from_its_address"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.34,
+ "tests": [
+  {
+   "id": "test_blk_snap.HookTests.test_one_record_per_hook_call_with_every_word_from_its_address",
+   "cls": "test_blk_snap.HookTests",
+   "s": 1.242,
+   "outcome": "ok"
+  }
+ ]
+}

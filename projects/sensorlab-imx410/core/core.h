@@ -37,7 +37,6 @@ enum {
     CORE_E_ZERO = -25,        /* smc: division by zero (ZeroDivisionError in the Python) */
     CORE_E_RULE = -26,        /* smc: unknown rule kind in the data */
     CORE_E_ISP = -30,         /* isp: NotPossible (cause in core_isp_plan.why) */
-    CORE_E_MOV = -31,         /* mov: outside the stock MOV geometry (cause in core_mov.why) */
 };
 
 /* why an isp plan is NotPossible */
@@ -151,18 +150,5 @@ int64_t core_js_fixed(uint64_t num, uint64_t den, int places);
 /* the tolerance predicates, exposed for the exhaustive tests: quality.short_ok and quality.r16_rows (-1 = None) */
 int core_short_ok(int rec_w, int rec_h, int rw, int rh, uint32_t tol_num, uint32_t tol_den);
 int core_r16_rows(int key, int ch, uint32_t tol_num, uint32_t tol_den);
-
-/* ---- 2026-11-30 MOV (notes/MOV_DESIGN.md §4): the 12 YUV-pipe words of a virtual MOV profile, "scaled" pattern ----
- * W x H = the readout's META window, sx / sy its bins (must be equal, 1..3), out = UHD / FHD.  words[i] is the canvas word
- * at core_mov_offset(i): 0C 10 20 28 D8 E0 60 D0 F4 F8 FC 100. */
-#define CORE_MOV_WORDS 12
-enum { CORE_MOV_UHD = 0, CORE_MOV_FHD = 1 };
-enum { MOV_WHY_OUT = 1, MOV_WHY_BIN, MOV_WHY_WIN, MOV_WHY_ASPECT, MOV_WHY_ZOOM, MOV_WHY_MARGIN };
-typedef struct {
-    int32_t why, z, ras_w, ras_h, vis_w, vis_h;
-    uint32_t words[CORE_MOV_WORDS];
-} core_mov;
-int core_mov_offset(int i);
-int core_mov_plan(int W, int H, int sx, int sy, int out, core_mov *o);
 
 #endif

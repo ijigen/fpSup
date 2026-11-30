@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_slqs.QR.test_updates_across_rotating_buffers_then_restores_submenu"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 4.99,
+ "tests": [
+  {
+   "id": "test_slqs.QR.test_updates_across_rotating_buffers_then_restores_submenu",
+   "cls": "test_slqs.QR",
+   "s": 4.638,
+   "outcome": "ok"
+  }
+ ]
+}

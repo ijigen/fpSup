@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_site.Site.test_qs_panel_value_text_contrast"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.32,
+ "tests": [
+  {
+   "id": "test_site.Site.test_qs_panel_value_text_contrast",
+   "cls": "test_site.Site",
+   "s": 0.001,
+   "outcome": "ok"
+  }
+ ]
+}

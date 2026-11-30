@@ -1,0 +1,12 @@
+test_hand_vectors (test_blk_snap.DecoderTests)
+worked by hand from FUN_c031a2a0 / v35 (DN12 x 1024) ... ok
+test_init_pedestal_branches (test_blk_snap.DecoderTests)
+FUN_c0313ec0's init path (param_1 != 0): the two tables, by the flags ... ok
+test_parse_orders_wraps_and_refuses (test_blk_snap.DecoderTests) ... ok
+test_read_refuses_while_recording_and_reads_the_whole_ring (test_blk_snap.DecoderTests) ... ok
+test_table_compares_with_the_dng_tag (test_blk_snap.DecoderTests) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.003s
+
+OK

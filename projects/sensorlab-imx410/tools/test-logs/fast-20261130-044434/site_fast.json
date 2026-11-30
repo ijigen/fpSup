@@ -1,0 +1,67 @@
+{
+ "names": [
+  "test_site"
+ ],
+ "ran": 9,
+ "failures": 2,
+ "errors": 0,
+ "skipped": 0,
+ "ok": false,
+ "wall": 10.0,
+ "tests": [
+  {
+   "id": "test_site.Site.test_all_reference_recipes_preserve_zoom_recorded_bits_and_raster",
+   "cls": "test_site.Site",
+   "s": 0.781,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_site.Site.test_crc_canonical_pad_version_and_invalid_input",
+   "cls": "test_site.Site",
+   "s": 2.679,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_site.Site.test_data_rate_uses_recorded_depth_and_actual_raster",
+   "cls": "test_site.Site",
+   "s": 0.677,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_site.Site.test_english_default_and_complete_translations",
+   "cls": "test_site.Site",
+   "s": 2.021,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_site.Site.test_layout_simulator_right_on_desktop_after_the_diagram_on_phones",
+   "cls": "test_site.Site",
+   "s": 0.001,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_site.Site.test_local_publication_copy_is_the_generated_output",
+   "cls": "test_site.Site",
+   "s": 0.591,
+   "outcome": "ERROR"
+  },
+  {
+   "id": "test_site.Site.test_qs_panel_value_text_contrast",
+   "cls": "test_site.Site",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_site.Site.test_schema_and_random_decode_match_camera_reference",
+   "cls": "test_site.Site",
+   "s": 2.757,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_site.Site.test_simulator_alias_redirects_with_the_hash",
+   "cls": "test_site.Site",
+   "s": 0.038,
+   "outcome": "ok"
+  }
+ ]
+}

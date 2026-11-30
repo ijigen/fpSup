@@ -1,0 +1,9 @@
+test_api3_client_keeps_api3 (test_qs_page.Api4) ... ok
+test_fine_mode (test_qs_page.Api4) ... ok
+test_footer_roles (test_qs_page.Api4) ... ok
+test_title_text_and_leave (test_qs_page.Api4) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 4.671s
+
+OK

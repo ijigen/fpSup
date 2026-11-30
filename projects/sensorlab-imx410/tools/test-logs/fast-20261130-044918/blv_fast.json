@@ -1,0 +1,85 @@
+{
+ "names": [
+  "test_blv"
+ ],
+ "ran": 12,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 8.63,
+ "tests": [
+  {
+   "id": "test_blv.BlvTests.test_a_pedestal_outside_the_table_is_left_alone",
+   "cls": "test_blv.BlvTests",
+   "s": 3.204,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blv.BlvTests.test_a_table_for_another_depth_is_not_used",
+   "cls": "test_blv.BlvTests",
+   "s": 0.043,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blv.BlvTests.test_a_template_it_does_not_know_is_left_alone",
+   "cls": "test_blv.BlvTests",
+   "s": 0.04,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blv.BlvTests.test_applied_but_not_picked_is_untouched",
+   "cls": "test_blv.BlvTests",
+   "s": 0.039,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blv.BlvTests.test_bei_take_numbers",
+   "cls": "test_blv.BlvTests",
+   "s": 0.041,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blv.BlvTests.test_every_recipe_has_the_video_clamp_bits",
+   "cls": "test_blv.BlvTests",
+   "s": 0.138,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blv.BlvTests.test_pedestal_1024_and_rwzm_is_a_no_op",
+   "cls": "test_blv.BlvTests",
+   "s": 0.049,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blv.BlvTests.test_pedestal_and_truncation_per_recipe",
+   "cls": "test_blv.BlvTests",
+   "s": 2.022,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blv.BlvTests.test_stock_is_untouched",
+   "cls": "test_blv.BlvTests",
+   "s": 0.053,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blv.BlvTests.test_the_core_holds_no_formula",
+   "cls": "test_blv.BlvTests",
+   "s": 0.001,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blv.BlvTests.test_the_gain_word_does_not_change_the_correction",
+   "cls": "test_blv.BlvTests",
+   "s": 2.754,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blv.BlvTests.test_without_a_fresh_blk_nothing_moves",
+   "cls": "test_blv.BlvTests",
+   "s": 0.05,
+   "outcome": "ok"
+  }
+ ]
+}

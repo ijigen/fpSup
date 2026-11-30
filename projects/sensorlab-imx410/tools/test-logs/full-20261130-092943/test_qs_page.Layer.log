@@ -1,0 +1,15 @@
+test_collected_and_built (test_qs_page.Layer) ... ok
+test_header_budget_covers_the_page (test_qs_page.Layer)
+Record 0 (0x10002): object and component counts equal the stream's, ... ok
+test_new_local_ids_are_unique_per_object (test_qs_page.Layer)
+components, draws, events and clips share an object's local numbering (fp-native-ui §8b: a collision hangs ... ok
+test_no_record_shared_with_the_res_custom_qs_recipe (test_qs_page.Layer)
+Nested layers pass each other's copies: a record both serve would lose ... ok
+test_the_camera_builds_what_the_reference_builds (test_qs_page.Layer)
+qsct.c's engine against qs_page_data.apply_table, every target, with ... ok
+test_untouched_records_pass_as_they_are (test_qs_page.Layer) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 17.407s
+
+OK

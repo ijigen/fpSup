@@ -1,0 +1,11 @@
+test_every_tile_applies_every_new_id (test_qs_page.Tiles) ... ok
+test_icon_look_and_icon02_hidden (test_qs_page.Tiles) ... ok
+test_one_object_of_ours_per_tile (test_qs_page.Tiles)
+0.0.8test step 3 (Bei 2026-11-26): inside a tile exactly one object of ours -- the small-line member, a child ... ok
+test_stock_ids_draw_as_before (test_qs_page.Tiles)
+Every prop of the tiles' id groups, the footer and the key groups at ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 8.458s
+
+OK

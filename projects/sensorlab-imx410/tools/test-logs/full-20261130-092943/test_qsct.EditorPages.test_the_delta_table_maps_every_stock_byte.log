@@ -1,0 +1,7 @@
+test_the_delta_table_maps_every_stock_byte (test_qsct.EditorPages)
+uishare's FSPG rule: removing the inserted bytes gives the stock page ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.700s
+
+OK

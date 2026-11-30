@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_runtime.FirstMenu.test_text_posts_are_unchanged_without_the_arena_pointer"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 3.56,
+ "tests": [
+  {
+   "id": "test_runtime.FirstMenu.test_text_posts_are_unchanged_without_the_arena_pointer",
+   "cls": "test_runtime.FirstMenu",
+   "s": 3.1,
+   "outcome": "ok"
+  }
+ ]
+}

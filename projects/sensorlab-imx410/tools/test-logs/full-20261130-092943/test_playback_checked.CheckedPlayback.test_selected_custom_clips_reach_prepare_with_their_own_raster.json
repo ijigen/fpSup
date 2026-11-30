@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_playback_checked.CheckedPlayback.test_selected_custom_clips_reach_prepare_with_their_own_raster"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.88,
+ "tests": [
+  {
+   "id": "test_playback_checked.CheckedPlayback.test_selected_custom_clips_reach_prepare_with_their_own_raster",
+   "cls": "test_playback_checked.CheckedPlayback",
+   "s": 1.794,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+test_a_pedestal_outside_the_table_is_left_alone (test_blv.BlvTests) ... ok
+test_a_table_for_another_depth_is_not_used (test_blv.BlvTests)
+a 12-bit recipe's table never lands on a 14-bit tag (plane code 1: the depth query answers 14) ... ok
+test_a_template_it_does_not_know_is_left_alone (test_blv.BlvTests) ... ok
+test_applied_but_not_picked_is_untouched (test_blv.BlvTests)
+our slot is live but the picker has not handed it out: the record is stock's ... ok
+test_bei_take_numbers (test_blv.BlvTests)
+12v2-like 1:1 12 bit, pedestal 1021: 255.992 -> 254.867 (data measured 254.776; 11-16 table) ... ok
+test_every_recipe_has_the_video_clamp_bits (test_blv.BlvTests)
+0.0.9test: a 3:2 readout (the formula leaves the bits off: stock's stills modes) records with them on ... ok
+test_pedestal_1024_and_rwzm_is_a_no_op (test_blv.BlvTests) ... ok
+test_pedestal_and_truncation_per_recipe (test_blv.BlvTests) ... ok
+test_stock_is_untouched (test_blv.BlvTests) ... ok
+test_the_core_holds_no_formula (test_blv.BlvTests)
+H_BLV's body: a lookup and an add -- no multiply, no truncation constant, no recipe test (Bei 11-16) ... ok
+test_the_gain_word_does_not_change_the_correction (test_blv.BlvTests) ... ok
+test_without_a_fresh_blk_nothing_moves (test_blv.BlvTests) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 8.185s
+
+OK

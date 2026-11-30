@@ -1,0 +1,12 @@
+test_a_long_label_counts (test_qs_page.Recipe024) ... ok
+test_a_long_reason_widens_the_pitch (test_qs_page.Recipe024) ... ok
+test_an_even_count_takes_an_even_pitch (test_qs_page.Recipe024) ... ok
+test_bracket_part_in_the_plain_font (test_qs_page.Recipe024) ... ok
+test_short_lines_keep_the_128_px_pitch (test_qs_page.Recipe024) ... ok
+test_the_window_centres_the_current_option (test_qs_page.Recipe024)
+10-30 (mutation survivor 'window not re-centred'): ten options at pitch 3 (five at once): the current one ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 10.777s
+
+OK

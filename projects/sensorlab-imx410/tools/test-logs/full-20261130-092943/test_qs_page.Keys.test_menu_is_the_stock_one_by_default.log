@@ -1,0 +1,7 @@
+test_menu_is_the_stock_one_by_default (test_qs_page.Keys)
+Live run 3: MENU in the sub-QS returned AND ran the stock MENU (QS closed, the main menu opened). ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.971s
+
+OK

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_lv_page.LvPage.test_header_is_current"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.64,
+ "tests": [
+  {
+   "id": "test_lv_page.LvPage.test_header_is_current",
+   "cls": "test_lv_page.LvPage",
+   "s": 1.472,
+   "outcome": "ok"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+test_every_cine_list_gets_our_rows_after_the_stock_ones (test_qsct.CsvRows) ... ok
+test_the_label_is_literal_text_not_an_id (test_qsct.CsvRows) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.671s
+
+OK

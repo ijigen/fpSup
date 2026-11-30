@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.CommitTests.test_frame_rate_gates_widen_only_for_the_live_carrier"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.22,
+ "tests": [
+  {
+   "id": "test_apply.CommitTests.test_frame_rate_gates_widen_only_for_the_live_carrier",
+   "cls": "test_apply.CommitTests",
+   "s": 2.138,
+   "outcome": "ok"
+  }
+ ]
+}

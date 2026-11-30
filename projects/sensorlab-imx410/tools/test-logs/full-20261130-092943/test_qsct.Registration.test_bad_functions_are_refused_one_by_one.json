@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_qsct.Registration.test_bad_functions_are_refused_one_by_one"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 1.07,
+ "tests": [
+  {
+   "id": "test_qsct.Registration.test_bad_functions_are_refused_one_by_one",
+   "cls": "test_qsct.Registration",
+   "s": 0.811,
+   "outcome": "ok"
+  }
+ ]
+}

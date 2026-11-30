@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_apply.DefectTests.test_stock_behaviour_when_no_table_can_be_made"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.3,
+ "tests": [
+  {
+   "id": "test_apply.DefectTests.test_stock_behaviour_when_no_table_can_be_made",
+   "cls": "test_apply.DefectTests",
+   "s": 2.225,
+   "outcome": "ok"
+  }
+ ]
+}

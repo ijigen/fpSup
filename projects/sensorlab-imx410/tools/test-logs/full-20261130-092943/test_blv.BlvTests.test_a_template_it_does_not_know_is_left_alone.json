@@ -1,0 +1,19 @@
+{
+ "names": [
+  "test_blv.BlvTests.test_a_template_it_does_not_know_is_left_alone"
+ ],
+ "ran": 1,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 2.33,
+ "tests": [
+  {
+   "id": "test_blv.BlvTests.test_a_template_it_does_not_know_is_left_alone",
+   "cls": "test_blv.BlvTests",
+   "s": 2.233,
+   "outcome": "ok"
+  }
+ ]
+}

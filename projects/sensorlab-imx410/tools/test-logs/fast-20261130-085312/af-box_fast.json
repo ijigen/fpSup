@@ -1,0 +1,85 @@
+{
+ "names": [
+  "test_af_box"
+ ],
+ "ran": 12,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 8.99,
+ "tests": [
+  {
+   "id": "test_af_box.AfBoxTests.test_0_0_13_regression_the_square_on_the_measured_display_is_changed",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 4.561,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_af_box.AfBoxTests.test_a_16_9_slot_is_the_rom",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 0.209,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_af_box.AfBoxTests.test_a_pair_that_is_not_our_box_is_the_rom",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 0.364,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_af_box.AfBoxTests.test_an_unexpected_imgw_word_is_left_alone",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 0.061,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_af_box.AfBoxTests.test_every_box_on_every_display",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 2.762,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_af_box.AfBoxTests.test_imgw_is_never_zero",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 0.101,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_af_box.AfBoxTests.test_no_display_is_the_rom",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 0.207,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_af_box.AfBoxTests.test_playback_is_the_rom",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 0.166,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_af_box.AfBoxTests.test_sensor_lab_inactive_is_the_rom",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 0.138,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_af_box.AfBoxTests.test_the_other_branch_and_no_frame_use_the_fit_too",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 0.08,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_af_box.AfBoxTests.test_the_square_recipe_s_own_box",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 0.094,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_af_box.AfBoxTests.test_the_unhooked_rom_gives_the_windows_measured_on_the_camera",
+   "cls": "test_af_box.AfBoxTests",
+   "s": 0.024,
+   "outcome": "ok"
+  }
+ ]
+}

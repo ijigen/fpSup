@@ -1,0 +1,47 @@
+{
+ "names": [
+  "test_blk_snap.DecoderTests.test_hand_vectors",
+  "test_blk_snap.DecoderTests.test_init_pedestal_branches",
+  "test_blk_snap.DecoderTests.test_parse_orders_wraps_and_refuses",
+  "test_blk_snap.DecoderTests.test_read_refuses_while_recording_and_reads_the_whole_ring",
+  "test_blk_snap.DecoderTests.test_table_compares_with_the_dng_tag"
+ ],
+ "ran": 5,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "ok": true,
+ "wall": 0.1,
+ "tests": [
+  {
+   "id": "test_blk_snap.DecoderTests.test_hand_vectors",
+   "cls": "test_blk_snap.DecoderTests",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blk_snap.DecoderTests.test_init_pedestal_branches",
+   "cls": "test_blk_snap.DecoderTests",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blk_snap.DecoderTests.test_parse_orders_wraps_and_refuses",
+   "cls": "test_blk_snap.DecoderTests",
+   "s": 0.0,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blk_snap.DecoderTests.test_read_refuses_while_recording_and_reads_the_whole_ring",
+   "cls": "test_blk_snap.DecoderTests",
+   "s": 0.002,
+   "outcome": "ok"
+  },
+  {
+   "id": "test_blk_snap.DecoderTests.test_table_compares_with_the_dng_tag",
+   "cls": "test_blk_snap.DecoderTests",
+   "s": 0.0,
+   "outcome": "ok"
+  }
+ ]
+}

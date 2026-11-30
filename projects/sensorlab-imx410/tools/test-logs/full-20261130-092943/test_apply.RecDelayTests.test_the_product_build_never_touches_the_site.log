@@ -1,0 +1,6 @@
+test_the_product_build_never_touches_the_site (test_apply.RecDelayTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.878s
+
+OK

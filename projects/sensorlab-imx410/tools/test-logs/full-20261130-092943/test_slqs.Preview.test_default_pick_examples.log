@@ -1,0 +1,7 @@
+test_default_pick_examples (test_slqs.Preview)
+Bei 10-29 / 10-30: the bits step compares the RECORDED bits, so HD 2K 29.97 / 59.94 / 90 -> 12b 3x3 (the scaled ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.012s
+
+OK
