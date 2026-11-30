@@ -923,7 +923,15 @@ class WideConvNativeTests(unittest.TestCase):
 
     def converted(self, name, keep=None):
         c = self.cam()
-        self.start(c, name); c.run_worker()
+        self.start(c, name)
+        c.run_worker()
+        # the v1 stage's sample count, from what jf_fit's residuals reached: the area comes filled (NS.BORROW_IN),
+        # res holds 3 n + 123 of the v1 stage alone (conv.c: jf_fit's work)
+        at, snap = c.conv_area()
+        raw = bytes(c.mu.mem_read(at + OFF['res'], 4 * (3 * (N + DK) + 123))) if snap is None else snap[OFF['res']:OFF['res'] + 4 * (3 * (N + DK) + 123)]
+        fill = bytes([NS.BORROW_IN]) * 4
+        used = max(k for k in range(len(raw) // 4) if raw[4 * k:4 * k + 4] != fill) + 1
+        self.v1_n = (used - 123) // 3
         xs = c.floats('xs', 3 * N).reshape(-1, 3); want = c.floats('want', 3 * N).reshape(-1, 3)
         if keep is not None:
             keep['xs'] = c.floats('xs', 3 * (N + DK + NHSV)).reshape(-1, 3); keep['w'] = c.floats('w', N + DK + NHSV)
@@ -947,6 +955,7 @@ class WideConvNativeTests(unittest.TestCase):
 
     def test_an_ordinary_cube_stays_version_1(self):
         _xs, _want, data = self.converted('H.cube')
+        self.assertEqual(self.v1_n, N)                                   # no dark samples: the v1 stage as before
         self.assertEqual(struct.unpack_from('<2I', data, 4)[0], 1)
         self.assertEqual(struct.unpack_from('<I', data, 60)[0], 0)
 
@@ -961,6 +970,7 @@ class WideConvNativeTests(unittest.TestCase):
         self.assertEqual(len(d), DK)
         self.assertLess(np.abs(k['xs'][N:N + DK] - d).max(), 1e-9)
         self.assertEqual(k['w'][N], 300.0); self.assertTrue((k['w'][N + 1:N + DK] == 1).all())
+        self.assertEqual(self.v1_n, N + DK)                              # the v1 stage takes them too (not only the later two)
         self.assertLess(np.abs(k['xs'][N + DK:] - self.jft.hsv_samples()).max(), 1e-6)
         t = F.make_target(Cube.read(self.cubes['W.cube']), space='rec709', gamma='gamma24', matrix=1)
         dE = np.linalg.norm(k['want'][N:] - F.lab709(t(8 * d, 100)), axis=1)
