@@ -552,7 +552,9 @@ class Tiles(unittest.TestCase):
                                  (QP.TEXT_RECT[role], QP.TEXT_SIZE[role]), (k, role))
                 self.assertEqual(dts[local].get('color'), QP.SMALL_RGBA.get(role), (k, role))   # small: their own colour
             self.assertEqual(QP.TEXT_RECT['V'][1], 96.0)                    # the value high, as stock tiles with a small line
-            self.assertEqual(m.events(oid), {})
+            # 0.1.6test: the tile's two events of ours (grey, frame) live on the member (QSMENU is hidden at our ids)
+            note, = [n for n in info()['qs_notes']['member_events'] if n['k'] == k]
+            self.assertEqual(sorted(m.events(oid)), sorted((note['grey'], note['frame'])), k)
             self.assertIn((oid, QP.CLIP_COLOR), m.group(root, 'Color')['pairs'])
             # the colours: the tile Color clip for the title and the value; the small lines their own field (0.0.10test:
             # the Color clip times 0.62 left the 0.0.9test small line white on the camera, SS3671/72)
@@ -1028,7 +1030,12 @@ class Play:
       * an unnamed controlAnimation (ActDeactNN) plays the owner's 'Color' group -- UNVERIFIED (inferred: the only group
         of a tile root with grey frames);
       * hiding a parent hides its subtree's drawing -- CONTRADICTED for changePropertyByControl (camera 0.0.6test
-        SS3660); not used here: the value group hides each shared object itself, as the stock groups do."""
+        SS3660); not used here: the value group hides each shared object itself, as the stock groups do;
+      * 0.1.6test: an object a group makes visible again (is-visible 0 -> 1) runs its own events whose type is not 0
+        (on-visible or value-change), with the types that group application leaves, after all its pairs are applied --
+        EmuFP 2026-12-01 (QS-Share 0.0.19probe3 = P9, projects/emufp-lab/runs/p9: E27 type 1 and E28 type 2 on tile 7's
+        member both fired at each of 3 sub-QS entries); NOT measured on the camera; order among several objects made
+        visible by one group: record order (UNVERIFIED)."""
 
     def __init__(self, m, init=None):
         self.m, self.vars, self.frames, self.types, self.fired = m, dict(init or {}), {}, {}, []
@@ -1066,12 +1073,23 @@ class Play:
             return
         t = Fraction(value * 100, 3)
         self.frames[(owner, group)] = t
+        shown = []
         for ob, cid in gs[0]['pairs']:
             for p in m.clips[(ob, cid)].props:
                 if p.name == 'is-visible':
-                    self.vis[ob] = QP.prop_value_at(p, t)
+                    v = QP.prop_value_at(p, t)
+                    if v and not self.vis.get(ob, 1):
+                        shown.append(ob)
+                    self.vis[ob] = v
                 elif p.name == 'type':
                     self.types[(ob, p.c)] = QP.prop_value_at(p, t)
+        for ob in shown:                                   # made visible again: its events run (P9, EmuFP)
+            if not self.visible(ob):
+                continue
+            for o, lid, var, v in self.evs:
+                if o == ob and var in self.vars and (self.admits(o, lid, v, self.vars[var], True) or
+                                                     self.admits(o, lid, v, self.vars[var], False)):
+                    self.fire(o, lid)
 
     def fire(self, owner, lid):
         m = self.m
@@ -1162,8 +1180,7 @@ class StockForm(unittest.TestCase):
     def test_our_value_group_is_the_stock_form(self):
         """Our value group (Icon02's, one per tile): every shared value object hidden (0.0.9test: Digits too -- its
         drawImageLayout has no letters / x, SS3670); our member shown, its three texts = the small / title / value buffers
-        of frame 1 / 2;
-        QSMENU 118 / 119 / 150 off (every stock value group's 118 / 119; 150 for the live id change)."""
+        of frame 1 / 2.  0.1.6test: no QSMENU pair (<= 0.1.4test: 118 / 119 / 150 off) -- QSMENU is hidden at our ids."""
         m, c = self.model, self.cam
         for k in range(1, 9):
             i2, mine = self.member(m, k)
@@ -1171,7 +1188,7 @@ class StockForm(unittest.TestCase):
             qm = m.named('QSMENU', i2)
             digits = m.named(QP.BIG_OBJECT, i2)
             shared = StockForm.shared(self.stock, i2)
-            self.assertEqual({ob for ob, _c in g['pairs']}, shared | {mine, qm}, k)
+            self.assertEqual({ob for ob, _c in g['pairs']}, shared | {mine}, k)
             self.assertEqual([(e['a'], e['b']) for e in g['entries']], [(0, 66)])
             for ob, cid in g['pairs']:
                 props = {(p.name, p.c): p for p in m.clips[(ob, cid)].props}
@@ -1212,8 +1229,7 @@ class StockForm(unittest.TestCase):
                 p.set(f'MV_QSMENU_QS{k}', 49)
                 self.assertEqual(p.vis[mine], 1, (k, stock_id))
                 self.assertEqual({ob for ob in shared if p.vis[ob]}, set(), (k, stock_id))
-                for lid in (118, 119, 150):
-                    self.assertEqual(p.types.get((qm, lid), 0), 0, (k, stock_id, lid))
+                self.assertEqual(p.vis[qm], 0, (k, stock_id))      # 0.1.6test: QSMENU hidden on ours (not 118 / 119 / 150 off)
                 before = list(p.fired)
                 for var, x in (('MV_DNGQuality', 1), ('MV_Resolution', 2), ('CM_WBFIX_ColorTemp', 8), ('MV_FrameRate', 4)):
                     p.set(var, x)
@@ -1252,22 +1268,28 @@ class StockForm(unittest.TestCase):
                 if any(p.name == 'is-visible' for p in st_.clips[(ob, cid)].props) and not StockForm._under(st_, ob, qm)}
 
     def test_frame_event_on_at_our_ids_only(self):
-        """our player: QSMENU's event on QSC_F<k> -> controlAnimation (owner Icon02, our group, frame QSC_F<k>); its type
-        gated by our prop in QSMENU's type clip of the id group: 0 at every stock id, on at ours (the stock form)"""
+        """0.1.6test: our player is the member's event on QSC_F<k> (type 3) -> controlAnimation (owner Icon02, our group,
+        frame QSC_F<k>); the member is shown at our ids only (the id group), and QSMENU -- every stock value / grey event
+        of the tile -- at the stock ids only: the id group's pair on QSMENU is-visible 1 at every stock id, 0 at ours.
+        Nothing of ours in QSMENU's type clip any more (0.0.8..0.1.4test gated the events there)."""
         m = self.model
-        for n in info()['qs_notes']['qsmenu']:
-            k, qm = n['k'], n['qsmenu']
+        for n in info()['qs_notes']['member_events']:
+            k, mine, qm = n['k'], n['member'], n['qsmenu']
             i2 = m.named('Icon02', m.named(f'QS_CINE{k}'))
-            self.assertEqual(m.values(m.events(qm)[n['frame']]), {'variable-name': f'QSC_F{k}'})
-            act, = [m.values(a) for a in m.actions(qm, n['frame'])]
+            self.assertEqual(m.values(m.events(mine)[n['frame']]), {'variable-name': f'QSC_F{k}', 'type': 3})
+            self.assertEqual(m.values(m.events(mine)[n['grey']]), {'variable-name': f'QSC_G{k}', 'type': 3})
+            act, = [m.values(a) for a in m.actions(mine, n['frame'])]
             self.assertEqual((act['animationset-owner'], act['animationset'], act['interval'], act['apply-frame']),
                              (i2, QP.VALUE_GROUP, QP.VALUE_GROUP, f'QSC_F{k}'))
-            tclip = [m.clips[p] for p in m.group(i2, 'Icon02')['pairs'] if p[0] == qm][0]
-            gate, = [p for p in tclip.props if p.c == n['frame']]
+            idg = m.group(i2, 'Icon02')
+            vis, = [pp for ob, cid in idg['pairs'] if ob == qm for pp in m.clips[(ob, cid)].props if pp.name == 'is-visible']
             for x in CINE_IDS:
-                self.assertEqual(QP.prop_value_at(gate, Fraction(x * 100, 3)), 0, (k, x))
+                self.assertEqual(QP.prop_value_at(vis, Fraction(x * 100, 3)), 1, (k, x))
             for x in NEW_IDS:
-                self.assertEqual(QP.prop_value_at(gate, Fraction(x * 100, 3)), n['on'], (k, x))
+                self.assertEqual(QP.prop_value_at(vis, Fraction(x * 100, 3)), 0, (k, x))
+            tclip, = [m.clips[pr] for pr in idg['pairs'] if pr[0] == qm and any(pp.name == 'type' for pp in m.clips[pr].props)]
+            stock_clip, = [self.stock.clips[pr] for pr in self.stock.group(i2, 'Icon02')['pairs'] if pr[0] == qm]
+            self.assertEqual({pp.c for pp in tclip.props}, {pp.c for pp in stock_clip.props}, k)
 
     def test_at_our_ids_only_our_events_play(self):
         """Play (DECLARED model, Play's docstring) at a build: on our id our value group alone draws -- our member
@@ -1277,19 +1299,19 @@ class StockForm(unittest.TestCase):
         for k in (1, 7):
             i2, mine = self.member(m, k)
             qm = m.named('QSMENU', i2)
-            note = [n for n in info()['qs_notes']['qsmenu'] if n['k'] == k][0]
+            note = [n for n in info()['qs_notes']['member_events'] if n['k'] == k][0]
             shared = StockForm.shared(st_, i2)
             digits = m.named(QP.BIG_OBJECT, i2)
             for x in (49, 50, 65, 72):
                 p = Play(m, {f'MV_QSMENU_QS{k}': x, f'QSC_F{k}': 1}).build()
-                self.assertIn((qm, note['frame']), p.fired)
-                stock_fired = [lid for o, lid in p.fired if o == qm and lid not in (note['frame'], note['grey'])]
+                self.assertIn((mine, note['frame']), p.fired)
+                stock_fired = [lid for o, lid in p.fired if o == qm]
                 self.assertEqual(stock_fired, [], (k, x))
                 self.assertEqual({ob: p.vis[ob] for ob in shared | {mine}},
                                  {ob: 1 if ob == mine else 0 for ob in shared | {mine}}, (k, x))
             for x in (26, 25):
                 p = Play(m, {f'MV_QSMENU_QS{k}': x, f'QSC_F{k}': 1}).build()
-                self.assertNotIn((qm, note['frame']), p.fired)
+                self.assertNotIn((mine, note['frame']), p.fired)
                 self.assertEqual(p.vis[mine], 0, (k, x))
                 q = Play(st_, {f'MV_QSMENU_QS{k}': x}).build()
                 self.assertEqual({ob: p.vis[ob] for ob in shared}, {ob: q.vis[ob] for ob in shared}, (k, x))
@@ -1328,14 +1350,51 @@ class StockForm(unittest.TestCase):
                     if seq[-1] >= QP.UI_FN0 or seq[0] >= QP.UI_FN0:
                         continue
                     if any(x >= QP.UI_FN0 for x in seq):
-                        # 0.0.12test: stock -> ours -> stock (the sub-QS and back): our id event now plays the tile's
-                        # Color at t(QSC_G) (white), so the stock grey comes back only if the re-enabled stock ActDeact
-                        # event fires (UNVERIFIED; the model says no) -- the ours-then-stock half is checked below
+                        # stock -> ours -> stock (the sub-QS and back): on ours the tile is white (our id event plays the
+                        # Color at t(QSC_G) 0); 0.1.6test: back on the stock id QSMENU is visible again and its ActDeact
+                        # event runs (P9, EmuFP): the stock page's grey for the same stock ids (<= 0.1.4test: white)
                         self.assertEqual(self.grey_after(m, k, seq[:seq.index(next(x for x in seq if x >= QP.UI_FN0)) + 1]),
                                          0, (k, seq))
+                        self.assertEqual(self.grey_after(m, k, seq) or 0, self.grey_after(s, k, seq[-1:]) or 0, (k, seq))   # None = 0: white
                         continue
                     self.assertEqual(self.grey_after(m, k, seq), self.grey_after(s, k, seq), (k, seq))
         self.assertEqual(self.grey_after(s, 7, (26,)), Fraction(100, 3))       # the model's stock K: grey (camera)
+
+    def test_sub_qs_return_redraws_the_stock_value(self):
+        """0.1.6test (EmuFP 2026-12-01, runs/bug1: after the RECIPE sub-QS the K tile showed its icon and no value; SS3717 on
+        the camera, 0.0.19test): a tile built on a stock id, then one of ours (the sub-QS), then the stock id again on the
+        live page -- every shared value object's visibility and every value group's frame are the stock page's own build
+        for that id.  Stock K (26) under K and AWB; the sub-QS ids 65 / 71 / 72.  Only ids whose stock build runs one of
+        the tile's own QSMENU value events in the model (FPS 25 / FORMAT 20 do not here: the model's stock build leaves
+        their objects at the page's initial visibility, so it cannot say what they should show).
+        <= 0.1.4test (mutant noqsmenuhide): our value group hid them and nothing played the stock groups again.
+        (Play: a DECLARED model; the re-visible rule is EmuFP-measured, not camera-measured.)"""
+        m, st_ = self.model, self.stock
+        wb_k = {'CM_WhiteBalance': 8, 'CM_WBFIX_ColorTemp': 20, 'QS_ACTDEACT_ActDeact26': 1, 'QS_ACTDEACT2_ActDeact26': 0}
+        base = {'MV_RecordingFormat': 0, 'MV_DNGQuality': 2, 'MV_FrameRate': 3, 'MV_Resolution': 1, 'EXCL_Recording': 0}
+        checked = 0
+        for k in (7, 2):
+            i2, mine = self.member(m, k)
+            shared = StockForm.shared(st_, i2)
+            qm = st_.named('QSMENU', i2)
+            for x, extra in ((26, wb_k), (26, dict(self.AWB, CM_WhiteBalance=0, CM_WBFIX_ColorTemp=20))):
+                init = dict(base, **extra, **{f'MV_QSMENU_QS{k}': x})
+                q = Play(st_, init).build()
+                self.assertTrue(any(o == qm for o, _l in q.fired), (k, x))   # the stock value events do draw it
+                want_vis = {ob: q.visible(ob) for ob in shared}     # drawn: its own flag and every parent's
+                want_frames = {g: f for (o, g), f in q.frames.items() if o == i2}
+                for sub in (65, 71, 72):
+                    p = Play(m, dict(init, **{f'QSC_F{k}': 1, f'QSC_G{k}': 0})).build()
+                    p.set(f'MV_QSMENU_QS{k}', sub)
+                    self.assertEqual(p.vis[mine], 1, (k, x, sub))
+                    p.set(f'MV_QSMENU_QS{k}', x)
+                    self.assertEqual(p.vis[mine], 0, (k, x, sub))
+                    self.assertEqual({ob: p.visible(ob) for ob in shared}, want_vis, (k, x, sub))
+                    got = {g: f for (o, g), f in p.frames.items() if o == i2 and g in want_frames}
+                    self.assertEqual(got, want_frames, (k, x, sub))
+                    checked += 1
+                self.assertTrue(any(want_vis.values()), (k, x))            # the stock tile does show a value object
+        self.assertEqual(checked, 12)
 
     def test_retry_object(self):
         """the retry's page side: an object of ours whose any-change event on QSC_Rt writes QSC_Key <- 7 (what
@@ -1845,9 +1904,11 @@ MUTANTS = [
     ('data: member clips on its drawText locals (0.0.10test, SS3673)', 'qs', 'clipclash'),
     ('data: no grey replay on an id change (0.0.11test, SS3676)', 'qs', 'nogreyreplay'),
     ('data: our group does not show our member', 'qs', 'nosmallshow'),
-    ('data: QSMENU 150 not off', 'qs', 'no150'),
-    ('data: 118 / 119 / 150 not off', 'qs', 'noformatoff'),
-    ('data: frame event not type-gated', 'qs', 'frameungated'),
+    # 0.1.6test: QSMENU shown at the stock ids only, our events on the member (no150 / noformatoff / frameungated /
+    # greyungated are equivalent now: the QSMENU type-offs and gates are gone -- removed from this list, not survived)
+    ('data: QSMENU not hidden at our ids -- the blank K after the sub-QS (<= 0.1.4test)', 'qs', 'noqsmenuhide'),
+    ('data: our grey / frame events left in QSMENU (0.1.4test form)', 'qs', 'eventsonqsmenu'),
+    ('data: our group turns QSMENU 118 / 119 / 150 off (0.1.4test form)', 'qs', 'qsmenutypesoff'),
     ('data: the id group does not hide our member', 'qs', 'noidhide'),
     ('approximate small line not yellow', 'qsct.c', 'qc_expand(s, ts, TXT_BYTES, approx ? qc_blank(s) : small, FONT_PLAIN);',
      'qc_expand(s, ts, TXT_BYTES, small, FONT_PLAIN);'),
@@ -1871,7 +1932,6 @@ MUTANTS = [
     ('value cut again (0.0.8test)', 'qsct.c', '#define BIG_MAX 0xFFFFu', '#define BIG_MAX 13u'),
     ('text keys on one buffer', 'qsct.c', '&s->txt[arg >> 3][(arg >> 1) & 3u][arg & 1u][0] - SL_ALIAS;', '&s->txt[arg >> 3][(arg >> 1) & 3u][0][0] - SL_ALIAS;'),
     # 0.0.7test (Bei 2026-11-25: ours the way stock adds a function)
-    ('data: our grey not type-gated -- the white K (<= 0.0.5test)', 'qs', 'greyungated'),
     ('data: no retry event (0.0.7test)', 'qs', 'noretry'),
     ('data: no QS_AELbtn write on our ids (0.0.7test)', 'qs', 'noaelbtn'),
     ('retry by posting the key itself (<= 0.0.6test)', 'qsct.c', '((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_RT), ++s->rt_seq);',

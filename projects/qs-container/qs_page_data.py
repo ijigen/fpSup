@@ -561,6 +561,9 @@ MUTATIONS = (
     # v0.3.7 (API 7 go): no go object; the request is a variable name; the event watches QSC_Key;
     # the private machine without the transition / with it from live view
     'nogo', 'goreqname', 'gowatchkey', 'gonotrans', 'gotransfrom',
+    # 0.1.6test: QSMENU not hidden at our ids (<= 0.1.4test: the stock value events never run again after the sub-QS);
+    # our grey / frame events left in QSMENU (0.1.4test's form: hidden with QSMENU at our ids -> our tiles not drawn)
+    'noqsmenuhide', 'eventsonqsmenu', 'qsmenutypesoff',
     # v0.3.8 (API 8 dial guide): no guide object; right-aligned (over the stock guide); the stock guide's
     # line (y 8: the glyphs run into the option strip); the box bound to the text; the box always shown
     'nodialhint', 'dialright', 'dialline', 'dialboxbind', 'dialboxalways')
@@ -745,7 +748,9 @@ class Design:
         value_groups = [g for g in value_groups if g['at'] not in theirs]
         if self.mutate == 'stockshows':
             value_groups = value_groups[1:]
-        frags = self.small_object(t, oid, color, n_clips=3 + len(value_groups))   # colour, ours, stock .., id group
+        n_clips = 3 + len(value_groups)                                         # colour, ours, stock .., id group
+        member_events = self.mutate != 'eventsonqsmenu'
+        frags = self.small_object(t, oid, color, n_clips=n_clips, n_events=2 if member_events else 0)
         self.pair(gc, oid, self.clip_ids[0], [p.count for p in color.props] * len([r for _l, r in MEMBER_TEXTS if r not in SMALL_RGBA]))
         # every stock value group: our member is-visible 0 (each group's first frame on; a key at 0 holds for all)
         t['stock_pairs'] = []
@@ -764,10 +769,27 @@ class Design:
         keys = [(0, 0)] if self.mutate == 'noidhide' else [(0, 0), (t_of(UI_FN0), 1)]
         frags.append((self.clip_record(oid, cid, [('is-visible', 0, 0, 0, keys)]), []))
         self.pair(g2, oid, cid, [len(keys)])
+        # 0.1.6test (notes/SUBQS_STOCK_RETURN.md): the id group also shows QSMENU -- the holder of every stock value / grey
+        # event of the tile -- at the stock ids only (hidden from t(49)), the same per-id visibility the group gives our
+        # member.  A tile whose id comes back from ours to a stock one on the live page (the sub-QS's return) makes QSMENU
+        # visible again, and an object made visible again runs its events (EmuFP 2026-12-01, P9: probe3's E27 / E28)
+        # with the types the same group sets for that id: the stock value groups play as at a build (SS3717's blank K).
+        if self.mutate != 'noqsmenuhide':
+            qm = P.children(t['icon02'], 'QSMENU')
+            qcid = P.local_max(qm) + 1 + self.extra_locals.get(qm, 0)
+            self.extra_locals[qm] = self.extra_locals.get(qm, 0) + 1
+            ed.add(P.obj_rec[qm], 8, 1)
+            qkeys = [(0, 1), (t_of(UI_FN0), 0)]
+            frags.append((self.clip_record(qm, qcid, [('is-visible', 0, 0, 0, qkeys)]), []))
+            self.pair(g2, qm, qcid, [len(qkeys)])
+            t['qsmenu_clip'] = qcid
+        if member_events:
+            frags += self.member_events(t, oid, self.clip_ids[0] + n_clips)
         for data, patches in frags:
             ed.append(anchor, data, patches)
         ed.add(P.obj_rec[t['icon02']], 16, 1)                       # the one new child
-        self.qsmenu_events(t)
+        if not member_events:
+            self.qsmenu_events(t)
 
     def id_player(self, t):
         """0.0.10test: our value group played also when the tile's id becomes ours -- an event of Icon02 on MV_QSMENU_QSk,
@@ -821,13 +843,13 @@ class Design:
         check(len(out) == 42, f'{len(out)} stock value groups')
         return out
 
-    def small_object(self, t, oid, color, n_clips):
+    def small_object(self, t, oid, color, n_clips, n_events=0):
         """Our one object (SMALL_NAME, a child of Icon02, hidden until our group shows it): objectBase, MEMBER_TEXTS'
         drawTexts (1 small line, 2 title, 3 value: TEXT_RECT / TEXT_SIZE), their colour clip (cid 3, a pair of the tile
         Color group; the small line tinted grey), cid 4 = our group's clip, 5.. = the stock groups'.
         Donors: Icon02's object / objectBase, LockMessage's drawText (QS_CINE)."""
         P = self.page
-        obj = self.obj_record(oid, t['icon02'], SMALL_NAME, self.clip_ids[0] + n_clips)
+        obj = self.obj_record(oid, t['icon02'], SMALL_NAME, self.clip_ids[0] + n_clips + n_events)
         base_donor = P.rec(P.records_of(self.tiles[0]['icon02'], 'objectBase')[0])
         ob = bytearray(encode(base_donor, {'size': struct.pack('>ff', *TILE_SIZE)},
                               add=[('is-visible', struct.pack('>I', 0))]))
@@ -905,13 +927,16 @@ class Design:
         recs.append(clip_with_patches(oid, self.clip_ids[1], props))
         pairs.append((oid, self.clip_ids[1]))
         self.added['pairs'].append((None, [1, 2, 2, 2, 2]))
-        # QSMENU: the FORMAT / colour temperature events off (each stock value group's 118 / 119 form)
-        cid = P.local_max(qm) + 1 + self.extra_locals.get(qm, 0)
-        self.extra_locals[qm] = self.extra_locals.get(qm, 0) + 1
-        ed.add(P.obj_rec[qm], 8, 1)
-        lids = (118, 119, 150) if self.mutate != 'no150' else (118, 119)
-        if self.mutate == 'noformatoff':
-            lids = ()
+        # QSMENU: <= 0.1.4test turned the FORMAT / colour temperature events off here (each stock value group's 118 / 119
+        # form, 150 for the live id change).  0.1.6test: QSMENU is hidden at our ids (tile_edits), so none of its events
+        # runs on our tile; their types are left as stock set them -- back on stock FORMAT after a sub-QS its own events
+        # (118 / 119) must still be on (StockForm.test_sub_qs_return_redraws_the_stock_value, x = 20).  Mutant
+        # 'qsmenutypesoff' = the old form.
+        lids = (118, 119, 150) if self.mutate == 'qsmenutypesoff' else ()
+        if lids:
+            cid = P.local_max(qm) + 1 + self.extra_locals.get(qm, 0)
+            self.extra_locals[qm] = self.extra_locals.get(qm, 0) + 1
+            ed.add(P.obj_rec[qm], 8, 1)
         tp = [('type', 0, 0, lid, [(0, 0)]) for lid in lids]
         if tp:
             recs.append((self.clip_record(qm, cid, tp), []))
@@ -953,6 +978,40 @@ class Design:
                     out.add(ob)
         check(len(out) == 19, f'{len(out)} shared value objects')
         return sorted(out, key=lambda o: P.obj_rec[o])
+
+    def member_events(self, t, oid, lid0):
+        """0.1.6test: our two events of the tile on our member (shown exactly at our ids by the id group), the stock value
+        event form (an appVariableChangeEvent {variable-name, type 3} -- QS_CINE's 45-byte form, go_event's -- and the
+        ActDeact00 controlAnimation): grey QSC_G<k> -> the tile root's grey at t(QSC_G<k>); frame QSC_F<k> -> our value
+        group at t(QSC_F<k>).  0.0.8..0.1.4test had them in QSMENU, type-gated to our ids; QSMENU is hidden at our ids
+        now (tile_edits), and an invisible object's events do not fire (R10).  Our member is visible at our ids only, so
+        no gate: it fires on a change, and when it is made visible (a build on our id, an id change into ours)."""
+        P = self.page
+        k = t['k']
+        qm = P.children(t['icon02'], 'QSMENU')
+        ev00 = [o for o, _l, n in P.events(qm) if n == 'ActDeact00'][0]
+        a00, = P.actions_of(qm, be(P.data, ev00 + 28))
+        ev_o = next(o for o, tt, sz in P.recs if tt == T_EVENT and sz == 45 and P.comp(o) == 'appVariableChangeEvent'
+                    and set(fields(P.rec(o))[1]) == {'_mask0', 'type', 'variable-name'})
+        grey_lid, frame_lid = lid0, lid0 + 1
+        recs = []
+        for lid, var, owner, group in ((grey_lid, S_G + k - 1, None, None),
+                                       (frame_lid, S_FRM + k - 1, t['icon02'], VALUE_GROUP)):
+            ev = bytearray(encode(P.rec(ev_o), {'variable-name': str5(0, 0), 'type': struct.pack('>I', 3)}))
+            struct.pack_into('>IIII', ev, 16, 1, 0xFFFFFFFF, oid, lid)
+            vals = {'apply-frame': str5(0, 0)}
+            if group:
+                vals.update({'animationset-owner': struct.pack('>I', owner), 'animationset': str5(pstr(group), 0),
+                             'interval': str5(pstr(group), 0)})
+            act = bytearray(encode(P.rec(a00), vals))
+            struct.pack_into('>III', act, 20, oid, lid, 1)
+            _c, ef = fields(bytes(ev))
+            _c, af = fields(bytes(act))
+            recs += [(bytes(ev), [(ef['variable-name'][0], P_STR, var)]), (bytes(act), [(af['apply-frame'][0], P_STR, var)])]
+        self.kind('appVariableChangeEvent', 2); self.kind('controlAnimation', 2)
+        self.notes.setdefault('member_events', []).append(dict(k=k, member=oid, grey=grey_lid, frame=frame_lid, qsmenu=qm,
+                                                                qsmenu_clip=t.get('qsmenu_clip')))
+        return recs
 
     def qsmenu_events(self, t):
         """Two events of ours in the tile's QSMENU, gated per id by type props of ours in QSMENU's type clip (the Icon02

@@ -1269,9 +1269,13 @@ static int qr_buf(const struct qr *q, u32 base)
     return -1;
 }
 /* the square at (x0, y0): restore 0 = the code, 1 = the shadow back.  On the way the shadow learns what UIC drew there:
- * every pixel of a buffer that never held the code, and of one that did, every pixel that is not the code's (UIC
- * repainted it since) */
-static void qr_square(struct qr *q, u32 base, int dirty, int restore)
+ * every pixel of a buffer that never held the code, every pixel inside the rect UIC repainted in this buffer this cycle
+ * (ur: x, y, w, h -- the union of the ring's records, qr_uic_rect), and of the rest of a buffer that held the code, every pixel that is
+ * not the code's.  0.1.2test: a restore leaves the pixels inside ur alone -- UIC has just drawn them (the sub-QS tile's
+ * text); <= 0.0.19test learnt only "not the code's colour" there, so UIC's white text on a white module of the code was
+ * taken for the code and put back as the stale shadow: black holes in the sub-QS tile's text (EmuFP 2026-12-01,
+ * notes/SUBQS_STOCK_RETURN.md: 462 / 462 hole pixels on the code's white). */
+static void qr_square(struct qr *q, u32 base, int dirty, int restore, const s32 *ur)
 {
     const u8 *old = dirty >= 0 ? q->prior[dirty] : q->live;
     u32 s = q->scale, side = q->side, off = QR_QZ * s, cm[QR_SHADOW > 256u ? 256u : 1u];
@@ -1283,12 +1287,16 @@ static void qr_square(struct qr *q, u32 base, int dirty, int restore)
         volatile u16 *p = (volatile u16 *)(uintptr_t)(base + (q->y0 + y) * 2u * OSD_W + 2u * q->x0);
         u16 *sh = &q->sh[y * side];
         u32 qrow = y >= off && y < off + q->n * s;
+        s32 sy = (s32)(q->y0 + y), sx0 = (s32)q->x0;
+        u32 yin = sy >= ur[1] && sy < ur[1] + ur[3];
         for (u32 x = 0; x < side; x++) {
             u32 module = qrow && cm[x] != 0xFFu, at = my * q->n + cm[x];
             u32 dark = module && !q->live[at];
             u16 c = dark ? ARGB_BLACK : ARGB_WHITE, b = p[x];
             u16 was = module && !old[at] ? ARGB_BLACK : ARGB_WHITE;
-            if (!q->have_sh || dirty < 0 || b != was) sh[x] = b;
+            u32 fresh = yin && sx0 + (s32)x >= ur[0] && sx0 + (s32)x < ur[0] + ur[2];   /* UIC drew it this cycle */
+            if (!q->have_sh || dirty < 0 || fresh || b != was) sh[x] = b;
+            if (restore && fresh) continue;              /* UIC's own pixel stays */
             p[x] = restore ? sh[x] : c;
         }
         if (qrow && ++t == s) { t = 0; my++; }
@@ -1299,7 +1307,7 @@ static void qr_req(const struct qr *q)               /* one more draw cycle of o
 {
     if (!(q->force & 1u)) ((void (*)(u32, u32))F_DRAW_REQ)(DRAW_CTRL, q->group);
 }
-static int qr_uic_rendered(u32 base)
+static int qr_uic_rect(u32 base, s32 *ur)
 {
     /* C055F0F0() = C37B7048. C0561198 writes the current buffer's rect and mode
      * after UIC runs. Mode 1 updates state WITHOUT rendering or presenting; mode 0
@@ -1309,7 +1317,26 @@ static int qr_uic_rendered(u32 base)
     for (u32 r = UIC_RECS; r < UIC_RECS_END; r += 0x20u) {
         if (W(r + 4u) != base) continue;
         u32 mode = W(r + 0x18u);
-        return (mode == 0u || mode == 2u) && (s32)W(r + 0x10u) > 0 && (s32)W(r + 0x14u) > 0;
+        /* 0.1.2test: what UIC drew into this buffer = the union of the ring's records' rects (FUN_c05615e0: from this
+         * record, [C37B7054] records along +0x1C, each +8 x, +0xC y, +0x10 w, +0x14 h; EmuFP 2026-12-01: 3 records,
+         * each +0x1C the previous buffer's).  This record's own rect is only the newest change. */
+        if (!((mode == 0u || mode == 2u) && (s32)W(r + 0x10u) > 0 && (s32)W(r + 0x14u) > 0)) return 0;
+        s32 x0 = 0x7FFFFFFF, y0 = 0x7FFFFFFF, x1 = -0x7FFFFFFF, y1 = -0x7FFFFFFF;
+        u32 n = W(UIC_RECS - 0x18u + 0xCu), e = r;
+        if (n > 10u) n = 10u;
+        for (u32 k = 0; k < n && e >= UIC_RECS && e < UIC_RECS_END && !((e - UIC_RECS) & 0x1Fu); k++) {
+            s32 x = (s32)W(e + 8u), y = (s32)W(e + 0xCu), w = (s32)W(e + 0x10u), h = (s32)W(e + 0x14u);
+            if (w > 0 && h > 0) {
+                if (x < x0) x0 = x;
+                if (y < y0) y0 = y;
+                if (x + w > x1) x1 = x + w;
+                if (y + h > y1) y1 = y + h;
+            }
+            e = W(e + 0x1Cu);
+            if (e == r) break;
+        }
+        ur[0] = x0; ur[1] = y0; ur[2] = x1 - x0; ur[3] = y1 - y0;
+        return 1;
     }
     return 0;
 }
@@ -1321,7 +1348,8 @@ static u32 qr_draw(struct qobs *ob, u32 desc, u32 arg)
     if (!desc) return 0;
     u32 base = W(desc + 4u), dims = W(desc + 8u);
     if (!base || !dims || W(dims) != OSD_W || W(dims + 4u) != OSD_H || !q->side) return 0;   /* the 1024 x 682 main layer */
-    if (!qr_uic_rendered(base)) return 0;              /* follow native UIC; no extra buffer flip for QR */
+    s32 ur[4];
+    if (!qr_uic_rect(base, ur)) return 0;              /* follow native UIC; no extra buffer flip for QR */
     int i = qr_buf(q, base);
     /* UicContentsIfBase v10/v11 publish/clear this owner via v16 (the UIC draw handler).
      * QS_CINE's main tiles have ids < 70; 70..77 are the container's temporary sub-QS.
@@ -1329,14 +1357,14 @@ static u32 qr_draw(struct qobs *ob, u32 desc, u32 arg)
     if (q->on && W(UIC_DRAW + 8u) == UIC_OWNER && W(UIC_OWNER) == UIC_OWNER_VT &&
         q->qs && W(q->qs + 0xBCu) < QS_SUB_ID0 && !busy()) {
         if (i < 0 && q->nbuf == 4u) return 0;          /* more buffers than a triple buffer: never lose one's shadow */
-        qr_square(q, base, i, 0);
+        qr_square(q, base, i, 0, ur);
         if (i < 0) { i = (int)q->nbuf++; q->buf[i] = base; }
         for (u32 k = 0; k < QR_N * QR_N; k++) q->prior[i][k] = q->live[k];
         q->draws++;
         return 1;
     }
     if (i < 0) return 0;
-    qr_square(q, base, i, 1);                         /* restore against the code this buffer actually held */
+    qr_square(q, base, i, 1, ur);                     /* restore against the code this buffer actually held */
     q->buf[i] = q->buf[--q->nbuf];
     for (u32 k = 0; k < QR_N * QR_N; k++) q->prior[i][k] = q->prior[q->nbuf][k];
     q->restores++;

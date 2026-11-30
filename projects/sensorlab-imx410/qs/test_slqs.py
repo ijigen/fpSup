@@ -87,6 +87,10 @@ RAW_TYPE = {8: 4, 10: 3, 12: 0}                                                 
 
 
 def ap_firmware(c, descriptor=False, fr=5):
+    # harness (2026-12-01): this tree's uishare test_ft6 models [APP + 0x888] (the language resource), the main tree's
+    # left it 0 -- with it set, slm_lookup's registry lookup C05DB419 ran on an unmodelled hash and faulted (every boot
+    # of this file).  The registry is not modelled: the lookup answers "not found" (r0 1), what the 0 group gave before.
+    c.mu.mem_write(0xC05DB418, struct.pack('<HH', 0x2001, 0x4770))      # Thumb movs r0, #1; bx lr
     for a, ws in AP_STUBS.items():
         c.mu.mem_write(a, b''.join(struct.pack('<I', int(w, 16)) for w in ws))
     c.put(FR_WORD, fr)
@@ -1089,8 +1093,10 @@ class Build(unittest.TestCase):
         # 0x100 of state reserve and the slot code (the budget was 288 B short; the page edit itself is counted below)
         # 0.0.17test + 1 KiB: the guarded text posts and SLM_Again (menu/slm_runtime.h slm_text_room .. slm_again,
         # ~0.8 KiB; the budget was 772 B short)
+        # 0.1.2test + 1 KiB: the QR restore keeps what UIC drew (qr_uic_rect's ring union, qr_square's fresh test; +344 B,
+        # the budget was 276 B short)
         import slm_lv_page
-        self.assertLess(info['bytes'], 128 * 1024 + 0x800 + 0x5800 + 0x800 + 0x400 + 0x400 + 0x400 + len(slm_page.build())
+        self.assertLess(info['bytes'], 128 * 1024 + 0x800 + 0x5800 + 0x800 + 0x400 + 0x400 + 0x400 + 0x400 + len(slm_page.build())
                         + len(slm_page.pack()) + len(slm_lv_page.build()))
         self.assertLessEqual(info['state_off'] + BS.STATE_RESERVE, info['dma_off'])
         self.assertEqual(info['code_off'] % 8, 0)                      # the image (and its tables) 8-aligned
@@ -1541,14 +1547,34 @@ class QRScreen:
         for b in range(3):
             self.put_buf(b, self.G)
             self.uic_record(b, 2, (0, 0, 1024, 682))
-        self.dirty = [[(0, 0, 1024, 682)] for _ in range(3)]
+        self.pending = []
+        self.tick = False          # True: a 1-px change at (0, 0) every cycle (the live view's blinking field, EmuFP F6 /
+                                   # emu.settle): UIC renders every cycle, so every buffer comes up in turn
         self.last_vars = c.vars.copy()
         self.commits = 0
 
+    REC0, RING = 0xC37B7048 + 0x18, 3
+
     def uic_record(self, b, mode, rect):
-        r = 0xC37B7048 + 0x18 + 0x20 * b
-        self.c.mu.mem_write(r, struct.pack('<7I', 0, self.FB + self.BUF * b,
-                                         *[v & 0xFFFFFFFF for v in rect], mode))
+        """Buffer b's record as C0561198 leaves it (EmuFP 2026-12-01 read 0xC37B7060..: three 0x20-byte records,
+        +4 base, +8 x, +0xC y, +0x10 w, +0x14 h, +0x18 mode, +0x1C the previous buffer's record; [0xC37B7054] = 3).
+        rect = this buffer's NEW changes; UIC draws the union of the three records' rects (FUN_c05615e0)."""
+        r = self.REC0 + 0x20 * b
+        self.c.mu.mem_write(r, struct.pack('<8I', 0, self.FB + self.BUF * b, *[v & 0xFFFFFFFF for v in rect], mode,
+                                           self.REC0 + 0x20 * ((b - 1) % self.RING)))
+        self.c.put(0xC37B7048 + 0xC, self.RING)
+
+    def drawn_rect(self):
+        """the union of the three records' rects (w, h > 0): what UIC repaints in the buffer it renders"""
+        rs = []
+        for b in range(self.RING):
+            x, y, w, h = struct.unpack('<4i', bytes(self.c.mu.mem_read(self.REC0 + 0x20 * b + 8, 16)))
+            if w > 0 and h > 0:
+                rs.append((x, y, w, h))
+        if not rs:
+            return None
+        x, y = min(r[0] for r in rs), min(r[1] for r in rs)
+        return (x, y, max(r[0] + r[2] for r in rs) - x, max(r[1] + r[3] for r in rs) - y)
 
     def put_buf(self, b, img, rect=None):
         import numpy as np
@@ -1563,9 +1589,8 @@ class QRScreen:
         import numpy as np
         return np.frombuffer(bytes(self.c.mu.mem_read(self.FB + self.BUF * b, 1024 * 682 * 2)), '<u2').reshape(682, 1024)
 
-    def change(self, rects):                                       # the GUI changed these: every buffer repaints them
-        for d in self.dirty:
-            d.extend(rects)
+    def change(self, rects):                                       # the GUI changed these (since the last render)
+        self.pending.extend(rects)
 
     def tile(self, k, focused):                                # the focused tile: darker inside, the box (live6 2693)
         x, y = TILE_X(k), TILE_Y(k)
@@ -1606,16 +1631,19 @@ class QRScreen:
             self.last_vars = self.c.vars.copy()
         self.observers(0, self.DESC + 0x40 * 3)
         b = (self.front + 1) % 3
-        rects = self.dirty[b]
+        if self.tick and mode != 1:
+            self.pending.append((0, 0, 1, 1))
+        rects = list(self.pending)
         rect = (0, 0, 0, 0)
         if rects:
             x=min(r[0] for r in rects); y=min(r[1] for r in rects)
             rect=(x,y,max(r[0]+r[2] for r in rects)-x,max(r[1]+r[3] for r in rects)-y)
         self.uic_record(b, mode, rect)
-        rendered = mode != 1 and bool(rects)
+        drawn = self.drawn_rect() if mode != 1 else None
+        rendered = drawn is not None and bool(rects)
         if rendered:
-            for r in rects: self.put_buf(b, self.G, r)
-            self.dirty[b] = []
+            self.put_buf(b, self.G, drawn)
+            self.pending = []
         qr = self.observers(2, self.DESC + 0x40 * b)
         if rendered or qr:
             self.front = b
@@ -1720,7 +1748,7 @@ class QR(unittest.TestCase):
     def test_updates_across_rotating_buffers_then_restores_submenu(self):
         """Change the payload twice before all buffers have rotated: restore each one's own QR version."""
         import numpy as np
-        c = boot(qr_force=0); lcd = QRScreen(c); c.guid(FMT_ID)
+        c = boot(qr_force=0); lcd = QRScreen(c); lcd.tick = True; c.guid(FMT_ID)
         for _ in range(3): lcd.cycle()
         old = c.cstr(qr_info(c)['url'], 96)
         for _ in range(2):
@@ -1741,6 +1769,45 @@ class QR(unittest.TestCase):
         press(c, 5, 0)                                   # return to main QS, no AEL on QR
         self.assertEqual(qr_info(c)['on'], 1)
         self.assertTrue((lcd.cycle() != lcd.G).any())
+
+    def test_sub_qs_drawing_under_the_code_survives_the_restore(self):
+        """0.1.2test (EmuFP 2026-12-01, QS-Share notes/SUBQS_STOCK_RETURN.md): the sub-QS puts another tile where the code
+        was (RECIPE sub-QS: 'ISP VBIN / 1'), drawn by UIC in the same cycle the observer puts its shadow back.  UIC's white
+        and black pixels there equal the code's own colours -- every buffer must end as UIC drew it (<= 0.1.1test: the
+        stale shadow came back on every UIC pixel of the code's colour: black holes in the text)."""
+        import numpy as np
+        c = boot(qr_force=0); lcd = QRScreen(c); lcd.tick = True; c.guid(FMT_ID)
+        for _ in range(3): lcd.cycle()
+        i = qr_info(c); x, y, n = i['x0'], i['y0'], i['side']
+        rng = np.random.RandomState(3)
+        press(c, 5, 1)                                   # DC sub-QS, without any layout load: the panel redrawn
+        lcd.G[y:y + n, x:x + n] = np.where(rng.rand(n, n) < 0.5, 0xFFFF, 0xF000)   # the new tile, in the code's colours
+        for _ in range(4): lcd.cycle()
+        self.assertEqual(qr_info(c)['nbuf'], 0)
+        for b in range(3):
+            self.assertEqual(int((lcd.get_buf(b) != lcd.G).sum()), 0, b)
+
+    def test_sub_qs_restore_where_the_change_was_drawn_in_another_buffer(self):
+        """0.1.2test: UIC's record rect is only the newest change; the buffer it renders gets the union of the ring's
+        records (FUN_c05615e0).  The code is in one buffer only (nothing else changed since it was drawn); the sub-QS
+        panel is drawn first into a buffer without the code, and the code's buffer comes up later with only a 1-px
+        change of its own -- UIC still repaints the panel there (the union), and the observer must leave it.  (EmuFP
+        2026-12-01: the own rect alone left the 462 hole pixels.)"""
+        import numpy as np
+        c = boot(qr_force=0); lcd = QRScreen(c); c.guid(FMT_ID)
+        for _ in range(3): lcd.cycle()                   # the initial full records: rendered once, then idle
+        i = qr_info(c); x, y, n = i['x0'], i['y0'], i['side']
+        self.assertEqual(i['nbuf'], 1)
+        rng = np.random.RandomState(5)
+        press(c, 5, 1)                                   # the sub-QS: its panel goes to the next buffer (no code there)
+        lcd.G[y:y + n, x:x + n] = np.where(rng.rand(n, n) < 0.5, 0xFFFF, 0xF000)
+        lcd.cycle()
+        self.assertEqual(qr_info(c)['nbuf'], 1)          # not restored yet: that buffer never held the code
+        lcd.tick = True
+        for _ in range(4): lcd.cycle()
+        self.assertEqual(qr_info(c)['nbuf'], 0)
+        for b in range(3):
+            self.assertEqual(int((lcd.get_buf(b) != lcd.G).sum()), 0, b)
 
     def test_native_owner_and_absent_tile_prevent_paint(self):
         """Text preparation on a non-QS page must not paint QR over liveview or menus."""
@@ -1860,7 +1927,7 @@ class QR(unittest.TestCase):
         while shown, and after a hide every presented frame = the GUI's own picture (no leftover in any buffer)."""
         import numpy as np
         c = boot(qr_force=0)
-        lcd = QRScreen(c)
+        lcd = QRScreen(c); lcd.tick = True
         c.guid(QR_ID)
         lcd.focus(5)
         # The QR is shown by opening QS, without AEL.
