@@ -868,10 +868,11 @@ static u32 lvb_fnv(const u8 *p, u32 n) { u32 h = 2166136261u; for (u32 i = 0; i 
 static int16_t lvb_s16(const u8 *p) { return (int16_t)(p[0] | p[1] << 8); }
 static u32 lvb_u16(const u8 *p) { return (u32)(p[0] | p[1] << 8); }
 static u32 lvb_u32(const u8 *p) { return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24; }
-/* a .JFT header's version (+4) and axis (+60): 1 / 0 (every file before 0.1.6test) -> 1; 2 / 8 -> 8; else 0 (jft.pack) */
+/* a .JFT header's version (+4) and axis (+60): 1 / 0 (every axis-1 file) -> 1; 3 / 8 -> 8 (0.1.7test: with the dark
+ * samples, conv.c CONV_DK); else 0 -- 2 / 8 (0.1.6test's axis-8 files, without them) is stale: converted again (jft.pack) */
 static u32 lvb_jft_ver(const u8 *b) {
     u32 v = lvb_u32(b + 4), a = lvb_u32(b + 60);
-    return v == 1u && !a ? 1u : v == 2u && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;
+    return v == 1u && !a ? 1u : v == 3u && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;
 }
 
 /* \fpSup\LUTDATA\<sha[:8] hex>.JFT into p (>= 36 bytes); dir_only: just the folder.  The sup's own

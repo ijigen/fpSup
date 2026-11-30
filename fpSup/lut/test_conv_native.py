@@ -39,13 +39,14 @@ NHSV, NGREY = 144, 168
 NX = N + NHSV                               # + the 144 HSV samples (conv.c CONV_NX, JFIT v2 / v3's refine)
 NDX, NXW = 3357, 3060                       # jfit.c JF_NDX: the dense extras, the first NXW stock-look weighted
 ND = NX + NDX                               # JFIT v5's dense set (conv.c CONV_ND): the untied refine's samples
+DK = 361                                    # 0.1.7test conv.c CONV_DK: an axis-8 conversion's dark samples (jft.dark_samples)
 # struct conv_work (conv.c), field offsets
-_sizes = [('A', 8 * (NF * NF + NF)), ('xs', 12 * ND), ('want', 12 * ND), ('w', 4 * ND), ('bt', 4 * 3 * 2048),
+_sizes = [('A', 8 * (NF * NF + NF)), ('xs', 12 * (ND + DK)), ('want', 12 * (ND + DK)), ('w', 4 * (ND + DK)), ('bt', 4 * 3 * 2048),
           ('tone', 4 * 3 * 2048), ('chk', 4 * 3 * NCHK), ('chkw', 4 * 3 * NCHK), ('dE', 4 * NCHK), ('m0', 36),
           ('best', 592), ('jft', JFT_FILE), ('chki', 12 * NCHK), ('gx', 12 * NGREY), ('gw', 12 * NGREY),
           ('gy', 12 * NGREY), ('hx', 12 * NHSV), ('alt', 592), ('alt2', 592), ('cost', 12), ('amax', 2 * 3 * 2048),
-          ('prod', 592), ('pw', 592), ('ucost', 12), ('untie', 4), ('knee', 4), ('res', 4 * (3 * N + 123)), ('res2', 4 * (3 * N + 123)),
-          ('u', 4 * 27 * 2048), ('pre', 4 * 5 * N), ('J', 0)]
+          ('prod', 592), ('pw', 592), ('ucost', 12), ('untie', 4), ('knee', 4), ('res', 4 * (3 * (N + DK) + 123)), ('res2', 4 * (3 * (N + DK) + 123)),
+          ('u', 4 * 27 * 2048), ('pre', 4 * 5 * (N + DK)), ('J', 0)]
 JP = 20                                     # struct jfit: n, xs, want, w, base_tone, then P[148] (ARM: 4-byte pointers)
 OFF = {}
 _at = 0
@@ -920,19 +921,22 @@ class WideConvNativeTests(unittest.TestCase):
     cam = ConvNativeTests.cam
     start = ConvNativeTests.start
 
-    def converted(self, name):
+    def converted(self, name, keep=None):
         c = self.cam()
         self.start(c, name); c.run_worker()
         xs = c.floats('xs', 3 * N).reshape(-1, 3); want = c.floats('want', 3 * N).reshape(-1, 3)
+        if keep is not None:
+            keep['xs'] = c.floats('xs', 3 * (N + DK + NHSV)).reshape(-1, 3); keep['w'] = c.floats('w', N + DK + NHSV)
+            keep['want'] = c.floats('want', 3 * (N + DK)).reshape(-1, 3); keep['n'] = c.w(c.conv_area()[0] + OFF['J'])
         c.notify('LC_Key', 90)
         got = [c.files[p] for p in c.files if p.endswith('.JFT') and p.startswith('\\fpSup\\LUTDATA\\') and len(c.files[p]) > 1000]
         self.assertEqual(len(got), 1)
         return xs, want, got[0]
 
-    def test_a_wide_cube_converts_on_the_axis_of_8_into_a_version_2_file(self):
+    def test_a_wide_cube_converts_on_the_axis_of_8_into_a_version_3_file(self):
         from cube import Cube
         xs, want, data = self.converted('W.cube')
-        self.assertEqual(struct.unpack_from('<I', data, 4)[0], 2)
+        self.assertEqual(struct.unpack_from('<I', data, 4)[0], 3)
         self.assertEqual(struct.unpack_from('<I', data, 60)[0], 8)
         self.assertEqual(self.jft.unpack(data)['axis'], 8)
         t = F.make_target(Cube.read(self.cubes['W.cube']), space='rec709', gamma='gamma24', matrix=1)
@@ -945,3 +949,20 @@ class WideConvNativeTests(unittest.TestCase):
         _xs, _want, data = self.converted('H.cube')
         self.assertEqual(struct.unpack_from('<2I', data, 4)[0], 1)
         self.assertEqual(struct.unpack_from('<I', data, 60)[0], 0)
+
+    def test_a_wide_cube_fits_the_dark_samples_too(self):
+        """0.1.7test: after the grey axis, jft.dark_samples (the black point at weight 300, then weight 1) with the cube's
+        target at linear 8 z; the HSV samples after them; an ordinary cube has none (test_an_ordinary_cube_stays_version_1:
+        its layout as before)"""
+        from cube import Cube
+        k = {}
+        self.converted('W.cube', k)
+        d = self.jft.dark_samples()
+        self.assertEqual(len(d), DK)
+        self.assertLess(np.abs(k['xs'][N:N + DK] - d).max(), 1e-9)
+        self.assertEqual(k['w'][N], 300.0); self.assertTrue((k['w'][N + 1:N + DK] == 1).all())
+        self.assertLess(np.abs(k['xs'][N + DK:] - self.jft.hsv_samples()).max(), 1e-6)
+        t = F.make_target(Cube.read(self.cubes['W.cube']), space='rec709', gamma='gamma24', matrix=1)
+        dE = np.linalg.norm(k['want'][N:] - F.lab709(t(8 * d, 100)), axis=1)
+        self.assertLess(dE.max(), 0.5)
+

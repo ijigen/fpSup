@@ -88,7 +88,10 @@ SUPS = {
     # LUT 0.1.6test (2026-11-30, Bei): a cube whose own input range reaches past CMAX (E^-1(top) > 1.067) is converted on
     # the axis z = linear / 8 (.JFT version 2, 8 at +60; others byte-identical); each set holds ten tables T_D (D = 1 .. 8),
     # hook B points the slots at the one for the firmware's own digital gain (RAW_CORR before 1x) and clears the tone key
-    'LUT4': ('LUT', 'LUT', '0.1.6test'),
+    # LUT 0.1.7test (2026-11-30, Bei): an axis-8 conversion also fits the black point (weight 300) and 361 dark samples
+    # (linear <= 0.1: greys, low-saturation colours) -- the fit had lifted the black ~6 codes; axis-8 .JFT version 3
+    # (0.1.6test's version 2 is converted again); axis-1 conversions and files unchanged
+    'LUT4': ('LUT', 'LUT', '0.1.7test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

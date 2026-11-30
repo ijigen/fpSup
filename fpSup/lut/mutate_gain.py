@@ -65,12 +65,20 @@ MUTANTS = {
                              '"   nop\\n"', TABS),
     'borrow-no-fallback':  ('    N = (struct lvb_set *)(void *)lut_borrow(s, a, sizeof(struct lvb_set));\n    if (N) { N->gs.ntab = 1u;',
                             '    N = 0;\n    if (N) { N->gs.ntab = 1u;', TABS),
-    'jft-v2-refused':      ('v == 2u && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;', '0u;', TABS),
+    'jft-v3-refused':      ('v == 3u && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;', '0u;', TABS),
     'render-axis-ignored': ('i32 ax = s->lvb.axis == LVB_AXIS_WIDE ? (i32)LVB_AXIS_WIDE : 1;', 'i32 ax = 1;', WIDE),
     'axis-threshold':      ('return hi > curve(s, (i32)lvb_divq((i64)(LVB_N - 1u) << 20, LVB_WHITE, 0), a->gamma) ? LVB_AXIS_WIDE : 1u;',
                             'return hi > curve(s, (i32)lvb_divq((i64)(LVB_N - 1u) << 20, LVB_WHITE, 0), a->gamma) + (1 << 21) ? LVB_AXIS_WIDE : 1u;', WIDE),
     'fit-axis-not-set':    ('                    s->lvb.axis = lvb_axis(s);\n                    rc = lvb_fit(', '                    rc = lvb_fit(', WIDE),
-    'conv-header-v1':      ('conv_w32(h + 4, wide ? 2u : 1u);', 'conv_w32(h + 4, 1u);', CONV, 'conv.c'),
+    'conv-header-v1':      ('conv_w32(h + 4, wide ? 3u : 1u);', 'conv_w32(h + 4, 1u);', CONV, 'conv.c'),
+    # ---- 0.1.7test
+    'dark-off':            ('u32 dk = s->conv.axis == LVB_AXIS_WIDE ? CONV_DK : 0u,', 'u32 dk = 0u,', CONV, 'conv.c'),
+    'dark-weight-1':       ('C->w[CONV_N + j] = j ? 1.0f : CONV_DK_WB;', 'C->w[CONV_N + j] = 1.0f;', CONV, 'conv.c'),
+    'dark-no-render':      ('        if (rc == OK && dk) rc = lvb_render(s, C->dk, dk);\n', '', CONV, 'conv.c'),
+    'dark-hsv-at-n0':      ('            jf_hsv_samples(C->xs + 3u * n);', '            jf_hsv_samples(C->xs + 3u * CONV_N);', CONV, 'conv.c'),
+    'dark-v1-n':           ('        J->n = C->n; J->iters', '        J->n = CONV_N; J->iters', CONV, 'conv.c'),
+    'jft-v3-written-as-2': ('conv_w32(h + 4, wide ? 3u : 1u);', 'conv_w32(h + 4, wide ? 2u : 1u);', CONV, 'conv.c'),
+    'jft-v2-still-read':   ('v == 3u && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;', '(v == 3u || v == 2u) && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;', TABS),
     'conv-axis-not-set':   ('    s->conv.axis = s->lvb.axis = lvb_axis(s);', '    s->conv.axis = s->lvb.axis = 1u;', CONV, 'conv.c'),
 }
 

@@ -858,16 +858,25 @@ class RangeAxisHostTests(unittest.TestCase):
         d = np.array(jft.DGRID_Q16) / 65536
         self.assertEqual(list(jft.DTHR_Q10), [round(1024 * np.sqrt(d[k] * d[k + 1])) for k in range(9)])
 
-    def test_pack_axis_1_is_todays_header_and_8_is_version_2(self):
+    def test_pack_axis_1_is_todays_header_and_8_is_version_3(self):
         import jft
         hw = dict(shift=0, m2=[512, 0, 0, 512, 0, 0, 512, 0, 0], tone=np.zeros((3, 2048), np.uint16), ycmat=[0] * 7,
                   ceq=[[0] * 24] * 3, ygam=[0] * 18, m1=[512, 0, 0, 512, 0, 0, 512, 0, 0], knee=None)
         key = (b'12345678', 1, 2, 100, 1)
         a, b = jft.pack(key, hw, (1, 2, 3)), jft.pack(key, hw, (1, 2, 3), axis=8)
         self.assertEqual(struct.unpack_from('<I', a, 4)[0], 1); self.assertEqual(struct.unpack_from('<I', a, 60)[0], 0)
-        self.assertEqual(struct.unpack_from('<I', b, 4)[0], 2); self.assertEqual(struct.unpack_from('<I', b, 60)[0], 8)
+        self.assertEqual(struct.unpack_from('<I', b, 4)[0], 3); self.assertEqual(struct.unpack_from('<I', b, 60)[0], 8)
         self.assertEqual(a[64:], b[64:])
         self.assertEqual((jft.unpack(a)['axis'], jft.unpack(b)['axis']), (1, 8))
         bad = bytearray(b); struct.pack_into('<I', bad, 60, 4)
         with self.assertRaises(ValueError):
             jft.unpack(bytes(bad))
+
+    def test_dark_samples_only_on_axis_8_and_the_build_carries_them(self):
+        import jft, build_sup as P
+        d = jft.dark_samples()
+        self.assertEqual(d.shape, (361, 3)); self.assertTrue((d[0] == 0).all())
+        self.assertTrue((d * (1 << 20) == np.round(d * (1 << 20))).all())                   # Q20-exact
+        self.assertLessEqual(d.max() * jft.AXIS_WIDE, 0.1 + 1e-6)                           # linear <= 0.1
+        self.assertEqual(list(jft.dark_weights()[:2]), [300.0, 1.0])
+        self.assertEqual(P.dark_q20(), np.round(d * (1 << 20)).astype('<i4').tobytes())

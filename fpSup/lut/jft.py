@@ -54,7 +54,9 @@ NTONE = 2048
 # linear 8.53), chosen when the cube's own input range reaches past the gamma's value at CMAX (axis_of).  A WIDE file is
 # header version VERSION_WIDE with WIDE at +60; an axis-1 file is the same bytes as before (version 1, +60 = 0).
 AXIS_WIDE = 8
-VERSION_WIDE = 2
+VERSION_WIDE = 3                 # 0.1.7test: the axis-8 conversion takes the dark samples (dark_samples); a version-2 file
+VERSION_WIDE_OLD = 2             # (0.1.6test's, without them) is stale on the camera -- read here for studies only
+DARK_WB = 300.0                  # 0.1.7test: the black point's weight (validation/20261130-black: 10 / 100 / 300)
 WHITE = 1918
 CMAX = (NTONE - 1) / WHITE
 # The ten tables every set holds on the camera (native/lvb.c LVB_NTAB; Bei 2026-11-30: which tables exist, not an
@@ -386,7 +388,7 @@ def unpack(data):
     """-> dict(key, jfit_version, stats, chart, hw).  A file made before JFIT v5 (no m1: m1 = m2, tied) or v6 (no CKNEE:
     knee None) is read too."""
     m, v, hl, total = struct.unpack_from('<4I', data)
-    if m != MAGIC or v not in (VERSION, VERSION_WIDE) or hl != HEADER or total not in (HEADER + PAYLOAD, HEADER + PAYLOAD_V5, HEADER + PAYLOAD_V4) or \
+    if m != MAGIC or v not in (VERSION, VERSION_WIDE, VERSION_WIDE_OLD) or hl != HEADER or total not in (HEADER + PAYLOAD, HEADER + PAYLOAD_V5, HEADER + PAYLOAD_V4) or \
             len(data) not in (total, total + CHART_BYTES):
         raise ValueError('not a JFT1 file')
     chart = read_chart(data, total)
@@ -411,7 +413,7 @@ def unpack(data):
             raise ValueError('JFT CKNEE block')
         knee = [ka, sa, kc, sc, kb, sb, kd, sd] if on else None
     return dict(key=(sha, color, gamma, amount, matrix), jfit_version=jv, stats=(e0 / 100, e1 / 100, e2 / 100), chart=chart,
-                axis=wide or 1,
+                axis=wide or 1, version=v,
                 hw=dict(shift=shift, m2=m2, tone=tone, ycmat=ycmat, ceq=[ceq[:24], ceq[24:48], ceq[48:]], ygam=ygam, m1=m1,
                         knee=knee))
 
@@ -423,6 +425,22 @@ CONV_UNTIE_ITERS = 40           # jf_fit_untied's steps (v5: the untied refine f
 NDX_HSV = 297                   # native/jfit.c JF_NDX_HSV: the dense extras' last (weight 1)
 NHSV = 144                      # native/jfit.c JF_NHSV
 GREY_LEVELS, GREY_TINT = 24, 0.03
+
+
+def dark_samples():
+    """0.1.7test (Bei 2026-11-30, validation/20261130-black 'blk'): what an axis-8 conversion adds after the grey axis --
+    the black point (z = 0, weight DARK_WB), 168 greys at linear 0.001 .. 0.1 (grey_samples x 0.0125 = / 80: 24 levels x 7) and 192
+    low-saturation colours (24 hues x s 0.1 / 0.25 x linear 0.003 / 0.01 / 0.03 / 0.1), weight 1; camera RGB at the
+    axis-8 table position (linear / 8), Q20-rounded: build_sup carries these very values after the greys (conv.c CONV_DK)."""
+    import colorsys
+    cols = [np.array(colorsys.hsv_to_rgb(h / 24, s, 1.0)) * lin / AXIS_WIDE
+            for h in range(24) for s in (.1, .25) for lin in (.003, .01, .03, .1)]
+    x = np.r_[np.zeros((1, 3)), grey_samples() / 80, np.array(cols)]
+    return np.round(x * (1 << 20)) / (1 << 20)
+
+
+def dark_weights():
+    return np.r_[DARK_WB, np.ones(len(dark_samples()) - 1)]
 
 
 def grey_samples():
@@ -570,8 +588,11 @@ def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=
     target = target0 if axis == 1 else (lambda x, s: target0(axis * np.asarray(x, float), s))
     fit = E.fit_lvb(target, amount)
     base = np.r_[E.lvb_samples(), grey_samples()]
+    w = np.sqrt((1 - 2.5 * F.saturation(target(base, 0)) / 8) ** 8)
+    if axis != 1:                                       # 0.1.7test: the black point + the dark greys / colours
+        base = np.r_[base, dark_samples()]; w = np.r_[w, dark_weights()]
     xs = np.r_[base, hsv_samples()]; want = F.lab709(target(xs, amount))
-    w = np.r_[np.sqrt((1 - 2.5 * F.saturation(target(base, 0)) / 8) ** 8), np.ones(NHSV)]
+    w = np.r_[w, np.ones(NHSV)]
     bt = fit['tone'].astype(float) / F.TONE_MAX
     if fit['shift']:
         bt = np.stack([np.interp(np.arange(NTONE) / 2 ** fit['shift'], np.arange(NTONE), bt[k]) for k in range(3)])

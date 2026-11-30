@@ -30,6 +30,13 @@
 #define CONV_GREY     168u                 /* jft.grey_samples: 24 grey levels x (1 + 6 tints), after the checker in the file */
 #define CONV_N        (LVB_S + CONV_GREY)  /* lvb's 11^3 grid, then the grey axis (11-05: the grid's greys too few) */
 #define CONV_NX       (CONV_N + JF_NHSV)   /* + the 144 HSV samples (jfit.c jf_hsv_samples), weight 1: what the fit sees */
+/* 0.1.7test (Bei 2026-11-30, projects/lut-sup/validation/20261130-black 'blk'): an axis-8 conversion has CONV_DK more
+ * after the grey axis, in every stage -- the black point (z 0, weight CONV_DK_WB: the fit lifted the black ~6 codes),
+ * 168 greys at linear 0.001 .. 0.1 and 192 low-saturation colours (weight 1); jft.dark_samples, carried after the greys
+ * (build_sup.dark_q20).  C->n = CONV_N (+ CONV_DK): the HSV samples and the dense set follow it.  Axis 1: as before. */
+#define CONV_DK       361u
+#define CONV_DK_WB    300.0f               /* jft.DARK_WB */
+#define CONV_NMAX     (CONV_N + CONV_DK)
 #define CONV_NF       JF2_NFK              /* A: the untied refine's 148 x 148 + 148 (JFIT v6: + the CKNEE; the earlier stages use
                                             * 131 x 131 + 131 of it) */
 #define CONV_XW       (JF_NDX - JF_NDX_HSV)  /* jf_dense_samples' camera RGB + near-grey ones: the stock-look weight */
@@ -65,7 +72,7 @@ enum { CVE_NONE, CVE_STATE, CVE_TASK, CVE_FIT, CVE_RANGE, CVE_YCMAT, CVE_WRITE, 
 /* borrowed for one conversion (borrow.c, s->b_conv): conv_start .. conv_finish, the worker's alone between */
 struct conv_work {
     double A[CONV_NF * CONV_NF + CONV_NF];  /* first: 8-aligned; jf2_normal's J^T J (lower) + g */
-    float xs[CONV_ND * 3], want[CONV_ND * 3], w[CONV_ND];   /* the first CONV_NX what v1 / the refine fit */
+    float xs[(CONV_ND + CONV_DK) * 3], want[(CONV_ND + CONV_DK) * 3], w[CONV_ND + CONV_DK];   /* the first C->n + 144 what v1 / the refine fit */
     float bt[3 * LVB_N], tone[3 * LVB_N];
     float chk[CONV_CHK * 3], chkw[CONV_CHK * 3], dE[CONV_CHK];
     float m0[9], best[JF_NP];
@@ -80,14 +87,16 @@ struct conv_work {
     float ucost[3]; u32 untie, knee;        /* the packed costs on CONV_ND: v4, untied without the CKNEE, untied with it
                                              * (JFIT v6); untie 1 = an untied one kept, 0 = the v4 one, 2 = (neither untied
                                              * one packed); knee 1 = the one with the CKNEE kept */
-    float res[JF_NRES(CONV_N)], res2[JF_NRES(CONV_N)];   /* jf_fit's work (the v1 stage, CONV_N samples) */
+    float res[JF_NRES(CONV_NMAX)], res2[JF_NRES(CONV_NMAX)];   /* jf_fit's work (the v1 stage, C->n samples) */
     union {
         float pert[27 * LVB_N];             /* jf_fit's work (the v1 stage) */
         i32 dx[JF_NDX][3];                  /* conv_inputs, before: the dense extras, Q20, rendered in place */
     } u;
-    float pre[5 * CONV_N];
+    float pre[5 * CONV_NMAX];
     struct jfit J;
     struct lvb_set scratch;                 /* lvb_fit's output (never shown, never built: no pointer to it anywhere) */
+    i32 dk[CONV_DK][3];                     /* 0.1.7test: the dark samples, rendered in place: their target */
+    u32 n;                                  /* the v1 stage's samples: CONV_N, + CONV_DK on axis 8 */
 };
 /* resident (cfg->conv_off): what the manager reads at any time, and the texts the GUI is handed */
 struct conv_keep {
@@ -274,7 +283,7 @@ static u32 conv_part(u32 it, u32 n, u32 span) {
 static void conv_tick(void *ctx, u32 it) {
     struct lut4_state *s = ctx;
     struct conv_work *C = conv_work(s);
-    u32 v1 = C && C->J.n == CONV_N, un = C && C->J.n == CONV_ND;
+    u32 v1 = C && C->J.n == C->n, un = C && C->J.n == C->n + JF_NHSV + JF_NDX;
     u32 pct = s->conv.base + conv_part(v1 ? it + 1u : it, C ? C->J.iters : 1u, v1 ? CONV_SPAN_V1 : un ? CONV_SPAN_UNTIE : CONV_SPAN_REF);
     if (pct < s->conv.pct) pct = s->conv.pct;                         /* never back */
     s->conv.pct = pct; s->conv.ticks++;
@@ -370,8 +379,8 @@ static int conv_pack(struct lut4_state *s, struct conv_work *C, const float *P) 
     }
     /* the header (jft.pack) */
     u8 *h = C->jft;
-    u32 wide = s->conv.axis == LVB_AXIS_WIDE;            /* 0.1.6test: version 2 + the axis at +60 (jft.pack) */
-    conv_w32(h, JFT_MAGIC); conv_w32(h + 4, wide ? 2u : 1u); conv_w32(h + 8, 64u); conv_w32(h + 12, JFT_BYTES);
+    u32 wide = s->conv.axis == LVB_AXIS_WIDE;            /* version 3 + the axis at +60 (jft.pack; 0.1.7test: 2 was 0.1.6test's) */
+    conv_w32(h, JFT_MAGIC); conv_w32(h + 4, wide ? 3u : 1u); conv_w32(h + 8, 64u); conv_w32(h + 12, JFT_BYTES);
     for (u32 k = 0; k < 8u; k++) h[16 + k] = s->conv.sha[k];
     conv_w32(h + 24, s->conv.color); conv_w32(h + 28, s->conv.gamma); conv_w32(h + 32, s->conv.amount);
     conv_w32(h + 36, s->conv.matrix); conv_w32(h + 40, JFT_JFIT);
@@ -430,7 +439,7 @@ static int conv_choose(struct lut4_state *s, struct conv_work *C) {
  * knee-less ones and the v4 one (jft.untie).  The score and bytes are the kept one's; C->tone best's (the chart after). */
 static int conv_untie(struct lut4_state *s, struct conv_work *C) {
     struct jfit *J = &C->J;
-    J->n = CONV_ND;
+    J->n = C->n + JF_NHSV + JF_NDX;                                  /* CONV_ND (+ CONV_DK) */
     double c0 = jf_packed_cost(J, C->jft + 64u, C->pw, C->tone);
     for (u32 k = 0; k < JF_NP; k++) { C->prod[k] = C->best[k]; J->P[k] = C->best[k]; }
     J->iters = s->conv.iters ? s->conv.iters : CONV_UNTIE_ITERS; J->evals = J->steps = 0;
@@ -472,7 +481,7 @@ static void conv_compute(struct lut4_state *s) {
         q[0] = 0.299f; q[1] = 0.114f; q[2] = -86.0f / 512.0f; q[3] = 0.5f; q[4] = 0.5f; q[5] = -42.0f / 512.0f;
         for (u32 a = 0; a < 24u; a++) { q[6 + a] = 0; q[30 + a] = 1.0f; q[54 + a] = 1.0f; }
         for (u32 i = 0; i < 17u; i++) q[78 + i] = (float)i / 16.0f;
-        J->n = CONV_N; J->iters = s->conv.iters ? s->conv.iters : CONV_ITERS; J->evals = J->steps = 0;
+        J->n = C->n; J->iters = s->conv.iters ? s->conv.iters : CONV_ITERS; J->evals = J->steps = 0;
         s->conv.base = 5u + CONV_SPAN_V1 * start;
         jf_build_tone(J, P); conv_chart(s, C, P);                     /* this start's colours, before its first step */
         C->cost[1u + start] = jf_fit(J);                              /* the ordinary samples and weights alone (JFIT v1) */
@@ -484,7 +493,7 @@ static void conv_compute(struct lut4_state *s) {
         float c = C->cost[1]; C->cost[1] = C->cost[2]; C->cost[2] = c;
     }
     for (u32 k = 0; k < JF_NP; k++) J->P[k] = C->alt[k];
-    J->n = CONV_NX; J->iters = s->conv.iters ? s->conv.iters : CONV_DIRECT_ITERS; J->evals = J->steps = 0;   /* + the 144 HSV */
+    J->n = C->n + JF_NHSV; J->iters = s->conv.iters ? s->conv.iters : CONV_DIRECT_ITERS; J->evals = J->steps = 0;   /* + the 144 HSV */
     s->conv.base = 5u + 2u * CONV_SPAN_V1;
     jf_build_tone(J, J->P); conv_chart(s, C, J->P);                   /* the seed's colours */
     C->cost[0] = jf_fit_direct(J, C->amax, J->iters);
@@ -541,6 +550,7 @@ static int conv_inputs(struct lut4_state *s, struct conv_work *C, struct lvb_fit
     lvb_c2x(s, e);
     s->library->h.active = i;
     s->conv.axis = s->lvb.axis = lvb_axis(s);                     /* 0.1.6test: every render below sees linear = axis z */
+    u32 dk = s->conv.axis == LVB_AXIS_WIDE ? CONV_DK : 0u, n = C->n = CONV_N + dk;   /* 0.1.7test */
     rc = lvb_fit(s, F, &C->scratch);
     if (rc == OK) {
         const i32 *src = (const i32 *)((const u8 *)s->block + s->cfg->chk_off);
@@ -554,23 +564,32 @@ static int conv_inputs(struct lut4_state *s, struct conv_work *C, struct lvb_fit
             s->amount = am;
         }
         if (rc == OK) rc = lvb_render(s, C->gy, CONV_GREY);
+        for (u32 j = 0; rc == OK && j < dk * 3u; j++) {               /* 0.1.7test: the dark samples, their target */
+            i32 v = src[(CONV_CHK + CONV_GREY) * 3u + j];
+            C->dk[j / 3u][j % 3u] = v; C->xs[3u * CONV_N + j] = (float)v / (float)Q;
+        }
+        if (rc == OK && dk) rc = lvb_render(s, C->dk, dk);
+        for (u32 j = 0; rc == OK && j < dk; j++) {
+            jf_rgb_lab((float)C->dk[j][0] / (float)Q, (float)C->dk[j][1] / (float)Q, (float)C->dk[j][2] / (float)Q, C->want + 3 * (CONV_N + j));
+            C->w[CONV_N + j] = j ? 1.0f : CONV_DK_WB;
+        }
         if (rc == OK) {                                               /* the 144 HSV samples: as the fit sees them, */
-            jf_hsv_samples(C->xs + 3u * CONV_N);                      /* and Q20 for the cube's render */
-            for (u32 j = 0; j < JF_NHSV * 3u; j++) C->hx[j / 3u][j % 3u] = conv_round(C->xs[3u * CONV_N + j] * (float)Q);
+            jf_hsv_samples(C->xs + 3u * n);                           /* and Q20 for the cube's render */
+            for (u32 j = 0; j < JF_NHSV * 3u; j++) C->hx[j / 3u][j % 3u] = conv_round(C->xs[3u * n + j] * (float)Q);
             rc = lvb_render(s, C->hx, JF_NHSV);
         }
         if (rc == OK) {                                               /* JFIT v5: the dense extras (Q20-exact floats) -- */
-            float *xd = C->xs + 3u * CONV_NX;                         /* the stock look of the weighted ones, then the */
+            float *xd = C->xs + 3u * (n + JF_NHSV);                   /* the stock look of the weighted ones, then the */
             jf_dense_samples(xd);                                     /* cube's render of all: their weights and targets */
             for (u32 j = 0; j < CONV_XW * 3u; j++) C->u.dx[j / 3u][j % 3u] = conv_round(xd[j] * (float)Q);
             u32 am = s->amount; s->amount = 0;
             rc = lvb_render(s, C->u.dx, CONV_XW);
             s->amount = am;
-            for (u32 j = 0; rc == OK && j < JF_NDX; j++) C->w[CONV_NX + j] = j < CONV_XW ? jf_sqrt((float)lvb_weight(C->u.dx[j]) / 65536.0f) : 1.0f;
+            for (u32 j = 0; rc == OK && j < JF_NDX; j++) C->w[n + JF_NHSV + j] = j < CONV_XW ? jf_sqrt((float)lvb_weight(C->u.dx[j]) / 65536.0f) : 1.0f;
             for (u32 j = 0; rc == OK && j < JF_NDX * 3u; j++) C->u.dx[j / 3u][j % 3u] = conv_round(xd[j] * (float)Q);
             if (rc == OK) rc = lvb_render(s, C->u.dx, JF_NDX);
             for (u32 j = 0; rc == OK && j < JF_NDX; j++)
-                jf_rgb_lab((float)C->u.dx[j][0] / (float)Q, (float)C->u.dx[j][1] / (float)Q, (float)C->u.dx[j][2] / (float)Q, C->want + 3 * (CONV_NX + j));
+                jf_rgb_lab((float)C->u.dx[j][0] / (float)Q, (float)C->u.dx[j][1] / (float)Q, (float)C->u.dx[j][2] / (float)Q, C->want + 3 * (n + JF_NHSV + j));
         }
     }
     s->library->h.active = active;
@@ -583,8 +602,8 @@ static int conv_inputs(struct lut4_state *s, struct conv_work *C, struct lvb_fit
         C->w[j] = jf_sqrt((float)(j < LVB_S ? F->w[j] : lvb_weight(C->gw[j - LVB_S])) / 65536.0f);
     }
     for (u32 j = 0; j < JF_NHSV; j++) {
-        jf_rgb_lab((float)C->hx[j][0] / (float)Q, (float)C->hx[j][1] / (float)Q, (float)C->hx[j][2] / (float)Q, C->want + 3 * (CONV_N + j));
-        C->w[CONV_N + j] = 1.0f;
+        jf_rgb_lab((float)C->hx[j][0] / (float)Q, (float)C->hx[j][1] / (float)Q, (float)C->hx[j][2] / (float)Q, C->want + 3 * (n + j));
+        C->w[n + j] = 1.0f;
     }
     for (u32 j = 0; j < CONV_CHK; j++)
         jf_rgb_lab((float)C->chki[j][0] / (float)Q, (float)C->chki[j][1] / (float)Q, (float)C->chki[j][2] / (float)Q, C->chkw + 3 * j);
