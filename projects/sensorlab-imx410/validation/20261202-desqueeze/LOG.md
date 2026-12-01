@@ -55,5 +55,12 @@ Bei 12-01／12-02：
   要修得逆向 UIC 在一個 GUI cycle 內處理「id 改變的重播」與 appVariableChangeEvent 的順序／字串快取（相關：R28、R29、P9）。
 - 工具：`test_qs_page.mutate()` 也加了「沒變異的全套先要綠」（同 test_slqs）。
 
+## 舊版也一樣（12-02 晚，Bei：「DC RES RECIPE 不都有子QS嗎？」）
+- `emu/subqs_dc_change_return.json`（只走 DC 子 QS：改 WIDTH→AEL 回來→關→重開），卡是 `cards/bei-014`（QS-Share 0.0.14test＋Sensor Lab 0.0.19test）、`bei-v114`（0.1.4＋0.0.19）、`bei-v116`（0.1.6＋0.1.2）的複本。
+  **三版在模擬器回來都疊字**（FORMAT／DC、WIDTH 疊在 DC 圖示、RATIO／FPS），關掉重開都乾淨：`emu/ver/sheet-0014-0104-0106.png`（列＝版本，欄＝子 QS、改值、回來、重開）。
+- 相機上：11-30 只做了「進 DC 子 QS 再回來」（沒改值，乾淨）；Bei 這幾版在相機上用過子 QS 改值（Sensor Lab 記錄有改過），沒回報疊字。
+- 所以這很可能**只在模擬器**。可能的差別（推論，未驗）：模擬器卡用 `--emu-no-lv`，改值後不重啟 LV；相機上改 DC 會 commit、重啟 LV，可能整頁重畫。GUI cycle 時序也不同（33 ms 固定）。
+- 教訓：模擬器量到的 UI 問題，先拿**相機上用過的舊版**跑同一情境；舊版也有、Bei 沒看過 → 先問 Bei 相機上有沒有，再追。這一下午的五個修法都是追模擬器的現象。
+
 ## 沒測
 相機；LCD 上實際的框（含 AUTO／CUSTOM 的待機 AF 視窗，H_AFBOX 只處理左右黑邊）；錄影中；HDMI；QS 編輯器裡選 DSQ 的流程（模擬器是直接改記錄）；比 1:1 窄或比 4.49:1 寬的框；轉盤方向與階數在相機上。

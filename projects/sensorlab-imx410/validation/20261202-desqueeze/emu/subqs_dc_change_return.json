@@ -1,0 +1,87 @@
+{
+ "card": "cards/bei-v117dsq",
+ "mode": "CINE",
+ "env": {
+  "EMUFP_SAVE_AREA_IMAGE": "private/camera-savearea-20261130.bin"
+ },
+ "note": "DC-only: change WIDTH in the DC sub-QS, AEL back. For comparing QS-Share versions (0.0.14 / 0.1.4 / 0.1.6) on the sub-QS residue. No baseline.",
+ "steps": [
+  {
+   "key": "QS",
+   "change_wait": 20
+  },
+  {
+   "expect": {
+    "screen": "QS_CINE"
+   },
+   "within": 8
+  },
+  {
+   "shot": "open"
+  },
+  {
+   "keys": [
+    "DOWN",
+    "RIGHT",
+    "RIGHT",
+    "UP",
+    "LEFT"
+   ]
+  },
+  {
+   "expect": {
+    "QS_QSMode": 49
+   }
+  },
+  {
+   "key": "AEL"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 65
+   }
+  },
+  {
+   "shot": "dc-sub"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "key": "RDIAL+"
+  },
+  {
+   "shot": "dc-chg"
+  },
+  {
+   "key": "AEL"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 49
+   }
+  },
+  {
+   "shot": "dc-back"
+  },
+  {
+   "key": "QS"
+  },
+  {
+   "expect": {
+    "screen": "LV_CINE_MEDIUM"
+   }
+  },
+  {
+   "key": "QS"
+  },
+  {
+   "expect": {
+    "screen": "QS_CINE"
+   }
+  },
+  {
+   "shot": "reopen"
+  }
+ ]
+}
