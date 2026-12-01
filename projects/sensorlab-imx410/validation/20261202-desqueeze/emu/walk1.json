@@ -1,0 +1,6 @@
+[["open", []], ["t7", ["DOWN", "RIGHT", "RIGHT"]],
+ ["A-sub", ["AEL"]], ["A-back", ["AEL"]],
+ ["B-sub", ["AEL", "RIGHT"]], ["B-back", ["AEL"]],
+ ["D-sub-w", ["AEL", "RIGHT"]], ["D-f+", ["FDIAL+"]], ["D-f-", ["FDIAL-"]], ["D-f-2", ["FDIAL-"]], ["D-r+", ["RDIAL+"]], ["D-r-", ["RDIAL-"]],
+ ["D-back", ["LEFT", "AEL"]],
+ ["C-dc", ["UP", "LEFT", "LEFT", "LEFT", "LEFT", "RIGHT"]], ["C-sub", ["AEL"]], ["C-back", ["AEL"]]]

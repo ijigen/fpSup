@@ -630,9 +630,10 @@ test('DESQUEEZE (12-01 web proposal): OFF = raster shape, AUTO = sensor crop sha
   assert.deepEqual(b.value('DSQ.opts().map(o => o.l)'), ['OFF', 'AUTO']);
   assert.equal(b.run('DSQ.sel()'), 1);
   b.run("act('f+');"); assert.equal(b.run('S.dsq'), 'auto', 'stops at the end');
-  // AEL: the sub-QS DESQUEEZE + WIDTH + HEIGHT, focus on WIDTH, entering changes nothing
+  // AEL: the sub-QS DESQUEEZE + WIDTH + HEIGHT, focus on DESQUEEZE (as DC / RES), entering changes nothing
   b.run("act('ael');");
-  assert.equal(b.run('S.sub'), 'dsq'); assert.equal(b.run('layout()[S.focus].t'), 'WIDTH'); assert.equal(b.run('S.dsq'), 'auto');
+  assert.equal(b.run('S.sub'), 'dsq'); assert.equal(b.run('layout()[S.focus].t'), 'DESQUEEZE'); assert.equal(b.run('S.dsq'), 'auto');
+  b.run("act('right');"); assert.equal(b.run('layout()[S.focus].t'), 'WIDTH');
   assert.deepEqual(b.value('layout().filter(Boolean).map(f => f.t)'), ['DESQUEEZE', 'WIDTH', 'HEIGHT']);
   // whole numbers (Bei 12-01): AUTO's shape 1.794 starts as 16 : 9; front 1, rear 10
   assert.equal(b.run('layout()[1].v()'), '16'); assert.equal(b.run('layout()[2].v()'), '9');
@@ -656,7 +657,7 @@ test('DESQUEEZE (12-01 web proposal): OFF = raster shape, AUTO = sensor crop sha
   assert.equal(b.run('ratioText(2.39)'), '2.39:1');
   assert.equal(b.run('ratioText(2.4)'), '2.40:1', 'no odd whole numbers (12:5) in the label');
   assert.equal(b.run('ratioText(6048 / 3402)'), '16:9');
-  b.run("act('ael'); act('f+');");
+  b.run("act('ael'); act('right'); act('f+');");
   assert.equal(b.run('S.dsqW'), 17); assert.equal(b.run('S.dsqH'), 9, 'from OFF the first step also starts from AUTO');
   b.run("act('menu');");
   b.run("S.dsq = 'ratio'; S.dsqW = 1; S.dsqH = 2; render();");      // tall: fits the height

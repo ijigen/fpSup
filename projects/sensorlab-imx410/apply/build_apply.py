@@ -180,6 +180,21 @@ int apc_build_host(const uint32_t *a, struct apc_work *w, struct apc_out *o)
                      a[11], a[12], a[13], w, o);
 }
 unsigned apc_f32_host(uint64_t n, uint64_t d) { return apc_f32(n, d); }
+/* 0.1.3test DESQUEEZE: apc_build, then apc_desqueeze (the commit's order); r[16] = rc, rec, box, asp, is169, ds_on, ds[4],
+ * dng rate, det_h */
+void apc_dsq_host(const uint32_t *a, unsigned mode, unsigned dw, unsigned dh, uint32_t *r)
+{
+    static struct apc_work w;
+    static struct apc_out o;
+    int rc = apc_build(a[0], a[1], a[2], a[3], (int32_t)a[4], (int32_t)a[5], (int32_t)a[6], a[7], a[8], a[9], a[10],
+                       a[11], a[12], a[13], &w, &o);
+    r[0] = (uint32_t)rc;
+    if (rc) return;
+    apc_desqueeze(&o, mode, dw, dh);
+    r[1] = o.rec_w; r[2] = o.rec_h; r[3] = o.box_w; r[4] = o.box_h; r[5] = o.asp_n; r[6] = o.asp_d; r[7] = o.is169;
+    r[8] = o.ds_on; r[9] = o.ds[0]; r[10] = o.ds[1]; r[11] = o.ds[2]; r[12] = o.ds[3]; r[13] = o.dng_n; r[14] = o.dng_d;
+    r[15] = o.det_h;
+}
 unsigned apc_carrier_host(unsigned n, unsigned d) { return apc_carrier(n, d)->en; }
 unsigned apc_gate_host(unsigned a, unsigned b, unsigned c, unsigned d, unsigned e, unsigned f) { return apc_standby_ok(a, b, c, d, e, f); }
 unsigned apc_route_host(unsigned a, unsigned b, unsigned c, unsigned d, unsigned e, unsigned f) { return apc_route_ok(a, b, c, d, e, f); }

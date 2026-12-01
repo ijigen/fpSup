@@ -21,9 +21,10 @@
 #define SENSORLAB_AP_H
 #include <stdint.h>
 
-#define AP_ABI          3u               /* 2: event commit (no ap_tick), the standby flag; 3 (v0.7.26test):
+#define AP_ABI          4u               /* 2: event commit (no ap_tick), the standby flag; 3 (v0.7.26test):
                                             struct ap_status + the first-frame counters (38 words; v0.7.28test 41; v0.7.29test 43);
-                                            v0.7.27test: no drop / repair, the counters are now checks only */
+                                            v0.7.27test: no drop / repair, the counters are now checks only;
+                                            4 (0.1.3test): struct ap_sel + dsq, dsq_w, dsq_h (DESQUEEZE) */
 
 struct sl_svc;
 
@@ -40,7 +41,12 @@ struct ap_sel {
     uint32_t standby;                    /* 1: the standby LV runs our readout too (Bei 2026-10-29; gated, §12.2);
                                             0: refused (AP_E_STANDBY), v0.7.2test: CinemaDNG standby IS the record
                                             route (TAB3), so a stock standby would switch readout at REC start */
+    uint32_t dsq, dsq_w, dsq_h;          /* 0.1.3test DESQUEEZE (Bei 12-02, the LCD only): the live view's display aspect.
+                                            AP_DSQ_OFF = the record's raster (as before), AP_DSQ_AUTO = raster x the DNG
+                                            DefaultScale (the physical shape), AP_DSQ_RATIO = dsq_w : dsq_h.
+                                            The DNG, its DefaultScale and playback never change with it. */
 };
+enum { AP_DSQ_OFF = 0, AP_DSQ_AUTO = 1, AP_DSQ_RATIO = 2 };
 
 enum {
     AP_OK = 0, AP_IDLE = 1, AP_PENDING = 2,

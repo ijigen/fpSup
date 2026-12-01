@@ -870,8 +870,7 @@ function act(k) {
     if (S.fine && !S.sub) fineExit();             // AEL again: the tuned rate joins the list
     else if (S.sub) closeSub();
     else if (f === FPS) { if (quals()) { S.fine = true; S.fpsCustom = null; } }   // in place (Bei 11-07); entering drops the old tuned rate
-    else if (f && f.more) { S.sub = f.more; S.focus = 0;
-      if (f === DSQ) S.focus = 1; }   // DESQUEEZE: straight to WIDTH
+    else if (f && f.more) { S.sub = f.more; S.focus = 0; }   // DESQUEEZE too (12-02: as DC / RES, the camera's sub-QS)
   } else if (k === 'fpscustom') {                 // the menu's FPS CUSTOM: the FPS sub-QS, focus on FINE (on the camera via the menu)
     if (S.fine) fineExit();
     if (S.sub) closeSub();

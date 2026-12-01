@@ -54,7 +54,8 @@ SUPS = {
     # SL41 0.1.1test (2026-11-30, MOV v1, commit 32d6a61aa): froze the camera at MOV REC start (Bei 12-01); reverted, never
     # reuse 0.1.0test / 0.1.1test.  Bei 12-01: no MOV for now -- back to 0.0.19test (byte-identical, c226023e).
     # SL41 0.1.2test (2026-12-01, on 0.0.19test; QS-Share notes/SUBQS_STOCK_RETURN.md): the QR observer leaves what UIC drew this cycle (its own record rect) when it puts the shadow back -- no QR residue in the sub-QS tile
-    'SL41': ('Sensor Lab-IMX410', 'SensorLab-IMX410', '0.1.2test'),
+    # SL41 0.1.3test (2026-12-02, Bei 12-01/02): DESQUEEZE QS function (OFF / AUTO / CUSTOM WIDTH : HEIGHT in its sub-QS) -- the live view's display shape only; DNG, DefaultScale and playback unchanged; settings record SLQ2 v3 (v2 still loads, DESQUEEZE OFF)
+    'SL41': ('Sensor Lab-IMX410', 'SensorLab-IMX410', '0.1.3test'),
     # QSCT 0.0.4test (2026-11-24): a tile text the GUI would drop (its 0x400-byte pending-text arena full: the FPS value
     #   at the first QS open after boot) is held back and posted again; no blank posts at the first layout.  API 9.
     # QSCT 0.0.5test (2026-11-25): its tile texts leave half of the GUI's 0x400-byte pending-text arena to whoever posts after them in the cycle (stock, other sups)

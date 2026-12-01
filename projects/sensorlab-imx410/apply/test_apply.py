@@ -156,7 +156,7 @@ def recipe(dcw, dch, rw, rh, merge, ad_bits, fps=Fraction(2997, 100), hbin=1, vb
 V1 = (2016, 1346)                         # OG 2K: the RES list's 6048/3 entry (see APPLY_DESIGN §11.1)
 V1_ARGS = (6048, 4040) + V1 + ('2x3', 12)
 ALT_ARGS = (6048, 4040, 3024, 2020, '2x2', 12)              # OG 3K 12b 2x2 (OG 3K has no 2x3)
-SEL_FIELDS = 'valid fmt dcw dch rw rh key hbin vbin hm vmax fps_n fps_d kh kv km standby'.split()
+SEL_FIELDS = 'valid fmt dcw dch rw rh key hbin vbin hm vmax fps_n fps_d kh kv km standby dsq dsq_w dsq_h'.split()
 STATUS_KEYS = ('bytes abi armed active cur mode_id pid result detail commits refusals lv_reloads owed picks lookups '
                'canvases recrates standby_picks carrier carrier_sets fast commit_us gated blacks '
                'defc defc_builds defc_skips defc_loads defc_last '
@@ -164,10 +164,10 @@ STATUS_KEYS = ('bytes abi armed active cur mode_id pid result detail commits ref
                'resync_calls resync_skips resync_us resync_seen resync_ours rec_bits low_picks').split()
 
 
-def sel_bytes(sel, valid=1, fmt=0, kh=1, kv=1, km=0, standby=1, abi=None, **over):
-    d = dict(sel, valid=valid, fmt=fmt, kh=kh, kv=kv, km=km, standby=standby)
+def sel_bytes(sel, valid=1, fmt=0, kh=1, kv=1, km=0, standby=1, abi=None, dsq=0, dsq_w=0, dsq_h=0, **over):
+    d = dict(sel, valid=valid, fmt=fmt, kh=kh, kv=kv, km=km, standby=standby, dsq=dsq, dsq_w=dsq_w, dsq_h=dsq_h)
     d.update(over)
-    return struct.pack('<19I', 19 * 4, AP_ABI if abi is None else abi, *[d[k] & 0xFFFFFFFF for k in SEL_FIELDS])
+    return struct.pack('<22I', 22 * 4, AP_ABI if abi is None else abi, *[d[k] & 0xFFFFFFFF for k in SEL_FIELDS])
 
 
 def carrier_of(fps):
@@ -430,7 +430,7 @@ class SourceTests(unittest.TestCase):
             self.assertTrue(funcs[f] & 1, f)
         cam = Cam()
         self.assertLessEqual(cam.fn('ap_sizes_t', 0), AP_MEM)
-        self.assertEqual(cam.fn('ap_sizes_t', 4), 19 * 4)
+        self.assertEqual(cam.fn('ap_sizes_t', 4), 22 * 4)
         self.assertEqual(cam.fn('ap_sizes_t', 7) % 8, 0)
 
 
@@ -1200,6 +1200,73 @@ class DcSweepTests(unittest.TestCase):
         n, bad = self.sweep()
         self.assertGreater(n, 1500)
         self.assertEqual(bad[:10], [], f'{len(bad)} of {n} cells')
+
+
+class DesqueezeTests(unittest.TestCase):
+    """0.1.3test DESQUEEZE (Bei 12-02: the LCD only): apc_desqueeze after apc_build, on every QS recipe of the six DC
+    presets x their RES lists.  OFF = the box apc_build gives (the raster); AUTO = the raster x the DNG DefaultScale
+    (no tag: the raster); RATIO = W : H; bounds 1:3 .. 5:1.  The DNG (DefaultScale, FrameRate) never changes."""
+
+    def run_all(self, mode, dw=0, dh=0):
+        sys.path.insert(0, str(HERE.parent / 'qs'))
+        import slqs_ref as R
+        lib = BA.host()
+        lib.core_key_index.argtypes = [ctypes.c_char_p]
+        out = []
+        for _, W, H in R.DCS:
+            for it in R.res_list(W, H):
+                for c in Q.qualities(W, H, it['w'], it['h'], None, 0.02, Q.VMARGIN)[:3]:
+                    hm = Q.hmax_of(c)
+                    lo, _, _ = Q.vmax_range(c)
+                    fps = Fraction(15)
+                    v = max(lo, -(-CLK * fps.denominator // (hm * fps.numerator)))
+                    if v > 16384:
+                        continue
+                    key = lib.core_key_index(c['readout'][0].encode())
+                    args = (ctypes.c_uint32 * 14)(W, H, it['w'], it['h'], key, c['hbin'], c['vbin'], hm, v, 15, 1, 2, 3, 1)
+                    r = (ctypes.c_uint32 * 16)()
+                    lib.apc_dsq_host(args, mode, dw, dh, r)
+                    if r[0]:
+                        continue
+                    out.append(((W, H, it['w'], it['h'], c['readout_id'], c['hbin'], c['vbin']), list(r)))
+        return out
+
+    def box_aspect(self, r):
+        return r[3] / r[4]
+
+    def test_off_auto_ratio(self):
+        off, auto, cin = self.run_all(0), self.run_all(1), self.run_all(2, 21, 9)
+        self.assertEqual([k for k, _ in off], [k for k, _ in auto])
+        self.assertGreater(len(off), 100)
+        aniso = 0
+        for (k, o), (_, a), (_, c) in zip(off, auto, cin):
+            self.assertEqual(o[8:15], a[8:15], ('the DNG fields never follow DESQUEEZE', k))
+            self.assertEqual(o[8:15], c[8:15], k)
+            raster = o[1] / o[2]
+            # OFF: the raster's shape, as before 0.1.3test (apc_box's own rules: 3:2 snap, 16-px pillarbox)
+            self.assertLess(abs(self.box_aspect(o) / raster - 1), 0.02, k)
+            if o[8]:
+                aniso += 1
+                phys = raster * (o[9] / o[10]) / (o[11] / o[12])
+                if 1 / 3 <= phys <= 5:
+                    self.assertLess(abs(self.box_aspect(a) / phys - 1), 0.02, ('AUTO = raster x DefaultScale', k, a[3:5]))
+            else:
+                self.assertEqual(o[3:8], a[3:8], ('square pixels: AUTO = OFF', k))
+            self.assertLess(abs(self.box_aspect(c) / (21 / 9) - 1), 0.01, ('RATIO 21:9', k, c[3:5]))
+            self.assertTrue(c[3] <= 1620 and c[4] <= 1080, k)
+        self.assertGreater(aniso, 10, 'the sweep reaches recipes with a DefaultScale')
+
+    def test_bounds(self):
+        for dw, dh, lo, hi in ((1, 99, 1 / 3, 0.34), (99, 1, 4.9, 5.0), (1, 2, 0.49, 0.51), (0, 9, None, None),
+                               (100, 9, None, None)):
+            for k, r in self.run_all(2, dw, dh)[:20]:
+                if lo is None:                                       # out of 1..99: the raster (OFF)
+                    off = dict(self.run_all(0)[:20])[k]
+                    self.assertEqual(r[3:8], off[3:8], (dw, dh, k))
+                    continue
+                a = self.box_aspect(r)
+                self.assertTrue(lo - 0.02 <= a <= hi + 0.02, (dw, dh, k, r[3:5], a))
+                self.assertTrue(r[3] >= 320 and r[4] >= 320, (dw, dh, k, r[3:5]))
 
 
 class RouteSweepTests(unittest.TestCase):
@@ -3202,6 +3269,8 @@ MUTANTS = [
     ('ap_calc.c', 'if (w->spec.bits == 14 && !(w->spec.zh == 1024 && w->spec.zv == 1024 && w->spec.hbin == 1 && w->spec.vbin == 1))', 'if (w->spec.bits == 14 && !(w->spec.hbin == 1 && w->spec.vbin == 1))', 'CalcTests'),
     ('ap.c', 'u32 n = (A->cur & 1u) ^ 1u;', 'u32 n = 0;', 'TransactionTests'),
     ('ap.c', 'if (rc) { ap_to_stock(A); return ap_finish(A, rc, o->detail); }', 'if (rc) return ap_finish(A, rc, o->detail);', 'TransactionTests'),
+    ('ap_calc.c', 'if (!o->ds_on) return;', 'return;', 'DesqueezeTests'),   # 0.1.3test: AUTO keeps the raster's box
+    ('ap_calc.c', 'if (1000u * an < APC_DSQ_LO * ad)', 'if (0)', 'DesqueezeTests'),   # 0.1.3test: no 1:3 bound
     ('ap.c', 'A->owed = !ap_same(&A->want, &A->have) ||', 'A->owed = 1 ||', 'TransactionTests'),
     ('ap.c', 'u32 again = A->seq != seq && !ap_same(&A->want, &A->have) && rc != AP_PENDING;', 'u32 again = 0u * seq;', 'TransactionTests'),
     ('ap.c', 'u32 mine = A->owed && !A->in_commit;\n    if (mine) A->in_commit = 1;\n    u32 owed', 'u32 mine = A->owed;\n    if (mine) A->in_commit = 1;\n    u32 owed', 'TransactionTests'),
