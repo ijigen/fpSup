@@ -625,30 +625,34 @@ test('DESQUEEZE (12-01 web proposal): OFF = raster shape, AUTO = sensor crop sha
   assert.ok(Math.abs(phys - (2016 * 6048 / 2016) / (1124 * 3402 / 1134)) < 1e-9);
   assert.ok(Math.abs(auto.w / auto.h - phys) < 1e-9);
   assert.ok(auto.w <= 1024 + 1e-9 && auto.h <= 682 + 1e-9);
-  // footer like RES (Bei 12-01): OFF, AUTO, the presets; no CUSTOM entry
+  // Bei 12-01: the footer lists only OFF and AUTO
   b.run('S.focus = 7; render();');
-  assert.deepEqual(b.value('DSQ.opts().map(o => o.l)'), ['OFF', 'AUTO', '1.33', '1.50', '1.78', '1.85', '2.00', '2.20', '2.39', '2.76']);
+  assert.deepEqual(b.value('DSQ.opts().map(o => o.l)'), ['OFF', 'AUTO']);
   assert.equal(b.run('DSQ.sel()'), 1);
-  b.run("act('f+');"); assert.equal(b.run('DSQ.v()'), '1.33'); assert.equal(b.run('S.dsqRatio'), 1.33);
-  // AEL: the sub-QS, focus on RATIO, nothing changed by entering
+  b.run("act('f+');"); assert.equal(b.run('S.dsq'), 'auto', 'stops at the end');
+  // AEL: the sub-QS DESQUEEZE + WIDTH + HEIGHT, focus on WIDTH, entering changes nothing
   b.run("act('ael');");
-  assert.equal(b.run('S.sub'), 'dsq'); assert.equal(b.run('layout()[S.focus].t'), 'RATIO'); assert.equal(b.run('S.dsqRatio'), 1.33);
-  assert.equal(b.run('layout().filter(Boolean).length'), 2, 'DESQUEEZE + RATIO only');
-  b.run("act('f+'); act('r+');");
-  assert.equal(b.run('S.dsqRatio'), 1.44);
-  assert.equal(b.run('DSQ.v()'), 'CUSTOM', 'a non-preset ratio shows CUSTOM on the tile');
-  assert.equal(b.run('DSQ.sel()'), -1, 'and selects nothing below');
+  assert.equal(b.run('S.sub'), 'dsq'); assert.equal(b.run('layout()[S.focus].t'), 'WIDTH'); assert.equal(b.run('S.dsq'), 'auto');
+  assert.deepEqual(b.value('layout().filter(Boolean).map(f => f.t)'), ['DESQUEEZE', 'WIDTH', 'HEIGHT']);
+  assert.equal(b.run('layout()[1].v()'), String(+phys.toFixed(2)), 'WIDTH starts from AUTO\'s shape, HEIGHT 1');
+  assert.equal(b.run('layout()[2].v()'), '1');
+  b.run("S.dsqW = 16; S.dsqH = 9; S.dsq = 'ratio'; act('r+');");     // rear dial: 0.1
+  assert.equal(b.run('S.dsqW'), 16.1);
+  b.run("act('right'); act('f-');");                                  // HEIGHT, front dial: 0.01
+  assert.equal(b.run('S.dsqH'), 8.99);
+  assert.equal(b.run('DSQ.v()'), 'CUSTOM'); assert.equal(b.run('DSQ.sel()'), -1, 'CUSTOM selects nothing below');
   const cu = b.value('previewGeometry()');
-  assert.ok(Math.abs(cu.w / cu.h - 1.44) < 1e-9);
+  assert.ok(Math.abs(cu.w / cu.h - 16.1 / 8.99) < 1e-9);
   b.run("act('menu');");
   assert.equal(b.run('S.sub'), null); assert.equal(b.run('S.focus'), 7, 'back on the DESQUEEZE tile');
-  b.run("act('f+');"); assert.equal(b.run('DSQ.v()'), '1.50', 'from CUSTOM the dial goes to the next preset');
-  b.run("act('f-'); act('f-');"); assert.equal(b.run('DSQ.v()'), 'AUTO');
-  // RATIO from OFF starts from the shape on screen
-  b.run("act('f-'); act('ael'); act('f+');");
-  assert.equal(b.run('S.dsqRatio'), Math.round((2016 / 1124 + 0.01) * 100) / 100);
+  assert.equal(b.run('DSQ.s()'), '16.1:8.99');
+  b.run("act('f+');"); assert.equal(b.run('S.dsq'), 'auto', 'from CUSTOM the dial goes to AUTO');
+  b.run("act('f-');"); assert.equal(b.run('S.dsq'), 'off');
+  // from OFF too, the first WIDTH step starts from AUTO's shape
+  b.run("act('ael'); act('f+');");
+  assert.equal(b.run('S.dsqW'), Math.round((+phys.toFixed(2) + 0.01) * 100) / 100); assert.equal(b.run('S.dsqH'), 1);
   b.run("act('menu');");
-  b.run("S.dsqRatio = 0.5; render();");                          // tall: fits the height
+  b.run("S.dsq = 'ratio'; S.dsqW = 1; S.dsqH = 2; render();");      // tall: fits the height
   assert.equal(b.value('previewGeometry()').h, 682);
   assert.equal(b.run('qrCode()'), b.run('qrCode()'));
   assert.deepEqual(b.value('qrFields()'), (b.run("S.dsq = 'off'"), b.value('qrFields()')), 'the recipe code does not carry DESQUEEZE');
