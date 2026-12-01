@@ -570,13 +570,13 @@ test('rolling shutter: the live view leans by RS x pan speed for every preset re
   assert.equal(skewProblem(`matrix(1 0 ${ok} 1 ${-ok * 2020} 0)`, 25.89, 1, g), '');
 });
 
-test('screen: QR bottom-right and WB in its cell on the main QS only; tiles keep their logical index', () => {
+test('screen: QR bottom-right and DESQUEEZE (K\'s place, Bei 12-02) in its cell on the main QS only; tiles keep their logical index', () => {
   const b = site();
-  b.run("S.slot8 = 'wb'; render();");             // 12-01: slot 8 shows DESQUEEZE by default (side-panel switch)
   const cells = id => [...b.elements.get(id).innerHTML.matchAll(/class="tile[^"]*" data-i="(\d)"/g)].map(m => +m[1]);
   assert.deepEqual([...cells('r0'), ...cells('r1')], [0, 1, 2, 3, 4, 7, 6, 5]);
   assert.match(b.elements.get('r1').innerHTML, /data-i="5"><div class="qrsq" id="qr-matrix"[^]*<\/div><\/div>$/, 'QR is the last cell');
-  assert.match(b.elements.get('r1').innerHTML.split('data-i="7"')[1].split('data-i="6"')[0], /WB/);
+  assert.match(b.elements.get('r1').innerHTML.split('data-i="7"')[1].split('data-i="6"')[0], /DESQUEEZE/);
+  assert.doesNotMatch(b.elements.get('r1').innerHTML, />WB</, 'no WB tile any more');
   b.run("S.focus = 1; act('ael');");
   assert.deepEqual([...cells('r0'), ...cells('r1')], [0, 1, 2, 3, 4, 5, 6, 7], 'sub-QS keeps the camera order');
   const c = site();

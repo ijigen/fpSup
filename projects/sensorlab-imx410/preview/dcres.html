@@ -184,7 +184,6 @@ h2 { font-family:var(--mono); font-size:.72rem; letter-spacing:.11em; text-trans
   <div class="rsbox">
     <div class="seg" role="group" aria-label="Pan speed"><span class="seglab" data-t="rsPan">Pan</span><button type="button" data-pan="off" data-t="rsOff">Off</button><button type="button" data-pan="slow" data-t="rsSlow">Slow</button><button type="button" data-pan="fast" data-t="rsFast">Fast</button></div>
     <label class="keys"><input type="checkbox" id="rs-compare"> <span data-t="rsCompare">Compare with stock FHD</span></label>
-    <div class="seg" role="group" aria-label="Slot 8"><span class="seglab">Slot 8</span><button type="button" data-s8="dsq">DESQUEEZE</button><button type="button" data-s8="wb">WB</button></div>
     <span id="rs-now"></span>
     <p class="keys" data-t="rsLean"></p>
   </div>
@@ -273,7 +272,7 @@ const S = { dcW: 6048, dcH: 3402, dcLock: true, resRatio: 1/3, resCustom: null, 
   bits: 12,
   // DESQUEEZE (Bei 12-01 proposal, web only): how the LCD restores a recipe's non-square pixels.  off = the recording
   // raster's own shape (today's camera), auto = the sensor crop's physical shape, ratio = S.dsqW : S.dsqH.
-  dsq: 'off', dsqW: 16, dsqH: 9, slot8: 'dsq' };        // memory[dcKey] = {w,h} custom RES per crop
+  dsq: 'off', dsqW: 16, dsqH: 9 };        // memory[dcKey] = {w,h} custom RES per crop
 const dcName = () => (DCS.find(d => d[1] === S.dcW && d[2] === S.dcH) || ['Custom'])[0];
 const dcKey = () => dcName() === 'Custom' ? `C${S.dcW}x${S.dcH}` : dcName();
 const qualityKey = () => { const r = res(); return `${dcKey()}:${r.w}x${r.h}`; };
@@ -780,8 +779,8 @@ const QR = { t: 'QR',
   v: () => 'QR', s() { const c = qrCode(); return c ? c.slice(0, 10) + '..' : 'no recipe'; },   // 37 chars do not fit the line
   opts: () => [], sel: () => -1, adj() {}, pick() {} };
 const MAIN0 = [FORMAT, DC, RES, FPS, RECIPE, QR, MBPS, WB];   // preview: QR in slot 6 (ISO's place), MB/s in slot 7 (COLOR's)
-// Slot 8 (WB's cell) shows DESQUEEZE or WB: the side panel's switch (on the camera, QS-Share's slot settings)
-const mainList = () => S.slot8 === 'dsq' ? [...MAIN0.slice(0, 7), DSQ] : MAIN0;
+// Bei 12-02: DESQUEEZE replaces K (WB) in slot 8
+const mainList = () => [...MAIN0.slice(0, 7), DSQ];
 const SUBS = { dc: [null, DC, dimTile('w','dc'), dimTile('h','dc'), lockTile('dc')],
                recipe: [RECIPE, ...PARAMS.map(p => p[0] === 'hbin' || p[0] === 'vbin' ? ispBinTile(...p) : paramTile(p))],
   res: [null, null, RES, dimTile('w','res'), dimTile('h','res'), lockTile('res')],
@@ -843,7 +842,6 @@ function render() {
     `FPS  ${f3(S.fps)}${S.fine ? '  (' + w('stFine') + ')' : ''}  ${w('stRate')}: ${S.fpsCustom ? f3(S.fpsCustom) : w('stNone')}\n` +
     `${w('stMemory')}: ${Object.entries(S.memory).map(([k, v]) => `${k}=${v.w}×${v.h}`).join('  ') || w('stNone')}\n` +
     `DESQUEEZE ${S.dsq.toUpperCase()}  LCD ${displayAspect().toFixed(3)} (${stretchText(displayAspect())})  sensor ${physAspect().toFixed(3)}  raster ${(rasterWH()[0] / rasterWH()[1]).toFixed(3)}  DNG DefaultScale unchanged`;
-  document.querySelectorAll('[data-s8]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s8 === S.slot8)));
   const g = previewGeometry(), lv = $('liveview');
   lv.setAttribute('viewBox', `${g.x} ${g.y} ${g.cw} ${g.ch}`);
   lv.style.width = `${100*g.w/1024}%`; lv.style.height = `${100*g.h/682}%`;
@@ -909,8 +907,6 @@ $('qs').addEventListener('click', e => {
   }
 });
 $('qsbtn').addEventListener('click', () => act('qs'));
-document.querySelectorAll('[data-s8]').forEach(b => b.addEventListener('click', () => {
-  if (S.sub === 'dsq') closeSub(); S.slot8 = b.dataset.s8; render(); }));
 if (typeof pageInit === 'function') { pageInit(); pageBind(); }   // site_page.js: #<camera code>, or '#recipe' (test hook)
 else if (location.hash === '#recipe') S.focus = 4;      // test hook: open with RECIPE focused
 render();
