@@ -737,9 +737,21 @@ function previewGeometry() {                     // same output-shape input as a
 // WIDTH : HEIGHT is set (like RES: what is not in the list shows CUSTOM on the tile and selects nothing below).
 // LCD only in this draft: the DNG keeps its DefaultScale (the physical shape) whatever is picked.
 // S.dsq: 'off' | 'auto' | 'ratio' (S.dsqW : S.dsqH).
-const DSQ_STEP = 0.01, DSQ_BIG = 0.1, DSQ_LO = 0.1, DSQ_HI = 30;
-const num = x => String(+x.toFixed(2));             // 16, 9, 2.39, 1
-const ratioText = a => aspectLabel(Math.round(a * 1000), 1000);
+// Bei 12-01: whole numbers in the sub-QS (16 : 9, 3 : 2, 21 : 9); front 1, rear 10.
+const DSQ_STEP = 1, DSQ_BIG = 10, DSQ_LO = 1, DSQ_HI = 99;
+const num = x => String(+x.toFixed(2));
+const DSQ_COMMON = [[1,1],[5,4],[4,3],[3,2],[16,9],[17,9],[2,1],[21,9],[4,5],[3,4],[2,3],[9,16]];
+function intRatio(a) {                            // whole-number W : H for a shape: a common one within 1 %, else the
+  const err = ([w, h]) => Math.abs(w / h / a - 1);  // closest with H <= 10
+  const c = DSQ_COMMON.find(r => err(r) <= 0.01);
+  if (c) return c;
+  let best = [Math.max(1, Math.round(a)), 1];
+  for (let h = 2; h <= 10; h++) { const w = Math.round(a * h); if (w >= 1 && w <= DSQ_HI && err([w, h]) < err(best)) best = [w, h]; }
+  return best;
+}
+// the label of a shape: a common ratio within 1 % (the same rule that seeds WIDTH : HEIGHT), else "2.39:1"
+// (not "1.51X": Bei 12-01)
+const ratioText = a => { const c = DSQ_COMMON.find(([w, h]) => Math.abs(w / h / a - 1) <= 0.01); return c ? `${c[0]}:${c[1]}` : `${a.toFixed(2)}:1`; };
 function stretchText(a) {                         // how much the LCD stretches the raster: H x1.33 / V x1.50
   const [w, h] = rasterWH(), k = a / (w / h);
   if (Math.abs(k - 1) < 0.005) return '×1.00';
@@ -752,15 +764,14 @@ const DSQ = { t: 'DESQUEEZE', more: 'dsq',
   sel: () => S.dsq === 'off' ? 0 : S.dsq === 'auto' ? 1 : -1,
   adj(d) { const k = DSQ.sel(); if (k < 0) S.dsq = 'auto'; else if (k + d >= 0 && k + d < 2) DSQ.pick(k + d); },   // from CUSTOM: AUTO
   pick(k) { S.dsq = k === 0 ? 'off' : 'auto'; } };
-function dsqSide(axis) {                          // WIDTH / HEIGHT of the LCD shape; until set, AUTO's shape (W : 1)
+function dsqSide(axis) {                          // WIDTH / HEIGHT of the LCD shape; until set, AUTO's shape in whole numbers
   return { t: axis === 'w' ? 'WIDTH' : 'HEIGHT', spin: true,
-    v: () => num(S.dsq === 'ratio' ? (axis === 'w' ? S.dsqW : S.dsqH) : (axis === 'w' ? +physAspect().toFixed(2) : 1)),
+    v: () => num(S.dsq === 'ratio' ? (axis === 'w' ? S.dsqW : S.dsqH) : intRatio(physAspect())[axis === 'w' ? 0 : 1]),
     s: () => '',
     opts: () => [], sel: () => -1,
     adj(d, big) {
-      if (S.dsq !== 'ratio') { S.dsqW = +physAspect().toFixed(2); S.dsqH = 1; }
-      const k = axis === 'w' ? 'dsqW' : 'dsqH', v = Math.round((S[k] + d * (big ? DSQ_BIG : DSQ_STEP)) * 100) / 100;
-      if (v < DSQ_LO || v > DSQ_HI) return;
+      if (S.dsq !== 'ratio') [S.dsqW, S.dsqH] = intRatio(physAspect());
+      const k = axis === 'w' ? 'dsqW' : 'dsqH', v = Math.min(DSQ_HI, Math.max(DSQ_LO, S[k] + d * (big ? DSQ_BIG : DSQ_STEP)));
       S[k] = v; S.dsq = 'ratio'; },
     pick() {} };
 }

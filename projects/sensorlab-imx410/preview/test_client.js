@@ -634,23 +634,30 @@ test('DESQUEEZE (12-01 web proposal): OFF = raster shape, AUTO = sensor crop sha
   b.run("act('ael');");
   assert.equal(b.run('S.sub'), 'dsq'); assert.equal(b.run('layout()[S.focus].t'), 'WIDTH'); assert.equal(b.run('S.dsq'), 'auto');
   assert.deepEqual(b.value('layout().filter(Boolean).map(f => f.t)'), ['DESQUEEZE', 'WIDTH', 'HEIGHT']);
-  assert.equal(b.run('layout()[1].v()'), String(+phys.toFixed(2)), 'WIDTH starts from AUTO\'s shape, HEIGHT 1');
-  assert.equal(b.run('layout()[2].v()'), '1');
-  b.run("S.dsqW = 16; S.dsqH = 9; S.dsq = 'ratio'; act('r+');");     // rear dial: 0.1
-  assert.equal(b.run('S.dsqW'), 16.1);
-  b.run("act('right'); act('f-');");                                  // HEIGHT, front dial: 0.01
-  assert.equal(b.run('S.dsqH'), 8.99);
+  // whole numbers (Bei 12-01): AUTO's shape 1.794 starts as 16 : 9; front 1, rear 10
+  assert.equal(b.run('layout()[1].v()'), '16'); assert.equal(b.run('layout()[2].v()'), '9');
+  b.run("act('r+');"); assert.equal(b.run('S.dsqW'), 26); assert.equal(b.run('S.dsqH'), 9);
+  b.run("act('f-'); act('f-'); act('f-'); act('f-'); act('f-'); act('r-');"); assert.equal(b.run('S.dsqW'), 11);
+  b.run("act('right'); act('f-'); act('f-'); act('f-'); act('f-');");                 // HEIGHT
+  assert.equal(b.run('S.dsqH'), 5);
+  b.run("act('r-');"); assert.equal(b.run('S.dsqH'), 1, 'stops at 1');
+  b.run("act('f+'); act('f+'); act('f+'); act('f+');");
   assert.equal(b.run('DSQ.v()'), 'CUSTOM'); assert.equal(b.run('DSQ.sel()'), -1, 'CUSTOM selects nothing below');
   const cu = b.value('previewGeometry()');
-  assert.ok(Math.abs(cu.w / cu.h - 16.1 / 8.99) < 1e-9);
+  assert.ok(Math.abs(cu.w / cu.h - 11 / 5) < 1e-9);
   b.run("act('menu');");
   assert.equal(b.run('S.sub'), null); assert.equal(b.run('S.focus'), 7, 'back on the DESQUEEZE tile');
-  assert.equal(b.run('DSQ.s()'), '16.1:8.99');
+  assert.equal(b.run('DSQ.s()'), '11:5');
   b.run("act('f+');"); assert.equal(b.run('S.dsq'), 'auto', 'from CUSTOM the dial goes to AUTO');
+  assert.equal(b.run('DSQ.s()'), '16:9', 'AUTO 1.794 -> 16:9 (within 1 %), no "X" label');
   b.run("act('f-');"); assert.equal(b.run('S.dsq'), 'off');
-  // from OFF too, the first WIDTH step starts from AUTO's shape
+  // labels: a common ratio within 1 %, else a decimal with ":1"
+  assert.equal(b.run('ratioText(3952 / 2624)'), '3:2');      // APS-C 1.506
+  assert.equal(b.run('ratioText(2.39)'), '2.39:1');
+  assert.equal(b.run('ratioText(2.4)'), '2.40:1', 'no odd whole numbers (12:5) in the label');
+  assert.equal(b.run('ratioText(6048 / 3402)'), '16:9');
   b.run("act('ael'); act('f+');");
-  assert.equal(b.run('S.dsqW'), Math.round((+phys.toFixed(2) + 0.01) * 100) / 100); assert.equal(b.run('S.dsqH'), 1);
+  assert.equal(b.run('S.dsqW'), 17); assert.equal(b.run('S.dsqH'), 9, 'from OFF the first step also starts from AUTO');
   b.run("act('menu');");
   b.run("S.dsq = 'ratio'; S.dsqW = 1; S.dsqH = 2; render();");      // tall: fits the height
   assert.equal(b.value('previewGeometry()').h, 682);
