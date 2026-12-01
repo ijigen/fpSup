@@ -572,6 +572,7 @@ test('rolling shutter: the live view leans by RS x pan speed for every preset re
 
 test('screen: QR bottom-right and WB in its cell on the main QS only; tiles keep their logical index', () => {
   const b = site();
+  b.run("S.slot8 = 'wb'; render();");             // 12-01: slot 8 shows DESQUEEZE by default (side-panel switch)
   const cells = id => [...b.elements.get(id).innerHTML.matchAll(/class="tile[^"]*" data-i="(\d)"/g)].map(m => +m[1]);
   assert.deepEqual([...cells('r0'), ...cells('r1')], [0, 1, 2, 3, 4, 7, 6, 5]);
   assert.match(b.elements.get('r1').innerHTML, /data-i="5"><div class="qrsq" id="qr-matrix"[^]*<\/div><\/div>$/, 'QR is the last cell');
@@ -608,4 +609,41 @@ test('0.0.5test: every pre-margin code (old corpus) loads its inputs; a common r
   assert.ok(ok > 1400 && moved > 300, `${ok} ${moved}`);     // 1467 of 2511: 1044 codes are in the six old ÷6 cells
   assert.ok(custom > 1000 && custom < 1100, `${custom}`);
   assert.equal(flagged, corpus.length - ok - custom);
+});
+
+test('DESQUEEZE (12-01 web proposal): OFF = raster shape, AUTO = sensor crop shape, CUSTOM via AEL; DNG untouched', () => {
+  const b = browser({client: false});
+  b.run('setDC0(6048, 3402); setRes0(2016, 1134); S.fps = 30;');
+  const key = b.run('qualityKey()');
+  // a 3x6-like recipe: the raster is twice as tall per sensor row as wide (anamorphic V squeeze)
+  b.run(`FPSDATA.cases[${JSON.stringify(key)}] = ${JSON.stringify(cell(key, 6048, 3402, 2016, 1134, 60, [2016, 1124]).case)}; render();`);
+  assert.equal(b.run('S.dsq'), 'off', 'default OFF keeps today\'s camera behaviour');
+  const off = b.value('previewGeometry()');
+  assert.ok(Math.abs(off.w / off.h - 2016 / 1124) < 1e-9);
+  b.run("S.dsq = 'auto'; render();");
+  const auto = b.value('previewGeometry()'), phys = b.run('physAspect()');
+  assert.ok(Math.abs(phys - (2016 * 6048 / 2016) / (1124 * 3402 / 1134)) < 1e-9);
+  assert.ok(Math.abs(auto.w / auto.h - phys) < 1e-9);
+  assert.ok(auto.w <= 1024 + 1e-9 && auto.h <= 682 + 1e-9);
+  // AEL on the slot-8 tile: the sub-QS, CUSTOM from the current shape, focus on RATIO
+  b.run("S.focus = 7; act('ael');");
+  assert.equal(b.run('S.sub'), 'dsq'); assert.equal(b.run('S.dsq'), 'custom'); assert.equal(b.run('layout()[S.focus].t'), 'RATIO');
+  assert.equal(b.run('S.dsqRatio'), Math.round(phys * 100) / 100);
+  b.run("act('f+'); act('r+');");
+  assert.equal(b.run('S.dsqRatio'), Math.round((Math.round(phys * 100) / 100 + 0.11) * 100) / 100);
+  const cu = b.value('previewGeometry()');
+  assert.ok(Math.abs(cu.w / cu.h - b.run('S.dsqRatio')) < 1e-9);
+  b.run("S.focus = 2; layout()[2].pick(7); render();");        // PRESET 2.39
+  assert.equal(b.run('S.dsqRatio'), 2.39);
+  assert.equal(b.run('layout()[2].v()'), '2.39', 'the PRESET tile shows the picked preset');
+  b.run('S.dsqRatio = 1.78;'); assert.equal(b.run('layout()[2].v()'), '1.78');
+  b.run('S.dsqRatio = 1.80;'); assert.equal(b.run('layout()[2].v()'), '—');
+  b.run('S.dsqRatio = 2.39;');
+  b.run("act('menu');");
+  assert.equal(b.run('S.sub'), null); assert.equal(b.run('S.focus'), 7, 'back on the DESQUEEZE tile');
+  assert.equal(b.value('previewGeometry()').w, 1024);
+  b.run("S.dsqRatio = 0.5; render();");                          // tall: fits the height
+  assert.equal(b.value('previewGeometry()').h, 682);
+  assert.equal(b.run('qrCode()'), b.run('qrCode()'));
+  assert.deepEqual(b.value('qrFields()'), (b.run("S.dsq = 'off'"), b.value('qrFields()')), 'the recipe code does not carry DESQUEEZE');
 });
