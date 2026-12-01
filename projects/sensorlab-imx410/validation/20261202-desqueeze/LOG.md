@@ -35,5 +35,25 @@ Bei 12-01／12-02：
 - 成因未查完：值（Digits）與小字同一個緩衝、同一個影格事件都對，只有標題（成員 drawText 2）留舊字。下一步：讀那一格標題 drawText
   實際持有的字串指標／內容（回來前後），對照 `qs_page_data.py` 標題的影格 key，再修 QS-Share（新版號）。
 
+## 疊字追查（12-02 下午，QS-Share 0.1.6test，全部 EmuFP；成因未解）
+- 情境 `projects/emufp-lab/scenarios/subqs_change_return.json`：DESQUEEZE 子 QS 改 WIDTH→回來、DC 子 QS 改 WIDTH→回來、關掉重開。
+  每次跑之前卡要還原（Sensor Lab／QS-Share 的紀錄會被改）：`private/fixtures-dsq/` 的 Sensor Lab BIN＋待測 QS-Share BIN 組一張新卡。
+  **0.1.6test 跑這個情境會失敗**（`dsq-back` 第 1、2 格疊字；`dc-back` 同樣）。還沒有基準（沒有一版是對的）。
+- `emu/emu_txt.py`（struct st：`txt`／`t_sel`／`posts`，位移 `qs-container/tools/st_offsets.py`）：回來時第 1 格 `QSC_F1`＝1、緩衝 0＝主 QS 的字（標題 `' '`、值 DNG），
+  畫面卻是 DESQUEEZE／CUSTOM——不只標題，值也是舊的；小字對。**我們的緩衝與影格都對，畫的不是它們。**
+- 記憶體 dump（`memsave` 0xC0000000..0xC8000000，回來前後）：回來那一刻 UIC 在堆上新配了 "DESQUEEZE"×2、"CUSTOM"×2（0xC6D97508..）——
+  引擎在回來時**重新取了子 QS 的字**（影格 2 的內容或它自己的舊副本），而不是我們剛寫的影格 1。
+- 試過的修法（都只在模擬器，皆失敗；版號 0.1.7test 作廢）：
+  | 試法 | 結果 |
+  |---|---|
+  | 標題空白改 `""`／兩個空白 | 一樣疊字 → 不是「空白」 |
+  | 關閉後借 retry 事件下一輪再翻一次（開、關都做＝0.1.7test） | 更糟：子 QS 裡改值也不更新、回來多格空白 |
+  | 只在關閉後再翻 | walk5 乾淨一次，情境裡仍疊字＋DC 子 QS 整個舊內容 → 看時序，不可靠 |
+  | 關閉時先寫字翻影格、再送 id | 一樣疊字 |
+  | 先寫字、兩個緩衝都放新字、再送 id | 更糟：全部格子顯示子 QS 的字 → 畫面不是從緩衝當下內容來 |
+- 推論（未驗）：id 改變的那一輪，引擎用它自己保存的「某個影格上次播放時取的字」重播群組，同一輪我們的影格事件不生效。
+  要修得逆向 UIC 在一個 GUI cycle 內處理「id 改變的重播」與 appVariableChangeEvent 的順序／字串快取（相關：R28、R29、P9）。
+- 工具：`test_qs_page.mutate()` 也加了「沒變異的全套先要綠」（同 test_slqs）。
+
 ## 沒測
 相機；LCD 上實際的框（含 AUTO／CUSTOM 的待機 AF 視窗，H_AFBOX 只處理左右黑邊）；錄影中；HDMI；QS 編輯器裡選 DSQ 的流程（模擬器是直接改記錄）；比 1:1 窄或比 4.49:1 寬的框；轉盤方向與階數在相機上。

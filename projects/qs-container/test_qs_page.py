@@ -2058,6 +2058,12 @@ MUTANTS = [
 
 def mutate():
     src = (HERE / 'qsct.c').read_text()
+    # a mutant is "caught" only against a green suite (Sensor Lab 0.1.3test: a test already failing caught all nine)
+    base = subprocess.run([sys.executable, '-B', '-m', 'unittest', '-q', 'test_qs_page'], cwd=HERE,
+                          env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1'), capture_output=True, text=True)
+    if base.returncode != 0:
+        print('the unmutated suite fails -- no mutant can be judged:\n' + base.stderr[-3000:])
+        return 2
     survived = []
     only = [a for a in sys.argv[1:] if a != '--mutate' and not a.startswith('--part=')]
     part = [a for a in sys.argv[1:] if a.startswith('--part=')]      # k/n: mutant i runs when i % n == k
