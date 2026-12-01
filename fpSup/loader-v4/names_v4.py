@@ -91,7 +91,9 @@ SUPS = {
     # LUT 0.1.7test (2026-11-30, Bei): an axis-8 conversion also fits the black point (weight 300) and 361 dark samples
     # (linear <= 0.1: greys, low-saturation colours) -- the fit had lifted the black ~6 codes; axis-8 .JFT version 3
     # (0.1.6test's version 2 is converted again); axis-1 conversions and files unchanged
-    'LUT4': ('LUT', 'LUT', '0.1.7test'),
+    # LUT 0.1.8test (2026-12-02, Bei): per-LUT Input range -- fp latitude (default: a plain 0..1 3D cube is read as
+    #   fp_finish_lut.py's file of it) / 0-1; its .JFT is <hex>_fp.JFT (fpSup/lut/fp_range.py, test_fp_range)
+    'LUT4': ('LUT', 'LUT', '0.1.8test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

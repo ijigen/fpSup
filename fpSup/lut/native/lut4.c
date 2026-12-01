@@ -103,6 +103,7 @@ struct lut4_state {
         u32 color, gamma, amount, matrix, stats[3];
         u8 sha[32];                    /* the entry's identity: +16 of the file holds [0..7]; its name (lvb_jpath) all of it */
         u32 axis;                      /* 0.1.6test: the conversion's curve-table axis (lvb_axis): 1, or 8 = a version-2 file */
+        u32 fp;                        /* 0.1.8test: read with the fp range (library4.c lib_fp): the "_fp" .JFT */
     } conv;
     u32 library_hidden;                /* library4.c: entries kept after library->h.count, their file gone (2026-11-06) */
     struct lut_area b_asset, b_fit, b_conv;   /* borrow.c: the areas borrowed now (library mode's asset, lvb's fit, conv) */
@@ -470,7 +471,7 @@ USED int sup_entry(void *block,const struct sl_svc *svc,const char *path) {
     (void)path;
     const struct sl4_header *h=block;
     const struct cfg *cfg=(const struct cfg *)((u8 *)block+SL4_HEADER_LEN);
-    if(svc->version<6 || cfg->magic!=CFG_MAGIC || cfg->strings_n!=125 ||
+    if(svc->version<6 || cfg->magic!=CFG_MAGIC || cfg->strings_n!=131 ||
        cfg->state_off<h->file_len || cfg->state_off+sizeof(struct lut4_state)>cfg->io_off ||
        cfg->io_off+8192u!=cfg->icons_off || cfg->asset_cap>MAX_ASSET || cfg->asset_cap<sizeof(struct asset) ||
        (cfg->library_off ? cfg->asset_off!=0                           /* library: borrowed (borrow.c) */

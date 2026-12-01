@@ -145,6 +145,11 @@ def dark_q20():
     return np.round(x*(1<<20)).astype('<i4').tobytes()
 
 
+# 0.1.8test (Bei 2026-12-02): the settings page's Input range row -- fp latitude (0), 0-1 (1), and the one value of a
+# cube it does not apply to (its own range / a 1D stage / Blackmagic Design); settings_y51.RANGE's list rows the same
+from fp_range import LABELS as RANGE_LABELS
+
+
 def strings():
     # \fpSup\LUT\ is the user's cubes alone (2026-11-06): the sup's own files are in \fpSup\LUTDATA\
     return ['\\fpSup\\LUTDATA\\ACTIVE.LUT', 'LUT file / status','LUT color space','LUT gamma value',
@@ -176,7 +181,9 @@ def strings():
             'Color matrix','Standard','OFF','Custom',   # 114..117: the settings row (user 2026-11-03)
             'Converting ','% match','Convert failed','Not converted',   # 118..121: native/conv.c
             'LC_ConvEnd','LC_ConvStart',              # 122, 123: conv.c's app states (manager_page.CONV_EVENT / BUSY_EVENT)
-            'Match ']                                 # 124: conv.c conv_match (the ColorChecker chart)
+            'Match ',                                 # 124: conv.c conv_match (the ColorChecker chart)
+            '# FPSUP_INPUT_RANGE ','fp','unit',       # 125..127: 0.1.8test, the author's input range (import.c imp_author)
+            *RANGE_LABELS]                            # 128..130: the settings row's values (color_ui.c settings_refresh)
 
 
 SUP_ID='LUT4'

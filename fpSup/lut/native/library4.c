@@ -39,6 +39,20 @@ static void lib_resolve(struct lib_entry *e) {
     e->matrix=m==MAT_N?MAT_STANDARD:m;
     e->flags=(e->flags&LIB_ENABLED)|(u&LIB_SPACE || a&LIB_SPACE?LIB_SPACE:0u)|(g!=G_NONE?LIB_GAMMA:0u)|(m!=MAT_N?LIB_MATRIX:0u);
 }
+/* 0.1.8test: the input range (library4.h RNG_*).  1 = "0-1": the user's choice, else the author's, else fp (0). */
+static u32 lib_unit(const struct lib_entry *e) {
+    u32 r=e->range;
+    return r&RNG_U_SET?!!(r&RNG_U_UNIT):r&RNG_A_SET?!!(r&RNG_A_UNIT):0u;
+}
+/* the setting means something for this cube: a plain 0..1 3D file, not Blackmagic Design (no fp range node) */
+static u32 lib_range_applies(const struct lib_entry *e) {
+    return (e->range&(RNG_KNOWN|RNG_PLAIN))==(RNG_KNOWN|RNG_PLAIN) && e->color!=2u && e->color<8u;
+}
+/* the cube is read with the fp range (import.c imp_fp_apply), and its .JFT is the "_fp" one (lvb.c lvb_jpath):
+ * the setting is fp, it applies, and its Gamma is set (one of the six: jft.py fp_range.applies the same) */
+static u32 lib_fp(const struct lib_entry *e) {
+    return lib_range_applies(e) && !lib_unit(e) && (e->flags&LIB_GAMMA) && e->gamma<6u;
+}
 /* The user's choice of one field: the author's own value is no override (it clears one). */
 static void lib_choose(struct lib_entry *e,u32 bit,u32 value,u32 author,u32 *user) {
     if(e->author_flags&bit && author==value)e->user_flags&=~bit;
@@ -193,6 +207,17 @@ static int library_set_matrix(struct lut4_state *s,u32 index,u32 m) {
     lib_choose(&want,LIB_MATRIX,m,want.author_matrix,&want.user_matrix);
     return library_apply(s,index,&want);
 }
+/* 0.1.8test: the settings page's Input range row (0 fp latitude, 1 "0-1"); the author's value (else fp) clears the
+ * user's choice, as lib_choose.  A cube the setting does not apply to keeps it as it is. */
+static int library_set_range(struct lut4_state *s,u32 index,u32 unit) {
+    if(!s->library || index>=s->library->h.count || unit>1u)return SL_BADARG;
+    struct lib_entry want;copy(&want,&s->library->entries[index],sizeof want);
+    if(!lib_range_applies(&want))return s->last_error=SL_BADARG;
+    u32 author=want.range&RNG_A_SET?!!(want.range&RNG_A_UNIT):0u;
+    want.range&=~(RNG_U_SET|RNG_U_UNIT);
+    if(unit!=author)want.range|=RNG_U_SET|(unit?RNG_U_UNIT:0u);
+    return library_apply(s,index,&want);
+}
 static int library_enabled(struct lut4_state *s,u32 index,u32 on) {
     if(!s->library || index>=s->library->h.count || on>1u)return SL_BADARG;
     if(library_busy())return s->last_error=RECORD_BUSY;
@@ -270,6 +295,7 @@ static void library_init(struct lut4_state *s) {
          * (camera 11-05: an empty manager).  The checksum above already stands for the bytes. */
         lib_resolve(e);
         if(e->origin>3u || e->source_len>CUBE_MAX || e->source_options>1u)return;
+        e->range&=RNG_ALL;                         /* 0.1.8test's word (0 before it): bits it does not know go */
         for(u32 j=0;j<i;j++)if(library_same(e->sha,l->entries[j].sha,32))return;
     }
     s->library=l;copy(s->library_guard,l,64);s->library_hidden=0;

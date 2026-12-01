@@ -143,7 +143,7 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(data[64:96],L.camera_identity('A.cube',len(source)))      # as native imp_identity keys the file
         self.assertEqual(data[96:101],b'A.cube'[:5]);self.assertEqual(data[96:160].split(b'\0')[0],b'A.cube')
         self.assertEqual(struct.unpack_from('<4I',data,160),(15,4,2,100))
-        self.assertEqual(struct.unpack_from('<4I',data,176),(len(source),0,0,L.ORIGIN_CAMERA))
+        self.assertEqual(struct.unpack_from('<4I',data,176),(len(source),3,0,L.ORIGIN_CAMERA))   # 0.1.8test +116: RNG_KNOWN|PLAIN
         self.assertEqual(L.assets(doc),{'fpSup/LUT/A.cube':source})          # the user's file as it is, nothing else
 
     def test_user_choice_never_rewrites_the_author_and_overrides_from_behind(self):

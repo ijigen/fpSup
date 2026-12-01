@@ -112,6 +112,8 @@ BUSY_VARS=[(F.VAR_INT,MP.BUSY_VAR,0)]+[(F.VAR_INT,f'{MP.CLOCK_VAR}{k}',0) for k 
 CHART_VARS=MP.chart_vars()
 # the settings page's "Color chart" row (settings_y51.CHART): its value text (color_ui.c MV_CHART_T)
 CHART_ROW_VARS=[(F.VAR_TEXT,'LC_ChartT',' ')]
+# 0.1.8test: the Input range row (settings_y51.RANGE; color_ui.c MV_RANGE_*)
+RANGE_VARS=[(F.VAR_INT,'LC_RangeV',0),(F.VAR_INT,'LC_RangeX',0),(F.VAR_INT,'LC_RangeM',1),(F.VAR_TEXT,'LC_RangeT',' ')]
 # native/color_ui.c T_*: the manager's footer texts are SupManager's (fixed, as RES-Custom's)
 TEXTS=(' ',F.SUPMGR_TEXTS[5],F.SUPMGR_TEXTS[6],F.SUPMGR_TEXTS[7],'List full: disable one','Write failed',
        'Recording busy','No LUT files',MP.PAGE,AEL_HINT,'Set up first: AEL',MP.GO_TEXT,'LUT (',Y.BACK_TEXT,
@@ -126,7 +128,7 @@ TRANSITIONS=((MP.PAGE,F.HOME_PAGE,'Return'),(SETTINGS_PAGE,MP.PAGE,'Return'),
 def variables(row0=0,srow0=0,slots=()):
     """color_ui.c MV_*: the manager's (supmgr.c order, LC_), then the settings page's."""
     return MP.manager_vars(row0)+[(F.VAR_TEXT,'LC_PageTitle',' '),(F.VAR_INT,'LC_SRow0',srow0)]+SETTINGS_VARS+[
-        (F.VAR_INT,f'LC_RowId{k}',slots[k] if k<len(slots) else 0) for k in range(6)]+[(F.VAR_INT,MP.GO_VAR,0)]+MATRIX_VARS+BUSY_VARS+CHART_VARS+CHART_ROW_VARS
+        (F.VAR_INT,f'LC_RowId{k}',slots[k] if k<len(slots) else 0) for k in range(6)]+[(F.VAR_INT,MP.GO_VAR,0)]+MATRIX_VARS+BUSY_VARS+CHART_VARS+CHART_ROW_VARS+RANGE_VARS
 
 
 def data_file():

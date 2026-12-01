@@ -139,7 +139,7 @@ static u32 conv_num(char *p, u32 v) {
 static u32 conv_cat(char *p, const char *t) { u32 n = 0; while (t && t[n]) { p[n] = t[n]; n++; } return n; }
 
 /* ---------------------------------------------------------------- is entry i converted (key without strength) */
-static u32 conv_key(const struct lib_entry *e) { return 1u << 12 | (e->color & 15u) | (e->gamma & 15u) << 4 | (e->matrix & 15u) << 8; }
+static u32 conv_key(const struct lib_entry *e) { return 1u << 12 | (e->color & 15u) | (e->gamma & 15u) << 4 | (e->matrix & 15u) << 8 | lib_fp(e) << 13; }   /* 0.1.8test: + the fp reading (another file) */
 static u32 conv_w(const struct lib_entry *e, u32 o) { return (u32)e->sha[o] | (u32)e->sha[o + 1] << 8 | (u32)e->sha[o + 2] << 16 | (u32)e->sha[o + 3] << 24; }
 /* the cache key: sha[0..3] is "CAM1" for every card cube, so also its size (4..7) and name hash (20..23) -- an entry
  * whose cube changed size or moved in the list (imp_scan while running) is looked up again (2026-11-10) */
@@ -150,7 +150,7 @@ static u32 conv_score(struct lut4_state *s, u32 i) {
     if (!C || !s->library || i >= s->library->h.count || i >= LIB_MAX) return 0;
     const struct lib_entry *e = &s->library->entries[i];
     if (C->ck[i] == conv_key(e) && C->csha[i] == conv_sha(e)) return C->score[i];
-    lvb_jpath(C->path, e->sha, 0);
+    lvb_jpath(C->path, e->sha, 0, lib_fp(e));
     const u8 *b = C->hdr; u32 score = 0;
     if (s->svc->file_read(s->svc, C->path, C->hdr, 64u) == 64 && lvb_u32(b) == JFT_MAGIC && lvb_jft_ver(b) &&
         lvb_u32(b + 8) == 64u && lvb_u32(b + 12) == JFT_BYTES && lvb_u32(b + 24) == e->color && lvb_u32(b + 28) == e->gamma &&
@@ -636,6 +636,7 @@ static int conv_start(struct lut4_state *s, u32 i) {
     }
     for (u32 k = 0; k < 32u; k++) s->conv.sha[k] = e->sha[k];   /* the whole identity: lvb_jpath names CAM1 ones by size + name */
     s->conv.color = e->color; s->conv.gamma = e->gamma; s->conv.amount = e->amount; s->conv.matrix = e->matrix;
+    s->conv.fp = lib_fp(e);                                          /* 0.1.8test: the file's name (lvb_jpath) */
     s->conv.index = i; s->conv.pct = 0; s->conv.err = 0; s->conv.base = 5u;
     s->conv.state = CV_RUN;
     conv_text(s, 0, 0);
@@ -648,11 +649,11 @@ static int conv_start(struct lut4_state *s, u32 i) {
  * chart block, shorter -- overwritten whole either way), read back */
 static int conv_write(struct lut4_state *s, struct conv_keep *C, const struct conv_work *W) {
     u32 obj[4] = {0, 0, 0, 0};
-    lvb_jpath(C->path, s->conv.sha, 1);
+    lvb_jpath(C->path, s->conv.sha, 1, 0);
     FW(FS_DIR_CTOR, void (*)(void *, u32))(obj, FW(FS_DISK, u32 (*)(void))());
     FW(FS_DIR_MAKE, u32 (*)(void *, const char *, u32))(obj, C->path, 0);
     FW(FS_DIR_DTOR, void (*)(void *, u32))(obj, 2);
-    lvb_jpath(C->path, s->conv.sha, 0);
+    lvb_jpath(C->path, s->conv.sha, 0, s->conv.fp);
     u8 *io = s->svc->uncached(s->svc, (u8 *)s->block + s->cfg->io_off), *buf = io + 4096;
     u32 ok = 0;
     FW(0xC0365E90u, void (*)(void *, u32))(io, 1);
@@ -750,7 +751,7 @@ static u32 conv_view(struct lut4_state *s, u32 i) {
     else if (library_busy()) rc = CVV_BUSY;                           /* recording: not even the file */
     else {
         const struct lib_entry *e = &s->library->entries[i];
-        lvb_jpath(K->path, e->sha, 0);
+        lvb_jpath(K->path, e->sha, 0, lib_fp(e));
         u8 *jb = lvb_jbuf(s);
         int got = jb ? s->svc->file_read(s->svc, K->path, jb, JFT_FILE) : -1;
         const u8 *b = jb, *c = b + JFT_BYTES;

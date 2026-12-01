@@ -560,12 +560,14 @@ def range_tables(tone, axis):
     return out
 
 
-def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=None, untied=True, cm2=None, axis=None):
+def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=None, untied=True, cm2=None, axis=None, fp=False):
     """-> (JFT bytes, stats (mean, p95, max dE76 on the ColorChecker at -1/0/+1 EV)).  JFIT v3 (Bei 2026-11-07):
     native/conv.c's route (route()) -- jf_fit from the identity and from lvb's matrix on lvb's samples + the grey
     axis, the cheaper refined by jf_fit_direct on those + the 144 HSV samples (weight 1); refined, seed, other: the
     first that packs.  JFIT v5 (Bei 2026-11-11): then untie() -- the untied refine on the dense set, kept when its
-    packed tables cost less there.  untied=False: the v4 result (studies only; its file would say v5)."""
+    packed tables cost less there.  untied=False: the v4 result (studies only; its file would say v5).
+    fp (0.1.8test, native library4.c lib_fp): the plain 0..1 3D cube read with the fp range -- fp_range.finish, what
+    fp_finish_lut.py writes -- as the camera's asset does (import.c imp_fp_apply); its file is path_for(.., fp=True)."""
     _probes()
     import lv_fit as F
     import lut_batch_eval as E
@@ -581,6 +583,9 @@ def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=
     space = list(COLOR_SPACES)[color]
     gname = (BLACKMAGIC_GAMMAS if space == 'blackmagic-design' else COMMON_GAMMAS)[gamma]
     cube = Cube.read(cube_path)
+    if fp:
+        import fp_range
+        cube = Cube.parse(fp_range.finish(cube.source, gname).encode())
     if axis is None:
         axis = axis_of(cube, gname)
     target0 = F.make_target(cube, space=space, gamma=gname, matrix=matrix, cm2=cm2)
@@ -660,15 +665,17 @@ def match_percent(mean_de):
     return 0 if tenth >= 100 else 100 - tenth
 
 
-def path_for(sha_hex):
+def path_for(sha_hex, fp=False):
     """native/lvb.c lvb_jpath: sha[0..7]; a camera identity ('CAM1' + size .. +20 the name's fnv, import.c
     imp_identity) by sha[4..7] + sha[20..23] -- size and name (2026-11-10: same-size cubes shared a file).
-    `sha_hex` the whole identity (64 hex digits) for a camera one."""
+    `sha_hex` the whole identity (64 hex digits) for a camera one.  fp (0.1.8test): the cube read with the fp range,
+    <hex>_fp.JFT (the input-range setting keys the file by its name; its bytes are the conversion of that reading)."""
+    tail = '_fp.JFT' if fp else '.JFT'
     if sha_hex[:8] == '43414d31':
         if len(sha_hex) < 48:
             raise ValueError('a camera identity needs its bytes 20..23 (the name): pass the whole identity')
-        return f'fpSup/LUTDATA/{sha_hex[8:16]}{sha_hex[40:48]}.JFT'
-    return f'fpSup/LUTDATA/{sha_hex[:16]}.JFT'
+        return f'fpSup/LUTDATA/{sha_hex[8:16]}{sha_hex[40:48]}{tail}'
+    return f'fpSup/LUTDATA/{sha_hex[:16]}{tail}'
 
 
 # ---------------------------------------------------------------- a whole library (the card's LUTDATA folder)
@@ -692,8 +699,10 @@ def library_files(document, log=print):
         key = LB.camera_identity(LB.camera_name(entry['filename']), len(source))
         matrix = LB.MATRICES.index(v['color_matrix'])
         cm2 = [q / 2 ** 20 for q in LB.custom_matrices(entry['author'])[1]] if matrix == 2 else None
-        data, stats = convert(Path(entry['source']), color, gamma, v['strength_percent'], key[:8], matrix, cm2=cm2)
-        files[path_for(key.hex())] = data
+        import fp_range
+        fp = fp_range.fp(LB.range_word(entry, source), color)          # 0.1.8test: native lib_fp
+        data, stats = convert(Path(entry['source']), color, gamma, v['strength_percent'], key[:8], matrix, cm2=cm2, fp=fp)
+        files[path_for(key.hex(), fp)] = data
         report[entry['id']] = stats
         log(f'{entry["filename"]}: {match_percent(stats[0])}% match  (dE mean {stats[0]:.2f}  p95 {stats[1]:.2f}  max {stats[2]:.2f})')
     return files, report
@@ -719,8 +728,10 @@ def bin_files(bin_data, sources, log=print):
             log(f'{name}: skipped (flags {flags:#x}, matrix {matrix}, origin {origin})'); continue
         src = Path(sources) / name
         cm2 = [q / 2 ** 20 for q in struct.unpack_from('<9i', bin_data, p + 212)] if matrix == 2 else None   # lib_entry.cm[1]
-        data, st = convert(src, color, gamma, amount, bytes.fromhex(ident)[:8], matrix, cm2=cm2)
-        files[path_for(ident)] = data
+        import fp_range
+        fp = fp_range.fp(struct.unpack_from('<I', bin_data, p + 116)[0], color)   # 0.1.8test: lib_entry.range, lib_fp
+        data, st = convert(src, color, gamma, amount, bytes.fromhex(ident)[:8], matrix, cm2=cm2, fp=fp)
+        files[path_for(ident, fp)] = data
         log(f'{name}: {match_percent(st[0])}% match  (dE mean {st[0]:.2f}  p95 {st[1]:.2f}  max {st[2]:.2f})')
     return files
 

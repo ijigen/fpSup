@@ -74,6 +74,12 @@ MATRIX_LABELS = ('Standard', 'OFF', 'Custom')     # build_sup.strings() 115..117
 # the core, LC_Key = CHART_KEY); its value field LC_ChartT says why not ("Convert again", "Recording busy").
 # Its list keeps the Matrix model and the never-written LC_Zero, so nothing the stock list would write lands
 # anywhere (the list is never focused).
+# 0.1.8test (Bei 2026-12-02): the Input range row, after Color matrix -- fp latitude / 0-1 (library4.h RNG_*); a cube
+# it does not apply to (its own range or a 1D stage, Blackmagic Design) gets the one-row list LC_RANGE_NA ("As in
+# file"), as Gamma's Blackmagic variant (LC_RangeX 1, its last row LC_RangeM 0).  English only, as the other rows.
+from fp_range import LABELS as RANGE_LABELS  # noqa: E402
+RANGE = dict(title='Input range', models=('LC_RANGE', 'LC_RANGE_NA'), rows=2, value='LC_RangeV',
+             text='LC_RangeT', variant='LC_RangeX', cap='LC_RangeM')
 CHART_KEY = 81                             # native/color_ui.c CHART_KEY
 CHART = dict(title='Color chart', models=('LC_MATRIX',), rows=2, value=S.ZERO, text='LC_ChartT',
              variant=None, cap=None)
@@ -96,7 +102,9 @@ def models():
             ('LC_GAMMA', rows_csv([GAMMAS[g].label for g in COMMON_GAMMAS])),
             ('LC_GAMMA_BMD', rows_csv([GAMMAS[g].label for g in BLACKMAGIC_GAMMAS])),
             ('LC_MATRIX', rows_csv(MATRIX_LABELS[:2])),
-            ('LC_MATRIX_C', rows_csv(MATRIX_LABELS))]
+            ('LC_MATRIX_C', rows_csv(MATRIX_LABELS)),
+            ('LC_RANGE', rows_csv(RANGE_LABELS[:2])),
+            ('LC_RANGE_NA', rows_csv(RANGE_LABELS[2:]))]
 
 
 class Y51(M.Management):
@@ -458,8 +466,9 @@ def build(title_text='LUT settings'):
     # Gamma first, from the untouched DateFormat records
     gout, gm = pg.clone(ROW)
     xout, xm = pg.clone(ROW)
+    rout, rm = pg.clone(ROW)
     cout, cm = pg.clone(ROW)
-    pg.clones_of_select = [gm[SELECT], xm[SELECT], cm[SELECT]]
+    pg.clones_of_select = [gm[SELECT], xm[SELECT], rm[SELECT], cm[SELECT]]
     ob = pg.ob()
     a, b = ob[ROW][0], max(i for o in P.SZ.subtree(pg.objs, ROW) for i in ob[o]) + 1
     out = pg.seq[a:b]
@@ -473,11 +482,12 @@ def build(title_text='LUT settings'):
     pg.removed += [bytes(r) for r in before if id(r) not in new_ids]
     setting_row(pg, gout, gm, 1, GAMMA)
     setting_row(pg, xout, xm, 2, MATRIX)
-    chart_row(pg, cout, cm, 3)
-    pg.seq[a + len(out):a + len(out)] = gout + xout + cout
-    pg.added += gout + xout + cout
-    pg.groups += [pg.group_budget[id(r)] for r in gout + xout + cout if u32(r, 0) == 0x1000B]
-    put(pg.seq[pg.ob()[MENU][0]], 16, u32(pg.seq[pg.ob()[MENU][0]], 16) + 3)
+    setting_row(pg, rout, rm, 3, RANGE)
+    chart_row(pg, cout, cm, 4)
+    pg.seq[a + len(out):a + len(out)] = gout + xout + rout + cout
+    pg.added += gout + xout + rout + cout
+    pg.groups += [pg.group_budget[id(r)] for r in gout + xout + rout + cout if u32(r, 0) == 0x1000B]
+    put(pg.seq[pg.ob()[MENU][0]], 16, u32(pg.seq[pg.ob()[MENU][0]], 16) + 4)
     # the header's title: the cube's name
     t = pg.seq[P.comp(pg.seq, pg.ob()[HEADER_TITLE], 'drawText', pool)]
     pg.literal(t, title_text)

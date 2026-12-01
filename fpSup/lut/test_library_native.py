@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import patch
 
 import build_sup as P
+import fp_range
 import jft
 import library as L
 import cube_metadata as CM
@@ -164,9 +165,10 @@ class Camera(U.Camera):
         count=struct.unpack_from('<I',bytes(self.mu.mem_read(lib,64)),16)[0]
         for i in range(min(count,32)):
             r=bytes(self.mu.mem_read(lib+64+256*i,256))
-            if '\\'+jft.path_for(r[:32].hex()).replace('/','\\')==path:   # lvb_jpath's name (11-10: size + name for CAM1)
+            flags,color,gamma,amount=struct.unpack_from('<4I',r,96);matrix=struct.unpack_from('<I',r,128)[0]
+            fp=fp_range.fp(struct.unpack_from('<I',r,116)[0],color,bool(flags&4))   # 0.1.8test lib_fp: the _fp file
+            if '\\'+jft.path_for(r[:32].hex(),fp).replace('/','\\')==path:   # lvb_jpath's name (11-10: size + name for CAM1)
                 if r[32:96].split(b'\0')[0].decode() in self.no_jft:return
-                flags,color,gamma,amount=struct.unpack_from('<4I',r,96);matrix=struct.unpack_from('<I',r,128)[0]
                 self.files[path]=struct.pack('<4I8s5I3I2I',0x3154464A,1,64,64+jft.PAYLOAD,r[:8],color,gamma,amount,matrix,jft.JFIT_VERSION,
                                              self.JFT_SCORE,self.JFT_SCORE,self.JFT_SCORE,0,0)
                 return
@@ -174,7 +176,8 @@ class Camera(U.Camera):
     # The settings page has no slots: two stock lists on their own variables
     # (color_ui.SETTINGS_VARS).  These read them the way the slot helpers do.
     SETTINGS={'Color space':('LC_SpaceV','LC_SpaceT',None),'Gamma':('LC_GammaV','LC_GammaT','LC_GammaM'),
-              'Color matrix':('LC_MatrixV','LC_MatrixT','LC_MatrixM')}
+              'Color matrix':('LC_MatrixV','LC_MatrixT','LC_MatrixM'),
+              'Input range':('LC_RangeV','LC_RangeT','LC_RangeM')}   # 0.1.8test
 
     def in_settings(self):return bool(self.shown) and self.shown[-1][1]=='FT_LUTSET'
 
@@ -305,7 +308,7 @@ class LibraryNativeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp=tempfile.TemporaryDirectory();cls.root=Path(cls.temp.name)
-        tags=lambda space,gamma:f'# FPSUP_INPUT_COLOR_SPACE {space}\n# FPSUP_INPUT_GAMMA {gamma}\n'.encode()
+        tags=lambda space,gamma:f'# FPSUP_INPUT_COLOR_SPACE {space}\n# FPSUP_INPUT_GAMMA {gamma}\n# FPSUP_INPUT_RANGE unit\n'.encode()   # 0.1.8test: 0..1 as before
         paths=[]                          # B.cube: a BOM, its author lines, then > 8 KiB of comments
         for name,space,gamma,scale in [('A.cube','rec709','gamma24',1),('B.cube','p3-d65','gamma26',.7),('Unknown_709.cube',None,None,.8)]:
             path=cls.root/name;path.write_bytes((CM.BOM if name=='B.cube' else b'')+(tags(space,gamma) if space else b'')+
@@ -370,7 +373,7 @@ class LibraryNativeTests(unittest.TestCase):
         self.assertEqual(c.texts('LC_SPACE')[space],COLOR_SPACES['p3-d65'].label+self.STAR)
         self.assertEqual(self.starred(c,'LC_GAMMA'),[gamma])
         for name in ('LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C'):self.assertEqual(self.starred(c,name),[],name)
-        self.assertEqual(set(c.model_notified),{'LC_SPACE','LC_GAMMA','LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C'})
+        self.assertEqual(set(c.model_notified),{'LC_SPACE','LC_GAMMA','LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C','LC_RANGE'})
         # the user's own choice moves nothing: the star stays the author's
         c.choose('Color space',0);c.press(70);c.edit('B.cube')
         self.assertEqual(self.starred(c,'LC_SPACE'),[space])
@@ -497,7 +500,7 @@ class LibraryNativeTests(unittest.TestCase):
     def test_ael_opens_two_settings_rows_and_menu_returns_to_the_manager(self):
         c=self.cam();c.edit('B.cube')
         self.assertRegex(c.vars['LC_PageTitle'][1],r'^B\.cube(  \d+% match)?$')   # + the match when its .JFT is there
-        self.assertEqual(set(c.current_rows()),{'Color space','Gamma','Color matrix'})
+        self.assertEqual(set(c.current_rows()),{'Color space','Gamma','Color matrix','Input range'})
         self.assertEqual(c.vars['LC_RightFooter'][1],' ')
         space=c.find_row('Color space')[1];gamma=c.find_row('Gamma')[1]
         self.assertEqual((space['A'],space['Max'],gamma['A'],gamma['Max']),('P3 D65',7,'Gamma 2.6',5))
@@ -521,7 +524,7 @@ class LibraryNativeTests(unittest.TestCase):
 
     def test_lists_are_own_csv_models_and_gamma_follows_blackmagic(self):
         c=self.cam()
-        self.assertEqual(set(c.csv_models),{'LC_SPACE','LC_GAMMA','LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C'})
+        self.assertEqual(set(c.csv_models),{'LC_SPACE','LC_GAMMA','LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C','LC_RANGE','LC_RANGE_NA'})
         rows=lambda n:c.csv_models[n].decode('utf-8-sig').split('\r\n')[1:-1]
         self.assertEqual([r.split(',')[1] for r in rows('LC_SPACE')],[v.label for v in P.COLOR_SPACES.values()])
         self.assertEqual(len(rows('LC_GAMMA')),6);self.assertEqual(len(rows('LC_GAMMA_BMD')),1)

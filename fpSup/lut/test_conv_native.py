@@ -176,7 +176,7 @@ class ConvNativeTests(unittest.TestCase):
         from cinemadng import COLOR_SPACES, COMMON_GAMMAS
         hard = lambda r, g, b: (r * (0.7 + 0.3 * g), g * (0.9 + 0.1 * b) + 0.05 * r * b, b * (0.5 + 0.5 * r))
         h = cls.root / 'lvb' / 'H.cube'
-        h.write_bytes(b'# FPSUP_INPUT_COLOR_SPACE srgb\n# FPSUP_INPUT_GAMMA gamma26\n' + make_cube(9, fn=hard))
+        h.write_bytes(b'# FPSUP_INPUT_COLOR_SPACE srgb\n# FPSUP_INPUT_GAMMA gamma26\n# FPSUP_INPUT_RANGE unit\n' + make_cube(9, fn=hard))
         cls.ldoc = L.configure(L.import_cubes(cls.ldoc, [h]), 'H.cube', enabled=True)
         cls.lfiles = LN.with_library(cls.files, cls.ldoc)      # the folder: these cubes alone
         cls.cubes = dict(cls.cubes, **{'H.cube': h})

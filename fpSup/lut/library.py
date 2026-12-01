@@ -21,6 +21,7 @@ import tempfile
 from cube import Cube
 from cinemadng import COLOR_SPACES, COMMON_GAMMAS, BLACKMAGIC_GAMMAS, LEGACY_GAMMAS, Selection
 import cube_metadata as CM
+import fp_range as FR
 
 SCHEMA='fpsup-lut-library-1'
 STRENGTHS=(0,20,25,40,50,60,75,80,100)   # 25 % steps; the COLOR box's 20 % (native/clist.c)
@@ -54,7 +55,9 @@ TAGS={
     'FPSUP_OUTPUT_COLOR_SPACE':'output_space',
     'FPSUP_OUTPUT_GAMMA':'output_gamma',
     'FPSUP_COLOR_MATRIX':'color_matrix',
+    'FPSUP_INPUT_RANGE':'input_range',          # 0.1.8test: fp | unit (fp_range.py; none = fp)
 }
+RANGE_DEFAULT='fp'
 MATRIX_TAGS={'FPSUP_COLOR_MATRIX1':'matrix1','FPSUP_COLOR_MATRIX2':'matrix2'}
 
 
@@ -96,6 +99,8 @@ def author_settings(cube):
         Selection(result['input_space'],result['input_gamma'])
     if result.get('output_space','rec709')!='rec709' or result.get('output_gamma','gamma24')!='gamma24':
         raise ValueError('monitoring library requires Rec.709 / Gamma 2.4 output')
+    if result.get('input_range',RANGE_DEFAULT) not in FR.VALUES:
+        raise ValueError('author input range must be fp or unit')
     has=('matrix1' in result) or ('matrix2' in result)
     if result.get('color_matrix') is not None and result['color_matrix'] not in MATRICES:
         raise ValueError('author color matrix must be standard, off or custom')
@@ -141,7 +146,9 @@ def resolved(entry):
     custom='matrix1' in author or 'matrix2' in author
     matrix=next((m for m in (um,am) if m is not None and (m!='custom' or custom)),None) or 'off'   # no author's: Off (user 11-05)
     selection=Selection(color,gamma) if color is not None and gamma is not None else None
-    return dict(input_space=color,input_gamma=gamma,color_matrix=matrix,strength_percent=amount,
+    rng=override.get('input_range',author.get('input_range')) or RANGE_DEFAULT   # 0.1.8test (native lib_unit)
+    if rng not in FR.VALUES:raise ValueError('unknown LUT input range')
+    return dict(input_space=color,input_gamma=gamma,color_matrix=matrix,strength_percent=amount,input_range=rng,
                 configured=selection is not None,
                 model_available=bool(selection and selection.numerical_reference_available),
                 author=dict(input_space=au,input_gamma=ag,color_matrix=am))
@@ -196,8 +203,9 @@ def save(path,document):
 
 
 def set_override(entry,key,value):
-    """The user's choice; the author's own value is no override (it clears one)."""
-    if value is None or entry['author'].get(key)==value:entry['overrides'].pop(key,None)
+    """The user's choice; the author's own value is no override (it clears one).  input_range: no author's = fp."""
+    author=entry['author'].get(key,RANGE_DEFAULT if key=='input_range' else None)
+    if value is None or author==value:entry['overrides'].pop(key,None)
     else:entry['overrides'][key]=value
 
 
@@ -215,7 +223,7 @@ def import_cubes(document,paths,*,input_space=None,input_gamma=None,color_matrix
         if previous:
             if result.get('active')==previous['id']:result['active']=identity
             previous.update(id=identity,source=str(path),filename=path.name,author=author)
-            for k in ('input_space','input_gamma','color_matrix'):          # an override equal to the new author value goes
+            for k in ('input_space','input_gamma','color_matrix','input_range'):   # an override equal to the new author value goes
                 if k in previous['overrides']:set_override(previous,k,previous['overrides'][k])
         else:
             previous=dict(id=identity,filename=path.name,source=str(path),enabled=False,author=author,overrides={})
@@ -238,7 +246,8 @@ def find(document,key):
     return matches[0]
 
 
-def configure(document,key,*,input_space=None,input_gamma=None,color_matrix=None,strength_percent=None,enabled=None,active=False):
+def configure(document,key,*,input_space=None,input_gamma=None,color_matrix=None,strength_percent=None,enabled=None,active=False,
+              input_range=None):
     """The user's layer only: the cube file and the author's lines are never touched."""
     result=json.loads(json.dumps(document));entry=find(result,key)
     if (input_space is None)!=(input_gamma is None):raise ValueError('supply input space and gamma together')
@@ -249,6 +258,9 @@ def configure(document,key,*,input_space=None,input_gamma=None,color_matrix=None
     if color_matrix is not None:
         if color_matrix not in MATRICES:raise ValueError('color matrix must be standard, off or custom')
         set_override(entry,'color_matrix',color_matrix)
+    if input_range is not None:                    # 0.1.8test: fp | unit (the camera's settings row)
+        if input_range not in FR.VALUES:raise ValueError('input range must be fp or unit')
+        set_override(entry,'input_range',input_range)
     if strength_percent is not None:entry['overrides']['strength_percent']=strength_percent
     if enabled is not None:entry['enabled']=enabled
     if not entry['enabled'] and result.get('active')==entry['id']:result['active']=None
@@ -269,7 +281,7 @@ def refresh(document):
         cube=Cube.read(entry['source'])
         if CM.identity(cube.source)!=entry['id']:raise ValueError('cube contents changed; import the file again')
         entry['author']=author_settings(cube)
-        for k in ('input_space','input_gamma','color_matrix'):
+        for k in ('input_space','input_gamma','color_matrix','input_range'):
             if k in entry['overrides']:set_override(entry,k,entry['overrides'][k])
         if entry['overrides'].get('color_matrix')=='custom' and not ('matrix1' in entry['author'] or 'matrix2' in entry['author']):
             entry['overrides'].pop('color_matrix')
@@ -349,12 +361,21 @@ def binary(document):
         gammas=BLACKMAGIC_GAMMAS if color==2 else COMMON_GAMMAS
         gamma=gammas.index(value['input_gamma']) if value['input_gamma'] in gammas else 0
         struct.pack_into('<4I',out,p+96,flags,color,gamma,value['strength_percent'])
-        struct.pack_into('<4I',out,p+112,len(source),0,0,ORIGIN_CAMERA)
+        struct.pack_into('<4I',out,p+112,len(source),range_word(entry,source),0,ORIGIN_CAMERA)
         layers,cm=layer_fields(entry)
         struct.pack_into('<9I',out,p+128,MATRICES.index(value['color_matrix']),*layers)
         struct.pack_into('<18i',out,p+176,*cm[0],*cm[1])
     struct.pack_into('<I',out,24,checksum(out[:HEADER+RECORD*len(entries)]))   # native library_hash: the entries there are
     return bytes(out)
+
+
+def range_word(entry,source):
+    """0.1.8test: native lib_entry.range (library4.h RNG_*) -- what imp_author reads from the file's head, and the
+    user's choice (an override; set_override keeps none equal to the author's value, else fp)."""
+    word=FR.head_word(source)
+    o=entry['overrides'].get('input_range')
+    if o is not None:word|=FR.U_SET|(FR.U_UNIT if o=='unit' else 0)
+    return word
 
 
 def recover(document,bin_data,sources=None):
@@ -394,6 +415,7 @@ def recover(document,bin_data,sources=None):
         if gamma>=len(gammas) or identity in saved:raise ValueError('invalid saved gamma or duplicate identity')
         if version==3:
             _m,_af,_ac,_ag,_am,uf,uc,ug,um=struct.unpack_from('<9I',data,p+128)
+            rng=struct.unpack_from('<I',data,p+116)[0]          # 0.1.8test lib_entry.range (0 before it)
             if ug==LEGACY_GAMMA_INDEX:ug=GAMMAS_ALL.index('blackmagic-film')
             if uf&~(SPACE_SET|GAMMA_SET|MATRIX_SET) or uc>=len(COLOR_SPACES) or ug>=len(GAMMAS_ALL) or um>=len(MATRICES):
                 raise ValueError('invalid saved user layer')
@@ -406,6 +428,7 @@ def recover(document,bin_data,sources=None):
                 for bit,key,value in ((SPACE_SET,'input_space',list(COLOR_SPACES)[uc]),(GAMMA_SET,'input_gamma',GAMMAS_ALL[ug]),
                                       (MATRIX_SET,'color_matrix',MATRICES[um])):
                     set_override(entry,key,value if uf&bit else None)
+                set_override(entry,'input_range',('unit' if rng&FR.U_UNIT else 'fp') if rng&FR.U_SET else None)
             else:
                 if version==2 and sources is not None:
                     source=Path(sources)/(identity+'.cube');cube=Cube.read(source)

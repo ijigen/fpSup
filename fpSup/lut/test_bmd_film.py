@@ -137,7 +137,7 @@ class MenuAndAssetTests(unittest.TestCase):
         self.assertEqual(menu['pending_models'], ['Resolve CinemaDNG Rec.709 gamma'])
         self.assertEqual([g['id'] for g in menu['blackmagic_gammas']], [FILM])
         words = P.strings()
-        self.assertEqual(len(words), 125)                                  # native/lut4.c sup_entry: the indices stay
+        self.assertEqual(len(words), 131)                                  # native/lut4.c sup_entry: the indices stay
         self.assertEqual((words[20], words[21], words[91], words[92]),
                          ('Blackmagic Design Film', '', FILM, 'blackmagic-extended-video'))
 

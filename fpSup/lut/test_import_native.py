@@ -58,7 +58,8 @@ def cube_text(n=2, fn=lambda r, g, b: (r, g, b), head='', fmt='{:.6f}', eol='\n'
     return (b'\xef\xbb\xbf' if bom else b'') + text.replace('\n', eol).encode()
 
 
-AUTHOR = '# FPSUP_INPUT_COLOR_SPACE rec709\n# FPSUP_INPUT_GAMMA gamma24\n'
+# 0.1.8test: these cubes are read 0..1 as written (the Input range "0-1"; test_fp_range has the fp reading)
+AUTHOR = '# FPSUP_INPUT_COLOR_SPACE rec709\n# FPSUP_INPUT_GAMMA gamma24\n# FPSUP_INPUT_RANGE unit\n'
 
 
 @unittest.skipIf(U.N.T4.Uc is None or not U.N.T3.IMAGE.exists(), 'requires Unicorn and firmware; skipped is unverified')

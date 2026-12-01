@@ -875,9 +875,12 @@ static u32 lvb_jft_ver(const u8 *b) {
     return v == 1u && !a ? 1u : v == 3u && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;
 }
 
-/* \fpSup\LUTDATA\<sha[:8] hex>.JFT into p (>= 36 bytes); dir_only: just the folder.  The sup's own
- * files stay out of \fpSup\LUT\, which is the user's cubes alone (2026-11-06) */
-static void lvb_jpath(char *p, const u8 *sha, int dir_only) {
+/* \fpSup\LUTDATA\<sha[:8] hex>.JFT into p (>= 39 bytes); dir_only: just the folder.  The sup's own
+ * files stay out of \fpSup\LUT\, which is the user's cubes alone (2026-11-06).  fp (0.1.8test, library4.c lib_fp:
+ * the cube read with the fp range): <hex>_fp.JFT -- the input-range setting keys the file by its name, so the
+ * file's bytes are what the conversion of that reading gives (= fp_finish_lut.py's file of the cube converted as it
+ * is), "0-1" keeps the name and bytes of before, and switching back finds the other one still there. */
+static void lvb_jpath(char *p, const u8 *sha, int dir_only, u32 fp) {
     const char *pre = "\\fpSup\\LUTDATA\\";
     u32 n = 0;
     while (pre[n]) { p[n] = pre[n]; n++; }
@@ -890,12 +893,13 @@ static void lvb_jpath(char *p, const u8 *sha, int dir_only) {
         u32 i = cam ? (k < 4u ? 4u + k : 16u + k) : k;
         u32 d = (sha[i] >> (h ? 0 : 4)) & 15u; p[n++] = (char)(d < 10u ? '0' + d : 'a' + d - 10u);
     }
+    if (fp) { p[n++] = '_'; p[n++] = 'f'; p[n++] = 'p'; }
     p[n++] = '.'; p[n++] = 'J'; p[n++] = 'F'; p[n++] = 'T'; p[n] = 0;
 }
 /* The row's .JFT (jft.py, conv.c) into its set: 1 = used, 0 = none / stale / damaged */
 static int lvb_jft_in(struct lut4_state *s, struct lvb_mem *M, struct lvb_set *S, const struct lib_entry *e, const u8 *b);
 static int lvb_jft(struct lut4_state *s, struct lvb_mem *M, struct lvb_set *S, const struct lib_entry *e) {
-    lvb_jpath(M->jpath, e->sha, 0);
+    lvb_jpath(M->jpath, e->sha, 0, lib_fp(e));
     u32 *why = &s->lvb.jft_why[0];
     *why = 0;
     u8 *b = lvb_jbuf(s);

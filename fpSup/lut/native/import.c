@@ -161,6 +161,7 @@ static int imp_is(const u8 *v,const char *want) {
 static void imp_author(struct lut4_state *s,struct lib_entry *e) {
     e->author_flags=e->author_color=e->author_gamma=e->author_matrix=0;
     for(u32 j=0;j<18u;j++)(&e->cm[0][0])[j]=0;
+    e->range&=RNG_U_SET|RNG_U_UNIT;                      /* 0.1.8test: the head looked at again below */
     lib_resolve(e);
     u8 *io=s->svc->uncached(s->svc,(u8 *)s->block+s->cfg->io_off),*buf=io+4096;
     u32 got=0;
@@ -172,9 +173,25 @@ static void imp_author(struct lut4_state *s,struct lib_entry *e) {
     buf[got]=0;
     u32 from=got>=3u && buf[0]==0xEF && buf[1]==0xBB && buf[2]==0xBF?3u:0u,rows=0,bad=0,mode=MAT_N;   /* a UTF-8 BOM first */
     i32 m[2][9];
+    u32 range=RNG_KNOWN,three=0,flat=1;                 /* 0.1.8test: the author's FPSUP_INPUT_RANGE; is the head plain 0..1 3D */
     for(u32 i=from;i<got;i++)if(i==from || buf[i-1u]=='\n') {
         const u8 *v;
-        if((v=imp_key(buf,i,string(s,73))))
+        u32 j=i;while(j<got && (buf[j]==' ' || buf[j]=='\t'))j++;   /* imp_asset skips these too */
+        if(imp_key(buf,j,string(s,98)))three=1;                       /* LUT_3D_SIZE */
+        else if(imp_key(buf,j,string(s,97)) || imp_key(buf,j,string(s,101)))flat=0;   /* LUT_1D_SIZE / _INPUT_RANGE */
+        else if((v=imp_key(buf,j,string(s,102))) || (v=imp_key(buf,j,string(s,99))) || (v=imp_key(buf,j,string(s,100)))) {
+            /* LUT_3D_INPUT_RANGE lo hi, DOMAIN_MIN / MAX r g b: 0 .. 1 exactly (as Q20) */
+            u32 n=buf[j]=='L'?2u:3u,top=buf[j]=='D' && buf[j+8u]=='A';const u8 *q=v,*end=buf+got;
+            for(u32 k=0;k<n && flat;k++) {
+                i32 x;q=imp_skip(q,end);
+                if(!imp_q20(&q,end,128u,&x) || x!=(n==2u?(k?Q:0):top?Q:0))flat=0;
+            }
+        }
+        if((v=imp_key(buf,i,string(s,125)))) {                        /* # FPSUP_INPUT_RANGE fp | unit */
+            if(imp_is(v,string(s,126)))range=(range&~(RNG_A_SET|RNG_A_UNIT))|RNG_A_SET;
+            else if(imp_is(v,string(s,127)))range|=RNG_A_SET|RNG_A_UNIT;
+        }
+        else if((v=imp_key(buf,i,string(s,73))))
             for(u32 k=0;k<8u;k++){if(imp_is(v,string(s,77u+k))){e->author_color=k;e->author_flags|=LIB_SPACE;}}
         else if((v=imp_key(buf,i,string(s,74))))
             for(u32 k=0;k<8u;k++){if(imp_is(v,string(s,85u+k))){e->author_gamma=k==7u?6u:k;e->author_flags|=LIB_GAMMA;}}   /* 7: the retired Extended Video name = Film */
@@ -194,6 +211,10 @@ static void imp_author(struct lut4_state *s,struct lib_entry *e) {
     }
     if(mode==MAT_N && rows)mode=MAT_CUSTOM;          /* matrices alone: custom */
     if(mode!=MAT_N){e->author_matrix=mode;e->author_flags|=LIB_MATRIX;}
+    if(three && flat)range|=RNG_PLAIN;
+    e->range|=range;
+    if(e->range&RNG_U_SET && !!(e->range&RNG_U_UNIT)==(e->range&RNG_A_SET?!!(e->range&RNG_A_UNIT):0u))
+        e->range&=~(RNG_U_SET|RNG_U_UNIT);              /* the user's choice = the author's (else fp): no override */
     if(e->user_flags&LIB_SPACE && e->author_flags&LIB_SPACE && e->user_color==e->author_color)e->user_flags&=~LIB_SPACE;
     if(e->user_flags&LIB_GAMMA && e->author_flags&LIB_GAMMA && e->user_gamma==e->author_gamma)e->user_flags&=~LIB_GAMMA;
     if(e->user_flags&LIB_MATRIX && ((e->author_flags&LIB_MATRIX && e->user_matrix==e->author_matrix) ||
@@ -257,6 +278,7 @@ static int imp_scan(struct lut4_state *s) {
     if(imp_list(s,0,&changed))imp_list(s,1,&changed);
     for(u32 i=0;i<l->h.count;i++) {
         struct lib_entry *e=&l->entries[i];
+        if(!(e->origin&(0x80000000u|ORIGIN_GONE)) && !(e->range&RNG_KNOWN)){e->origin|=0x40000000u;changed=1;}   /* 0.1.8test: its head once */
         if(e->origin&0x80000000u) {
             e->origin&=~0x80000000u;
             if(!(e->origin&ORIGIN_GONE)){e->origin|=ORIGIN_GONE;changed=1;}
@@ -314,6 +336,57 @@ static int imp_word(const u8 *p,const u8 *end,const char *w) {
     return p+i>=end || p[i]==' ' || p[i]=='\t' || p[i]=='\r' || p[i]=='\n';
 }
 static const u8 *imp_skip(const u8 *p,const u8 *end) { while(p<end && (*p==' ' || *p=='\t'))p++; return p; }
+
+/* ---- 0.1.8test: the fp range (library4.h RNG_*) ------------------------ */
+/* fp_finish_lut.py's LUT_3D_INPUT_RANGE for global Gamma g (projects/lut-sup/assets/davinci-range-nodes/
+ * fp_range_ends.json, printed %.7f, as imp_q20 reads that text); fp_range.py ENDS_Q20 the same, test_fp_range checks
+ * both against the JSON.  Values in code: this block has no data relocations (lvb.c). */
+static void imp_fp_ends(u32 g,i32 *lo,i32 *hi) {
+    switch(g) {
+    case 0: *lo=20398;*hi=3699318;break;                  /* Adobe RGB  0.0194534 .. 3.5279441 */
+    case 1: *lo=28362;*hi=3329021;break;                  /* Gamma 2.4  0.0270480 .. 3.1748021 */
+    case 2: *lo=37440;*hi=3045951;break;                  /* Gamma 2.6  0.0357059 .. 2.9048457 */
+    case 4: *lo=815;*hi=3909029;break;                    /* Rec.709    0.0007769 .. 3.7279403 */
+    default: *lo=2339;*hi=3454446;break;                  /* 5 sRGB     0.0022304 .. 3.2944162 */
+    }
+}
+#define IMP_FP_N 4096u                                      /* fp_finish_lut.py's Linear shaper: 4096 points, linear 0 .. 16 */
+/* its entry i as imp_q20 reads the %.8f text: u = clip((x^(1/2.4) - lo) / (hi - lo), 0, 1), x = i 16/4095 (numpy
+ * linspace; the last 16), lo / hi Gamma 2.4's ends as the JSON's doubles.  x^(5/12) by bisection on y^12 = x^5 (basic
+ * IEEE operations only: the camera's and the emulator's the same; test_fp_range checks all 4096 against numpy). */
+/* a double from its bits, never a literal: an 8-byte literal pool would need .text 8-aligned (elf_text refuses) */
+static double imp_d(u32 hi,u32 lo) {
+    volatile u32 w[2];w[0]=lo;w[1]=hi;
+    union { u32 u[2]; double d; } x;x.u[0]=w[0];x.u[1]=w[1];
+    return x.d;
+}
+static i32 imp_fp_shaper(u32 i) {
+    volatile u32 vi=i;                                      /* (double)i not turned into a 0.0 + 1.0 induction (a literal) */
+    double x=i+1u>=IMP_FP_N?16.0:(double)vi*imp_d(0x3F700100u,0x10010010u);   /* 16 / 4095 */
+    double z=imp_d(0u,0u),t=x*x,lo=z,hi=4.0;t=t*t*x;        /* x^5; z: 0 (VFP has no 0 immediate) */
+    for(u32 k=0;k<64u;k++) {
+        double y=(lo+hi)*0.5,y2=y*y,y4=y2*y2,y12=y4*y4*y4;
+        if(y12<t)lo=y;else hi=y;
+    }
+    double e0=imp_d(0x3F9BB279u,0xBAE0702Cu),e1=imp_d(0x400965FEu,0xA53D6E3Du);   /* 0.027048017531441967, 3.174802103936399 */
+    double u=(lo-e0)/(e1-e0),k8=imp_d(0x4197D784u,0u);       /* 1e8 */
+    if(!(u>z))return 0;
+    if(u>1.0)u=1.0;
+    double n=(double)(i32)(u*k8+0.5);                       /* %.8f: the digits, x 1e8 */
+    return (i32)(n*imp_d(0x41300000u,0u)/k8+0.5);           /* x 2^20 / 1e8 -> Q20 (never a tie: |n 2^21 - (2k+1) 1e8| >= 256) */
+}
+/* Linear's asset (imp_asset, lib_fp): the 3D rows at `at` move up for fp_finish_lut.py's shaper, which goes first.
+ * 0 = done, -1 = no room (BAD_ASSET).  The ranges are the caller's (1D 0 .. 16, 3D 0 .. 1). */
+static int imp_fp_linear(u8 *a,u32 at,u32 cap,u32 n3) {
+    u32 rows=n3*n3*n3,shift=12u*IMP_FP_N;
+    if(at+shift+12u*rows>cap)return -1;
+    for(u32 k=12u*rows;k>0;k--)a[at+shift+k-1u]=a[at+k-1u];   /* overlapping, upward: from the end */
+    for(u32 i=0;i<IMP_FP_N;i++) {
+        i32 v=imp_fp_shaper(i);
+        for(u32 c=0;c<3u;c++){u8 *o=a+at+12u*i+4u*c;o[0]=(u8)v;o[1]=(u8)(v>>8);o[2]=(u8)(v>>16);o[3]=(u8)(v>>24);}
+    }
+    return 0;
+}
 
 /* Build the asset for entry i from its file, into the borrowed asset area (borrow.c). */
 static int imp_asset(struct lut4_state *s,unsigned index) {
@@ -387,6 +460,18 @@ static int imp_asset(struct lut4_state *s,unsigned index) {
     FW(0xC0366020u,void (*)(void *))(io);FW(0xC0365ED0u,void (*)(void *,u32))(io,2);
     if(bad || !want || rows!=want || (n1 && n3 && dom) || (dom && (r1 || r3)) || (!n1 && r1) || (!n3 && r3))
         return BAD_ASSET;
+    /* 0.1.8test: the fp range, when it is set and the whole file is plain 0..1 3D (its head said so: lib_fp) */
+    if(lib_fp(e) && !n1 && n3 && (r3?rng[1][0]==0 && rng[1][1]==Q:
+       !dom || (!dmin[0] && !dmin[1] && !dmin[2] && dmax[0]==Q && dmax[1]==Q && dmax[2]==Q))) {
+        /* as fp_finish_lut.py's file of it: non-Linear, the 3D range = the Gamma's ends; Linear, its shaper first */
+        u32 g=gamma_id(e->color,e->gamma);
+        dom=0;r3=1;
+        if(g!=3u){i32 lo,hi;imp_fp_ends(g,&lo,&hi);rng[1][0]=lo;rng[1][1]=hi;}
+        else {
+            if(imp_fp_linear(a,at,cap,n3))return BAD_ASSET;
+            n1=IMP_FP_N;r1=1;rng[0][0]=0;rng[0][1]=16*Q;rng[1][0]=0;rng[1][1]=Q;want=n1+n3*n3*n3;
+        }
+    }
     u32 total=at+12u*want;
     /* header (build_sup.asset) */
     u32 *h=(u32 *)a;

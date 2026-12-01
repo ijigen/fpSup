@@ -71,7 +71,7 @@ class SettingsPageRecords(unittest.TestCase):
             elif any(p.kind(j) == 'controlAppState' for j in acts):   # header / footer: the stock page's own
                 for j in acts:
                     self.assertIn(norm(p.recs[j]), stock)
-        self.assertEqual(n, 4)                         # Color space, Gamma, Color matrix, Color chart
+        self.assertEqual(n, 5)                         # Color space, Gamma, Color matrix, Input range (0.1.8test), Color chart
 
     def test_lc_back_sends_the_rows_stock_return(self):
         p = self.p
@@ -100,7 +100,7 @@ class SettingsPageRecords(unittest.TestCase):
 
     def test_no_value_bound_to_a_row_variable_caps_it_below_the_list(self):
         p = self.p
-        for spec in (Y.SPACE, Y.GAMMA, Y.MATRIX):
+        for spec in (Y.SPACE, Y.GAMMA, Y.MATRIX, Y.RANGE):
             owners = {u32(r, 24) for i, r in enumerate(p.recs)          # an event: owner +24, variable +40
                       if p.kind(i) == 'appVariableEvent' and p.text(i, 40) == spec['value']}
             self.assertGreaterEqual(len(owners), 3, spec['value'])
@@ -113,7 +113,7 @@ class SettingsPageRecords(unittest.TestCase):
         p = self.p
         objs = {u32(r, 20) for i, r in enumerate(p.recs) if r[:4] == b'\0\1\0\3'}
         lists = [r for r in p.recs if r[:4] == b'\0\1\0\x08']
-        self.assertEqual(len(lists), 4)
+        self.assertEqual(len(lists), 5)
         for r in lists:
             self.assertTrue(all(u32(r, o) in objs for o in C.S.template_ids(r)))
 

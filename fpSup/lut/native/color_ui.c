@@ -46,6 +46,7 @@ enum { MV_PAGE_TITLE = MV_HEADER + 1u, MV_SROW0, MV_SPACE_V, MV_SPACE_SUB, MV_BA
        MV_BUSY, MV_CLOCK0, MV_CHART = MV_CLOCK0 + 3u,      /* conv.c: the converting overlay, its hourglass */
        MV_BAR, MV_MATCH, MV_PATCH0,                        /* conv.c conv_chart: the ColorChecker (manager_page.checker_chart) */
        MV_CHART_T = MV_PATCH0 + 48u,                       /* the settings page's "Color chart" row: its text (conv_view) */
+       MV_RANGE_V, MV_RANGE_X, MV_RANGE_M, MV_RANGE_T,     /* 0.1.8test: the Input range row (settings_y51.RANGE) */
        MV_COUNT };
 _Static_assert(MV_COUNT <= sizeof(((struct lut4_state *)0)->ui_cache) / sizeof(u32),
                "ui_cache too small for MV_COUNT: mv_int/mv_str/mv_forget would write past it into struct lut_cols");
@@ -236,6 +237,11 @@ static void settings_refresh(struct lut4_state *s) {
     mv_int(s,MV_MATRIX_V,e->matrix<MAT_N?e->matrix:MAT_STANDARD);
     mv_int(s,MV_MATRIX_X,custom);mv_int(s,MV_MATRIX_M,custom?2u:1u);
     mv_str(s,MV_MATRIX_T,e->flags&LIB_MATRIX?string(s,115u+(e->matrix<MAT_N?e->matrix:0u)):string(s,53));
+    /* 0.1.8test: Input range -- fp latitude / 0-1; a cube it does not apply to (library4.c lib_range_applies) gets
+     * the one-row list "As in file" (LC_RangeX 1), as Gamma's Blackmagic variant */
+    u32 on=lib_range_applies(e),unit=lib_unit(e);
+    mv_int(s,MV_RANGE_V,on?unit:0u);mv_int(s,MV_RANGE_X,!on);mv_int(s,MV_RANGE_M,on?1u:0u);
+    mv_str(s,MV_RANGE_T,string(s,on?128u+unit:130u));
 }
 
 /* The author's choice in each list gets a mark (user 2026-11-03: a star, else *), written into
@@ -290,6 +296,8 @@ static void mark_lists(struct lut4_state *s) {
     s->ui_marks|=model_texts(0x475F434Cu,0x414D4D41u,0x444D425Fu,s->blackmagic,1,ag==6u?0u:LIB_NONE)<<8;
     s->ui_marks|=model_texts(0x4D5F434Cu,0x49525441u,0x58u,mats,2,am)<<12;
     s->ui_marks|=model_texts(0x4D5F434Cu,0x49525441u,0x435F58u,mats,3,am)<<16;
+    const char *ranges[2]={string(s,128),string(s,129)};                 /* 0.1.8test: LC_RANGE, the author's value */
+    s->ui_marks|=model_texts(0x525F434Cu,0x45474E41u,0u,ranges,2,e->range&RNG_A_SET?!!(e->range&RNG_A_UNIT):LIB_NONE)<<20;
 }
 
 static void color_ui_refresh(struct lut4_state *s) {
@@ -405,6 +413,11 @@ static u32 settings_choice(uintptr_t desc,u32 row) {
     struct lut4_state *s=color_ctx();if(!s || !s->ui || s->ui_view!=VIEW_SETTINGS)return 0;
     struct lib_entry *e=edited(s);u32 v=fpui_value(desc);
     if(conv_running(s)){settings_refresh(s);return 0;}
+    if(row==3u) {                      /* 0.1.8test: the input range; refused where it does not apply (one row then) */
+        if(e && lib_range_applies(e) && v<=1u && v!=lib_unit(e) && !library_set_range(s,s->edit_index,v))cols_sync(s);
+        s->ui_cache[MV_RANGE_V]=0;
+        settings_refresh(s);return 0;
+    }
     if(row==2u) {                      /* the matrix: the library refuses Custom without the author's */
         if(e && (v!=e->matrix || !(e->flags&LIB_MATRIX)) && !library_set_matrix(s,s->edit_index,v))cols_sync(s);
         s->ui_cache[MV_MATRIX_V]=0;
@@ -428,6 +441,8 @@ static u32 settings_space(uintptr_t d){return aligned_call(settings_space_body,d
 static u32 settings_gamma(uintptr_t d){return aligned_call(settings_gamma_body,d);}
 static u32 settings_matrix_body(uintptr_t d){return settings_choice(d,2);}
 static u32 settings_matrix(uintptr_t d){return aligned_call(settings_matrix_body,d);}
+static u32 settings_range_body(uintptr_t d){return settings_choice(d,3);}
+static u32 settings_range(uintptr_t d){return aligned_call(settings_range_body,d);}
 static u32 color_key(uintptr_t d){return aligned_call(color_key_body,d);}
 static u32 color_focus(uintptr_t d){return aligned_call(color_focus_body,d);}
 static u32 color_go_back(uintptr_t d){return aligned_call(color_go_back_body,d);}
@@ -473,6 +488,7 @@ static void color_ui_init(struct lut4_state *s) {
     fpui_watch(ui,mv_vslot(MV_CHOICE,4),color_choice4);fpui_watch(ui,mv_vslot(MV_CHOICE,5),color_choice5);
     fpui_watch(ui,MV_SPACE_V,settings_space);fpui_watch(ui,MV_GAMMA_V,settings_gamma);
     fpui_watch(ui,MV_MATRIX_V,settings_matrix);
+    fpui_watch(ui,MV_RANGE_V,settings_range);
     fpui_watch(ui,MV_GO,color_go_back);
     {char *go=(char *)fpui_text(ui,T_GO);if(go)*go=0;}   /* no request until AEL names one */
     {char *b=(char *)fpui_text(ui,T_BACK);if(b)*b=0;}   /* nor a Return until MENU */

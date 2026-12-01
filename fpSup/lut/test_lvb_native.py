@@ -167,7 +167,7 @@ class LvbMatrixTests(unittest.TestCase):
     def setUpClass(cls):
         LN.LibraryNativeTests.setUpClass.__func__(cls)
         root = cls.root / 'lvbm'; root.mkdir()
-        tags = b'# FPSUP_INPUT_COLOR_SPACE rec709\n# FPSUP_INPUT_GAMMA gamma24\n'
+        tags = b'# FPSUP_INPUT_COLOR_SPACE rec709\n# FPSUP_INPUT_GAMMA gamma24\n# FPSUP_INPUT_RANGE unit\n'   # 0.1.8test: read 0..1 as before
         look = lambda k: (lambda r, g, b: (r ** 1.25, 0.1 + (0.85 - 0.01 * k) * g, b ** 0.8))   # a hair apart: the library keys by table
         lines = {'O.cube': b'', 'S.cube': b'# FPSUP_COLOR_MATRIX standard\n',
                  'C.cube': ('# FPSUP_COLOR_MATRIX2 ' + ' '.join(map(str, cls.CM2)) + '\n').encode()}
@@ -212,7 +212,7 @@ class LvbNativeTests(unittest.TestCase):
     def setUpClass(cls):
         LN.LibraryNativeTests.setUpClass.__func__(cls)
         root = cls.root / 'lvb'; root.mkdir()
-        tags = b'# FPSUP_INPUT_COLOR_SPACE rec709\n# FPSUP_INPUT_GAMMA gamma24\n'
+        tags = b'# FPSUP_INPUT_COLOR_SPACE rec709\n# FPSUP_INPUT_GAMMA gamma24\n# FPSUP_INPUT_RANGE unit\n'   # 0.1.8test: read 0..1 as before
         # a per-channel look (matrix + three curves holds it exactly) and one that mixes in code
         # space (it does not: lv_fit itself scores dE ~12 on it)
         look = lambda r, g, b: (r ** 1.25, 0.1 + 0.85 * g, b ** 0.8)
