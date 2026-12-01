@@ -60,3 +60,4 @@ e.stop()                                      # 一定要停：SD 同時只能�
   回來後標題殘影（改值的格子 `QSC_F<k>` 多翻一次，回來落在另一個影格）。只移動＝乾淨，改值＝殘影
   （`projects/sensorlab-imx410/validation/20261202-desqueeze/emu/`）。
 - 模擬器轉盤沒校正：`FDIAL+`／`RDIAL+` 在 QS 裡是我們的 −，前轉盤一按跳 2～3 階；斷言值時要讀畫面或變數，不要假設步數。
+- **情境跑完卡上的紀錄會變**（Sensor Lab／QS-Share 改值會寫回自己的 BIN，2026-12-02）：同一張卡連跑兩次起點不同、基準對不上 → 每次用固定的 BIN（`private/fixtures-*`）組新卡再跑（例：`sensorlab-imx410/validation/20261202-desqueeze/emu/runcard.sh`）。
