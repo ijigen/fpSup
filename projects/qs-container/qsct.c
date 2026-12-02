@@ -1869,17 +1869,33 @@ static void qc_texts(struct st *s)
             const char *small = qc_dbg_small(s, k, sm);
             qc_expand(s, ts, TXT_BYTES, approx ? qc_blank(s) : small, FONT_PLAIN);
             qc_expand(s, ty, TXT_BYTES, approx ? small : qc_blank(s), FONT_PLAIN);
-            u32 sel = s->t_sel[k][0];
-            if (!s->frm_posted[k] || !qc_same(tl, s->txt[k][R_L][sel]) || !qc_same(tv, s->txt[k][R_V][sel]) ||
-                !qc_same(ts, s->txt[k][R_S][sel]) || !qc_same(ty, s->txt[k][R_Y][sel])) {
-                sel ^= 1u;
-                for (u32 q = 0; q < TXT_BYTES; q++) { s->txt[k][R_L][sel][q] = tl[q]; if (!tl[q]) break; }
-                for (u32 q = 0; q < TXT_BYTES; q++) { s->txt[k][R_V][sel][q] = tv[q]; if (!tv[q]) break; }
-                for (u32 q = 0; q < TXT_BYTES; q++) { s->txt[k][R_S][sel][q] = ts[q]; if (!ts[q]) break; }
-                for (u32 q = 0; q < TXT_BYTES; q++) { s->txt[k][R_Y][sel][q] = ty[q]; if (!ty[q]) break; }
-                s->t_sel[k][0] = sel;
+            /* 0.1.8test (validation 20261202-desqueeze LOG "成因"): the GUI keeps a POINTER to our buffer (the text slot
+             * of each drawText, FUN_c05d6990) and moves it only when the new key's string differs (strcmp; equal = skip,
+             * no redraw).  A role whose text did not change at a flip stays on its old buffer -- 0.0.8..0.1.6test then
+             * wrote the next change into that very buffer (the "other" one by the tile's selection): the text under the
+             * pointer changed with no redraw, the frame's key compared equal and was skipped -> the sub-QS title / value
+             * stayed on the tile after AEL back.  Now each role has its own selection t_sel[k][r] = the buffer the GUI
+             * points at: a changed role is written into the other one (never under the pointer), an unchanged role is
+             * not touched, and the frame carries every role's selection (QSC_F<k> = 1 + sum sel_r << r, frames 1..16,
+             * qs_page_data TXT_FRAMES).  Every flip changes at least one role, so it is a change (R4) and one per cycle (R28). */
+            const char *nt[N_ROLE];
+            nt[R_L] = tl; nt[R_V] = tv; nt[R_S] = ts; nt[R_Y] = ty;
+            u32 changed = 0;
+            for (u32 r = 0; r < N_ROLE; r++)
+                if (!s->frm_posted[k] || !qc_same(nt[r], s->txt[k][r][s->t_sel[k][r] & 1u])) changed |= 1u << r;
+            if (changed) {
+                u32 frame = 1u;
+                for (u32 r = 0; r < N_ROLE; r++) {
+                    u32 sel = s->t_sel[k][r] & 1u;
+                    if (changed & (1u << r)) {
+                        sel ^= 1u;
+                        for (u32 q = 0; q < TXT_BYTES; q++) { s->txt[k][r][sel][q] = nt[r][q]; if (!nt[r][q]) break; }
+                        s->t_sel[k][r] = sel;
+                    }
+                    frame += sel << r;
+                }
                 s->frm_posted[k] = 1;
-                ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_FRM + k), 1u + sel);
+                ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_FRM + k), frame);
                 s->posts++;
             }
         }

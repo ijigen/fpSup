@@ -213,6 +213,61 @@ def set_cine(cam, slots):
         cam.site_write(Q1.W_SITE, v, k)
 
 
+class GuiText:
+    """0.1.8test: the GUI's text slot as measured in EmuFP (sensorlab-imx410/validation/20261202-desqueeze LOG "成因",
+    FUN_c05d6990): a drawText keeps a POINTER to our buffer, and a key's string replaces it only when strcmp differs;
+    an equal string is skipped (no redraw, the pointer stays).  What the screen shows is the string at the last real
+    set.  Fed the posts of each press: the last QSC_F<k> value of the press (R3), applied when it changes (R4) or when
+    tile k's id becomes ours (P9: the member is made visible, its frame event runs); a stock id hides the member."""
+
+    def __init__(self, cam):
+        self.c, self.ptr, self.shown, self.frame, self.ours = cam, {}, {}, {}, {}
+
+    def buf(self, k, r, b):
+        return self.c.cstr(self.c.st() + LAYOUT['txt'] + ((k * 4 + r) * 2 + b) * 512, 512)
+
+    def apply(self, k):
+        f = self.frame.get(k)
+        if not f:
+            return
+        for r in range(4):
+            b = QP.txt_buffer(f, r)
+            new = self.buf(k, r, b)
+            p = self.ptr.get((k, r))
+            if p is None or self.buf(k, r, p) != new:
+                self.ptr[(k, r)], self.shown[(k, r)] = b, new
+
+    def feed(self, posts):
+        last = {}
+        ids = {}
+        for n, v in posts:
+            if n.startswith('QSC_F') and n[5:].isdigit():
+                last[int(n[5:]) - 1] = v
+            if n.startswith('MV_QSMENU_QS'):
+                ids[int(n[12:]) - 1] = v
+        for k in range(8):
+            was = self.ours.get(k, False)
+            if k in ids:
+                self.ours[k] = ids[k] >= 49
+            changed = k in last and last[k] != self.frame.get(k)
+            if k in last:
+                self.frame[k] = last[k]
+            if self.ours.get(k) and (changed or not was):
+                self.apply(k)
+
+    def mismatches(self):
+        """tiles at our ids whose shown text is not the text the container means (its selected buffers)"""
+        v, out = texts(self.c), []
+        for k in range(8):
+            if not self.ours.get(k):
+                continue
+            for r, role in enumerate('LVSY'):
+                want = v[f'QSC_Sraw{k + 1}'] if role == 'S' else v[f'QSC_{role}{k + 1}']
+                if self.shown.get((k, r)) != want:
+                    out.append((k + 1, role, self.shown.get((k, r)), want))
+        return out
+
+
 def table(cam):
     """QS-Share's CINE 8-slot table (0.0.8test)"""
     return [cam.w(cam.st() + LAYOUT['tbl'] + 4 * k) for k in range(8)]
@@ -237,8 +292,8 @@ def texts(cam):
     for k in range(8):
         if not cam.w(cam.st() + LAYOUT['frm_posted'] + 4 * k):
             continue
-        sel = cam.w(cam.st() + LAYOUT['t_sel'] + 16 * k)
         for role, r in (('L', 0), ('V', 1), ('S', 2), ('Y', 3)):
+            sel = cam.w(cam.st() + LAYOUT['t_sel'] + 16 * k + 4 * r)          # 0.1.8test: a selection per text
             out[f'QSC_{role}{k + 1}'] = cam.cstr(cam.st() + LAYOUT['txt'] + ((k * 4 + r) * 2 + sel) * 512, 512)
         out[f'QSC_Sraw{k + 1}'] = out[f'QSC_S{k + 1}']           # the markup as the buffer holds it
         out[f'QSC_S{k + 1}'] = plain(out[f'QSC_S{k + 1}'])     # read back to characters (tests compare text)
@@ -712,7 +767,7 @@ class StrBuf(unittest.TestCase):
         set_cine(c, self.SLOTS)
         c.posts.clear()
         c.layout()
-        self.assertEqual([x for n, x in c.posts if n == 'QSC_F2'], [2])          # the frame of the new buffers
+        self.assertEqual([x for n, x in c.posts if n == 'QSC_F2'], [16])         # 0.1.8test: every text's other buffer
         self.assertEqual([n for n, _x in c.posts if n[:5] in ('QSC_L', 'QSC_V', 'QSC_S', 'QSC_Y')], [])
         self.assertEqual(texts(c)['QSC_V2'], big('N=0'))
 
@@ -862,6 +917,22 @@ class Keys(unittest.TestCase):
         self.assertNotIn('QSC_F1', [n for n, _x in posts])
         self.assertNotIn('QSC_F3', [n for n, _x in posts])
         self.assertEqual(plain(v['QSC_V2']), 'N=2')
+
+    def test_a_sub_qs_value_change_then_back_shows_the_main_texts(self):
+        """0.1.8test (Bei 12-02: after a value change in the sub-QS, AEL back left the sub-QS title / value on the tile;
+        EmuFP measured the cause, sensorlab-imx410/validation/20261202-desqueeze LOG "成因"): the GUI keeps a pointer to
+        our buffer and skips an equal string, so a title that did not change in the sub-QS stayed on its old buffer and
+        the return wrote the main title into it unseen.  GuiText is that rule; after every press the screen must show what
+        the container means, on every tile at our ids."""
+        c = self.boot()
+        gui = GuiText(c)
+        for k, v0 in enumerate((21, 54, 23, 25, 39, 9, 55, 19)):
+            gui.ours[k] = c.to_ui(v0) >= 49
+        gui.feed(c.posts)
+        self.assertEqual(gui.mismatches(), [])
+        for code, focus in ((5, 54), (1, 70), (1, 71), (2, 72), (5, 72), (5, 54), (1, 71), (5, 71), (1, 54)):
+            gui.feed(press(c, code, focus))
+            self.assertEqual(gui.mismatches(), [], f'after code {code} on {focus}')
 
     def test_menu_is_the_stock_one_by_default(self):
         """Live run 3: MENU in the sub-QS returned AND ran the stock MENU (QS closed, the main menu opened).
@@ -1189,7 +1260,7 @@ class StockForm(unittest.TestCase):
             digits = m.named(QP.BIG_OBJECT, i2)
             shared = StockForm.shared(self.stock, i2)
             self.assertEqual({ob for ob, _c in g['pairs']}, shared | {mine}, k)
-            self.assertEqual([(e['a'], e['b']) for e in g['entries']], [(0, 66)])
+            self.assertEqual([(e['a'], e['b']) for e in g['entries']], [(0, QP.t_of(QP.TXT_FRAMES[-1]))])
             for ob, cid in g['pairs']:
                 props = {(p.name, p.c): p for p in m.clips[(ob, cid)].props}
                 if ob == qm:
@@ -1204,13 +1275,13 @@ class StockForm(unittest.TestCase):
                     self.assertEqual(set(texts_), {1, 2, 3, 4})
                 else:
                     self.assertEqual(texts_, {})
-            # the text keys are the buffers: frame 1 / 2 = selection 0 / 1 of txt[k][role]
+            # the text keys are the buffers: 0.1.8test frame f (1..16) = buffer ((f - 1) >> role) & 1 of txt[k][role] -- a
+            # selection per text (qsct.c qc_texts); <= 0.1.6test frame 1 / 2 = selection 0 / 1 for all four
             for ob, cid, cc, role in ((mine, QP.CLIP_OURS, 3, 1), (mine, QP.CLIP_OURS, 1, 2), (mine, QP.CLIP_OURS, 2, 0), (mine, QP.CLIP_OURS, 4, 3)):
                 cl = [m.clips[p] for p in g['pairs'] if p[0] == ob][0]
                 p, = [x for x in cl.props if x.name == 'text' and x.c == cc]
-                want = [(33, c.st() + LAYOUT['txt'] + (((k - 1) * 4 + role) * 2 + sel) * 512 - 0x80000000)
-                        if sel == 0 else (66, c.st() + LAYOUT['txt'] + (((k - 1) * 4 + role) * 2 + sel) * 512 - 0x80000000)
-                        for sel in (0, 1)]
+                want = [(QP.t_of(f), c.st() + LAYOUT['txt'] + (((k - 1) * 4 + role) * 2 + ((f - 1) >> role & 1)) * 512
+                         - 0x80000000) for f in range(1, 17)]
                 self.assertEqual([(kk[2], kk[3]) for kk in p.keys], want, (k, ob, cc))
 
     def test_id_change_into_ours_plays_our_group(self):
@@ -1893,6 +1964,9 @@ MUTANTS = [
     # value-group hiding, the markers, T1 (texts in our objects, posted text roles, bold / wide value rules) are gone
     # with that code (removed from this list, not survived)
     ('data: one stock value group shows our member', 'qs', 'stockshows'),
+    # 0.1.8test: a selection per text (Keys.test_a_sub_qs_value_change_then_back_shows_the_main_texts)
+    ('data: the tile texts keyed by one selection (frames 1 / 2)', 'qs', 'onesel'),
+    ('C: an unchanged text written to its other buffer too', 'c', 'if (changed & (1u << r)) {', 'if (changed) {'),
     # 0.0.14test: own title images (MainQS.test_own_title_image)
     ('own image: QS look image word not turned into its string id', 'qsct.c', '        if (sel == 0u) *v = qc_img(s, *v);', ''),
     ('own image: QS look of a title function still width 0', 'qsct.c', ' && !qc_own_icon(s, fi) && (sel == 1u', ' && (sel == 1u'),
@@ -1912,8 +1986,9 @@ MUTANTS = [
     ('data: the id group does not hide our member', 'qs', 'noidhide'),
     ('approximate small line not yellow', 'qsct.c', 'qc_expand(s, ts, TXT_BYTES, approx ? qc_blank(s) : small, FONT_PLAIN);',
      'qc_expand(s, ts, TXT_BYTES, small, FONT_PLAIN);'),
-    ('yellow buffer not compared', 'qsct.c', ' || !qc_same(ty, s->txt[k][R_Y][sel])) {', ') {'),
-    ('frame not posted', 'qsct.c', '                ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_FRM + k), 1u + sel);\n', ''),
+    ('yellow buffer not compared', 'qsct.c', '            for (u32 r = 0; r < N_ROLE; r++)\n                if (!s->frm_posted[k]',
+     '            for (u32 r = 0; r < R_Y; r++)\n                if (!s->frm_posted[k]'),
+    ('frame not posted', 'qsct.c', '                ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_FRM + k), frame);\n', ''),
     ('buffers not switched', 'qsct.c', '                sel ^= 1u;\n', ''),
     ('texts posted for stock ids', 'qsct.c', '        if (ui[k] >= UI_BASE) {', '        if (1) {'),
     ('value not normalised', 'qsct.c', 'qc_norm(tmp, TXT_BYTES, v, 0, &s->big_cut);', 'qc_expand(s, tmp, TXT_BYTES, v, FONT_PLAIN);'),

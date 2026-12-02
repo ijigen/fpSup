@@ -216,7 +216,16 @@ SMALL_RGBA = {'S': 0x9E9E9EFF, 'Y': 0xF0B54CFF}
 # small line stayed white, SS3672), 0.0.10test's group clip 4 on drawText 4 (no texts, no member: SS3673).  objectBase 0,
 # drawTexts 1..4, then the clips.
 CLIP_COLOR, CLIP_OURS, CLIP_STOCK0 = 5, 6, 7
-FRAMES = (1, 2)                     # QSC_F<k> = 1 + sel
+FRAMES = (1, 2)                     # (<= 0.1.6test: QSC_F<k> = 1 + sel, one selection for the tile's four texts)
+# 0.1.8test (sensorlab-imx410/validation/20261202-desqueeze LOG "成因"): the GUI keeps a pointer to the buffer and moves it
+# only when the string differs, so each text has its own selection: QSC_F<k> = 1 + sum(sel_r << r), frame f shows text
+# role r from buffer ((f - 1) >> r) & 1 (qsct.c qc_texts).  16 frames, t 33 .. 533.
+TXT_FRAMES = tuple(range(1, 17))
+
+
+def txt_buffer(frame, role):
+    """0.1.8test: the buffer (0 / 1) frame `frame` of QSC_F<k> keys for text role `role` (R_L .. R_Y)"""
+    return ((frame - 1) >> role) & 1
 TITLE_LOCK_IMAGE = 'menu_lock_qs'
 TITLE_LOCK_RECT = (53.0, 42.0, 150.0, 74.0)  # exact native image bounds centred in a 256 px tile
 SMALL_LOCK_RECT = (68.0, 147.0, 120.0, 59.2)  # 0.8 scale; opaque y 158.2..186.2 within the small row
@@ -896,8 +905,9 @@ class Design:
             return (P_TXT, (k - 1) * 8 + role * 2 + sel)
 
         def text_prop(c, role):
-            keys = [(t_of(f), 0) for f in FRAMES]
-            patches = [buf(role, f - 1) for f in FRAMES]
+            frames = FRAMES if self.mutate == 'onesel' else TXT_FRAMES
+            keys = [(t_of(f), 0) for f in frames]
+            patches = [buf(role, f - 1 if self.mutate == 'onesel' else txt_buffer(f, role)) for f in frames]
             return ('text', 0, 2, c, keys), patches
 
         def clip_with_patches(owner, cid, props):
@@ -926,7 +936,8 @@ class Design:
                  text_prop(1, R_S), text_prop(2, R_L), text_prop(3, R_V), text_prop(4, R_Y)]
         recs.append(clip_with_patches(oid, self.clip_ids[1], props))
         pairs.append((oid, self.clip_ids[1]))
-        self.added['pairs'].append((None, [1, 2, 2, 2, 2]))
+        nk = len(FRAMES if self.mutate == 'onesel' else TXT_FRAMES)
+        self.added['pairs'].append((None, [1, nk, nk, nk, nk]))
         # QSMENU: <= 0.1.4test turned the FORMAT / colour temperature events off here (each stock value group's 118 / 119
         # form, 150 for the live id change).  0.1.6test: QSMENU is hidden at our ids (tile_edits), so none of its events
         # runs on our tile; their types are left as stock set them -- back on stock FORMAT after a sub-QS its own events
@@ -948,7 +959,7 @@ class Design:
         struct.pack_into('>I', head, 16, len(pairs))
         struct.pack_into('>I', head, 20, pstr(VALUE_GROUP))
         struct.pack_into('>I', head, 28, pstr(VALUE_GROUP))          # the one interval's name
-        struct.pack_into('>I', head, 36, t_of(FRAMES[-1]))
+        struct.pack_into('>I', head, 36, t_of((FRAMES if self.mutate == 'onesel' else TXT_FRAMES)[-1]))
         grp = bytearray(head + b''.join(struct.pack('>II', ob, c) for ob, c in pairs) + tail)
         struct.pack_into('>I', grp, 4, len(grp))
         self.added['groups'].append((be(head, 8), be(head, 12), len(pairs)))

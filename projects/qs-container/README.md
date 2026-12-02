@@ -1,5 +1,13 @@
 # QS-Share（舊名 QS Container，sup_id `QSCT`）—— 0.0.14test（離線候選）
 
+## 0.1.8test（2026-12-02，branch qs-uic2；EmuFP＋離線，沒上機；`out/fpSup/QS-Share_v0.1.8test.BIN` 330,472 B）
+- **修**：子 QS 裡改值、AEL 回來後，改過值的格子留著子 QS 的標題／值（0.0.8test 起就有，Bei 12-02 在相機上也看過）；轉盤改 FPS／DC 時小字有時不更新。
+- **成因 [模擬器 GDB]**：UIC 的文字屬性指著我們的緩衝，新字串 strcmp 相同就跳過（R31，`notes/GUI_ENGINE_RULES.md`）。一段字沒變時指標留在舊緩衝，
+  下一次有變時我們把字寫進「另一個」緩衝——正好是被指著的那個 → 字變了沒重畫，之後同字被跳過。
+- **改法**：每段字自己的緩衝選擇（`t_sel[k][r]`），影格 1..16 帶四段的選擇（`qs_page_data.txt_buffer`）；被指著的緩衝不寫。
+- 證據與驗證：`projects/sensorlab-imx410/validation/20261202-desqueeze/LOG.md`「成因」。
+- **沒測**：相機；錄影中；QS 編輯頁；只有 QS-Share 沒有 Sensor Lab；頁面 +8000 B 對開 QS 時間的影響。
+
 ## 0.0.14test（候選；2026-11-27，Bei 11-26 准私有圖示；離線，沒上機；`out/fpSup/QS-Share_v0.0.14test.BIN` 281,576 B sha256 06ebec17…）
 
 - **以前**：RECIPE／MB/s／QR 是 Sensor Lab 的 `QSC_F_TITLE` 功能（`slqs.c` `FN_ICON` 空字串 → 預設圖 `menu_crop`）。QS 頁：Icon01 的

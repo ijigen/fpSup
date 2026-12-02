@@ -73,7 +73,8 @@ SUPS = {
     # QSCT 0.1.5test: burned (2026-12-01, emulator only, never on a card: the sub-QS by rebuilding QS_CINE through the private machine -- the GUI ignores a transition to the screen already up, FUN_c05dd528)
     # QSCT 0.1.6test (2026-12-01, notes/SUBQS_STOCK_RETURN.md): each tile's QSMENU (the stock value / grey events) shown at the stock ids only by the Icon02 id group, our grey / frame events on our member -- a tile back on a stock id after the sub-QS plays its stock value as at a build (the blank K)
     # QSCT 0.1.7test: burned (2026-12-02, emulator only, never on a card: the sub-QS echo -- each tile's frame flipped once more after open / close through the retry event; worse in EmuFP scenario subqs_change_return. sensorlab-imx410/validation/20261202-desqueeze/LOG.md)
-    'QSCT': ('QS-Share', 'QS-Share', '0.1.6test'),
+    # QSCT 0.1.8test (2026-12-02, sensorlab-imx410/validation/20261202-desqueeze LOG "成因"): a buffer selection per tile text (frames 1..16) -- the GUI keeps a pointer to our buffer and skips an equal string, so 0.0.8..0.1.6test wrote a sub-QS return into the buffer still on screen (title / value residue after a value change in the sub-QS)
+    'QSCT': ('QS-Share', 'QS-Share', '0.1.8test'),
     # 2026-11-08 (Bei): Andy_hal9000's rear-wheel decoder v6 (fpSup/dialfix/reference/v6); the v1-based
     # DIALFIX.BIN was never released.  "test" until the sup form has been on the camera.
     'DIAL': ('Dial Fix', 'DialFix', '0.2.1test'),

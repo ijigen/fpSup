@@ -62,5 +62,42 @@ Bei 12-01／12-02：
 - ~~所以這很可能只在模擬器~~ **錯**：Bei 12-02 回「你這樣說還真的會」——**相機上也有**，只是之前沒注意到／沒回報。所以是真的 bug，至少從 0.0.14test 就有。
 - 教訓（仍成立）：模擬器量到的 UI 問題，先拿相機上用過的舊版跑同一情境，並直接問 Bei 相機上有沒有；不要自己推「只在模擬器」。
 
-## 沒測
+## 成因（12-02 晚，EmuFP + GDB 斷點量到）→ QS-Share 0.1.8test
+- 工具：QEMU 執行中用 HMP `gdbserver unix:/tmp/...` 開 GDB stub，`projects/emufp-lab/tools/rsp.py`（最小 RSP 用戶端）。
+  **觀察點（Z2/Z3）一觸發這個 QEMU 就卡死，斷點（Z0）可用**；斷點命中後要「拔掉→單步→裝回→continue」，否則永遠停在同一點。
+- `emu/emu_setlog.py`：斷點在 UIC 字串屬性 setter `FUN_c05d6990(obj, flag, ?, idx, [sp]=新字串)`，記每次呼叫的新字串與物件「目前字串」
+  （槽 = `[obj+0x20] + u16[[obj+0x1C]+2·idx]·4`）。setter 先 `strcmp(目前, 新)`（`FUN_c0013e2c`），**相同就跳過**（不重畫）。
+- 量到（`emu/set3/`，第 1 格標題，DSQ 子 QS 改 WIDTH 再回來）：
+  | 步驟 | 新 key | 物件目前字串（指標位置） | 結果 |
+  |---|---|---|---|
+  | AEL 開子 QS（影格 1） | 緩衝 0 'DESQUEEZE' | ' '（緩衝 1） | SET → 指標移到**緩衝 0** |
+  | RDIAL 改值（影格 2） | 緩衝 1 'DESQUEEZE' | 'DESQUEEZE'（緩衝 0） | 相同 → SKIP，指標**留在緩衝 0** |
+  | AEL 回來：C 把主 QS 的字寫進「另一個」＝緩衝 0，影格 1 | 緩衝 0 ' ' | ' '（緩衝 0，剛被我們改掉） | 相同 → SKIP，**沒重畫** → 畫面還是 DESQUEEZE |
+  物件的字串槽**指著我們的緩衝**（不是複本），所以我們改寫它時字跟著變、卻沒有重畫事件；之後同樣的字 strcmp 相同被跳過。
+  值（CUSTOM）同理。只要一段字在某次翻影格時沒變、下一次翻影格時變了，就會中（DC 子 QS、RES、RECIPE 都一樣；0.0.8test 起就有）。
+- 同一個 bug 也在一般轉盤：`matrix` 轉盤走法 0.1.6test 的 FPS 小字在 50→48.713 時停在「14 recipes」（應為 15）、DC+1 後停在 14（應為 12）。
+- 先前「UIC 回來時重新取了子 QS 的字」的推論是錯的：那些堆上的 "DESQUEEZE"／"CUSTOM" 是第 7 格（主 QS 的 DESQUEEZE）正常的字。
+
+### 修法（QS-Share 0.1.8test；0.1.7test 已作廢不重用）
+- 每格四段文字（標題 L、值 V、小字 S、黃字 Y）各自記「UIC 指著哪個緩衝」（`t_sel[k][r]`）。有變的那段寫進另一個緩衝，沒變的不動；
+  影格 `QSC_F<k> = 1 + Σ sel_r << r`（1..16），頁面每段字的 key 在影格 f 取緩衝 `((f−1)>>r)&1`（`qs_page_data.txt_buffer`）。
+  每次翻影格至少一段有變 → 值一定不同（R4）、一個 cycle 一次（R28）；被指著的緩衝永遠不會被我們改寫。
+- 沒有新物件、新變數；值群組每段字 2 個 key → 16 個（頁面 +8000 B）。
+
+### 驗證（全部模擬器＋離線，沒上機）
+- `test_qs_page` 新測試 `Keys.test_a_sub_qs_value_change_then_back_shows_the_main_texts`：`GuiText` 是上面量到的規則（指標＋strcmp 跳過），
+  開子 QS、轉三格、回來、再開、改值、回來，每步「畫面上的字 = C 要的字」。變異 2/2 抓到（頁面回到 1/2 影格；C 沒變的也翻）。
+  舊寫法用這個模型在第一個轉盤就錯（第 2 格的值）。全套：test_qs_page、test_qsct 45、api5 17、api7 11、api8 12 OK。
+- EmuFP：`subqs_change_return`、`subqs_dc_change_return` 新基準（回來＝關掉重開，0 px），每次用新卡（`emu/mkcard.sh`）跑兩次 PASS；
+  0.1.6test 跑同一情境 FAIL（dsq-back 7968 px、dc-back 3058 px）。`subqs_return`（12-01 基準 61 步）PASS。
+  `matrix` W2（0.1.8＋0.1.2）對 W1：主走法 14 步全同；轉盤走法差在 FPS／DC 小字（上面那個舊 bug 修掉）＋ `qs` 那張待機畫面閃爍欄。
+- 全套變異 `test_qs_page.py --mutate`：110/129。這次改的地方 5/5 抓到（兩個舊樣式 `yellow buffer not compared`／`frame not posted`
+  對不上新程式碼 → 改成新寫法的樣式後重跑抓到）。其餘漏網是舊的、和這版無關：0.0.4～0.0.7test 的重試機制與 `qc_post_buf`（死碼）、
+  `nobind`（0.1.4test 起頁尾走影格不用綁定）、`API 2 tables refused`；`title flag ignored`／`borrowed icon` 的樣式在上一版 HEAD 就對不上。
+- 情境的 `open` 截圖偶爾截到 QS 還沒畫的待機畫面（舊卡那次 89k px）——截圖時機，不是版本差。
+
+### 沒測
+相機（Bei 手按子 QS 改值回來、轉盤改 FPS／DC 看小字）；錄影中；QS 編輯頁；Sensor Lab 不在、只有 QS-Share；頁面 +8000 B 對開 QS 時間的影響（模擬器時序不準）。
+
+## 沒測（DESQUEEZE）
 相機；LCD 上實際的框（含 AUTO／CUSTOM 的待機 AF 視窗，H_AFBOX 只處理左右黑邊）；錄影中；HDMI；QS 編輯器裡選 DSQ 的流程（模擬器是直接改記錄）；比 1:1 窄或比 4.49:1 寬的框；轉盤方向與階數在相機上。
