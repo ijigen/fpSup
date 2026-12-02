@@ -1751,7 +1751,6 @@ static const char *scan_small(struct st *st, char *d)
  * OFF = the raster; AUTO = the physical shape (apply: raster x the DNG DefaultScale); CUSTOM = WIDTH : HEIGHT, whole
  * numbers 1..99 set in the sub-QS (AEL).  The footer lists OFF / AUTO only (CUSTOM the same way as the other tiles). */
 #define DSQ_HI 99u
-#define DSQ_BIG 10u
 static const u8 DSQ_COMMON[12][2] = {{1, 1}, {5, 4}, {4, 3}, {3, 2}, {16, 9}, {17, 9}, {2, 1}, {21, 9}, {4, 5}, {3, 4},
                                      {2, 3}, {9, 16}};
 /* physAspect() = n / d: the raster (the recipe's record, else the nominal RES) x dc / RES per axis */
@@ -2375,10 +2374,10 @@ static int sq_adjust_qs(void *arg, int step)
         if (s->dsq == AP_DSQ_RATIO) s->dsq = AP_DSQ_AUTO;
         else { int k = (int)s->dsq + d; if (k < 0 || k > 1) return 0; s->dsq = (u32)k; }
         st->dirty = 1;
-    } else if (f == F_DSQ) {                          /* WIDTH / HEIGHT: +-1 (front), +-10 (rear), 1..99; -> CUSTOM */
+    } else if (f == F_DSQ) {                          /* WIDTH / HEIGHT: +-1 on both dials (Bei 12-03), 1..99; -> CUSTOM */
         u32 *v = j == 1u ? &s->dsqw : &s->dsqh;
         if (s->dsq != AP_DSQ_RATIO) dsq_wh(st, &s->dsqw, &s->dsqh);   /* the first step starts from what is shown */
-        int x = (int)*v + d * (big ? (int)DSQ_BIG : 1);
+        int x = (int)*v + d;
         *v = (u32)sq_max(1, sq_min((int)DSQ_HI, x));
         s->dsq = AP_DSQ_RATIO;
         st->dirty = 1;

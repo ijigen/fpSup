@@ -736,8 +736,8 @@ function previewGeometry() {                     // same output-shape input as a
 // WIDTH : HEIGHT is set (like RES: what is not in the list shows CUSTOM on the tile and selects nothing below).
 // LCD only in this draft: the DNG keeps its DefaultScale (the physical shape) whatever is picked.
 // S.dsq: 'off' | 'auto' | 'ratio' (S.dsqW : S.dsqH).
-// Bei 12-01: whole numbers in the sub-QS (16 : 9, 3 : 2, 21 : 9); front 1, rear 10.
-const DSQ_STEP = 1, DSQ_BIG = 10, DSQ_LO = 1, DSQ_HI = 99;
+// Bei 12-01: whole numbers in the sub-QS (16 : 9, 3 : 2, 21 : 9).  Bei 12-03: +-1 on both dials (was front 1, rear 10).
+const DSQ_STEP = 1, DSQ_LO = 1, DSQ_HI = 99;
 const num = x => String(+x.toFixed(2));
 const DSQ_COMMON = [[1,1],[5,4],[4,3],[3,2],[16,9],[17,9],[2,1],[21,9],[4,5],[3,4],[2,3],[9,16]];
 function intRatio(a) {                            // whole-number W : H for a shape: a common one within 1 %, else the
@@ -768,9 +768,9 @@ function dsqSide(axis) {                          // WIDTH / HEIGHT of the LCD s
     v: () => num(S.dsq === 'ratio' ? (axis === 'w' ? S.dsqW : S.dsqH) : intRatio(physAspect())[axis === 'w' ? 0 : 1]),
     s: () => '',
     opts: () => [], sel: () => -1,
-    adj(d, big) {
+    adj(d) {
       if (S.dsq !== 'ratio') [S.dsqW, S.dsqH] = intRatio(physAspect());
-      const k = axis === 'w' ? 'dsqW' : 'dsqH', v = Math.min(DSQ_HI, Math.max(DSQ_LO, S[k] + d * (big ? DSQ_BIG : DSQ_STEP)));
+      const k = axis === 'w' ? 'dsqW' : 'dsqH', v = Math.min(DSQ_HI, Math.max(DSQ_LO, S[k] + d * DSQ_STEP));
       S[k] = v; S.dsq = 'ratio'; },
     pick() {} };
 }

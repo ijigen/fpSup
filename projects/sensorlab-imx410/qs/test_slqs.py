@@ -485,7 +485,7 @@ SEQS = [
          ['focus:0', 'f-', 'f-', 'f+', 'bits:8', 'f+', 'f+', 'focus:2', 'bits:10', 'focus:0', 'r-', 'r-', 'qs', 'qs',
           'focus:0', 'f+', 'f+', 'focus:4']),
     # 0.1.3test (Bei 12-01 / 12-02): DESQUEEZE in K's place -- OFF / AUTO on the dial (CUSTOM -> AUTO), AEL = its
-    # sub-QS (DESQUEEZE, WIDTH, HEIGHT; whole numbers, front 1 / rear 10, 1..99, seeded from AUTO's shape); AUTO's
+    # sub-QS (DESQUEEZE, WIDTH, HEIGHT; whole numbers, +-1 on both dials (Bei 12-03; was rear 10), 1..99, seeded from AUTO's shape); AUTO's
     # label follows DC / RES (OG 1x2: a non-common shape), QS closed and opened keeps it
     dict(name='DESQUEEZE: OFF / AUTO, the WIDTH : HEIGHT sub-QS', keys=['focus:7', 'f+', 'f+', 'f-', 'f-', 'f+', 'ael',
          'f-', 'f+', 'focus:1', 'f+', 'r+', 'f-', 'r-', 'r-', 'focus:2', 'f-', 'r-', 'r-', 'f+', 'f+', 'r+',
@@ -2109,7 +2109,7 @@ MUTANTS = [
     ('dsq: whole numbers only up to H 9', 'hh <= 10u; hh++', 'hh <= 9u; hh++'),
     ('dsq: CUSTOM dials to OFF', 'if (s->dsq == AP_DSQ_RATIO) s->dsq = AP_DSQ_AUTO;', 'if (s->dsq == AP_DSQ_RATIO) s->dsq = AP_DSQ_OFF;'),
     ('dsq: CUSTOM boxes AUTO', ': -1;   /* CUSTOM: no box */', ': 1;   /* CUSTOM: no box */'),
-    ('dsq: rear dial steps 1', 'int x = (int)*v + d * (big ? (int)DSQ_BIG : 1);', 'int x = (int)*v + d;'),
+    ('dsq: rear dial steps 10 (0.1.3test)', '        int x = (int)*v + d;\n', '        int x = (int)*v + d * (big ? 10 : 1);\n'),
     ('dsq: the first step does not start from AUTO', 'if (s->dsq != AP_DSQ_RATIO) dsq_wh(st, &s->dsqw, &s->dsqh);', '(void)0;'),
     ('dsq: not handed to apply', 'a->dsq = st->s.dsq; a->dsq_w', 'a->dsq = 0u; a->dsq_w'),
     ('dsq: not in the record', 'if (version >= 3u) { r[k++] = s->dsq;', 'if (version >= 3u) { r[k++] = 0u;'),
