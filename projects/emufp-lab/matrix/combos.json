@@ -140,5 +140,13 @@
   "sl_bin": "../../worktrees/qs-uic/projects/sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.1.2test.BIN",
   "qs_bin": "../../worktrees/qs-uic/projects/qs-container/out/fpSup/QS-Share_v0.1.6test.BIN",
   "note": "qs-uic2: QSMENU per-id visibility (stock value back after sub-QS) + QR restore keeps UIC's union rect"
+ },
+ {
+  "id": "W2",
+  "sl": "0.1.2",
+  "qs": "0.1.8",
+  "sl_bin": "../../worktrees/qs-uic/projects/sensorlab-imx410/qs/out/fpSup/SensorLab-IMX410_v0.1.2test.BIN",
+  "qs_bin": "../../worktrees/qs-uic/projects/qs-container/out/fpSup/QS-Share_v0.1.8test.BIN",
+  "note": "qs-uic2: a buffer selection per tile text (frames 1..16) -- no sub-QS residue after a value change"
  }
 ]

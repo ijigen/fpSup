@@ -9,6 +9,7 @@ description: Check a SIGMA fp UI change in EmuFP (QEMU running the stock 5.02 fi
 > 「和基準相同」不等於「對」，要親眼看一遍內容；一個影格變數一個 GUI cycle 只能變一次（R28）；
 > 同一時間只能有一個 session（SD 鎖）；DNG＋Sensor Lab 要用 `--emu-no-lv` 測試建置（F4）。
 > **模擬器量到 UI 問題、還沒修之前，先拿相機上用過的舊版跑同一情境**；舊版也有 → 先問 Bei 相機上有沒有（別自己推「只在模擬器」：12-02 子 QS 改值疊字三版模擬器都有，我推成模擬器才有，Bei 一看相機也有）。
+> **畫面留舊字／不更新：先用 GDB 斷點量物件的字串槽，不要先猜修法**（2026-12-02：猜了 5 個修法都錯；斷點在 `FUN_c05d6990` 一次量到 R31：UIC 指著我們的緩衝、strcmp 相同就不重畫）。
 > **上機驗 QS 不准用 USB `key QS`／`QSON` 開或關 QS**（開出來的不是同一個 QS；11-30 用它關 QS 後 shell 斷線）→ 請 Bei 手按，或只截圖。
 
 ## 在哪
@@ -38,6 +39,14 @@ e.stop()                                      # 一定要停：SD 同時只能�
   （MASKS：F6 偶發半個圖示；待機畫面的閃爍欄位只在 lv/closed 遮）。
 - 情境＋基準：`scenario.py scenarios/x.json [--accept]`（expect 畫面名／變數值、shot 與 baselines/ 逐像素）。
 
+## GDB（2026-12-02）
+- 執行中開：`e.hmp('gdbserver unix:/tmp/x.sock,server=on,wait=off')`（路徑 < 104 字元），用 `projects/emufp-lab/tools/rsp.py` 連（`?` 先問狀態；連上時 VM 會停）。
+- **斷點（Z0）可用；觀察點（Z2/Z3）一觸發 QEMU 就卡死**（多核 TCG）——要找「誰讀／寫這塊」改用斷點在候選函式、過濾暫存器。
+- 斷點命中後一定要「`z0` 拔掉 → `s` 單步 → `Z0` 裝回 → `c`」，否則永遠停在同一點（看起來像幾十萬次命中）。
+- 腳本結束前 `gdbserver none`＋QMP `cont`，`e.stop()` 之後確認 qemu 行程已死（被 GDB 停住時 SIGTERM 收不掉 → `kill -9`）；
+  `pgrep -f 'qemu-system-arm -M emufp'` 會比對到自己的命令列——命令字串裡別放這串。
+- 範例：`sensorlab-imx410/validation/20261202-desqueeze/emu/emu_setlog.py`（UIC 文字 setter 的每次呼叫：新字串、目前字串、SET/SKIP）。
+
 ## 模擬器限制（不在這裡驗收）
 - **F4**：Sensor Lab 用虛擬模式重啟 LV 時 GUI 停住 → DNG 下用 `build_slqs.py --emu-no-lv --out out-emu`（產品位元組不變）。
   因此 LV 真的換模式後的畫面、時序、錄影都要上機。
@@ -62,3 +71,4 @@ e.stop()                                      # 一定要停：SD 同時只能�
   （`projects/sensorlab-imx410/validation/20261202-desqueeze/emu/`）。
 - 模擬器轉盤沒校正：`FDIAL+`／`RDIAL+` 在 QS 裡是我們的 −，前轉盤一按跳 2～3 階；斷言值時要讀畫面或變數，不要假設步數。
 - **情境跑完卡上的紀錄會變**（Sensor Lab／QS-Share 改值會寫回自己的 BIN，2026-12-02）：同一張卡連跑兩次起點不同、基準對不上 → 每次用固定的 BIN（`private/fixtures-*`）組新卡再跑（例：`sensorlab-imx410/validation/20261202-desqueeze/emu/runcard.sh`）。
+- **R31**（2026-12-02）：drawText 的字串槽指著我們的緩衝、新字串 strcmp 相同就跳過 → 被指著的緩衝不能改寫；雙緩衝要「每段字自己選」（QS-Share 0.1.8test）。子 QS 情境 `subqs_change_return`／`subqs_dc_change_return` 有基準。
