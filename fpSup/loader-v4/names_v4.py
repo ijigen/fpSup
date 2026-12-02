@@ -56,7 +56,8 @@ SUPS = {
     # SL41 0.1.2test (2026-12-01, on 0.0.19test; QS-Share notes/SUBQS_STOCK_RETURN.md): the QR observer leaves what UIC drew this cycle (its own record rect) when it puts the shadow back -- no QR residue in the sub-QS tile
     # SL41 0.1.3test (2026-12-02, Bei 12-01/02): DESQUEEZE QS function (OFF / AUTO / CUSTOM WIDTH : HEIGHT in its sub-QS) -- the live view's display shape only; DNG, DefaultScale and playback unchanged; settings record SLQ2 v3 (v2 still loads, DESQUEEZE OFF)
     # SL41 0.1.4test (2026-12-03, Bei 12-03): DESQUEEZE sub-QS WIDTH / HEIGHT step +-1 on both dials (was rear +-10)
-    'SL41': ('Sensor Lab-IMX410', 'SensorLab-IMX410', '0.1.4test'),
+    # SL41 0.1.5test (2026-12-03, Bei 12-03): DESQUEEZE renamed ASPECT (non-1:1 formats, not anamorphic); its title is QS-Share's own image qss_aspect (QS-Share 0.1.9test+, an older one keeps the text title)
+    'SL41': ('Sensor Lab-IMX410', 'SensorLab-IMX410', '0.1.5test'),
     # QSCT 0.0.4test (2026-11-24): a tile text the GUI would drop (its 0x400-byte pending-text arena full: the FPS value
     #   at the first QS open after boot) is held back and posted again; no blank posts at the first layout.  API 9.
     # QSCT 0.0.5test (2026-11-25): its tile texts leave half of the GUI's 0x400-byte pending-text arena to whoever posts after them in the cycle (stock, other sups)
@@ -75,7 +76,8 @@ SUPS = {
     # QSCT 0.1.6test (2026-12-01, notes/SUBQS_STOCK_RETURN.md): each tile's QSMENU (the stock value / grey events) shown at the stock ids only by the Icon02 id group, our grey / frame events on our member -- a tile back on a stock id after the sub-QS plays its stock value as at a build (the blank K)
     # QSCT 0.1.7test: burned (2026-12-02, emulator only, never on a card: the sub-QS echo -- each tile's frame flipped once more after open / close through the retry event; worse in EmuFP scenario subqs_change_return. sensorlab-imx410/validation/20261202-desqueeze/LOG.md)
     # QSCT 0.1.8test (2026-12-02, sensorlab-imx410/validation/20261202-desqueeze LOG "成因"): a buffer selection per tile text (frames 1..16) -- the GUI keeps a pointer to our buffer and skips an equal string, so 0.0.8..0.1.6test wrote a sub-QS return into the buffer still on screen (title / value residue after a value change in the sub-QS)
-    'QSCT': ('QS-Share', 'QS-Share', '0.1.8test'),
+    # QSCT 0.1.9test (2026-12-03, Bei 12-03): own title image qss_aspect ('ASPECT', stock title letters) for Sensor Lab's ASPECT (was DESQUEEZE)
+    'QSCT': ('QS-Share', 'QS-Share', '0.1.9test'),
     # 2026-11-08 (Bei): Andy_hal9000's rear-wheel decoder v6 (fpSup/dialfix/reference/v6); the v1-based
     # DIALFIX.BIN was never released.  "test" until the sup form has been on the camera.
     'DIAL': ('Dial Fix', 'DialFix', '0.2.1test'),

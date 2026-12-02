@@ -756,7 +756,7 @@ function stretchText(a) {                         // how much the LCD stretches 
   if (Math.abs(k - 1) < 0.005) return '×1.00';
   return k > 1 ? `H ×${k.toFixed(2)}` : `V ×${(1 / k).toFixed(2)}`;
 }
-const DSQ = { t: 'DESQUEEZE', more: 'dsq',
+const DSQ = { t: 'ASPECT', more: 'dsq',   // Bei 12-03: was DESQUEEZE (non-1:1 formats, not anamorphic)
   v: () => S.dsq === 'off' ? 'OFF' : S.dsq === 'auto' ? 'AUTO' : 'CUSTOM',
   s: () => S.dsq === 'off' ? '' : S.dsq === 'ratio' ? `${num(S.dsqW)}:${num(S.dsqH)}` : ratioText(physAspect()),   // the shape only (Bei 12-01: keep it readable)
   opts: () => [{l: 'OFF'}, {l: 'AUTO', s: ratioText(physAspect())}],
@@ -841,7 +841,7 @@ function render() {
     `RECIPE ${(curRecipe() || {}).q || '—'}  RS ${curRecipe() ? curRecipe().d.rs_ms + ' ms' : '—'}\n` +
     `FPS  ${f3(S.fps)}${S.fine ? '  (' + w('stFine') + ')' : ''}  ${w('stRate')}: ${S.fpsCustom ? f3(S.fpsCustom) : w('stNone')}\n` +
     `${w('stMemory')}: ${Object.entries(S.memory).map(([k, v]) => `${k}=${v.w}×${v.h}`).join('  ') || w('stNone')}\n` +
-    `DESQUEEZE ${S.dsq.toUpperCase()}  LCD ${displayAspect().toFixed(3)} (${stretchText(displayAspect())})  sensor ${physAspect().toFixed(3)}  raster ${(rasterWH()[0] / rasterWH()[1]).toFixed(3)}  DNG DefaultScale unchanged`;
+    `ASPECT ${S.dsq.toUpperCase()}  LCD ${displayAspect().toFixed(3)} (${stretchText(displayAspect())})  sensor ${physAspect().toFixed(3)}  raster ${(rasterWH()[0] / rasterWH()[1]).toFixed(3)}  DNG DefaultScale unchanged`;
   const g = previewGeometry(), lv = $('liveview');
   lv.setAttribute('viewBox', `${g.x} ${g.y} ${g.cw} ${g.ch}`);
   lv.style.width = `${100*g.w/1024}%`; lv.style.height = `${100*g.h/682}%`;

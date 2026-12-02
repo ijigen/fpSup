@@ -101,3 +101,13 @@ Bei 12-01／12-02：
 
 ## 沒測（DESQUEEZE）
 相機；LCD 上實際的框（含 AUTO／CUSTOM 的待機 AF 視窗，H_AFBOX 只處理左右黑邊）；錄影中；HDMI；QS 編輯器裡選 DSQ 的流程（模擬器是直接改記錄）；比 1:1 窄或比 4.49:1 寬的框；轉盤方向與階數在相機上。
+
+## 12-03：DESQUEEZE 改名 ASPECT（Bei 12-03）→ Sensor Lab 0.1.5test＋QS-Share 0.1.9test
+- Bei：「這個功能本意並非用於變形鏡頭還原……主要就是用於非 1:1 錄製格式的監看還原」→ 選 ASPECT（另提 MON. ASPECT、PAR）。
+- 0.1.4test（12-03，Bei 要求）：子 QS WIDTH／HEIGHT 前後轉盤都 ±1（原後轉盤 ±10）；上機 Bei「看起來沒什麼問題」（LOG-live018.md）。
+- 0.1.5test：`FN_LABEL` DESQUEEZE → ASPECT；`FN_ICON` = `qss_aspect`（自訂 QS 縮圖、QS 格標題）。規格頁 dcres.html 同步。
+- QS-Share 0.1.9test：自有標題圖 `qss_aspect`（150×74，`icons/build_icons.py`：A=AUDIO、S=FPS、P=PRE-AF、E=PRE-AF、C=COLOR、T=TC；
+  SHUTTER 的 TT 是黏在一起的一段，不能用）。
+- 測試：test_slqs 90、test_qsct 45、test_qs_page 77 OK。EmuFP（卡 v119：QS-Share 0.1.9 用 Bei 卡上紀錄、Sensor Lab 0.1.5 --emu-no-lv 用 fixture）：
+  QS 第 7 格標題是圖 ASPECT、子 QS 第一格文字 ASPECT、AEL 回來乾淨（`emu/aspect019/tile7-sub-back.png`）。
+- 沒測：自訂 QS（編輯頁）的縮圖——模擬器沒有走到編輯頁的步驟；相機。

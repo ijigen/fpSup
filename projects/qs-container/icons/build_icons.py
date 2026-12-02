@@ -26,9 +26,11 @@ GAP = 3                                    # the stock gap between letters (FORM
 # (source image, its text, the letter's index in the column runs of that image)
 LETTERS = {'R': ('menu_cine_format_qs', 2), 'E': ('menu_preAF_qs', 2), 'C': ('menu_cine_color_qs', 0),
            'I': ('menu_audio_qs', 3), 'P': ('menu_preAF_qs', 0), 'M': ('menu_cine_format_qs', 3),
-           'B': ('menu_wb', 1), '/': ('menu_face_eye_qs', 4), 'O': ('menu_cine_color_qs', 1)}
+           'B': ('menu_wb', 1), '/': ('menu_face_eye_qs', 4), 'O': ('menu_cine_color_qs', 1),
+           'A': ('menu_audio_qs', 0), 'S': ('menu_cine_fps', 2), 'T': ('menu_cine_timeCode', 0)}   # 0.1.9test ASPECT
 # name, text, image width (the stock title widths: 150 for the long ones, 86 for FPS / RES.)
-ICONS = (('qss_recipe', 'RECIPE', 150), ('qss_mbps', 'MB/s', 150), ('qss_qr', 'QR', 86))
+# 0.1.9test (Bei 12-03): Sensor Lab's display-shape function, named ASPECT (was DESQUEEZE: it is for non-1:1 formats)
+ICONS = (('qss_recipe', 'RECIPE', 150), ('qss_mbps', 'MB/s', 150), ('qss_qr', 'QR', 86), ('qss_aspect', 'ASPECT', 150))
 NAMES = tuple(n for n, _t, _w in ICONS)
 
 _NBR = []

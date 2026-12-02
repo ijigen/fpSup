@@ -771,7 +771,7 @@ class Header(unittest.TestCase):
 class OwnImages(unittest.TestCase):
     def test_pack_in_the_go_file(self):
         """0.0.14test: the go FT4S file carries QS-Share's own title images as its image pack (fpui_install loads it
-        before the page pack): an NBR pack with exactly qss_recipe / qss_mbps / qss_qr, 74 high, white premultiplied
+        before the page pack): an NBR pack with exactly qss_recipe / qss_mbps / qss_qr / qss_aspect (0.1.9test), 74 high, white premultiplied
         (lum = alpha), each name in the icon table with the IMG_OWN image word pointing at that very name."""
         import build_icons as BI
         sys.path.insert(0, str(ROOT / 'research' / 'ui' / 'tools'))

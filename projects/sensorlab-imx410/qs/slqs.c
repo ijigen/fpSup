@@ -172,12 +172,13 @@ static const char MODE[2][5] = {"SOFT", "STD"};
 #endif
 static const char SUB_LABEL[7][12] = {"ADC", "DC WIDTH", "DC HEIGHT", "SENSOR HBIN", "SENSOR VBIN", "ISP HBIN",
                                       "ISP VBIN"};
-static const char FN_LABEL[N_FN][10] = {"DC", "RES", "SL FPS", "RECIPE", "SL FORMAT", "MB/s", "QR", "DESQUEEZE"};
+static const char FN_LABEL[N_FN][10] = {"DC", "RES", "SL FPS", "RECIPE", "SL FORMAT", "MB/s", "QR", "ASPECT"};   /* F_DSQ: "ASPECT" (Bei 12-03, was DESQUEEZE) */
 static const char FN_NAME[N_FN][7] = {"DC", "RES", "FPS", "RECIPE", "FORMAT", "MBPS", "QR", "DSQ"};
 /* 0.0.19test (Bei 2026-11-26: private icons): RECIPE / MB/s / QR name QS-Share's own title images (QS-Share 0.0.14test+);
- * an older QS-Share does not know the names and keeps their text titles (QSC_F_TITLE) */
+ * an older QS-Share does not know the names and keeps their text titles (QSC_F_TITLE).  0.1.5test (Bei 12-03): DESQUEEZE
+ * names qss_aspect ("ASPECT", QS-Share 0.1.9test+; Bei 12-03 renamed DESQUEEZE: it shows non-1:1 formats, not anamorphic) */
 static const char FN_ICON[N_FN][21] = {"menu_crop", "menu_cine_resolution", "menu_cine_fps", "qss_recipe", "menu_cine_format",
-                                       "qss_mbps", "qss_qr"};
+                                       "qss_mbps", "qss_qr", "qss_aspect"};
 
 /* ---------------------------------------------------------------------------------------------- state */
 struct rat { u32 n, d; };                     /* a rate n / d fps: a common rate, or CLK / (hm x VMAX) */
