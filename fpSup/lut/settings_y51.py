@@ -75,7 +75,7 @@ MATRIX_LABELS = ('Standard', 'OFF', 'Custom')     # build_sup.strings() 115..117
 # Its list keeps the Matrix model and the never-written LC_Zero, so nothing the stock list would write lands
 # anywhere (the list is never focused).
 # 0.1.8test (Bei 2026-12-02): the Input range row, after Color matrix -- fp latitude / 0-1 (library4.h RNG_*); a cube
-# it does not apply to (its own range or a 1D stage, Blackmagic Design) gets the one-row list LC_RANGE_NA ("As in
+# it does not apply to (its own range or a 1D stage; Blackmagic Design until 0.1.9test) gets the one-row list LC_RANGE_NA ("As in
 # file"), as Gamma's Blackmagic variant (LC_RangeX 1, its last row LC_RangeM 0).  English only, as the other rows.
 from fp_range import LABELS as RANGE_LABELS  # noqa: E402
 RANGE = dict(title='Input range', models=('LC_RANGE', 'LC_RANGE_NA'), rows=2, value='LC_RangeV',

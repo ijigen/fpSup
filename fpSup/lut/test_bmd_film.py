@@ -237,7 +237,9 @@ class NativeModelTests(unittest.TestCase):
         self.assertEqual(rc, 0); np.testing.assert_allclose(actual, expected, atol=4e-5, rtol=0)
 
 
-BMD_AUTHOR = '# FPSUP_INPUT_COLOR_SPACE blackmagic-design\n# FPSUP_INPUT_GAMMA blackmagic-film\n'
+# 0.1.9test: a plain 0..1 Blackmagic cube is read with the fp range by default (test_fp_range has that reading);
+# these cubes are read 0..1 as written -- the Input range "0-1", as test_import_native's AUTHOR since 0.1.8test
+BMD_AUTHOR = '# FPSUP_INPUT_COLOR_SPACE blackmagic-design\n# FPSUP_INPUT_GAMMA blackmagic-film\n# FPSUP_INPUT_RANGE unit\n'
 
 
 @unittest.skipUnless(NATIVE, 'requires Unicorn and firmware; skipped is unverified')

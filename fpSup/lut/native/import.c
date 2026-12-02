@@ -347,6 +347,7 @@ static void imp_fp_ends(u32 g,i32 *lo,i32 *hi) {
     case 1: *lo=28362;*hi=3329021;break;                  /* Gamma 2.4  0.0270480 .. 3.1748021 */
     case 2: *lo=37440;*hi=3045951;break;                  /* Gamma 2.6  0.0357059 .. 2.9048457 */
     case 4: *lo=815;*hi=3909029;break;                    /* Rec.709    0.0007769 .. 3.7279403 */
+    case 6: *lo=38003;*hi=1247396;break;                  /* BMD Film   0.0362423 .. 1.1896093 (0.1.9test) */
     default: *lo=2339;*hi=3454446;break;                  /* 5 sRGB     0.0022304 .. 3.2944162 */
     }
 }

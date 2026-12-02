@@ -4,9 +4,13 @@ library4.c lib_fp.
 An author puts the "fp range node" on node 1 in DaVinci and exports Generate LUT (a plain 0..1 3D cube, no
 INPUT_RANGE line).  With the setting at "fp latitude" (the default) the sup reads that file as
 projects/lut-sup/assets/davinci-range-nodes/fp_finish_lut.py would have rewritten it:
-  - Gamma 2.4 / 2.6, sRGB, Rec.709, Adobe RGB: LUT_3D_INPUT_RANGE lo hi (the gamma's ends, fp_range_ends.json, %.7f);
+  - Gamma 2.4 / 2.6, sRGB, Rec.709, Adobe RGB, Blackmagic Design Film (0.1.9test, Bei 2026-12-03): LUT_3D_INPUT_RANGE
+    lo hi (the gamma's ends, fp_range_ends.json, %.7f);
   - Linear: a 4096-point 1D shaper, linear 0..16 -> the Gamma 2.4 grid (%.8f), then the 3D table at 0..1.
-"0-1" reads it as written.  A cube with its own range or a 1D stage, and Blackmagic Design, is read as written.
+"0-1" reads it as written.  A cube with its own range or a 1D stage is read as written.
+0.1.9test: Blackmagic Design (its one gamma, Film) gets the same rule -- DaVinci's Camera Raw BMD Film passes values
+above 1.0 (measured 2026-12-03: linear 6 -> 1.000, 8 -> 1.063, validation/20261124-resolve-ref lut_tone_bmd16.py), so a
+0..1 export clips above ~linear 5.8; its ends are bmd-film(ISO100 noise floor) .. bmd-film(16).
 
 finish() is that rewrite (fp_finish_lut.py's numbers and formatting); the camera does the same on its asset, and
 test_fp_range checks that a plain export with the setting on converts to the same .JFT bytes as fp_finish_lut.py's
@@ -21,9 +25,10 @@ ENDS = {
     'sRGB': (0.002230424710188036, 3.2944162196529008),
     'Rec709': (0.0007768507117527989, 3.7279402762497615),
     'AdobeRGB': (0.019453363234744395, 3.527944117160749),
+    'BMDFilm': (0.036242290791510416, 1.1896093492396786),
 }
 NODE = {'linear': 'Linear', 'gamma24': 'Gamma2.4', 'gamma26': 'Gamma2.6', 'srgb': 'sRGB', 'rec709': 'Rec709',
-        'adobe-rgb': 'AdobeRGB'}          # cinemadng gamma key -> fp_finish_lut.py's GAMMA
+        'adobe-rgb': 'AdobeRGB', 'blackmagic-film': 'BMDFilm'}   # cinemadng gamma key -> fp_finish_lut.py's GAMMA
 SHAPER_N = 4096
 LABELS = ('fp latitude', '0-1', 'As in file')   # the settings row (build_sup strings 128..130, settings_y51.RANGE)
 VALUES = ('fp', 'unit')                          # # FPSUP_INPUT_RANGE, library.py 'input_range'
@@ -139,8 +144,9 @@ def unit(word):
 
 
 def applies(word, color):
-    """native lib_range_applies: a plain 0..1 3D file (KNOWN and PLAIN), not Blackmagic Design (colour 2)."""
-    return (word & (KNOWN | PLAIN)) == (KNOWN | PLAIN) and color != 2
+    """native lib_range_applies: a plain 0..1 3D file (KNOWN and PLAIN), any colour space (0.1.9test: Blackmagic
+    Design too)."""
+    return (word & (KNOWN | PLAIN)) == (KNOWN | PLAIN) and 0 <= color < 8
 
 
 def fp(word, color, gamma_set=True):

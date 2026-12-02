@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """0.1.8test (Bei 2026-12-02): the per-LUT Input range setting -- "fp latitude" (default) reads a plain 0..1 3D cube
 (DaVinci Generate LUT with the fp range node on node 1) as projects/lut-sup/assets/davinci-range-nodes/fp_finish_lut.py
-would have rewritten it; "0-1" reads it as written; a cube with its own range / 1D stage, or Blackmagic Design, is read
-as written whatever the setting.
+would have rewritten it; "0-1" reads it as written; a cube with its own range / 1D stage is read as written whatever the
+setting.  0.1.9test (Bei 2026-12-03): Blackmagic Design Film too (it was "As in file" in 0.1.8test).
 
 The acceptance (Bei): the same plain export with the setting on gives the .JFT that fp_finish_lut.py's file of it gives
 converted as an ordinary cube, byte for byte, every gamma; with the setting off the .JFT is today's (0.1.7test's) bytes.
@@ -32,10 +32,17 @@ ROOT = HERE.parent.parent
 NODES = ROOT / 'projects/lut-sup/assets/davinci-range-nodes'
 FINISH = NODES / 'fp_finish_lut.py'
 REF = ROOT / 'projects/lut-sup/validation/20261202-input-range/old017'   # 0.1.7test's .JFT of the same cubes
-GAMMAS = ('adobe-rgb', 'gamma24', 'gamma26', 'linear', 'rec709', 'srgb')   # cinemadng.COMMON_GAMMAS: global 0..5
+REF_BMD = ROOT / 'projects/lut-sup/validation/20261203-bmd-range/old018'  # 0.1.8test's, Blackmagic Design (ref_old018.py)
+GAMMAS = ('adobe-rgb', 'gamma24', 'gamma26', 'linear', 'rec709', 'srgb', 'blackmagic-film')   # global 0..6
 FINISH_NAME = {'linear': 'Linear', 'gamma24': 'Gamma2.4', 'gamma26': 'Gamma2.6', 'srgb': 'sRGB', 'rec709': 'Rec709',
-               'adobe-rgb': 'AdobeRGB'}
+               'adobe-rgb': 'AdobeRGB', 'blackmagic-film': 'BMDFilm'}
 SPACE = 'p3-d60'
+BMD = 'blackmagic-film'
+
+
+def space_of(gamma):
+    """Blackmagic Design Film is Blackmagic Design's only gamma; the others go with P3 D60"""
+    return 'blackmagic-design' if gamma == BMD else SPACE
 
 
 def look(r, g, b):
@@ -45,7 +52,7 @@ def look(r, g, b):
 def pure(gamma, n=5):
     """A plain 0..1 3D export as Generate LUT writes it, the camera's two settings as FPSUP lines first."""
     from test_lut import make_cube
-    return f'# FPSUP_INPUT_COLOR_SPACE {SPACE}\n# FPSUP_INPUT_GAMMA {gamma}\n'.encode() + make_cube(n, fn=look)
+    return f'# FPSUP_INPUT_COLOR_SPACE {space_of(gamma)}\n# FPSUP_INPUT_GAMMA {gamma}\n'.encode() + make_cube(n, fn=look)
 
 
 def finished(gamma, data):
@@ -53,7 +60,7 @@ def finished(gamma, data):
     with tempfile.TemporaryDirectory() as td:
         a, b = Path(td) / f'in_{gamma}.cube', Path(td) / f'out_{gamma}.cube'   # its TITLE names the input
         a.write_bytes(data)
-        subprocess.run([sys.executable, str(FINISH), FINISH_NAME[gamma], str(a), str(b), SPACE], check=True,
+        subprocess.run([sys.executable, str(FINISH), FINISH_NAME[gamma], str(a), str(b), space_of(gamma)], check=True,
                        capture_output=True)
         return b.read_bytes()
 
@@ -78,12 +85,13 @@ class FpRangeHostTests(unittest.TestCase):
         self.assertEqual({k: tuple(v) for k, v in ends.items()}, FR.ENDS)
 
     def test_the_camera_constants_are_the_ends_as_printed(self):
-        """native/import.c imp_fp_ends: Q20 of fp_finish_lut.py's %.7f text, global Gamma 0..5 (3 Linear: the shaper)"""
+        """native/import.c imp_fp_ends: Q20 of fp_finish_lut.py's %.7f text, global Gamma 0..6 (3 Linear: the shaper;
+        6 Blackmagic Design Film, 0.1.9test)"""
         src = (HERE / 'native/import.c').read_text()
         body = src[src.index('static void imp_fp_ends'):src.index('#define IMP_FP_N')]
         cases = {int(k): (int(a), int(b)) for k, a, b in re.findall(r'case (\d): \*lo=(\d+);\*hi=(\d+);', body)}
         cases[5] = tuple(map(int, re.search(r'default: \*lo=(\d+);\*hi=(\d+);', body).groups()))
-        self.assertEqual(sorted(cases), [0, 1, 2, 4, 5])
+        self.assertEqual(sorted(cases), [0, 1, 2, 4, 5, 6])
         for g, v in cases.items():
             self.assertEqual(v, FR.ends_q20(GAMMAS[g]), GAMMAS[g])
             lo, hi = FR.ENDS[FINISH_NAME[GAMMAS[g]]]
@@ -170,7 +178,8 @@ class FpRangeHostTests(unittest.TestCase):
             doc2 = L.configure(doc, 'P.cube', input_range='fp')                # back: the default, no override
             self.assertNotIn('input_range', doc2['luts'][0]['overrides'])
             self.assertTrue(FR.fp(struct.unpack_from('<I', L.binary(doc2), 64 + 116)[0], 6))
-            self.assertFalse(FR.fp(K | P, 2))                                   # Blackmagic Design: never
+            self.assertTrue(FR.fp(K | P, 2))                                    # Blackmagic Design: too (0.1.9test)
+            self.assertFalse(FR.fp(K | P | FR.U_SET | FR.U_UNIT, 2))
             with self.assertRaises(ValueError):
                 L.configure(doc, 'P.cube', input_range='wide')
 
@@ -251,12 +260,15 @@ class FpRangeNativeTests(unittest.TestCase):
         import build_sup as P
         unit = b'# FPSUP_INPUT_RANGE unit\n' + pure('gamma24')
         f = finished('linear', pure('linear'))
-        bmd = b'# FPSUP_INPUT_COLOR_SPACE blackmagic-design\n# FPSUP_INPUT_GAMMA blackmagic-film\n' + pure('gamma24')[
-            len(f'# FPSUP_INPUT_COLOR_SPACE {SPACE}\n# FPSUP_INPUT_GAMMA gamma24\n'):]
+        # 0.1.9test: Blackmagic Design is read with the fp range by default (test above); "0-1" and its finished file
+        # as written
+        bmd = b'# FPSUP_INPUT_RANGE unit\n' + pure(BMD)
+        fb = finished(BMD, pure(BMD))
         host = lambda data, sp, gm: P.asset(Cube.parse(data), sp, gm, 100)
         self.same(self.asset_of({'U.cube': unit}, 'U.cube'), host(unit, SPACE, 'gamma24'), '0-1')
         self.same(self.asset_of({'F.cube': f}, 'F.cube'), host(f, SPACE, 'linear'), 'finished')
-        self.same(self.asset_of({'B.cube': bmd}, 'B.cube'), host(bmd, 'blackmagic-design', 'blackmagic-film'), 'Blackmagic')
+        self.same(self.asset_of({'B.cube': bmd}, 'B.cube'), host(bmd, 'blackmagic-design', BMD), 'Blackmagic 0-1')
+        self.same(self.asset_of({'G.cube': fb}, 'G.cube'), host(fb, 'blackmagic-design', BMD), 'Blackmagic finished')
         # an explicit 0..1 range / domain is plain too
         for head in (b'LUT_3D_INPUT_RANGE 0 1\n', b'DOMAIN_MIN 0 0 0\nDOMAIN_MAX 1 1 1\n'):
             with self.subTest(head):
@@ -286,7 +298,7 @@ class FpRangeNativeTests(unittest.TestCase):
         """Input range: fp latitude / 0-1 where it applies (the author's value marked), "As in file" with a one-row
         list where it does not; a choice is the user's layer in LUT.BIN (lib_entry.range +116), the cube never written"""
         files = {'P.cube': pure('gamma24'), 'U.cube': b'# FPSUP_INPUT_RANGE unit\n' + pure('gamma24'),
-                 'F.cube': finished('gamma24', pure('gamma24'))}
+                 'F.cube': finished('gamma24', pure('gamma24')), 'B.cube': pure(BMD), 'G.cube': finished(BMD, pure(BMD))}
         c = self.cam(files)
         c.open_color()
         rec = lambda name: next(struct.unpack_from('<I', d, p + 116)[0] for d in [c.written.get(self.I.LN.BIN, c.files[self.I.LN.BIN])]
@@ -294,7 +306,7 @@ class FpRangeNativeTests(unittest.TestCase):
                                 for i in range(struct.unpack_from('<I', d, off + 16)[0]) for p in [off + 64 + 256 * i]
                                 if d[p + 32:p + 96].split(b'\0')[0].decode() == name)
         K, P = FR.KNOWN, FR.PLAIN
-        self.assertEqual([rec(n) for n in files], [K | P, K | P | FR.A_SET | FR.A_UNIT, K])
+        self.assertEqual([rec(n) for n in files], [K | P, K | P | FR.A_SET | FR.A_UNIT, K, K | P, K])
         c.edit('P.cube')
         self.assertEqual(c.setting('Input range'), {'A': 'fp latitude', 'V': 0, 'Max': 1})
         self.assertEqual(c.vars['LC_RangeX'][1], 0)
@@ -315,6 +327,21 @@ class FpRangeNativeTests(unittest.TestCase):
         c.choose('Input range', 1)                                   # refused: nothing written
         self.assertEqual(rec('F.cube'), K)
         self.assertEqual(c.setting('Input range')['A'], 'As in file')
+        # 0.1.9test: Blackmagic Design -- its Gamma row is the one-row Film list, Input range as the others
+        c.press(70)
+        c.edit('B.cube')
+        self.assertEqual(c.setting('Gamma'), {'A': 'Blackmagic Design Film', 'V': 0, 'Max': 0})
+        self.assertEqual(c.vars['LC_GammaX'][1], 1)
+        self.assertEqual(c.setting('Input range'), {'A': 'fp latitude', 'V': 0, 'Max': 1})
+        self.assertEqual(c.vars['LC_RangeX'][1], 0)
+        c.choose('Input range', 1)
+        self.assertEqual(c.setting('Input range'), {'A': '0-1', 'V': 1, 'Max': 1})
+        self.assertEqual(rec('B.cube'), K | P | FR.U_SET | FR.U_UNIT)
+        c.choose('Input range', 0)
+        self.assertEqual(rec('B.cube'), K | P)
+        c.press(70)
+        c.edit('G.cube')                                             # its fp_finish_lut.py file: As in file
+        self.assertEqual(c.setting('Input range'), {'A': 'As in file', 'V': 0, 'Max': 0})
         self.assertFalse([p for p in c.written if p.startswith(self.I.FOLDER)])   # the cubes: never written
 
     def test_a_record_saved_before_0_1_8_is_looked_at_once(self):
@@ -359,16 +386,20 @@ class FpRangeJftTests(unittest.TestCase):
                 self.assertEqual(struct.unpack_from('<I', pj, 60)[0], 8)    # the wide axis, as the finished file
 
     def test_off_and_the_finished_file_are_0_1_7test_s_bytes(self):
-        if not REF.exists():
-            self.skipTest(f'no 0.1.7test reference ({REF}); skipped is unverified')
-        paths = json.loads((REF / 'paths.json').read_text())
+        """the six common gammas against 0.1.7test (REF); Blackmagic Design Film against 0.1.8test (REF_BMD: there it was
+        "As in file", so 0-1 and the finished file must keep 0.1.8test's bytes)"""
+        for ref in (REF, REF_BMD):
+            if not ref.exists():
+                self.skipTest(f'no reference ({ref}); skipped is unverified')
         for g in GAMMAS:
+            ref = REF_BMD if g == BMD else REF
+            paths = json.loads((ref / 'paths.json').read_text())
             for name in (f'U_{g}.cube', f'F_{g}.cube'):
                 with self.subTest(name):
-                    self.assertEqual((REF / (name + '.cube')).read_bytes(), self.cubes[name])   # the same input file
+                    self.assertEqual((ref / (name + '.cube')).read_bytes(), self.cubes[name])   # the same input file
                     path, data = self.got[name]
                     self.assertEqual(path, paths[name])
-                    self.assertEqual(data, (REF / (name + '.jft')).read_bytes())
+                    self.assertEqual(data, (ref / (name + '.jft')).read_bytes())
 
 
 def convert_all(cubes, workdir):

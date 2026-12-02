@@ -93,7 +93,9 @@ SUPS = {
     # (0.1.6test's version 2 is converted again); axis-1 conversions and files unchanged
     # LUT 0.1.8test (2026-12-02, Bei): per-LUT Input range -- fp latitude (default: a plain 0..1 3D cube is read as
     #   fp_finish_lut.py's file of it) / 0-1; its .JFT is <hex>_fp.JFT (fpSup/lut/fp_range.py, test_fp_range)
-    'LUT4': ('LUT', 'LUT', '0.1.8test'),
+    # LUT 0.1.9test (2026-12-03, Bei): Blackmagic Design Film gets the Input range too (fp latitude default: 0..1 ->
+    #   bmd-film(noise floor)..bmd-film(16) = 0.0362423..1.1896093); 0.1.8test read BMD as in file
+    'LUT4': ('LUT', 'LUT', '0.1.9test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

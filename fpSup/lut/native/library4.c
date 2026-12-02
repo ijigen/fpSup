@@ -44,12 +44,12 @@ static u32 lib_unit(const struct lib_entry *e) {
     u32 r=e->range;
     return r&RNG_U_SET?!!(r&RNG_U_UNIT):r&RNG_A_SET?!!(r&RNG_A_UNIT):0u;
 }
-/* the setting means something for this cube: a plain 0..1 3D file, not Blackmagic Design (no fp range node) */
+/* the setting means something for this cube: a plain 0..1 3D file (0.1.9test: Blackmagic Design too, Bei 2026-12-03) */
 static u32 lib_range_applies(const struct lib_entry *e) {
-    return (e->range&(RNG_KNOWN|RNG_PLAIN))==(RNG_KNOWN|RNG_PLAIN) && e->color!=2u && e->color<8u;
+    return (e->range&(RNG_KNOWN|RNG_PLAIN))==(RNG_KNOWN|RNG_PLAIN) && e->color<8u;
 }
 /* the cube is read with the fp range (import.c imp_fp_apply), and its .JFT is the "_fp" one (lvb.c lvb_jpath):
- * the setting is fp, it applies, and its Gamma is set (one of the six: jft.py fp_range.applies the same) */
+ * the setting is fp, it applies, and its Gamma is set (one of the six, or Blackmagic's Film: jft.py fp_range.fp the same) */
 static u32 lib_fp(const struct lib_entry *e) {
     return lib_range_applies(e) && !lib_unit(e) && (e->flags&LIB_GAMMA) && e->gamma<6u;
 }

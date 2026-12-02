@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""0.1.8test 輸入範圍(native/import.c imp_fp_ends / imp_fp_shaper / imp_fp_apply / imp_author、library4.c lib_fp、
+"""0.1.8test 輸入範圍（0.1.9test 起含 Blackmagic Design Film）(native/import.c imp_fp_ends / imp_fp_shaper / imp_fp_apply / imp_author、library4.c lib_fp、
 lvb.c lvb_jpath、color_ui.c,主機 fp_range.py)的突變檢查:每個突變改一個檔一處,跑指定測試,必須有測試失敗。
 native 的突變走 mutate_gain 的做法(暫存 native 複本、LUT_MUTANT_SOURCE);.py 的突變原地改、跑完一定還原。
 
@@ -39,7 +39,13 @@ MUTANTS = {
     # when it applies
     'c-unit-ignored':    ('return lib_range_applies(e) && !lib_unit(e) && (e->flags&LIB_GAMMA) && e->gamma<6u;',
                           'return lib_range_applies(e) && (e->flags&LIB_GAMMA) && e->gamma<6u;', NOT, 'library4.c'),
-    'c-bmd-too':         ('&& e->color!=2u && e->color<8u;', '&& e->color<8u;', NOT, 'library4.c'),
+    # 0.1.9test: Blackmagic Design Film (global Gamma 6) has the fp range too
+    'c-bmd-excluded':    ('==(RNG_KNOWN|RNG_PLAIN) && e->color<8u;', '==(RNG_KNOWN|RNG_PLAIN) && e->color!=2u && e->color<8u;', ASSET, 'library4.c'),
+    'c-bmd-no-ends':     ('    case 6: *lo=38003;*hi=1247396;break;', '', ASSET, 'import.c'),
+    'c-lo-bmd':          ('case 6: *lo=38003;', 'case 6: *lo=38004;', ASSET, 'import.c'),
+    'c-hi-bmd':          ('*hi=1247396;', '*hi=1247395;', ASSET, 'import.c'),
+    'c-bmd-unit-ignored': ('return lib_range_applies(e) && !lib_unit(e) && (e->flags&LIB_GAMMA) && e->gamma<6u;',
+                          'return lib_range_applies(e) && (!lib_unit(e) || e->color==2u) && (e->flags&LIB_GAMMA) && e->gamma<6u;', NOT, 'library4.c'),
     'c-range-01-ignored': ('(r3?rng[1][0]==0 && rng[1][1]==Q:', '(r3?1:', ['test_fp_range.FpRangeNativeTests.test_what_the_head_says_and_a_range_past_it'], 'import.c'),
     'c-head-1d-ignored': ('else if(imp_key(buf,j,string(s,97)) || imp_key(buf,j,string(s,101)))flat=0;', '', ['test_fp_range.FpRangeNativeTests.test_what_the_head_says_and_a_range_past_it'], 'import.c'),
     'c-head-range-ignored': ('x!=(n==2u?(k?Q:0):top?Q:0))flat=0;', 'x!=(n==2u?(k?x:x):top?x:x))flat=0;', ['test_fp_range.FpRangeNativeTests.test_what_the_head_says_and_a_range_past_it'], 'import.c'),
@@ -57,6 +63,8 @@ MUTANTS = {
     'py-exponent':       ('np.clip((x ** (1 / 2.4) - lo) / (hi - lo), 0, 1)', 'np.clip((x ** (1 / 2.2) - lo) / (hi - lo), 0, 1)', HOST, 'fp_range.py'),
     'py-digits':         ("return [q20(f'{v:.8f}') for v in shaper_values()]", "return [q20(f'{v:.7f}') for v in shaper_values()]", HOST, 'fp_range.py'),
     'py-head-plain':     ('return word | (PLAIN if three and flat else 0)', 'return word | (PLAIN if three else 0)', HOST, 'fp_range.py'),
+    'py-bmd-excluded':   ('== (KNOWN | PLAIN) and 0 <= color < 8', '== (KNOWN | PLAIN) and color != 2', HOST, 'fp_range.py'),
+    'py-bmd-hi':         ("'BMDFilm': (0.036242290791510416, 1.1896093492396786),", "'BMDFilm': (0.036242290791510416, 1.1896103492396786),", HOST, 'fp_range.py'),
 }
 
 
