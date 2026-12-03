@@ -132,7 +132,7 @@ h2 { font-family:var(--mono); font-size:.72rem; letter-spacing:.11em; text-trans
 .seg button { font:500 .74rem var(--mono); background:none; border:0; color:var(--dim); padding:5px 10px; cursor:pointer; }
 .seg button[aria-pressed="true"] { background:var(--info); color:var(--panel); }
 #rs-now { display:block; height:calc(2 * 1.5em); line-height:1.5; white-space:pre; overflow:hidden; font:12px/1.5 var(--mono); font-variant-numeric:tabular-nums; color:var(--ink); }
-#state { font-family:var(--mono); font-size:12px; line-height:1.5; height:calc(5 * 1.5em + 22px); overflow:auto; color:var(--dim); white-space:pre; background:var(--panel); border:1px solid var(--line); padding:10px; border-radius:8px; margin:0; }
+#state { font-family:var(--mono); font-size:12px; line-height:1.5; height:calc(6 * 1.5em + 22px); overflow:auto; color:var(--dim); white-space:pre; background:var(--panel); border:1px solid var(--line); padding:10px; border-radius:8px; margin:0; }
 #connection { margin:0; color:var(--dim); line-height:1.6; min-height:calc(1.6em * 3); }
 </style></head><body>
 <main>
@@ -269,7 +269,10 @@ function resList(W, H, dcName) {                 // presets for this DC: clean r
 const S = { dcW: 6048, dcH: 3402, dcLock: true, resRatio: 1/3, resCustom: null, resLock: true,
   dcAsp: 6048 / 3402, resAsp: 6048 / 3402, resK: null,
   memory: {}, sub: null, focus: 1, open: true, fps: 59.94, fpsCustom: null, fine: false, recipe: null, recipeD: null, kh: 1, kv: 1, km: 0,
-  bits: 12 };        // memory[dcKey] = {w,h} custom RES per crop
+  bits: 12,
+  // DESQUEEZE (Bei 12-01 proposal, web only): how the LCD restores a recipe's non-square pixels.  off = the recording
+  // raster's own shape (today's camera), auto = the sensor crop's physical shape, ratio = S.dsqW : S.dsqH.
+  dsq: 'off', dsqW: 16, dsqH: 9 };        // memory[dcKey] = {w,h} custom RES per crop
 const dcName = () => (DCS.find(d => d[1] === S.dcW && d[2] === S.dcH) || ['Custom'])[0];
 const dcKey = () => dcName() === 'Custom' ? `C${S.dcW}x${S.dcH}` : dcName();
 const qualityKey = () => { const r = res(); return `${dcKey()}:${r.w}x${r.h}`; };
@@ -713,22 +716,78 @@ function qrPack(F) {                              // MSB first, CRC-8 (0x07) ove
 }
 function qrCode() { const F = qrFields(); return F ? qrPack(F) : null; }
 function qrVisible() { return S.open && !S.sub && !!qrCode(); }
-function previewGeometry() {                     // same output-shape input as apc_display: actual recording raster
-  const c = curRecipe(), r = res(), [w, h] = c && c.d.rec ? c.d.rec : [r.w, r.h];
-  const scale = Math.min(1024 / w, 682 / h);
-  return {x: (WMAX-S.dcW)/2, y: (HMAX-S.dcH)/2, cw: S.dcW, ch: S.dcH,
-    w: w*scale, h: h*scale, rw: w, rh: h};
+function rasterWH() {                              // the recording raster (the recipe's, else the nominal RES)
+  const c = curRecipe(), r = res(); return c && c.d.rec ? c.d.rec : [r.w, r.h];
 }
+// The shape the raster covers on the sensor: each axis' raster pixel spans dc / RES sensor pixels (sensor pixels are
+// square), so physical W / H = rw * (dcW / resW) / (rh * (dcH / resH)).  Same input as apc_dscale's an / ad.
+function physAspect() { const [w, h] = rasterWH(), r = res(); return (w * S.dcW / r.w) / (h * S.dcH / r.h); }
+function displayAspect() {                         // what the LCD shows, per DESQUEEZE
+  const [w, h] = rasterWH();
+  return S.dsq === 'auto' ? physAspect() : S.dsq === 'ratio' ? S.dsqW / S.dsqH : w / h;
+}
+function previewGeometry() {                     // same output-shape input as apc_display: actual recording raster
+  const [w, h] = rasterWH(), a = displayAspect();  // DESQUEEZE off: w / h, as before
+  const dw = S.dsq === 'off' ? w : a, dh = S.dsq === 'off' ? h : 1, scale = Math.min(1024 / dw, 682 / dh);
+  return {x: (WMAX-S.dcW)/2, y: (HMAX-S.dcH)/2, cw: S.dcW, ch: S.dcH,
+    w: dw*scale, h: dh*scale, rw: w, rh: h};
+}
+// ---- DESQUEEZE (web proposal 12-01).  Bei 12-01: the footer lists only OFF and AUTO; AEL opens the sub-QS where
+// WIDTH : HEIGHT is set (like RES: what is not in the list shows CUSTOM on the tile and selects nothing below).
+// LCD only in this draft: the DNG keeps its DefaultScale (the physical shape) whatever is picked.
+// S.dsq: 'off' | 'auto' | 'ratio' (S.dsqW : S.dsqH).
+// Bei 12-01: whole numbers in the sub-QS (16 : 9, 3 : 2, 21 : 9).  Bei 12-03: +-1 on both dials (was front 1, rear 10).
+const DSQ_STEP = 1, DSQ_LO = 1, DSQ_HI = 99;
+const num = x => String(+x.toFixed(2));
+const DSQ_COMMON = [[1,1],[5,4],[4,3],[3,2],[16,9],[17,9],[2,1],[21,9],[4,5],[3,4],[2,3],[9,16]];
+function intRatio(a) {                            // whole-number W : H for a shape: a common one within 1 %, else the
+  const err = ([w, h]) => Math.abs(w / h / a - 1);  // closest with H <= 10
+  const c = DSQ_COMMON.find(r => err(r) <= 0.01);
+  if (c) return c;
+  let best = [Math.max(1, Math.round(a)), 1];
+  for (let h = 2; h <= 10; h++) { const w = Math.round(a * h); if (w >= 1 && w <= DSQ_HI && err([w, h]) < err(best)) best = [w, h]; }
+  return best;
+}
+// the label of a shape: a common ratio within 1 % (the same rule that seeds WIDTH : HEIGHT), else "2.39:1"
+// (not "1.51X": Bei 12-01)
+const ratioText = a => { const c = DSQ_COMMON.find(([w, h]) => Math.abs(w / h / a - 1) <= 0.01); return c ? `${c[0]}:${c[1]}` : `${a.toFixed(2)}:1`; };
+function stretchText(a) {                         // how much the LCD stretches the raster: H x1.33 / V x1.50
+  const [w, h] = rasterWH(), k = a / (w / h);
+  if (Math.abs(k - 1) < 0.005) return '×1.00';
+  return k > 1 ? `H ×${k.toFixed(2)}` : `V ×${(1 / k).toFixed(2)}`;
+}
+const DSQ = { t: 'ASPECT', more: 'dsq',   // Bei 12-03: was DESQUEEZE (non-1:1 formats, not anamorphic)
+  v: () => S.dsq === 'off' ? 'OFF' : S.dsq === 'auto' ? 'AUTO' : 'CUSTOM',
+  s: () => S.dsq === 'off' ? '' : S.dsq === 'ratio' ? `${num(S.dsqW)}:${num(S.dsqH)}` : ratioText(physAspect()),   // the shape only (Bei 12-01: keep it readable)
+  opts: () => [{l: 'OFF'}, {l: 'AUTO', s: ratioText(physAspect())}],
+  sel: () => S.dsq === 'off' ? 0 : S.dsq === 'auto' ? 1 : -1,
+  adj(d) { const k = DSQ.sel(); if (k < 0) S.dsq = 'auto'; else if (k + d >= 0 && k + d < 2) DSQ.pick(k + d); },   // from CUSTOM: AUTO
+  pick(k) { S.dsq = k === 0 ? 'off' : 'auto'; } };
+function dsqSide(axis) {                          // WIDTH / HEIGHT of the LCD shape; until set, AUTO's shape in whole numbers
+  return { t: axis === 'w' ? 'WIDTH' : 'HEIGHT', spin: true,
+    v: () => num(S.dsq === 'ratio' ? (axis === 'w' ? S.dsqW : S.dsqH) : intRatio(physAspect())[axis === 'w' ? 0 : 1]),
+    s: () => '',
+    opts: () => [], sel: () => -1,
+    adj(d) {
+      if (S.dsq !== 'ratio') [S.dsqW, S.dsqH] = intRatio(physAspect());
+      const k = axis === 'w' ? 'dsqW' : 'dsqH', v = Math.min(DSQ_HI, Math.max(DSQ_LO, S[k] + d * DSQ_STEP));
+      S[k] = v; S.dsq = 'ratio'; },
+    pick() {} };
+}
+const DSQ_W = dsqSide('w'), DSQ_H = dsqSide('h');
 const QR = { t: 'QR',
   v: () => 'QR', s() { const c = qrCode(); return c ? c.slice(0, 10) + '..' : 'no recipe'; },   // 37 chars do not fit the line
   opts: () => [], sel: () => -1, adj() {}, pick() {} };
-const MAIN = [FORMAT, DC, RES, FPS, RECIPE, QR, MBPS, WB];   // preview: QR in slot 6 (ISO's place), MB/s in slot 7 (COLOR's)
+const MAIN0 = [FORMAT, DC, RES, FPS, RECIPE, QR, MBPS, WB];   // preview: QR in slot 6 (ISO's place), MB/s in slot 7 (COLOR's)
+// Bei 12-02: DESQUEEZE replaces K (WB) in slot 8
+const mainList = () => [...MAIN0.slice(0, 7), DSQ];
 const SUBS = { dc: [null, DC, dimTile('w','dc'), dimTile('h','dc'), lockTile('dc')],
                recipe: [RECIPE, ...PARAMS.map(p => p[0] === 'hbin' || p[0] === 'vbin' ? ispBinTile(...p) : paramTile(p))],
   res: [null, null, RES, dimTile('w','res'), dimTile('h','res'), lockTile('res')],
-  fps: [null, null, null, FPS, FINE] };
-const OWN = {dc: 1, res: 2, fps: 3, recipe: 4};
+  fps: [null, null, null, FPS, FINE], dsq: [DSQ, DSQ_W, DSQ_H] };
+const OWN = {dc: 1, res: 2, fps: 3, recipe: 4, dsq: 7};
 function layout() {                               // sub-QS: the main function moves to tile 1, its sub-items follow
+  const MAIN = mainList();
   if (!S.sub) return MAIN;
   const own = OWN[S.sub], items = SUBS[S.sub].filter(Boolean).filter(f => f !== MAIN[own]);
   const out = Array(8).fill(null); out[0] = MAIN[own];
@@ -781,7 +840,8 @@ function render() {
     `RES  ${ri.label}  ${w('stVisible')} ${visible().w}×${visible().h}  ${w('stTarget')} ${ri.r.w}×${ri.r.h}  ${ri.div}  ${S.resCustom ? w('stCustom') : w('stRatio') + ' ' + (+S.resRatio.toFixed(4))}\n` +
     `RECIPE ${(curRecipe() || {}).q || '—'}  RS ${curRecipe() ? curRecipe().d.rs_ms + ' ms' : '—'}\n` +
     `FPS  ${f3(S.fps)}${S.fine ? '  (' + w('stFine') + ')' : ''}  ${w('stRate')}: ${S.fpsCustom ? f3(S.fpsCustom) : w('stNone')}\n` +
-    `${w('stMemory')}: ${Object.entries(S.memory).map(([k, v]) => `${k}=${v.w}×${v.h}`).join('  ') || w('stNone')}`;
+    `${w('stMemory')}: ${Object.entries(S.memory).map(([k, v]) => `${k}=${v.w}×${v.h}`).join('  ') || w('stNone')}\n` +
+    `ASPECT ${S.dsq.toUpperCase()}  LCD ${displayAspect().toFixed(3)} (${stretchText(displayAspect())})  sensor ${physAspect().toFixed(3)}  raster ${(rasterWH()[0] / rasterWH()[1]).toFixed(3)}  DNG DefaultScale unchanged`;
   const g = previewGeometry(), lv = $('liveview');
   lv.setAttribute('viewBox', `${g.x} ${g.y} ${g.cw} ${g.ch}`);
   lv.style.width = `${100*g.w/1024}%`; lv.style.height = `${100*g.h/682}%`;
@@ -810,7 +870,7 @@ function act(k) {
     if (S.fine && !S.sub) fineExit();             // AEL again: the tuned rate joins the list
     else if (S.sub) closeSub();
     else if (f === FPS) { if (quals()) { S.fine = true; S.fpsCustom = null; } }   // in place (Bei 11-07); entering drops the old tuned rate
-    else if (f && f.more) { S.sub = f.more; S.focus = 0; }
+    else if (f && f.more) { S.sub = f.more; S.focus = 0; }   // DESQUEEZE too (12-02: as DC / RES, the camera's sub-QS)
   } else if (k === 'fpscustom') {                 // the menu's FPS CUSTOM: the FPS sub-QS, focus on FINE (on the camera via the menu)
     if (S.fine) fineExit();
     if (S.sub) closeSub();

@@ -72,6 +72,14 @@ python3 -B tools/merge-v4/publish_releases.py            # 每個提供中的版
 - push 時 workflow 新建三個 Release(都是 prerelease)。這次只推頁面、快照與 `names_v4.py` 三行;Lossless／Sensor Lab／QS-Share 的原始碼
   由各自那條線另外同步進 repo(快照 `manifest.json` 的 `source_sha256` 記的是建檔當時的本機原始碼)。
 
+**2026-12-03 Sensor Lab 0.1.5test + QS-Share 0.1.9test**(Bei 12-03:「可以推了」):
+- 新快照 `inputs/v4-20261203/`(`build_inputs_v4.py --only sensor-lab,qs-share`,原始碼 = qs-uic2 9d91dc4b2 併進本分支 f158b2706)。
+  兩個 BIN = qs-uic 的預設建置(逐位元組相同);與 Bei 卡上那份只差設定紀錄(SLQ2 43 B、QSC2 121 B)。
+- 內容:Sensor Lab 的 ASPECT(LCD 監看比例)、比 3:2 窄的格式待機對焦、自有標題圖;QS-Share 照原廠 UIC 畫法重做格子、子 QS 回來的殘影(R31)。
+  兩個要一起用(標題圖與 QR 格需要 QS-Share 0.1.9test)。合併分支上沒發布的 QS-Share 0.0.15–0.0.19test 那條線被 0.1.x 取代。
+- 網站 `fpSup/sensor_lab_imx410/` 由 `build_site.py` 重建(模擬器含 ASPECT)。
+- 沒測:錄影中 QS、開 ASPECT 錄影、只裝 QS-Share、QS 編輯頁細節、HDMI、由頁面合成的卡上機。
+
 **2026-11-19 Sensor Lab 0.0.12test**(Bei 11-19:「上合併頁」):
 - 新快照 `inputs/v4-20261119/`(`build_inputs_v4.py --only sensor-lab`,由 commit 7aa2463b 的原始碼建)。SensorLab-IMX410_v0.0.12test.BIN
   sha256 01a23994… = 預設建置;與相機上驗證的那份只差卡片設定紀錄(0x346F8 起 41 bytes)。

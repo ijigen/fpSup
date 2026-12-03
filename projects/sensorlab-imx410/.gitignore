@@ -1,0 +1,12 @@
+# Build outputs and test logs (commit cc9558baa on qs-uic2 added these by mistake; 2026-12-03)
+apply/build/
+core/build/
+qs/out/
+qs/out-*/
+tools/test-logs/
+tools/.testcache/
+# local symlinks to data outside the repo
+validation/20261102-hirate-playback-diagnosis/media
+validation/20261102-hirate-playback-diagnosis/media.json
+validation/20261103-defect-virtual/hot_g7.json
+validation/20261103-defect-virtual/pre-change

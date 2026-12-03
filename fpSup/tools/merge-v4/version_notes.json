@@ -13,6 +13,22 @@
    "Loader v4 上機（2026-11-15）：切換解析度沒有白畫面；插 SSD 開機沒有 1474。白畫面來自重新載入步驟是由「拿掉後不再出現」推定。錄影未測。"
   ]
  },
+ "fpsup-qs-share-v0.1.9test": {
+  "en": [
+   "QS tiles rebuilt the way the stock QS draws them: added functions take a tile without changing the stock tiles, and their large, small, grey and yellow texts use the stock drawing. Sensor Lab's functions live in QS-Share's own CINE table, so your stock QS layout is not overwritten.",
+   "Functions can show their own title images (used by Sensor Lab for RECIPE, MB/s, QR and ASPECT).",
+   "Fixes: the FPS value missing at the first QS open after power-on; the white balance K value blank after returning from a sub-QS; a sub-QS's title and value left on a tile after changing a value there and pressing AEL; small texts not updating while turning the dial on FPS / DC.",
+   "Settings from older versions are converted automatically.",
+   "On the camera 2026-12-01 to 12-03 (SD card), with Sensor Lab 0.1.5test: checked by eye. Not tested: QS during recording, QS-Share without Sensor Lab, the custom-QS editor page in detail."
+  ],
+  "zh": [
+   "QS 格子改照原廠畫法重做：新增的功能佔用格子但不改原廠格；大字、小字、灰字、黃字都用原廠畫法。Sensor Lab 的功能放在 QS-Share 自己的 CINE 表，不會覆寫你的原廠 QS 配置。",
+   "功能可以顯示自己的標題圖（Sensor Lab 的 RECIPE、MB/s、QR、ASPECT 用到）。",
+   "修正：開機後第一次開 QS 時 FPS 的值不顯示；從子 QS 回來後白平衡 K 值空白；在子 QS 改值後按 AEL 回來，格子留著子 QS 的標題和值；轉盤改 FPS／DC 時小字不更新。",
+   "舊版的設定會自動轉換。",
+   "2026-12-01～12-03 上機（SD 卡），搭配 Sensor Lab 0.1.5test：目視確認。未測：錄影中操作 QS、只裝 QS-Share 不裝 Sensor Lab、自訂 QS 編輯頁細節。"
+  ]
+ },
  "fpsup-qs-share-v0.0.3test": {
   "en": [
    "Fixes “1474” appearing for about half a second when the camera is switched on with an SSD attached. Nothing else changes from 0.0.2test (API 9).",
@@ -49,6 +65,24 @@
   "zh": [
    "API 9：細調與子 QS 可在同一功能（Sensor Lab 0.0.2test 起需要）。",
    "2026-11-07 起上機，之後每次 Sensor Lab 上機都用它。"
+  ]
+ },
+ "fpsup-sensor-lab-v0.1.5test": {
+  "en": [
+   "New ASPECT function in QS: OFF, AUTO, or your own width : height. It reshapes only the live view on the LCD, for monitoring formats that are not 1:1. Recorded files, DNG tags and playback are unchanged. Set width and height (1 to 99) in its sub-QS (AEL); both dials step by 1.",
+   "Standby autofocus no longer misses in formats narrower than 3:2 (square, 4:3-like custom crops): the focus area is no longer pinned to the top of the frame.",
+   "The live-view frame rate is drawn in the stock font again (the FPS unit is back), the QS dial guide box that covered the picture is gone, and texts that sometimes stayed blank at the first QS open now show.",
+   "RECIPE, MB/s, QR and ASPECT tiles show title images instead of text (needs QS-Share 0.1.9test; an older QS-Share keeps text titles). The QR tile is drawn again with this QS-Share and leaves no trace inside a sub-QS.",
+   "Settings from 0.0.12test load as they were; ASPECT starts OFF. MOV recipes are not in this version (they froze the camera in testing).",
+   "On the camera 2026-12-01 to 12-03 (SD card), with QS-Share 0.1.9test: checked by eye. Not tested: recording with ASPECT on, QS during recording, HDMI, every narrower-than-3:2 shape for autofocus."
+  ],
+  "zh": [
+   "QS 新增 ASPECT：OFF、AUTO 或自訂寬：高。只改 LCD 上即時畫面的比例，用來監看非 1:1 的錄製格式；錄下的檔案、DNG 標籤、回放都不變。在子 QS（AEL）設寬、高（1～99），前後轉盤一次 ±1。",
+   "比 3:2 窄的格式（正方形、4:3 類自訂裁切）待機自動對焦不再對不準：對焦區不再被鎖在畫面頂端。",
+   "即時畫面的幀率改回原廠字型（FPS 單位回來了）；QS 擋住畫面的轉盤導引框拿掉；第一次開 QS 有時空白的文字現在會顯示。",
+   "RECIPE、MB/s、QR、ASPECT 格改用標題圖（需要 QS-Share 0.1.9test；舊版 QS-Share 維持文字標題）。QR 格搭配這版 QS-Share 會正常畫出，子 QS 裡不留殘影。",
+   "0.0.12test 的設定可直接沿用，ASPECT 預設 OFF。這版不含 MOV 配方（測試時會讓相機凍結）。",
+   "2026-12-01～12-03 上機（SD 卡），搭配 QS-Share 0.1.9test：目視確認。未測：開 ASPECT 錄影、錄影中操作 QS、HDMI、所有比 3:2 窄的比例的對焦。"
   ]
  },
  "fpsup-sensor-lab-v0.0.12test": {

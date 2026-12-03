@@ -1,0 +1,86 @@
+{
+ "date": "2026-12-03",
+ "source_sha256": {
+  "fpSup/loader-v4/ports.py": "a66114a188c327cf4b06b1c825694d5f8238f2420f05f20a7043d9529dd4135b",
+  "fpSup/loader-v4/ports_jose.py": "d6584705d8f285e1f5b70dd98b555db58cf34d50e7c1401ec858b6cf7b1de0c2",
+  "fpSup/loader-v4/build_v4.py": "b6f2cbc8e17f3fefb1d376e07cc5bcf9b9eb9e8c1cc0f137dcfdb01c9d98e1d8",
+  "fpSup/loader-v4/names_v4.py": "c5e297e0ee266d784e20c976142c68af6da6de25122d672cbeefabd30ee49df2",
+  "fpSup/fpsup-ui/fpui_stock.c": "2f53ac1f206d87dfa0a95e027ec981b6e6ba570296e6ae7b952b2a2333d5a1c4",
+  "fpSup/fpsup-ui/fpsup_ui.c": "d0fd35f094d31f7b2649ef3eda03350766ddd8206e55cdaa05e829c02793a050",
+  "fpSup/fpsup-ui/build_stock_section.py": "95e2440da119e751d9778d953eb4857f8eb309d3fbe08212dfeedfdcb11c55b9",
+  "fpSup/lossless/build_v4_lossless.py": "66f73a1709fc49a312a71bdcaa58b3aa85534644c81827758e6ad48072fca970",
+  "fpSup/lossless/native/menu_row4.c": "47f672c486bb3ea4dd1266f936f6ba34386373f299914d85c3073cf44d1e4d9e",
+  "fpSup/screenflip/build_v4_flip.py": "313f291409937ea5b7517a4cad97c1a8a528ed57ff8ec9fbb8101b696e9f629b",
+  "fpSup/screenflip/native/flip.c": "532aa89f9b353ae0a3af7b6750bc2d9991e3799baaa10133e2853ff738d9f349",
+  "projects/rawview/build/build_v4_rawview.py": "091957c38bd856ced2667637c731e576581d0dc026cdc4241dff158018ee9d50",
+  "projects/rawview/build/build_v3_rawview.py": "25a457d839b7501b9572cc32f884ed0e5bce67fbd76e995511299d6e942227d8",
+  "projects/open-gate/build/res-custom-v4/build_v4_rescustom.py": "265c7c129b99cc2db151a355d7e9140d577633d1d2aa2f640be55ec74c8cc8df",
+  "projects/open-gate/build/res-custom-v4/build_v3_rescustom.py": "8acce36a16cda48dc45701973bdad2dce87139327cbbe630cf79daf0e0470deb",
+  "projects/open-gate/build/res-custom-v4/ogc.c": "454c49f48acc5a450a3f77aa34ada09f29415a583a84f2ab2306da38e975577c",
+  "projects/open-gate/build/res-custom-v4/ogc_files.c": "e541fdb0429c567ae2c48b9d6fffc25966844d631e7422238055856e032f85d4",
+  "projects/sensorlab-imx410/qs/build_slqs.py": "ac840d5da35d032de4aa66e3b693a27bfb6a602550022074a1edb82d5016439d",
+  "projects/sensorlab-imx410/qs/slqs.c": "b87308257289c69886cc7a995e2095ad8518e6392ca82fcc8602b3784c572509",
+  "projects/sensorlab-imx410/qs/qrdec.c": "0a3dd5dd7835341ce657c5ce72959468210f431148981fda51817c21462991a3",
+  "projects/sensorlab-imx410/core/core.c": "d9bf03e25894d6a766083e652d2a61ca442d2a1fe94bba145200426fdf279df1",
+  "projects/sensorlab-imx410/apply/ap.c": "62f12bdaf35622b40498f4394c55f02a084abe1f625e2f067fb005b6f97c8083",
+  "projects/sensorlab-imx410/apply/ap_calc.c": "87f9eaa5ebf2126ec5202827acec3ec50f4024fcae2ede2a784e6f73bb548c8e",
+  "projects/qs-container/build_qsct.py": "aa74b1ea4ea19211c0246f658fab7792eac74f2a7e55bc151d58e58cbc81c1bc",
+  "projects/qs-container/qsct.c": "a73db4ab600f3c41347729c1ce62ede254fd5ef046c3651007dd0b93f5a52298",
+  "projects/qs-container/qsc.h": "6c236241921125bcb9606a4938774259238683cc27ef823be33d007cba61719a",
+  "projects/qs-container/editor_data.py": "b6cfadd91a1e1ca90f01fd45fa74d28fcceeb0a89fb84e56c7b45fc09d481729",
+  "projects/qs-container/editor_title.py": "9d30dc977f62077db2a0e09ac9c4df8a24103d172d5272cb6fcf7685d9d20da8",
+  "projects/qs-container/qs_page_data.py": "1601a23482dc0b4bd51cebd946a986e267bdb49223823c8762dc9c51ab674931",
+  "fpSup/dialfix/build_dialfix.py": "6622b7c4a31576bc0ac887f1e0e095ef070590913626e1a0f79c8c881cc0eae4",
+  "fpSup/dialfix/dialfix.c": "ac0b6ec7fedbc885d0ecb06711c113b7ecfd90ff9079975d0489e7440603cdca",
+  "fpSup/dialfix/reference/v6/dial2_fast.S": "b8cf2cb6f8b23e5b675b82f49dd27307904f95f1fa2ed8ba8a243cb89f62e447",
+  "fpSup/dialfix/reference/v6/AutoRun.txt": "8f89d1f0e97f1e4debe83e12397f73cda07b34fea45cdd0c70eb12011c576d86",
+  "fpSup/lut/build_v4_lut.py": "db24529c30004d07be44b576f0995e6b574f06801d39db5d045d094ead9cc162",
+  "fpSup/lut/build_sup.py": "4bdaa489a4c410f9ec3cee77578201c4a2da6a074b41ef6cc2e15c831f6c82bf",
+  "fpSup/lut/checker_q20.bin": "18f666aaf96b969669f3072572673fc1863895fcfe9448dd1d6d02a3573b283b",
+  "fpSup/lut/looks/make_looks.py": "16a0240424fc067a24b41413b657c6cbdb061ec800c820e87c4042f2f1bd8160",
+  "fpSup/lut/native/lut4.c": "d9dd3d6c1149fc88806d41387a85c5ef6ce388c0f57f7e8fd98f4c364fba5d65",
+  "fpSup/lut/native/lvb.c": "6c75f7bf06a6fbf04df2832b760459002581bddce2fdcbb49c7f052ddba5876e",
+  "fpSup/lut/native/jfit.c": "28ee895fb736c430267db40dec3c1a8459f0049427a33e84366d3d857af11a07",
+  "fpSup/lut/native/conv.c": "f3c30f2ecaabee6194aae41e7cb13d25f1a5b7a1b11934ba6bde12b3dc96e603",
+  "fpSup/lut/native/import.c": "8239fac2d6bd1fbcd1b5781028eb9a472a49cf9f84479152b08d20ec3361a7f0",
+  "fpSup/lut/native/cols.c": "0372bf0aee85b7ebf6a55dbc713d6a03ba5c754b44a1f21b82486adc7fe5fe4f",
+  "fpSup/lut/color_ui.py": "a970203e9418924becfd78935f6275d32f4a420eb3ac15ebab6689bdd059a176",
+  "fpSup/colshare/build_colshare.py": "bb7ca3a232e47451040fc7de1a7bf443625ce46a78a8b06e1292a3c1ec1d9b40",
+  "fpSup/colshare/colshare.c": "8543a7a90d51a2b9aa39ceb78eb38f3d94a7a23054ad5b0e71f795e03606a081",
+  "fpSup/colshare/colshare_ui.py": "f26327725b83c4ba11238df04e3fe4d39c2a012e098ac288881d34abee92da9c"
+ },
+ "files": {
+  "SensorLab-IMX410_v0.1.5test.BIN": {
+   "size": 267044,
+   "sha256": "5bf74f0970de23606b87cec228310683f193fabfefac5e716fd35fe902a67c53"
+  },
+  "QS-Share_v0.1.9test.BIN": {
+   "size": 331824,
+   "sha256": "4203af3fc76456c9b05c9de12993857c02a26691f8e30ea1a634b481ee5f273c"
+  }
+ },
+ "products": {
+  "sensor-lab": {
+   "file": "SensorLab-IMX410_v0.1.5test.BIN",
+   "version": "0.1.5test",
+   "name": "Sensor Lab-IMX410",
+   "release": "fpsup-sensor-lab-v0.1.5test",
+   "build_label": {
+    "en": "Loader v4 test build",
+    "zh": "Loader v4 測試版"
+   }
+  },
+  "qs-share": {
+   "file": "QS-Share_v0.1.9test.BIN",
+   "version": "0.1.9test",
+   "name": "QS-Share",
+   "release": "fpsup-qs-share-v0.1.9test",
+   "build_label": {
+    "en": "Loader v4 test build",
+    "zh": "Loader v4 測試版"
+   }
+  }
+ },
+ "loader": "v4",
+ "validation": "projects/sensorlab-imx410 qs/test_slqs 90 OK with 9/9 ASPECT mutants caught (2026-12-03); QS-Share test_qsct 45 + test_qs_page 77 OK; EmuFP (QEMU, stock 5.02): sub-QS change-then-back scenarios, tile 7 ASPECT image and sub-QS names (validation/20261202-desqueeze/LOG.md). 0.1.5test = 0.0.12test + live-view box for formats narrower than 3:2 (AF window no longer pinned to the top), stock-font LV rate, first-QS-open texts, QR tile through QS-Share's table, own title images (RECIPE / MB/s / QR / ASPECT), no QR residue in the sub-QS, the ASPECT QS function (LCD only; settings record SLQ2 v3, v2 loads as ASPECT OFF). MOV recipes (0.1.0 / 0.1.1test) froze the camera and are not in it. On Bei's camera 2026-12-01..03, SD, with QS-Share 0.1.6..0.1.9test: loaded, ASPECT function checked by hand, Bei: 'no problems seen' (0.1.4test) and 'looks fine overall' (0.1.5test; whole-look, not item by item). Not checked: recording with ASPECT on, QS in recording, the QS editor page, AF in every narrower-than-3:2 shape, HDMI, the recording acceptance repeated with these bytes, an upgrade from 0.0.12test read on the camera (offline only). projects/qs-container test_qsct 45 + test_qs_page 77 OK (2026-12-03); test_qs_page --mutate 110/129 (every 0.1.8test change caught; the survivors are dead code of the 0.0.4..0.0.7test retry, footer binding unused since 0.1.4test, API 2 tables, and three patterns that no longer match; projects/sensorlab-imx410/validation/20261202-desqueeze/LOG.md); EmuFP scenarios subqs_change_return / subqs_dc_change_return with baselines (rule R31). 0.1.9test = the tiles rebuilt the stock (UI Conductor) way: functions added to the 8 tiles without editing stock tiles, Sensor Lab's functions in QS-Share's own CINE table, stock text / grey / yellow drawing, own title images, footer strip texts by frame, the stock K value back after a sub-QS, no title / value residue after a value change in a sub-QS. On Bei's camera 2026-12-01..03, SD, with Sensor Lab 0.1.2..0.1.5test: loaded, sub-QS residue gone (0.1.8test), Bei: 'looks fine overall' (0.1.9test; whole-look). Not checked: QS in recording, QS-Share without Sensor Lab, the custom-QS editor thumbnail on the camera, a 0.0.3test record upgraded on the camera (offline only), the page's +8000 B on QS open time."
+}
