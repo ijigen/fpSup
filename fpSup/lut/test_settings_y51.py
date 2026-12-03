@@ -185,5 +185,24 @@ class SettingsPageRecords(unittest.TestCase):
         self.assertFalse(C.P.Lab.duplicate_local_ids(p.page))
 
 
+    def test_the_popups_width_is_the_pages_own_variable(self):
+        """0.1.11test (camera 12-04 SS__3954..3960, EmuFP + GDB 12-04): the lists were 227 px wide because the width
+        objects follow submenu_width, which the firmware rewrites at every row focus.  The page's default
+        variable-name (what the width objects' events use) is LC_PopW = 583, registered and never written by the
+        core; no event names submenu_width, and only the ten width objects (2 per row) use the default."""
+        p = self.p
+        vn = p.pool.find('variable-name')
+        defaults = [(i, o) for i, r in enumerate(p.recs) if u32(r, 0) == 0x11009
+                    for o in range(0, len(r) - 8) if u32(r, o) == vn]
+        self.assertEqual(len(defaults), 1)
+        self.assertEqual(p.text(*(lambda i, o: (i, o + 4))(*defaults[0])), Y.POPUP_W_VAR)
+        self.assertIn((C.F.VAR_INT, Y.POPUP_W_VAR, 583), C.variables())
+        names = [p.text(i, 28) for i, r in enumerate(p.recs) if u32(r, 0) == 0x10003]
+        self.assertEqual(sorted(n for n in names if n in Y.WIDTH_OBJECTS), sorted(Y.WIDTH_OBJECTS * 5))
+        sw = p.pool.find('submenu_width')
+        self.assertFalse([i for i, r in enumerate(p.recs) if p.kind(i) in ('appVariableEvent', 'appVariableChangeEvent')
+                          and any(u32(r, o) == sw for o in range(28, len(r) - 3))])
+
+
 if __name__ == '__main__':
     unittest.main()

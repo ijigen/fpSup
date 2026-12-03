@@ -1,0 +1,91 @@
+{
+ "card": "cards/lut0111sc",
+ "mode": "CINE",
+ "env": {
+  "EMUFP_SAVE_AREA_IMAGE": "private/camera-savearea-20261130.bin"
+ },
+ "note": "LUT 0.1.11test (2026-12-04): the settings page's list popups are 583 px wide (x 441..1024) whatever the firmware writes to submenu_width. Bug (0.1.10test and before): the width objects followed submenu_width, which the firmware rewrites at every row focus from the last stock page's width table (GUI_ENGINE_RULES R33): this path (MENU -> MainB1 -> FT_Y6) gives 891 in English (popup x 133..1024, covers the row titles); Chinese via MainY5 gives 227 (squeezed, camera 12-04 SS__3954..3960; runs/lut0111/old_zhY5_07_space_popup.png). Run with --card cards/lut0110sc it must FAIL (LC_PopW missing; popups 891 wide). Fresh card before EVERY run: sh scenarios/lut_unset_gamma_bmd.mkcard.sh cards/lut0111sc ../lut-sup/cards/20261204-lut0111 (0.1.10test: cards/lut0110sc from ../lut-sup/cards/20261203-lut0110). English UI only (EmuFP boots English); the Chinese case is the GDB run runs/lut0111/new_zhY5. Rerun on a FAIL at the first expect (dead-key boots).",
+ "steps": [
+  {
+   "sleep": 30
+  },
+  {
+   "key": "MENU",
+   "change_wait": 10
+  },
+  {
+   "expect": {
+    "screen": "MainB1"
+   },
+   "within": 6
+  },
+  {
+   "key": "LEFT"
+  },
+  {
+   "expect": {
+    "screen": "FT_Y6"
+   },
+   "within": 6
+  },
+  {
+   "keys": [
+    "DOWN",
+    "DOWN"
+   ]
+  },
+  {
+   "key": "RIGHT",
+   "change_wait": 8
+  },
+  {
+   "expect": {
+    "screen": "FT_LUTMGR"
+   },
+   "within": 8
+  },
+  {
+   "key": "AEL",
+   "change_wait": 8
+  },
+  {
+   "expect": {
+    "screen": "FT_LUTSET"
+   },
+   "within": 8
+  },
+  {
+   "shot": "settings"
+  },
+  {
+   "key": "OK"
+  },
+  {
+   "expect": {
+    "screen": "FT_LUTSET",
+    "LC_PopW": 583
+   },
+   "within": 4
+  },
+  {
+   "shot": "space_popup"
+  },
+  {
+   "key": "MENU"
+  },
+  {
+   "key": "DOWN"
+  },
+  {
+   "key": "OK"
+  },
+  {
+   "expect": {
+    "LC_PopW": 583
+   }
+  },
+  {
+   "shot": "gamma_popup"
+  }
+ ]
+}

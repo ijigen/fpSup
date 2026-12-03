@@ -114,13 +114,14 @@ CHART_VARS=MP.chart_vars()
 CHART_ROW_VARS=[(F.VAR_TEXT,'LC_ChartT',' ')]
 # 0.1.8test: the Input range row (settings_y51.RANGE; color_ui.c MV_RANGE_*)
 RANGE_VARS=[(F.VAR_INT,'LC_RangeV',0),(F.VAR_INT,'LC_RangeX',0),(F.VAR_INT,'LC_RangeM',1),(F.VAR_TEXT,'LC_RangeT',' ')]
+# 0.1.11test: the settings popups' width (settings_y51.popup_width; color_ui.c MV_POPW): registered, never posted
+POPUP_VARS=[(F.VAR_INT,Y.POPUP_W_VAR,Y.POPUP_W)]
 # native/color_ui.c T_*: the manager's footer texts are SupManager's (fixed, as RES-Custom's)
 TEXTS=(' ',F.SUPMGR_TEXTS[5],F.SUPMGR_TEXTS[6],F.SUPMGR_TEXTS[7],'List full: disable one','Write failed',
        'Recording busy','No LUT files',MP.PAGE,AEL_HINT,'Set up first: AEL',MP.GO_TEXT,'LUT (',Y.BACK_TEXT,
        'Convert again',                 # T_AGAIN: the chart row, a .JFT without its chart block (or none)
        'COLOR list needs COL-Share',    # T_NOCOLS: no COL-Share on the card -> no COLOR rows (Bei 2026-11-07 #2)
-       'No COLOR row: list full',       # T_NOROW: on, but the COLOR list has no row left for it (Bei 2026-11-10)
-       'submenu_width')                 # T_SUBW: the stock popup-width variable's name (color_ui.c SETTINGS_POPUP_W)
+       'No COLOR row: list full')       # T_NOROW: on, but the COLOR list has no row left for it (Bei 2026-11-10)
 TRANSITIONS=((MP.PAGE,F.HOME_PAGE,'Return'),(SETTINGS_PAGE,MP.PAGE,'Return'),
              (MP.PAGE,SETTINGS_PAGE,SETTINGS_PAGE))+F.open_transitions(MP.PAGE)
 
@@ -128,7 +129,7 @@ TRANSITIONS=((MP.PAGE,F.HOME_PAGE,'Return'),(SETTINGS_PAGE,MP.PAGE,'Return'),
 def variables(row0=0,srow0=0,slots=()):
     """color_ui.c MV_*: the manager's (supmgr.c order, LC_), then the settings page's."""
     return MP.manager_vars(row0)+[(F.VAR_TEXT,'LC_PageTitle',' '),(F.VAR_INT,'LC_SRow0',srow0)]+SETTINGS_VARS+[
-        (F.VAR_INT,f'LC_RowId{k}',slots[k] if k<len(slots) else 0) for k in range(6)]+[(F.VAR_INT,MP.GO_VAR,0)]+MATRIX_VARS+BUSY_VARS+CHART_VARS+CHART_ROW_VARS+RANGE_VARS
+        (F.VAR_INT,f'LC_RowId{k}',slots[k] if k<len(slots) else 0) for k in range(6)]+[(F.VAR_INT,MP.GO_VAR,0)]+MATRIX_VARS+BUSY_VARS+CHART_VARS+CHART_ROW_VARS+RANGE_VARS+POPUP_VARS
 
 
 def data_file():

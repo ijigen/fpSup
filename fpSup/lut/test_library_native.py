@@ -527,12 +527,14 @@ class LibraryNativeTests(unittest.TestCase):
         # the page's Return waits for LC_Back, posted after the manager's focus (diagK3)
         self.assertNotEqual(c.vars['LC_Back'][1],back)
 
-    def test_settings_page_sets_the_stock_popup_width_itself(self):
-        # Bei 11-14 (SS__3481..3483): the firmware writes submenu_width only for requests in its
-        # submenu_width.csv, so the settings popups kept the last stock popup's width (227: labels squeezed)
+    def test_settings_popups_take_their_width_from_the_page_not_the_stock_variable(self):
+        # Bei 11-14 / 12-02, camera 12-04 (SS__3954..3960): the settings lists 227 px wide.  The firmware rewrites
+        # submenu_width at every row focus (EmuFP + GDB 12-04), so 0.1.1..0.1.10test's post of 583 did not hold.
+        # 0.1.11test: the page's width objects follow LC_PopW, registered at 583 and never posted.
         c=self.cam();n=len(c.posts);c.edit('B.cube')
-        self.assertNotIn('submenu_width',c.vars)            # the stock variable: posted, never registered by us
-        self.assertIn(('submenu_width',583),c.posts[n:])
+        self.assertEqual(c.vars['LC_PopW'][1],583)
+        self.assertNotIn('submenu_width',c.vars)
+        self.assertFalse([p for p in c.posts[n:] if p[0] in ('submenu_width','LC_PopW')])
 
     def test_lists_are_own_csv_models_and_gamma_follows_blackmagic(self):
         c=self.cam()

@@ -111,7 +111,10 @@ SUPS = {
     #   bmd-film(noise floor)..bmd-film(16) = 0.0362423..1.1896093); 0.1.8test read BMD as in file
     # LUT 0.1.10test (2026-12-03): settings page -- a list's OK / Right also tell the core (LC_Key 82 + row), which sets
     #   a field still unset: its row 0 could not be chosen (no change event for the current value; Gamma after -> BMD)
-    'LUT4': ('LUT', 'LUT', '0.1.10test'),
+    # LUT 0.1.11test (2026-12-04): settings page lists' width -- the width objects follow the page's own LC_PopW (583)
+    #   instead of submenu_width, which the firmware rewrites at every row focus from the last stock page's table
+    #   (227 Chinese via MainY5: squeezed text, camera 12-04)
+    'LUT4': ('LUT', 'LUT', '0.1.11test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

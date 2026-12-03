@@ -488,6 +488,44 @@ def enter_focus(pg):
     put(ev, 16, u32(ev, 16) + 1)
 
 
+# 0.1.11test (Bei 12-02; camera 12-04 SS__3954..3960; EmuFP + GDB 12-04, projects/emufp-lab/runs/lut0111): the stock
+# popup width.  Y5_1's rows size their list from the app variable submenu_width: two width objects per row
+# (submenu_width_01 under MenuItem_Select, _02 under ListItem; screenEvent + appVariableChangeEvent -> position X =
+# 1024 - value, size X = value), whose events name no variable and take the page's default variable-name, which is
+# submenu_width.  The firmware rewrites submenu_width at every row focus (the row's 'submenu_01' sync request ->
+# FUN_c04b6238, value = that name in the width table of the last stock page in the handler tables, per language: on
+# FT pages the table is not replaced): 891 English via MainB1, 583 Chinese via MainB1, 227 Chinese via MainY5 -- the
+# squeezed lists.  The page's default variable-name becomes our LC_PopW (583: the 11-12 look, x 441..1024), which
+# nothing else writes; the width objects' screenEvent applies it on entry.  GUI_ENGINE_RULES R33.
+POPUP_W_VAR = 'LC_PopW'
+POPUP_W = 583
+WIDTH_OBJECTS = ('submenu_width_01', 'submenu_width_02')
+
+
+def popup_width(pg):
+    """The page's default variable-name submenu_width -> POPUP_W_VAR; refuses if an event other than the width
+    objects' relies on the default (it would follow LC_PopW too)."""
+    mask_at, owner_at = 32, 24                 # an event record (0x10006): its field mask, its owner (sl_b25_page.BM)
+    pool = pg.pool
+    vn, sw = pool.find('variable-name'), pool.find('submenu_width')
+    hits = [(r, o) for r in pg.seq if u32(r, 0) == 0x11009
+            for o in range(0, len(r) - 8) if u32(r, o) == vn and u32(r, o + 4) == sw]
+    check(len(hits) == 1, 'one page default variable-name = submenu_width')
+    names = {u32(r, 20): pool.text(u32(r, 28)) for r in pg.seq if u32(r, 0) == 0x10003 and u32(r, 28) < 0x80000000}
+    users = []
+    for r in pg.seq:
+        if u32(r, 0) != 0x10006:
+            continue
+        kind = pool.text(u32(r, 8))
+        bit = {'appVariableEvent': 2, 'appVariableChangeEvent': 1}.get(kind)
+        if bit and not u32(r, mask_at) & bit:
+            users.append(names.get(u32(r, owner_at)))
+    check(users and set(users) == set(WIDTH_OBJECTS), f'default variable-name users {sorted(set(map(str, users)))}')
+    r, o = hits[0]
+    pg.private(r, o + 4, POPUP_W_VAR)
+    return len(users)
+
+
 def build(title_text='LUT settings'):
     """(page, refs, row0): row0 = Color space's MenuItem_Select (the core's first focus)."""
     img, pool = P.stock_pool()
@@ -530,6 +568,7 @@ def build(title_text='LUT settings'):
     M.enter_write(pg, MP.GO_VAR, 0)
     back_event(pg, menu_notice(pg))
     chart_overlay(pg)
+    pg.popup_width_users = popup_width(pg)
     page, refs = pg.finish(BASE)
     return page, refs, m[SELECT]
 
