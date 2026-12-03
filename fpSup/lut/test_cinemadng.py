@@ -24,7 +24,8 @@ class CinemaDngTests(unittest.TestCase):
         self.assertEqual([g['label'] for g in menu['common_gammas']],
                          ['Adobe RGB', 'Gamma 2.4', 'Gamma 2.6', 'Linear', 'Rec.709', 'sRGB'])
         self.assertEqual([g['label'] for g in menu['blackmagic_gammas']],
-                         ['Blackmagic Design Film'])          # the one Resolve has for this camera (2026-11-18)
+                         ['Blackmagic Design Film', 'Film Gen 4 (Pocket 6K)'])   # the one Resolve has for this camera
+                                                       # (2026-11-18); 0.1.12test (Bei 12-04): the Pocket 6K mode's
         self.assertFalse(menu['resolve_pixel_match_verified'])
         self.assertFalse(menu['menu_option_enabled_state_verified'])
 
@@ -77,7 +78,8 @@ class CinemaDngTests(unittest.TestCase):
                     np.testing.assert_allclose(recovered, linear, atol=3e-13)
                     self.assertFalse(space.display_input)
                     count += 1
-        self.assertEqual(count, 43)                    # 42 standard (Gamma Rec.709 since 2026-11-24) + Blackmagic Design / Film
+        self.assertEqual(count, 44)                    # 42 standard (Gamma Rec.709 since 2026-11-24) + Blackmagic Design / Film
+                                                       # + Film Gen 4 (Pocket 6K, 0.1.12test)
 
     def test_gamut_and_gamma_are_independent_and_white_choice_matters(self):
         cube = Cube.parse(make_cube())

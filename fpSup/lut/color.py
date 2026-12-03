@@ -52,6 +52,13 @@ AWG4_XYZ = np.array([[.704858320407232064, .129760295170463003, .115837311473976
 # integers are native/lvb.c lvb_xyz's Q20 rows (= probes/lv_fit.py M709 @ C2R rounded; the C is the reference).
 FP_SENSOR_XYZ_Q20 = ((570889, 124374, 301362), (238996, 755001, 54578), (76447, -296584, 1362098))
 FP_SENSOR_XYZ = np.array(FP_SENSOR_XYZ_Q20) / 2.**20
+# 0.1.12test (Bei 12-04): Color matrix "Pocket 6K" -- the target's camera RGB -> XYZ is lvb_xyz @ M5600 (bmd_p6k.gen4_matrix
+# at 5600 K, DaVinci's Gen 4 matrix), so Blackmagic Design's XYZ -> RGB (the inverse of lvb_xyz) leaves M5600 @ camera RGB.
+# Q20, rounded once; native/lvb.c lvb_c2x_p6k holds these integers (test_bmd_p6k pins them).
+def _p6k_c2x():
+    import bmd_p6k
+    return tuple(tuple(int(v) for v in r) for r in np.rint(FP_SENSOR_XYZ @ bmd_p6k.gen4_matrix(5600) * 2.**20))
+P6K_C2X_Q20 = _p6k_c2x()
 BRADFORD = np.array([[.8951, .2664, -.1614], [-.7502, 1.7135, .0367],
                      [.0389, -.0685, 1.0296]])
 LOGC3 = dict(cut=.010591, a=5.555556, b=.052272, c=.247190,
@@ -172,6 +179,13 @@ def transfer(values, curve, inverse=False):
                             (10**((x-p['d'])/p['a'])-p['c'])/p['b'], (x-p['f'])/p['e'])
         return np.where(x > p['cut'], p['a']*np.log10(p['b']*np.maximum(x, p['cut'])+p['c'])+p['d'],
                         p['e']*x+p['f'])
+    if curve == 'p6k-film-gen4':         # 0.1.12test: Pocket 6K Film Gen 4 at its D 8 / ISO 320 curve (bmd_p6k.FILM_C[5]);
+        import bmd_p6k as P6             # the toe's line goes on below black (bmd_p6k.film)
+        a, b, c, xt = P6.FILM_C[5]
+        yt = a * np.log(xt + b) + c
+        if inverse:
+            return np.where(x < yt, xt * (x - P6.Y0) / (yt - P6.Y0), np.exp((np.maximum(x, yt) - c) / a) - b)
+        return P6.film(x, c=5)
     if curve == 'intermediate':
         if inverse:
             return np.where(x > .02740668, 2**(x/.07329248-7)-.0075, x/10.44426855)

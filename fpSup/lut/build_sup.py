@@ -22,14 +22,22 @@ sys.path.insert(0,str(HERE))
 sys.path.insert(0,str(FPSUP/'loader-v4'))
 import build_v4 as B
 import names_v4 as NV                     # the card name, display name and version (Bei 2026-11-12: always versioned)
-from cinemadng import COLOR_SPACES, GAMMAS, COMMON_GAMMAS, BLACKMAGIC_GAMMAS, LEGACY_GAMMAS, Selection, catalogue
+from cinemadng import COLOR_SPACES, GAMMAS, COMMON_GAMMAS, BLACKMAGIC_GAMMAS, LEGACY_GAMMAS, GLOBAL_GAMMAS, Selection, catalogue
 from color import from_xyz_matrix, transfer
 from cube import Cube
 
 Q=1<<20
 CURVE_N=27*256+1
-ASSET_GAMMAS=(*COMMON_GAMMAS,*BLACKMAGIC_GAMMAS)   # the asset's curves and its gamma field: the global index (native/lut4.c
-CURVES=len(ASSET_GAMMAS)                           # CURVES, supported()); 6 = Blackmagic Design Film, added 2026-11-18
+ASSET_GAMMAS=(*COMMON_GAMMAS,*BLACKMAGIC_GAMMAS)   # the asset's curves, in slot order (native/lut4.c CURVES, curve()):
+CURVES=len(ASSET_GAMMAS)                           # 6 = Blackmagic Design Film (2026-11-18), 7 = Film Gen 4 (Pocket 6K,
+                                                   # 0.1.12test).  The header's gamma field is the GLOBAL index
+                                                   # (cinemadng.GLOBAL_GAMMAS: Film Gen 4 is 8, 7 the retired Extended
+                                                   # Video, no curve): slot = global, less one above 7 (curve_slot)
+
+
+def curve_slot(gamma):
+    """the asset's curve table for a global Gamma index (native/lut4.c curve())."""
+    return gamma-1 if gamma>7 else gamma
 HEADER=256
 # The prepared table's capacity.  A library build borrows it from the firmware allocator for one load and
 # returns it (native/borrow.c, 2026-11-07: resident, it made MOV recording freeze); only the reference build
@@ -93,7 +101,7 @@ def asset(cube,color='rec709',gamma='gamma24',strength=100,source_identity=None)
     if total>CAPACITY: raise ValueError('prepared LUT exceeds 4 MiB resident limit')
     header=bytearray(HEADER)
     fields=[0x31554c46,1,HEADER,total,0,n1,n3,CURVE_N,matrix_off,curve_off,
-            one_off,three_off,list(COLOR_SPACES).index(color),ASSET_GAMMAS.index(gamma),strength,1]
+            one_off,three_off,list(COLOR_SPACES).index(color),GLOBAL_GAMMAS.index(gamma),strength,1]
     struct.pack_into('<16I',header,0,*fields)
     for offset,domain in ((64,cube.range1d),(100,cube.range3d)):
         quantized=quantize(domain,128).reshape(2,3)
@@ -154,7 +162,7 @@ def strings():
     # \fpSup\LUT\ is the user's cubes alone (2026-11-06): the sup's own files are in \fpSup\LUTDATA\
     return ['\\fpSup\\LUTDATA\\ACTIVE.LUT', 'LUT file / status','LUT color space','LUT gamma value',
             'LUT strength value','LUT monitoring', *[c.label for c in COLOR_SPACES.values()],
-            *[GAMMAS[k].label for k in COMMON_GAMMAS], *[GAMMAS[k].label for k in BLACKMAGIC_GAMMAS],
+            *[GAMMAS[k].label for k in COMMON_GAMMAS], GAMMAS[BLACKMAGIC_GAMMAS[0]].label,   # 20: Film (Film Gen 4: 131)
             '',                                       # 21: was 'Blackmagic Design Extended Video' (kept: the indices stay)
             '0%','25%','50%','75%','100%','ACTIVE.LUT; LV pending','LUT file missing',
             'LUT file invalid','Selected model pending',
@@ -169,7 +177,7 @@ def strings():
             '# FPSUP_METADATA_V1\n# FPSUP_SOURCE_ID ', '\n# FPSUP_USER_INPUT_COLOR_SPACE ',
             '\n# FPSUP_USER_INPUT_GAMMA ', '\n# FPSUP_OUTPUT_COLOR_SPACE rec709\n# FPSUP_OUTPUT_GAMMA gamma24\n#',
             'unset','# FPSUP_INPUT_COLOR_SPACE ','# FPSUP_INPUT_GAMMA ','','.cube',   # 75: was SOURCES\ (11-06)
-            *COLOR_SPACES, *COMMON_GAMMAS, *BLACKMAGIC_GAMMAS, *LEGACY_GAMMAS,   # 92: the retired name, read as Film (import.c)
+            *COLOR_SPACES, *COMMON_GAMMAS, BLACKMAGIC_GAMMAS[0], *LEGACY_GAMMAS,   # 92: the retired name, read as Film (import.c)
             '# FPSUP_METADATA_END\n',
             'Color space','Gamma',                    # 94, 95: the two settings rows (user 2026-10-24)
             'TITLE','LUT_1D_SIZE','LUT_3D_SIZE','DOMAIN_MIN','DOMAIN_MAX','LUT_1D_INPUT_RANGE','LUT_3D_INPUT_RANGE',
@@ -183,7 +191,12 @@ def strings():
             'LC_ConvEnd','LC_ConvStart',              # 122, 123: conv.c's app states (manager_page.CONV_EVENT / BUSY_EVENT)
             'Match ',                                 # 124: conv.c conv_match (the ColorChecker chart)
             '# FPSUP_INPUT_RANGE ','fp','unit',       # 125..127: 0.1.8test, the author's input range (import.c imp_author)
-            *RANGE_LABELS]                            # 128..130: the settings row's values (color_ui.c settings_refresh)
+            *RANGE_LABELS,                            # 128..130: the settings row's values (color_ui.c settings_refresh)
+            # 0.1.12test (Bei 12-04): the "Pocket 6K" mode -- appended, no index above moves
+            GAMMAS[BLACKMAGIC_GAMMAS[1]].label,       # 131: the Gamma row's text (lut4.c s->blackmagic[1])
+            BLACKMAGIC_GAMMAS[1],                     # 132: # FPSUP_INPUT_GAMMA's value (import.c imp_author: global 8)
+            'pocket6k',                               # 133: # FPSUP_COLOR_MATRIX's value (MAT_P6K, library.MATRICES[3])
+            'Pocket 6K']                              # 134: the Color matrix row's text (color_ui.c settings_refresh)
 
 
 SUP_ID='LUT4'

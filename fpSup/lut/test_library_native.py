@@ -384,8 +384,8 @@ class LibraryNativeTests(unittest.TestCase):
         self.assertEqual(self.starred(c,'LC_SPACE'),[space])
         self.assertEqual(c.texts('LC_SPACE')[space],COLOR_SPACES['p3-d65'].label+self.STAR)
         self.assertEqual(self.starred(c,'LC_GAMMA'),[gamma])
-        for name in ('LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C'):self.assertEqual(self.starred(c,name),[],name)
-        self.assertEqual(set(c.model_notified),{'LC_SPACE','LC_GAMMA','LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C','LC_RANGE'})
+        for name in ('LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C','LC_MATRIX_P'):self.assertEqual(self.starred(c,name),[],name)
+        self.assertEqual(set(c.model_notified),{'LC_SPACE','LC_GAMMA','LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C','LC_MATRIX_P','LC_RANGE'})   # P: 0.1.12test
         # the user's own choice moves nothing: the star stays the author's
         c.choose('Color space',0);c.press(70);c.edit('B.cube')
         self.assertEqual(self.starred(c,'LC_SPACE'),[space])
@@ -538,15 +538,15 @@ class LibraryNativeTests(unittest.TestCase):
 
     def test_lists_are_own_csv_models_and_gamma_follows_blackmagic(self):
         c=self.cam()
-        self.assertEqual(set(c.csv_models),{'LC_SPACE','LC_GAMMA','LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C','LC_RANGE','LC_RANGE_NA'})
+        self.assertEqual(set(c.csv_models),{'LC_SPACE','LC_GAMMA','LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C','LC_MATRIX_P','LC_RANGE','LC_RANGE_NA'})
         rows=lambda n:c.csv_models[n].decode('utf-8-sig').split('\r\n')[1:-1]
         self.assertEqual([r.split(',')[1] for r in rows('LC_SPACE')],[v.label for v in P.COLOR_SPACES.values()])
-        self.assertEqual(len(rows('LC_GAMMA')),6);self.assertEqual(len(rows('LC_GAMMA_BMD')),1)
+        self.assertEqual(len(rows('LC_GAMMA')),6);self.assertEqual(len(rows('LC_GAMMA_BMD')),2)   # + Film Gen 4 (0.1.12test)
         self.assertTrue(all(c.csv_models[n].endswith(b'\r\n') for n in c.csv_models))
         c.edit('B.cube')
         self.assertEqual((c.vars['LC_GammaX'][1],c.vars['LC_GammaM'][1]),(0,5))
         c.choose('Color space',2)
-        self.assertEqual((c.vars['LC_GammaX'][1],c.vars['LC_GammaM'][1]),(1,0))       # Film alone (2026-11-18)
+        self.assertEqual((c.vars['LC_GammaX'][1],c.vars['LC_GammaM'][1]),(1,1))       # Film (2026-11-18), Film Gen 4 (0.1.12test)
         self.assertEqual(c.vars['LC_Focus'][1],c.vars['LC_SRow0'][1])
 
     def test_every_color_space_and_its_gammas_by_index(self):

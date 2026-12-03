@@ -55,7 +55,8 @@ STOCK_VAR = 'CM_DateFormat'
 STOCK_MODEL = 'Y5_1_DateFormat'
 STOCK_FOCUS = 'MENU_Level2'
 ROW_PITCH = 81.0
-VARIANT_FRAMES = (0, 0x21)                 # B1_4's ListChange2 keys for EXCL 0, 1
+VARIANT_FRAMES = (0, 0x21, 0x42)           # B1_4's ListChange2 keys for EXCL 0, 1 (one value per 33 ms); 0x42: value 2
+                                           # (0.1.12test: Color matrix's Pocket 6K list, LC_MatrixX 2)
 APPLY_FRAME = 7                            # controlAnimation operation ApplyFrame
 REQUEST = 'submenu_01'                     # a 41-byte request of this page (MenuItem_Select FocusOn)
 
@@ -66,9 +67,12 @@ GAMMA = dict(title='Gamma', models=('LC_GAMMA', 'LC_GAMMA_BMD'), rows=6, value='
 # user 2026-11-03: the third row.  Values are library4.h MAT_*: 0 Standard, 1 OFF,
 # 2 Custom -- Custom listed only when the author's .cube carries matrices
 # (LC_MatrixX 1: LC_MATRIX_C), as Gamma's Blackmagic variant
-MATRIX = dict(title='Color matrix', models=('LC_MATRIX', 'LC_MATRIX_C'), rows=3, value='LC_MatrixV',
+# 0.1.12test (Bei 12-04): with Gamma Film Gen 4 (Pocket 6K) the list is LC_MATRIX_P alone, one row "Pocket 6K" (LC_MatrixX 2,
+# MAT_P6K; the core maps its row 0 to MAT_P6K) -- 11 characters: color_ui.c mark_lists names a model in three words
+MATRIX = dict(title='Color matrix', models=('LC_MATRIX', 'LC_MATRIX_C', 'LC_MATRIX_P'), rows=3, value='LC_MatrixV',
               text='LC_MatrixT', variant='LC_MatrixX', cap='LC_MatrixM', decide=84)
 MATRIX_LABELS = ('Standard', 'OFF', 'Custom')     # build_sup.strings() 115..117, the core's row texts
+P6K_LABEL = 'Pocket 6K'                            # build_sup.strings() 134
 # Bei 2026-11-07: the fourth row, "查看色卡" -- the ColorChecker the conversion left (native/conv.c conv_view, from
 # the .JFT's chart block).  A copy of DateFormat as the others (no list of its own to open: OK / Right only tell
 # the core, LC_Key = CHART_KEY); its value field LC_ChartT says why not ("Convert again", "Recording busy").
@@ -103,6 +107,7 @@ def models():
             ('LC_GAMMA_BMD', rows_csv([GAMMAS[g].label for g in BLACKMAGIC_GAMMAS])),
             ('LC_MATRIX', rows_csv(MATRIX_LABELS[:2])),
             ('LC_MATRIX_C', rows_csv(MATRIX_LABELS)),
+            ('LC_MATRIX_P', rows_csv([P6K_LABEL])),
             ('LC_RANGE', rows_csv(RANGE_LABELS[:2])),
             ('LC_RANGE_NA', rows_csv(RANGE_LABELS[2:]))]
 
@@ -230,6 +235,20 @@ def model_clip(pg, recs, by, lst, spec):
     return new
 
 
+def set_list_end(pg, recs, lst, end):
+    """0.1.12test (EmuFP 2026-12-04, runs/lut_p6k_matrix-20261204-053904): the List's SetList group (0x1000B, one entry
+    ('SetList', 0, 33)) ends at 33 -- ApplyFrame at 66 (a third model) left the first model up.  Its end becomes the
+    last variant's frame, as the stock three-state groups run past 33 (research/ui/NBU_RECORD_FORMAT.md: "the third state
+    needs 66")."""
+    setlist = pg.pool.find('SetList')
+    hit = [r for r in recs if u32(r, 0) == 0x1000B and u32(r, 20) == setlist and u32(r, 24) == lst]
+    check(len(hit) == 1, 'one SetList group on the List')
+    r = hit[0]
+    check(struct.unpack_from('>3I', r, 8) == (1, 0, 1) and u32(r, 28) == setlist and u32(r, 32) == 0 and u32(r, 36) == 33,
+          'Y5_1 SetList group form')
+    put(r, 36, end)
+
+
 def apply_frame(pg, recs, by, sel, lst, variable):
     """SetList (the row's FocusOn) -> ApplyFrame on `variable`, B1_4's form:
     mask 0x10f (operation, owner, set, interval, apply-frame)."""
@@ -282,6 +301,8 @@ def setting_row(pg, out, m, k, spec):
     model_clip(pg, out, by, lst, spec)
     if spec['variant']:
         apply_frame(pg, out, by, sel, lst, spec['variant'])
+        if len(spec['models']) > 2:
+            set_list_end(pg, out, lst, VARIANT_FRAMES[len(spec['models']) - 1])
     cv = out[P.comp(out, by[lst], 'controlValue', pg.pool)]
     check(u32(cv, 28) == 0xA and struct.unpack_from('>f', cv, 32)[0] == 2.0, 'Y5_1 List cap form')
     struct.pack_into('>f', cv, 32, float(spec['rows'] - 1))

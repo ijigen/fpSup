@@ -11,6 +11,7 @@ projects/lut-sup/assets/davinci-range-nodes/fp_finish_lut.py would have rewritte
 0.1.9test: Blackmagic Design (its one gamma, Film) gets the same rule -- DaVinci's Camera Raw BMD Film passes values
 above 1.0 (measured 2026-12-03: linear 6 -> 1.000, 8 -> 1.063, validation/20261124-resolve-ref lut_tone_bmd16.py), so a
 0..1 export clips above ~linear 5.8; its ends are bmd-film(ISO100 noise floor) .. bmd-film(16).
+0.1.12test: Film Gen 4 (Pocket 6K) too -- its ends are bmd_p6k.film(c 5) at the same linear ends (0.0737049 .. 1.0806072).
 
 finish() is that rewrite (fp_finish_lut.py's numbers and formatting); the camera does the same on its asset, and
 test_fp_range checks that a plain export with the setting on converts to the same .JFT bytes as fp_finish_lut.py's
@@ -26,9 +27,10 @@ ENDS = {
     'Rec709': (0.0007768507117527989, 3.7279402762497615),
     'AdobeRGB': (0.019453363234744395, 3.527944117160749),
     'BMDFilm': (0.036242290791510416, 1.1896093492396786),
+    'P6KFilmGen4': (0.07370486049150315, 1.0806071757537152),   # 0.1.12test: Pocket 6K Film Gen 4 (bmd_p6k c 5) at the same linear ends
 }
 NODE = {'linear': 'Linear', 'gamma24': 'Gamma2.4', 'gamma26': 'Gamma2.6', 'srgb': 'sRGB', 'rec709': 'Rec709',
-        'adobe-rgb': 'AdobeRGB', 'blackmagic-film': 'BMDFilm'}   # cinemadng gamma key -> fp_finish_lut.py's GAMMA
+        'adobe-rgb': 'AdobeRGB', 'blackmagic-film': 'BMDFilm', 'blackmagic-p6k-film-gen4': 'P6KFilmGen4'}   # cinemadng gamma key -> fp_finish_lut.py's GAMMA
 SHAPER_N = 4096
 LABELS = ('fp latitude', '0-1', 'As in file')   # the settings row (build_sup strings 128..130, settings_y51.RANGE)
 VALUES = ('fp', 'unit')                          # # FPSUP_INPUT_RANGE, library.py 'input_range'

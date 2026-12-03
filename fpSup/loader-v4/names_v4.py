@@ -114,7 +114,9 @@ SUPS = {
     # LUT 0.1.11test (2026-12-04): settings page lists' width -- the width objects follow the page's own LC_PopW (583)
     #   instead of submenu_width, which the firmware rewrites at every row focus from the last stock page's table
     #   (227 Chinese via MainY5: squeezed text, camera 12-04)
-    'LUT4': ('LUT', 'LUT', '0.1.11test'),
+    # LUT 0.1.12test (2026-12-04, Bei): "Pocket 6K" mode, LCD side -- Blackmagic Design gets Gamma "Film Gen 4 (Pocket 6K)"
+    # (global 8) whose one Color matrix is "Pocket 6K" (Gen 4 at 5600 K); the digital gain's tables follow the Pocket 6K curve
+    'LUT4': ('LUT', 'LUT', '0.1.12test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

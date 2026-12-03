@@ -222,6 +222,10 @@ static void manager_refresh(struct lut4_state *s) {
     mv_hint(s);
 }
 
+/* 0.1.12test: the cube's Gamma is Film Gen 4 (Pocket 6K): the matrix list is "Pocket 6K" alone */
+static u32 settings_p6k(const struct lib_entry *e) { return e->color==2u && e->gamma==1u && (e->flags&LIB_GAMMA); }
+/* the matrix list's row -> MAT_* (its Pocket 6K list's one row is MAT_P6K) */
+static u32 settings_matrix_of(const struct lib_entry *e,u32 row) { return settings_p6k(e)?(row?MAT_N:MAT_P6K):row; }
 /* The settings page: its title, the values, the Gamma list's variant (Blackmagic)
  * and last row, the value texts ("Setup required" until the cube has one). */
 static void settings_refresh(struct lut4_state *s) {
@@ -231,15 +235,19 @@ static void settings_refresh(struct lut4_state *s) {
     if(title!=e->name)s->ui_cache[MV_PAGE_TITLE]=0;           /* one buffer for every cube: post it again */
     mv_str(s,MV_PAGE_TITLE,title);
     mv_int(s,MV_SPACE_V,e->color);mv_int(s,MV_GAMMA_V,e->gamma);
-    mv_int(s,MV_GAMMA_X,bmd);mv_int(s,MV_GAMMA_M,bmd?0u:5u);
+    mv_int(s,MV_GAMMA_X,bmd);mv_int(s,MV_GAMMA_M,bmd?1u:5u);           /* Blackmagic: Film, Film Gen 4 (0.1.12test) */
     mv_str(s,MV_SPACE_T,e->flags&LIB_SPACE?s->colors[e->color<8u?e->color:0u]:string(s,53));
-    mv_str(s,MV_GAMMA_T,e->flags&LIB_GAMMA?(bmd?s->blackmagic[0]:s->common[e->gamma<6u?e->gamma:0u])
+    mv_str(s,MV_GAMMA_T,e->flags&LIB_GAMMA?(bmd?s->blackmagic[e->gamma<2u?e->gamma:0u]:s->common[e->gamma<6u?e->gamma:0u])
            :string(s,53));
-    /* the matrix row: Custom listed only with the author's matrices (LC_MATRIX_C) */
-    u32 custom=!!(e->author_flags&AUTH_CUSTOM);
-    mv_int(s,MV_MATRIX_V,e->matrix<MAT_N?e->matrix:MAT_STANDARD);
-    mv_int(s,MV_MATRIX_X,custom);mv_int(s,MV_MATRIX_M,custom?2u:1u);
-    mv_str(s,MV_MATRIX_T,e->flags&LIB_MATRIX?string(s,115u+(e->matrix<MAT_N?e->matrix:0u)):string(s,53));
+    /* the matrix row: Custom listed only with the author's matrices (LC_MATRIX_C); 0.1.12test: with Gamma Film Gen 4 the
+     * one-row list LC_MATRIX_P "Pocket 6K" (LC_MatrixX 2; its row 0 = MAT_P6K, settings_matrix_of).  The cap and the value
+     * go in the order that never leaves the value above the cap (R32: a capped list clamps it and fires a change) */
+    u32 custom=!!(e->author_flags&AUTH_CUSTOM),p6k=settings_p6k(e);
+    u32 mv=p6k || e->matrix>=MAT_N || e->matrix==MAT_P6K?0u:e->matrix,mm=p6k?0u:custom?2u:1u;
+    if(mm+1u>=s->ui_cache[MV_MATRIX_M]){mv_int(s,MV_MATRIX_M,mm);mv_int(s,MV_MATRIX_X,p6k?2u:custom);mv_int(s,MV_MATRIX_V,mv);}
+    else {mv_int(s,MV_MATRIX_V,mv);mv_int(s,MV_MATRIX_X,p6k?2u:custom);mv_int(s,MV_MATRIX_M,mm);}
+    mv_str(s,MV_MATRIX_T,e->flags&LIB_MATRIX?(e->matrix==MAT_P6K?string(s,134):string(s,115u+(e->matrix<MAT_P6K?e->matrix:0u)))
+           :string(s,53));
     /* 0.1.8test: Input range -- fp latitude / 0-1; a cube it does not apply to (library4.c lib_range_applies) gets
      * the one-row list "As in file" (LC_RangeX 1), as Gamma's Blackmagic variant */
     u32 on=lib_range_applies(e),unit=lib_unit(e);
@@ -296,9 +304,11 @@ static void mark_lists(struct lut4_state *s) {
     const char *mats[3]={string(s,115),string(s,116),string(s,117)};
     s->ui_marks=model_texts(0x535F434Cu,0x45434150u,0u,s->colors,8,ac);
     s->ui_marks|=model_texts(0x475F434Cu,0x414D4D41u,0u,s->common,6,ag<6u?ag:LIB_NONE)<<4;
-    s->ui_marks|=model_texts(0x475F434Cu,0x414D4D41u,0x444D425Fu,s->blackmagic,1,ag==6u?0u:LIB_NONE)<<8;
+    s->ui_marks|=model_texts(0x475F434Cu,0x414D4D41u,0x444D425Fu,s->blackmagic,2,ag==6u?0u:ag==8u?1u:LIB_NONE)<<8;
     s->ui_marks|=model_texts(0x4D5F434Cu,0x49525441u,0x58u,mats,2,am)<<12;
     s->ui_marks|=model_texts(0x4D5F434Cu,0x49525441u,0x435F58u,mats,3,am)<<16;
+    {const char *p6k[1]={string(s,134)};                                   /* 0.1.12test: LC_MATRIX_P */
+     s->ui_marks|=model_texts(0x4D5F434Cu,0x49525441u,0x505F58u,p6k,1,am==MAT_P6K?0u:LIB_NONE)<<24;}
     const char *ranges[2]={string(s,128),string(s,129)};                 /* 0.1.8test: LC_RANGE, the author's value */
     s->ui_marks|=model_texts(0x525F434Cu,0x45474E41u,0u,ranges,2,e->range&RNG_A_SET?!!(e->range&RNG_A_UNIT):LIB_NONE)<<20;
 }
@@ -348,7 +358,7 @@ static void settings_decide(struct lut4_state *s,u32 row) {
     struct lib_entry *e=edited(s);if(!e || row>2u || conv_running(s))return;
     u32 slot=row==0u?MV_SPACE_V:row==1u?MV_GAMMA_V:MV_MATRIX_V,c=s->ui_cache[slot];
     if(!c || e->flags&(row==0u?LIB_SPACE:row==1u?LIB_GAMMA:LIB_MATRIX))return;
-    if(row==2u){if(!library_set_matrix(s,s->edit_index,c-1u))cols_sync(s);}
+    if(row==2u){if(!library_set_matrix(s,s->edit_index,settings_matrix_of(e,c-1u)))cols_sync(s);}
     else {s->set_rows[row].set(s,(int)(c-1u));cols_sync(s);}
     s->ui_cache[slot]=0;settings_refresh(s);
 }
@@ -436,7 +446,8 @@ static u32 settings_choice(uintptr_t desc,u32 row) {
         settings_refresh(s);return 0;
     }
     if(row==2u) {                      /* the matrix: the library refuses Custom without the author's */
-        if(e && (v!=e->matrix || !(e->flags&LIB_MATRIX)) && !library_set_matrix(s,s->edit_index,v))cols_sync(s);
+        u32 m=e?settings_matrix_of(e,v):MAT_N;
+        if(e && (m!=e->matrix || !(e->flags&LIB_MATRIX)) && !library_set_matrix(s,s->edit_index,m))cols_sync(s);
         s->ui_cache[MV_MATRIX_V]=0;
         settings_refresh(s);return 0;
     }

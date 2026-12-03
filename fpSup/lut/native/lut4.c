@@ -22,7 +22,8 @@ typedef uint8_t u8;
 #define Q 1048576
 #define ONE 16777216u
 #define CURVE_N (27u*256u+1u)
-#define CURVES 7u                           /* the asset's curves: the six common Gammas, then Blackmagic Design Film */
+#define CURVES 8u                           /* the asset's curves: the six common Gammas, Blackmagic Design Film, then Film Gen 4
+                                             * (Pocket 6K, 0.1.12test) -- slot = the global gamma, less one above 7 (curve()) */
 #define MAX_ASSET 0x400000u
 #define MAX_NODE (1024*Q)
 #define MAX_LINEAR (128*Q)
@@ -57,7 +58,7 @@ struct lut4_state {
     i32 file_status, last_error;
     u32 color, gamma, amount, rendered, outside1, outside3;
     struct sl_row rows[8];
-    const char *colors[8], *common[6], *blackmagic[1], *amounts[5], *file_choices[1];
+    const char *colors[8], *common[6], *blackmagic[2], *amounts[5], *file_choices[1];
     const char *color_groups[3], *gamma_groups[2], *bmd_group[1], *amount_groups[2];
     struct sl_row home;
     const void *ui;
@@ -138,10 +139,12 @@ static const char *string(struct lut4_state *s, u32 index) {
  * colour matrix and takes Film alone, the one Gamma DaVinci Resolve has for a camera that is not Blackmagic's
  * (2026-11-18, bmd_gen1/resolve_re/NOTES.md); no other colour takes Film.  4 (Rec.709) is the BT.709 OETF since
  * 2026-11-24 (measured against Resolve; until then it had no model and no cube could be set up with it). */
-static int supported(u32 color,u32 gamma) { return color<8 && (color==2 ? gamma==6 : gamma<6); }
+/* 0.1.12test (Bei 12-04): 8 = Film Gen 4 (Pocket 6K), Blackmagic Design's second Gamma (7, the retired Extended Video,
+ * stays unsupported: a record naming it reads as 6). */
+static int supported(u32 color,u32 gamma) { return color<8 && (color==2 ? gamma==6 || gamma==8 : gamma<6); }
 /* An entry's and the running gamma (lib_entry.gamma, s->gamma, the .JFT key) is the index within the colour's
- * own list: Blackmagic's 0 is Film. */
-static u32 gamma_id(u32 color,u32 gamma) { return color==2u?gamma+6u:gamma; }
+ * own list: Blackmagic's 0 is Film, 1 Film Gen 4. */
+static u32 gamma_id(u32 color,u32 gamma) { return color==2u?6u+2u*gamma:gamma; }
 static int usable(u32 color,u32 gamma) { return supported(color,gamma_id(color,gamma)); }
 static u32 hash(const u8 *p,u32 n) {
     u32 h=2166136261u;
@@ -205,13 +208,13 @@ static int read_asset_path(struct lut4_state *s,const char *path) {
         FW(0xC0366020u,void (*)(void *))(io);
     }
     FW(0xC0365ED0u,void (*)(void *,u32))(io,2);
-    if(result==OK) { s->asset=a; s->color=a->color; s->gamma=a->color==2u?a->gamma-6u:a->gamma; s->amount=a->strength; }
+    if(result==OK) { s->asset=a; s->color=a->color; s->gamma=a->color==2u?(a->gamma==8u?1u:0u):a->gamma; s->amount=a->strength; }
     return result;
 }
 
 static i32 curve(struct lut4_state *s,i32 value,u32 gamma) {
     if(gamma==3) return value;
-    const i32 *t=(const i32 *)((u8 *)s->asset+s->asset->curve_off)+gamma*2u*CURVE_N;
+    const i32 *t=(const i32 *)((u8 *)s->asset+s->asset->curve_off)+(gamma>7u?gamma-1u:gamma)*2u*CURVE_N;   /* build_sup.curve_slot */
     /* 0 is not on the grid (it starts one step above and below): the middle of those two.  That is 0 for the six
      * common curves, which are odd -- what this returned before Film, whose toe is 0.0354 at black. */
     if(!value) return (i32)(((i64)t[0]+t[CURVE_N])/2);
@@ -301,7 +304,7 @@ static void choices(struct lut4_state *s) {
     s->rows[3].choices=color==2?s->bmd_group:s->gamma_groups;
     s->rows[3].n_choices=(uint16_t)(color==2?1:2);
     s->rows[4].choices=color==2?s->blackmagic:s->common+(gamma/3u)*3;
-    s->rows[4].n_choices=(uint16_t)(color==2?1:3);
+    s->rows[4].n_choices=(uint16_t)(color==2?2:3);
     s->rows[6].choices=amount>=75?s->amounts+3:s->amounts;
     s->rows[6].n_choices=(uint16_t)(amount>=75?2:3);
     struct lib_entry *e=edited(s);
@@ -309,13 +312,13 @@ static void choices(struct lut4_state *s) {
     s->rows[4].value=e && !(e->flags&LIB_GAMMA)?string(s,53):0;
     if(e) s->file_choices[0]=string(s,(e->flags&LIB_READY)!=LIB_READY?53u:!usable(e->color,e->gamma)?54u:e->flags&1u?51u:52u);
     s->set_rows[1].choices=edit_color(s)==2?s->blackmagic:s->common;
-    s->set_rows[1].n_choices=(uint16_t)(edit_color(s)==2?1:6);
+    s->set_rows[1].n_choices=(uint16_t)(edit_color(s)==2?2:6);
     s->set_rows[0].value=e && !(e->flags&LIB_SPACE)?string(s,53):0;
     s->set_rows[1].value=e && !(e->flags&LIB_GAMMA)?string(s,53):0;
     lvb_refresh(s);                    /* every state change ends here: the ISP follows the active entry */
 }
 static USED int lut4_select(struct lut4_state *s,u32 color,u32 gamma) {
-    if(color>=8 || gamma>=(color==2?1u:6u)) return SL_BADARG;
+    if(color>=8 || gamma>=(color==2?2u:6u)) return SL_BADARG;
     s->color=color; s->gamma=gamma;
     choices(s);
     if(s->file_status==OK) s->file_choices[0]=string(s,usable(color,gamma)?27u:30u);
@@ -367,7 +370,7 @@ static int set_color_set(void *arg,int v) {
 }
 static int set_gamma_set(void *arg,int v) {
     struct lut4_state *s=arg; struct lib_entry *e=edited(s);
-    if(!e || v<0 || v>=(e->color==2?1:6)) return SL_BADARG;
+    if(!e || v<0 || v>=(e->color==2?2:6)) return SL_BADARG;
     return library_update(s,s->edit_index,e->color,(u32)v,e->amount,e->flags|LIB_GAMMA);
 }
 static USED int lut4_strength(struct lut4_state *s,u32 amount) {
@@ -471,7 +474,7 @@ USED int sup_entry(void *block,const struct sl_svc *svc,const char *path) {
     (void)path;
     const struct sl4_header *h=block;
     const struct cfg *cfg=(const struct cfg *)((u8 *)block+SL4_HEADER_LEN);
-    if(svc->version<6 || cfg->magic!=CFG_MAGIC || cfg->strings_n!=131 ||
+    if(svc->version<6 || cfg->magic!=CFG_MAGIC || cfg->strings_n!=135 ||
        cfg->state_off<h->file_len || cfg->state_off+sizeof(struct lut4_state)>cfg->io_off ||
        cfg->io_off+8192u!=cfg->icons_off || cfg->asset_cap>MAX_ASSET || cfg->asset_cap<sizeof(struct asset) ||
        (cfg->library_off ? cfg->asset_off!=0                           /* library: borrowed (borrow.c) */
@@ -493,6 +496,7 @@ USED int sup_entry(void *block,const struct sl_svc *svc,const char *path) {
     for(u32 i=0;i<8;i++) s->colors[i]=string(s,6+i);
     for(u32 i=0;i<6;i++) s->common[i]=string(s,14+i);
     s->blackmagic[0]=string(s,20);           /* string 21 (Extended Video until 2026-11-18) is empty: the indices stay */
+    s->blackmagic[1]=string(s,131);          /* 0.1.12test: Film Gen 4 (Pocket 6K), appended (build_sup.strings) */
     for(u32 i=0;i<5;i++) s->amounts[i]=string(s,22+i);
     for(u32 i=0;i<3;i++) s->color_groups[i]=string(s,34+i);
     for(u32 i=0;i<2;i++) {

@@ -33,16 +33,18 @@ NODES = ROOT / 'projects/lut-sup/assets/davinci-range-nodes'
 FINISH = NODES / 'fp_finish_lut.py'
 REF = ROOT / 'projects/lut-sup/validation/20261202-input-range/old017'   # 0.1.7test's .JFT of the same cubes
 REF_BMD = ROOT / 'projects/lut-sup/validation/20261203-bmd-range/old018'  # 0.1.8test's, Blackmagic Design (ref_old018.py)
-GAMMAS = ('adobe-rgb', 'gamma24', 'gamma26', 'linear', 'rec709', 'srgb', 'blackmagic-film')   # global 0..6
+GAMMAS = ('adobe-rgb', 'gamma24', 'gamma26', 'linear', 'rec709', 'srgb', 'blackmagic-film',
+          'blackmagic-p6k-film-gen4')   # global 0..6, then 8 (0.1.12test; 7 is the retired Extended Video)
+GEN4 = 'blackmagic-p6k-film-gen4'
 FINISH_NAME = {'linear': 'Linear', 'gamma24': 'Gamma2.4', 'gamma26': 'Gamma2.6', 'srgb': 'sRGB', 'rec709': 'Rec709',
-               'adobe-rgb': 'AdobeRGB', 'blackmagic-film': 'BMDFilm'}
+               'adobe-rgb': 'AdobeRGB', 'blackmagic-film': 'BMDFilm', 'blackmagic-p6k-film-gen4': 'P6KFilmGen4'}
 SPACE = 'p3-d60'
 BMD = 'blackmagic-film'
 
 
 def space_of(gamma):
     """Blackmagic Design Film is Blackmagic Design's only gamma; the others go with P3 D60"""
-    return 'blackmagic-design' if gamma == BMD else SPACE
+    return 'blackmagic-design' if gamma in (BMD, GEN4) else SPACE
 
 
 def look(r, g, b):
@@ -52,7 +54,8 @@ def look(r, g, b):
 def pure(gamma, n=5):
     """A plain 0..1 3D export as Generate LUT writes it, the camera's two settings as FPSUP lines first."""
     from test_lut import make_cube
-    return f'# FPSUP_INPUT_COLOR_SPACE {space_of(gamma)}\n# FPSUP_INPUT_GAMMA {gamma}\n'.encode() + make_cube(n, fn=look)
+    mat = '# FPSUP_COLOR_MATRIX pocket6k\n' if gamma == GEN4 else ''           # 0.1.12test: Film Gen 4's one matrix
+    return f'# FPSUP_INPUT_COLOR_SPACE {space_of(gamma)}\n# FPSUP_INPUT_GAMMA {gamma}\n{mat}'.encode() + make_cube(n, fn=look)
 
 
 def finished(gamma, data):
@@ -91,10 +94,11 @@ class FpRangeHostTests(unittest.TestCase):
         body = src[src.index('static void imp_fp_ends'):src.index('#define IMP_FP_N')]
         cases = {int(k): (int(a), int(b)) for k, a, b in re.findall(r'case (\d): \*lo=(\d+);\*hi=(\d+);', body)}
         cases[5] = tuple(map(int, re.search(r'default: \*lo=(\d+);\*hi=(\d+);', body).groups()))
-        self.assertEqual(sorted(cases), [0, 1, 2, 4, 5, 6])
+        gname = lambda g: GAMMAS[g] if g < 7 else GEN4                        # the global index
+        self.assertEqual(sorted(cases), [0, 1, 2, 4, 5, 6, 8])                   # 8: Film Gen 4 (0.1.12test)
         for g, v in cases.items():
-            self.assertEqual(v, FR.ends_q20(GAMMAS[g]), GAMMAS[g])
-            lo, hi = FR.ENDS[FINISH_NAME[GAMMAS[g]]]
+            self.assertEqual(v, FR.ends_q20(gname(g)), gname(g))
+            lo, hi = FR.ENDS[FINISH_NAME[gname(g)]]
             self.assertLess(abs(v[0] / 2 ** 20 - lo), 6e-7); self.assertLess(abs(v[1] / 2 ** 20 - hi), 6e-7)
 
     def test_the_camera_shaper_constants_are_the_json_doubles(self):
@@ -330,7 +334,7 @@ class FpRangeNativeTests(unittest.TestCase):
         # 0.1.9test: Blackmagic Design -- its Gamma row is the one-row Film list, Input range as the others
         c.press(70)
         c.edit('B.cube')
-        self.assertEqual(c.setting('Gamma'), {'A': 'Blackmagic Design Film', 'V': 0, 'Max': 0})
+        self.assertEqual(c.setting('Gamma'), {'A': 'Blackmagic Design Film', 'V': 0, 'Max': 1})
         self.assertEqual(c.vars['LC_GammaX'][1], 1)
         self.assertEqual(c.setting('Input range'), {'A': 'fp latitude', 'V': 0, 'Max': 1})
         self.assertEqual(c.vars['LC_RangeX'][1], 0)
@@ -355,7 +359,7 @@ class FpRangeNativeTests(unittest.TestCase):
         c.choose('Color space', 2)
         self.assertEqual((c.setting('Gamma')['A'], c.vars['LC_GammaV'][1]), ('Setup required', 0))
         c.choose('Gamma', 0)
-        self.assertEqual(c.setting('Gamma'), {'A': 'Blackmagic Design Film', 'V': 0, 'Max': 0})
+        self.assertEqual(c.setting('Gamma'), {'A': 'Blackmagic Design Film', 'V': 0, 'Max': 1})
         self.assertEqual(c.setting('Input range')['A'], 'fp latitude')
         c.press(70)
         c.edit('N.cube')
@@ -413,6 +417,8 @@ class FpRangeJftTests(unittest.TestCase):
             if not ref.exists():
                 self.skipTest(f'no reference ({ref}); skipped is unverified')
         for g in GAMMAS:
+            if g == GEN4:                                       # 0.1.12test: no 0.1.8test reference for it
+                continue
             ref = REF_BMD if g == BMD else REF
             paths = json.loads((ref / 'paths.json').read_text())
             for name in (f'U_{g}.cube', f'F_{g}.cube'):

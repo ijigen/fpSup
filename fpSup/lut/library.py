@@ -19,7 +19,7 @@ import struct
 import tempfile
 
 from cube import Cube
-from cinemadng import COLOR_SPACES, COMMON_GAMMAS, BLACKMAGIC_GAMMAS, LEGACY_GAMMAS, Selection
+from cinemadng import COLOR_SPACES, COMMON_GAMMAS, BLACKMAGIC_GAMMAS, LEGACY_GAMMAS, GLOBAL_GAMMAS, P6K_GAMMA, Selection
 import cube_metadata as CM
 import fp_range as FR
 
@@ -37,8 +37,10 @@ GAMMA_SET=4
 MATRIX_SET=8
 READY=SPACE_SET|GAMMA_SET|MATRIX_SET
 AUTH_CUSTOM=16                      # author_flags: the author's custom matrices parsed
-MATRICES=('standard','off','custom')   # the DNG profile the LUT was made on (user 2026-11-03)
-GAMMAS_ALL=(*COMMON_GAMMAS,*BLACKMAGIC_GAMMAS)
+MATRICES=('standard','off','custom','pocket6k')   # the DNG profile the LUT was made on (user 2026-11-03); 'pocket6k'
+                                    # (0.1.12test, Bei 12-04): Gen 4 at 5600 K, the one matrix of Gamma Film Gen 4 (Pocket 6K)
+P6K_MATRIX='pocket6k'
+GAMMAS_ALL=GLOBAL_GAMMAS            # the global index (7: the retired Extended Video, None here; 8 Film Gen 4)
 LEGACY_GAMMA_INDEX=7                # 'blackmagic-extended-video' until 2026-11-18: read as Film (6), as native library_init
 
 
@@ -93,7 +95,7 @@ def author_settings(cube):
         if key=='input_gamma':result[key]=current_gamma(result[key])
     if result.get('input_space') is not None and result['input_space'] not in COLOR_SPACES:
         raise ValueError('author input color space is not supported')
-    if result.get('input_gamma') is not None and result['input_gamma'] not in GAMMAS_ALL:
+    if result.get('input_gamma') is not None and result['input_gamma'] not in BLACKMAGIC_GAMMAS+COMMON_GAMMAS:
         raise ValueError('author input gamma is not supported')
     if result.get('input_space') and result.get('input_gamma'):
         Selection(result['input_space'],result['input_gamma'])
@@ -103,8 +105,8 @@ def author_settings(cube):
         raise ValueError('author input range must be fp or unit')
     has=('matrix1' in result) or ('matrix2' in result)
     if result.get('color_matrix') is not None and result['color_matrix'] not in MATRICES:
-        raise ValueError('author color matrix must be standard, off or custom')
-    if has and result.get('color_matrix') in ('standard','off'):
+        raise ValueError('author color matrix must be standard, off, custom or pocket6k')
+    if has and result.get('color_matrix') in ('standard','off',P6K_MATRIX):
         raise ValueError('custom matrices given with a stock color matrix')
     if result.get('color_matrix')=='custom' and not has:
         raise ValueError('custom color matrix needs FPSUP_COLOR_MATRIX1 or 2')
@@ -134,7 +136,7 @@ def resolved(entry):
     for v,ok in ((us,COLOR_SPACES),(au,COLOR_SPACES)):
         if v is not None and v not in ok:raise ValueError('unknown LUT input color space')
     for v in (ug,ag):
-        if v is not None and v not in GAMMAS_ALL:raise ValueError('unknown LUT input gamma')
+        if v is not None and v not in COMMON_GAMMAS+BLACKMAGIC_GAMMAS:raise ValueError('unknown LUT input gamma')
     for v in (um,am):
         if v is not None and v not in MATRICES:raise ValueError('unknown LUT color matrix')
     amount=override.get('strength_percent',100)
@@ -144,12 +146,14 @@ def resolved(entry):
     index=list(COLOR_SPACES).index(color) if color is not None else (2 if first in BLACKMAGIC_GAMMAS else 6)
     gamma=next((g for g in (ug,ag) if g is not None and compatible(index,g)),None)
     custom='matrix1' in author or 'matrix2' in author
-    matrix=next((m for m in (um,am) if m is not None and (m!='custom' or custom)),None) or 'off'   # no author's: Off (user 11-05)
+    p6k=gamma==P6K_GAMMA                 # 0.1.12test: Film Gen 4 takes 'pocket6k' alone, and no other gamma takes it
+    ok=lambda m:m is not None and (m!='custom' or custom) and (m==P6K_MATRIX)==p6k
+    matrix=next((m for m in (um,am) if ok(m)),None) or (None if p6k else 'off')   # no author's: Off (user 11-05); Film Gen 4: unset
     selection=Selection(color,gamma) if color is not None and gamma is not None else None
     rng=override.get('input_range',author.get('input_range')) or RANGE_DEFAULT   # 0.1.8test (native lib_unit)
     if rng not in FR.VALUES:raise ValueError('unknown LUT input range')
     return dict(input_space=color,input_gamma=gamma,color_matrix=matrix,strength_percent=amount,input_range=rng,
-                configured=selection is not None,
+                configured=selection is not None and matrix is not None,
                 model_available=bool(selection and selection.numerical_reference_available),
                 author=dict(input_space=au,input_gamma=ag,color_matrix=am))
 
@@ -256,7 +260,7 @@ def configure(document,key,*,input_space=None,input_gamma=None,color_matrix=None
         if CM.identity(Path(entry['source']).read_bytes())!=entry['id']:raise ValueError('cube contents changed; import the file again')
         set_override(entry,'input_space',input_space);set_override(entry,'input_gamma',input_gamma)
     if color_matrix is not None:
-        if color_matrix not in MATRICES:raise ValueError('color matrix must be standard, off or custom')
+        if color_matrix not in MATRICES:raise ValueError('color matrix must be standard, off, custom or pocket6k')
         set_override(entry,'color_matrix',color_matrix)
     if input_range is not None:                    # 0.1.8test: fp | unit (the camera's settings row)
         if input_range not in FR.VALUES:raise ValueError('input range must be fp or unit')
@@ -355,7 +359,7 @@ def binary(document):
         source=Path(entry['source']).read_bytes();name=names[entry['id']]
         out[p:p+32]=camera_identity(name,len(source));out[p+32:p+32+len(name)]=name.encode()   # = record_identity
         flags=int(entry['enabled']) | (SPACE_SET if value['input_space'] is not None else 0) | \
-              (GAMMA_SET if value['input_gamma'] is not None else 0) | MATRIX_SET
+              (GAMMA_SET if value['input_gamma'] is not None else 0) | (MATRIX_SET if value['color_matrix'] is not None else 0)
         color=list(COLOR_SPACES).index(value['input_space']) if value['input_space'] is not None else \
               (2 if current_gamma(entry['overrides'].get('input_gamma') or entry['author'].get('input_gamma')) in BLACKMAGIC_GAMMAS else 6)
         gammas=BLACKMAGIC_GAMMAS if color==2 else COMMON_GAMMAS
@@ -363,7 +367,7 @@ def binary(document):
         struct.pack_into('<4I',out,p+96,flags,color,gamma,value['strength_percent'])
         struct.pack_into('<4I',out,p+112,len(source),range_word(entry,source),0,ORIGIN_CAMERA)
         layers,cm=layer_fields(entry)
-        struct.pack_into('<9I',out,p+128,MATRICES.index(value['color_matrix']),*layers)
+        struct.pack_into('<9I',out,p+128,MATRICES.index(value['color_matrix'] or 'standard'),*layers)   # unset: 0 (native lib_resolve)
         struct.pack_into('<18i',out,p+176,*cm[0],*cm[1])
     struct.pack_into('<I',out,24,checksum(out[:HEADER+RECORD*len(entries)]))   # native library_hash: the entries there are
     return bytes(out)
@@ -411,13 +415,14 @@ def recover(document,bin_data,sources=None):
             if origin&ORIGIN_CAMERA:identity=by_name.get(data[p+32:p+96].split(b'\0')[0].decode('ascii','replace'),'camera:'+identity)
         if flags>(15 if version==3 else 7) or color>=len(COLOR_SPACES) or amount not in STRENGTHS:raise ValueError('invalid saved cube settings')
         gammas=BLACKMAGIC_GAMMAS if color==2 else COMMON_GAMMAS
-        if color==2 and gamma==1:gamma=0                 # the retired Extended Video: Film
+        if color==2 and gamma==1 and version<3:gamma=0   # the retired Extended Video: Film (a v3 record's 1 is Film Gen 4 since
+                                                         # 0.1.12test; an older v3 one with 1 is read from its layers below)
         if gamma>=len(gammas) or identity in saved:raise ValueError('invalid saved gamma or duplicate identity')
         if version==3:
             _m,_af,_ac,_ag,_am,uf,uc,ug,um=struct.unpack_from('<9I',data,p+128)
             rng=struct.unpack_from('<I',data,p+116)[0]          # 0.1.8test lib_entry.range (0 before it)
             if ug==LEGACY_GAMMA_INDEX:ug=GAMMAS_ALL.index('blackmagic-film')
-            if uf&~(SPACE_SET|GAMMA_SET|MATRIX_SET) or uc>=len(COLOR_SPACES) or ug>=len(GAMMAS_ALL) or um>=len(MATRICES):
+            if uf&~(SPACE_SET|GAMMA_SET|MATRIX_SET) or uc>=len(COLOR_SPACES) or ug>=len(GAMMAS_ALL) or GAMMAS_ALL[ug] is None or um>=len(MATRICES):
                 raise ValueError('invalid saved user layer')
         saved.append(identity)
         entry=next((e for e in result['luts'] if e['id']==identity),None)

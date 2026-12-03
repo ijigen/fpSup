@@ -1,0 +1,170 @@
+{
+ "card": "cards/lut0112sc",
+ "mode": "CINE",
+ "env": {
+  "EMUFP_SAVE_AREA_IMAGE": "private/camera-savearea-20261130.bin"
+ },
+ "note": "LUT 0.1.12test (2026-12-04, Bei): the Pocket 6K mode on the settings page. BmdG24.cube (blackmagic-design + gamma24: Color space BMD, Gamma unset). Gamma popup lists two rows (Blackmagic Design Film, Film Gen 4 (Pocket 6K)); OK on row 0 -> Film (the matrix row lists as before: LC_MatrixX 0, M 1, OFF); back to Gamma, DOWN + OK -> Film Gen 4 (LC_GammaV 1); the Color matrix row then offers the one-row list Pocket 6K (LC_MatrixX 2, LC_MatrixM 0, model LC_MATRIX_P at frame 0x42), Setup required until its one row is chosen -- the list's OK notice (LC_Key 84, 0.1.10test) sets it (R4: the value is 0 already). Run with --card cards/lut0111p6k (0.1.11test) it must FAIL (one Gamma row: LC_GammaM 0). Fresh card before EVERY run: sh scenarios/lut_p6k_matrix.mkcard.sh cards/lut0112sc ../lut-sup/cards/20261204-lut0112. Rerun on a FAIL at the first expect (dead-key boots). (12-04: a first version chose Film Gen 4 straight from the unset Gamma; there the DOWN after it landed on Color space twice -- runs/lut_p6k_matrix-20261204-052119 / -052319; not explained, the walk through Film first moved as expected: runs/zz_lut_p6k_diag-20261204-053139.) Baseline 2026-12-04 from runs/lut_p6k_matrix-20261204-055958 (looked at: two Gamma rows; Film -> matrix list Standard/OFF; Film Gen 4 -> Setup required, the list 'Pocket 6K' alone, then Pocket 6K). Before the SetList group end fix (settings_y51.set_list_end, GUI_ENGINE_RULES R34) the Pocket 6K popup showed Standard/OFF: runs/lut_p6k_matrix-20261204-053904.",
+ "steps": [
+  {
+   "sleep": 30
+  },
+  {
+   "key": "MENU",
+   "change_wait": 10
+  },
+  {
+   "expect": {
+    "screen": "MainB1"
+   },
+   "within": 6
+  },
+  {
+   "key": "LEFT"
+  },
+  {
+   "expect": {
+    "screen": "FT_Y6"
+   },
+   "within": 6
+  },
+  {
+   "keys": [
+    "DOWN",
+    "DOWN"
+   ]
+  },
+  {
+   "key": "RIGHT",
+   "change_wait": 8
+  },
+  {
+   "expect": {
+    "screen": "FT_LUTMGR"
+   },
+   "within": 8
+  },
+  {
+   "key": "AEL",
+   "change_wait": 8
+  },
+  {
+   "expect": {
+    "screen": "FT_LUTSET"
+   },
+   "within": 8
+  },
+  {
+   "shot": "settings"
+  },
+  {
+   "key": "DOWN",
+   "hold_ms": 60
+  },
+  {
+   "key": "OK"
+  },
+  {
+   "expect": {
+    "screen": "FT_LUTSET",
+    "LC_GammaM": 1
+   },
+   "within": 4
+  },
+  {
+   "shot": "gamma_popup"
+  },
+  {
+   "key": "OK"
+  },
+  {
+   "sleep": 2
+  },
+  {
+   "expect": {
+    "LC_GammaV": 0,
+    "LC_MatrixX": 0,
+    "LC_MatrixM": 1
+   }
+  },
+  {
+   "shot": "film_chosen"
+  },
+  {
+   "key": "DOWN",
+   "hold_ms": 60
+  },
+  {
+   "shot": "film_matrix_row"
+  },
+  {
+   "key": "OK"
+  },
+  {
+   "sleep": 1
+  },
+  {
+   "shot": "film_matrix_popup"
+  },
+  {
+   "key": "MENU"
+  },
+  {
+   "sleep": 1
+  },
+  {
+   "key": "UP",
+   "hold_ms": 60
+  },
+  {
+   "key": "OK"
+  },
+  {
+   "key": "DOWN",
+   "hold_ms": 60
+  },
+  {
+   "key": "OK"
+  },
+  {
+   "sleep": 2
+  },
+  {
+   "expect": {
+    "LC_GammaV": 1,
+    "LC_MatrixX": 2,
+    "LC_MatrixM": 0,
+    "LC_MatrixV": 0
+   },
+   "within": 4
+  },
+  {
+   "shot": "gen4_chosen"
+  },
+  {
+   "key": "DOWN",
+   "hold_ms": 60
+  },
+  {
+   "shot": "gen4_matrix_row"
+  },
+  {
+   "key": "OK"
+  },
+  {
+   "sleep": 1
+  },
+  {
+   "shot": "matrix_popup"
+  },
+  {
+   "key": "OK"
+  },
+  {
+   "sleep": 2
+  },
+  {
+   "shot": "matrix_p6k"
+  }
+ ]
+}
