@@ -100,18 +100,18 @@ for (const id of ['stopfx', 'fcap']){
   assert(api.checks(api.picked()).every(r => r.ok) && !el('dl').disabled);
   change({id}, false);
 }
-// Ticking Lossless ticks FCAP too (user 2026-10-15), but FCAP stays optional
+// Ticking Lossless ticks FCAP (user 2026-10-15), Unlocked Writer and Stop-FX (Bei 2026-12-04) too; each stays optional
 change({id:'lossless'}, true);
-assert.deepStrictEqual(api.picked(), ['lossless', 'fcap']);
+assert.deepStrictEqual(api.picked(), ['lossless', 'fcap', 'unlocked-writer', 'stopfx']);
 assert(api.checks(api.picked()).every(r => r.ok) && !el('dl').disabled);
-change({id:'fcap'}, false);
+for (const id of ['fcap', 'unlocked-writer', 'stopfx']) change({id}, false);
 assert.deepStrictEqual(api.compose(api.picked()).on, ['lossless']);
 assert(api.checks(api.picked()).every(r => r.ok) && !el('dl').disabled);
 change({id:'lossless'}, false);
 change({id:'fcap'}, true);                         // FCAP first: Lossless adds nothing twice
 change({id:'lossless'}, true);
-assert.deepStrictEqual(api.picked(), ['fcap', 'lossless']);
-change({id:'stopfx'}, true);
+assert.deepStrictEqual(api.picked(), ['fcap', 'lossless', 'unlocked-writer', 'stopfx']);
+change({id:'unlocked-writer'}, false);
 assert.deepStrictEqual(api.compose(api.picked()).files.filter(f => f.p).map(f => f.name),
   ['fcap', 'lossless', 'stopfx'].map(fileOf).sort());
 assert(api.readme(api.picked()).includes('by Ruari'));

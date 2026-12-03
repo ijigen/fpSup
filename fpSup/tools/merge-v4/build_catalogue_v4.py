@@ -142,10 +142,11 @@ PRODUCTS = {
     # ticks FCAP -- without it a compressed take stops at ~94 frames, the
     # stock batch waiting for 128 files -- but FCAP can still be unticked;
     # unlike requires, which RES-Lab uses for Res-Custom and which holds).
+    # Bei 2026-12-04: Lossless also ticks Unlocked Writer and Stop-FX (each still free to untick).
     'lossless':   dict(name=N.display('LOSS'), sup_id='LOSS', file=N.file_name('LOSS'),
                        summary=dict(en="Record smaller CinemaDNG files with lossless compression, preserving image quality.",
                                     zh='錄製容量更小、畫質不變的無損壓縮 CinemaDNG。'), category='format', excl=[],
-                       links=['fcap'], author=AUTHOR, credits=['CorNy']),
+                       links=['fcap', 'unlocked-writer', 'stopfx'], author=AUTHOR, credits=['CorNy']),
     # projects/rec-core/fcap: the stock writer sends a batch of files at 64 MiB
     # or 128 files; FCAP makes it 40 files, so small (compressed) frames never
     # fill the 96-slot descriptor pool. Full-size RAW batches still close at
@@ -155,8 +156,8 @@ PRODUCTS = {
                                     zh='讓小幀更早寫入記憶卡，壓縮或小尺寸格式的長錄影不會提早停止。Lossless 需要它。'),
                        category='format', excl=[], author=AUTHOR, credits=[]),
     # projects/rec-core/writer: the stock batch write, sent by our own task
-    # without the FS lock (SD and SSD alike).  No links: whether Lossless
-    # should tick it is the user's call (lossless-sup, 2026-10-15).
+    # without the FS lock (SD and SSD alike).  Lossless ticks it (Bei 2026-12-04;
+    # was the user's call since 2026-10-15); it can still be unticked.
     'unlocked-writer': dict(name=N.display('ULWR'), sup_id='ULWR', file=N.file_name('ULWR'),
                        summary=dict(en='Writes recordings to the SD card or SSD without holding the file-system lock, so the camera keeps working while the card is written. SD card: on by itself (Video Speed Class and CMD20 are detected). SSD: works only with Write Mode turned on.',
                                     zh='寫卡時不握檔案系統鎖，寫入 SD 卡或 SSD 的同時，相機照常處理後續畫格。SD 卡自動生效(自動辨識 Video Speed Class 與 CMD20);SSD 要開啟 Write Mode 才會生效。'),

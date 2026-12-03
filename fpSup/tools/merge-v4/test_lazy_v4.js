@@ -80,11 +80,12 @@ const siteFetches = p => p.calls.filter(c => !c.url.startsWith('https://') && !c
   assert.deepStrictEqual(siteFetches(p).map(c => c.url), ['inputs/v4-20261027/Stop-FX_v0.1.0.BIN']);
   assert(/Ready to download/.test(p.el('status').textContent) && !p.el('dl').disabled);
   assert(p.checks(p.picked()).every(r => r.ok) && lossless.data == null);
-  // lossless links fcap: both, each once; stopfx is not fetched again
+  // lossless links fcap, unlocked-writer and stopfx: each once; stopfx is not fetched again
   p.change({id: 'lossless'}, true);
   await p.settle();
   assert.deepStrictEqual(siteFetches(p).map(c => c.url).sort(),
-    ['inputs/v4-20261027/EarlyFlush_v0.1.0.BIN', 'inputs/v4-20261118c/Lossless_v0.3.15test.BIN', 'inputs/v4-20261027/Stop-FX_v0.1.0.BIN'].sort());
+    ['inputs/v4-20261027/EarlyFlush_v0.1.0.BIN', 'inputs/v4-20261118c/Lossless_v0.3.15test.BIN', 'inputs/v4-20261027/Stop-FX_v0.1.0.BIN',
+     'inputs/v4-20261027/UnlockWriter_v0.1.0test.BIN'].sort());
   assert(lossless.data != null && fcap.data != null);
 
   // 3. download: the zip, then one request per release asset, unreadable (no-cors); once per visit
@@ -95,11 +96,12 @@ const siteFetches = p => p.calls.filter(c => !c.url.startsWith('https://') && !c
   assert.deepStrictEqual(counted().map(c => c.url).sort(), [
     'https://github.com/ijigen/fpSup/releases/download/fpsup-fcap-v0.1.0/EarlyFlush_v0.1.0.BIN',
     'https://github.com/ijigen/fpSup/releases/download/fpsup-lossless-v0.3.15test/Lossless_v0.3.15test.BIN',
-    'https://github.com/ijigen/fpSup/releases/download/fpsup-stopfx-v0.1.0/Stop-FX_v0.1.0.BIN']);
+    'https://github.com/ijigen/fpSup/releases/download/fpsup-stopfx-v0.1.0/Stop-FX_v0.1.0.BIN',
+    'https://github.com/ijigen/fpSup/releases/download/fpsup-unlocked-writer-v0.1.0test/UnlockWriter_v0.1.0test.BIN']);
   assert(counted().every(c => c.opt.mode === 'no-cors'));
   p.click({id: 'dl', dataset: {}});
   assert.strictEqual(p.clicked.length, 2);
-  assert.strictEqual(counted().length, 3, 'a second download in the same visit is not counted again');
+  assert.strictEqual(counted().length, 4, 'a second download in the same visit is not counted again');
   // data files are assets of their sup's release, counted when they go on the card
   p.change({id: 'res-custom'}, true);
   await p.settle();
@@ -185,7 +187,8 @@ const siteFetches = p => p.calls.filter(c => !c.url.startsWith('https://') && !c
   assert.deepStrictEqual(p.calls.filter(c => c.url.startsWith('/count/')).map(c => c.opt.method + ' ' + c.url).sort(), [
     'POST /count/fpsup-fcap-v0.1.0/EarlyFlush_v0.1.0.BIN',
     'POST /count/fpsup-lossless-v0.3.15test/Lossless_v0.3.15test.BIN',
-    'POST /count/fpsup-stopfx-v0.1.0/Stop-FX_v0.1.0.BIN']);
+    'POST /count/fpsup-stopfx-v0.1.0/Stop-FX_v0.1.0.BIN',
+    'POST /count/fpsup-unlocked-writer-v0.1.0test/UnlockWriter_v0.1.0test.BIN']);
   assert(!p.calls.some(c => /github\.com/.test(c.url)), 'nothing on the mirror depends on GitHub');
   console.log('lazy fetch, sha256 gate, release counting, download counts, mirror counts: ok');
 })().catch(e => { console.error(e); process.exit(1); });
