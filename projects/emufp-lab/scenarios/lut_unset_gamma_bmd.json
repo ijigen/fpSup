@@ -1,0 +1,79 @@
+{
+ "card": "cards/lut0110sc",
+ "mode": "CINE",
+ "env": {
+  "EMUFP_SAVE_AREA_IMAGE": "private/camera-savearea-20261130.bin"
+ },
+ "note": "LUT 0.1.10test (2026-12-03): one cube BmdG24.cube, author lines blackmagic-design + gamma24 -> Color space Blackmagic Design, Gamma unset (Setup required): the same state as P3/G24 with Color space changed to BMD on the page (that path needs popup cursor steps, which EmuFP's keys do not do reliably: runs/lut019). Gamma -> its one row -> must read Blackmagic Design Film. Bug (0.1.9test and before): LC_GammaV was 0 = the one row, the popup fired no change (R4) and the row stayed Setup required; run with --card cards/lut019sc it must FAIL (gamma_chosen). LUT writes its library into its own BIN, so a run changes the card: make it fresh before EVERY run (sh scenarios/lut_unset_gamma_bmd.mkcard.sh cards/lut0110sc ../lut-sup/cards/20261203-lut0110; 0.1.9test: cards/lut019sc from ../lut-sup/cards/20261203-lut019). Baseline looked at 2026-12-03 (runs/lut_unset_gamma_bmd-20261203-084022: settings Setup required, the one-row list, then Blackmagic Design Film); 0.1.9test run 20261203-090900 FAILS at gamma_chosen (7422 px: still Setup required). A key in the first seconds after boot is sometimes lost (runs/lut019/flake.log): rerun on a FAIL at the first expect.",
+ "steps": [
+  {
+   "sleep": 30
+  },
+  {
+   "key": "MENU",
+   "change_wait": 10
+  },
+  {
+   "expect": {
+    "screen": "MainB1"
+   },
+   "within": 6
+  },
+  {
+   "key": "LEFT"
+  },
+  {
+   "expect": {
+    "screen": "FT_Y6"
+   },
+   "within": 6
+  },
+  {
+   "keys": [
+    "DOWN",
+    "DOWN"
+   ]
+  },
+  {
+   "key": "RIGHT",
+   "change_wait": 8
+  },
+  {
+   "expect": {
+    "screen": "FT_LUTMGR"
+   },
+   "within": 8
+  },
+  {
+   "key": "AEL",
+   "change_wait": 8
+  },
+  {
+   "expect": {
+    "screen": "FT_LUTSET"
+   },
+   "within": 8
+  },
+  {
+   "shot": "settings"
+  },
+  {
+   "key": "DOWN"
+  },
+  {
+   "key": "OK"
+  },
+  {
+   "shot": "gamma_popup"
+  },
+  {
+   "key": "OK"
+  },
+  {
+   "sleep": 2
+  },
+  {
+   "shot": "gamma_chosen"
+  }
+ ]
+}

@@ -19,6 +19,7 @@ NOT = ['test_fp_range.FpRangeNativeTests.test_0_1_and_where_it_does_not_apply_re
 ROW = ['test_fp_range.FpRangeNativeTests.test_the_settings_row']
 OLD = ['test_fp_range.FpRangeNativeTests.test_a_record_saved_before_0_1_8_is_looked_at_once']
 JFT = ['test_fp_range.FpRangeJftTests']
+UNSET = ['test_fp_range.FpRangeNativeTests.test_an_unset_field_s_first_row_can_be_chosen']
 
 # name: (old, new, tests, file) -- file under native/ (.c / .h) or fpSup/lut (.py)
 MUTANTS = {
@@ -56,6 +57,11 @@ MUTANTS = {
     # (not mutated: library_set_range's refusal where the setting does not apply is a second guard behind color_ui.c's
     #  settings_choice check, and the reverse -- removing one alone changes nothing a test can see)
     'c-row-variant':     ('mv_int(s,MV_RANGE_X,!on);', 'mv_int(s,MV_RANGE_X,0u);', ROW, 'color_ui.c'),
+    # 0.1.10test: the list's OK / Right notice (LC_Key 82 + row) sets a field still unset (R4: no change event)
+    'c-decide-ignored':  ('            settings_decide(s,key-DECIDE_KEY0);\n', '', UNSET, 'color_ui.c'),
+    # (not mutated: settings_decide's "already set" test -- without it a set field is written again with the value it
+    #  has: the same record, no test can see it; it only saves a LUT.BIN write)
+    'py-no-gamma-notice': ("text='LC_GammaT', variant='LC_GammaX', cap='LC_GammaM', decide=83)", "text='LC_GammaT', variant='LC_GammaX', cap='LC_GammaM')", ['test_settings_y51'], 'settings_y51.py'),
     # the .JFT's name keys the reading
     'c-jpath-no-fp':     ("if (fp) { p[n++] = '_'; p[n++] = 'f'; p[n++] = 'p'; }", "(void)fp;", JFT, 'lvb.c'),
     # the host twin

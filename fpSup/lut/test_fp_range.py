@@ -344,6 +344,27 @@ class FpRangeNativeTests(unittest.TestCase):
         self.assertEqual(c.setting('Input range'), {'A': 'As in file', 'V': 0, 'Max': 0})
         self.assertFalse([p for p in c.written if p.startswith(self.I.FOLDER)])   # the cubes: never written
 
+    def test_an_unset_field_s_first_row_can_be_chosen(self):
+        """0.1.10test (EmuFP 2026-12-03): P3 D60 / Gamma 2.4 cube, Color space -> Blackmagic Design on the page: the Gamma
+        is unset ("Setup required", value 0) and its one row (0) must be choosable: the stock popup fires no change for the
+        current value (R4; the harness's choose() skips it the same way), the list's OK notice (LC_Key 82 + row) does it;
+        a cube with no author lines: Adobe RGB, ACES (row 0 of each)"""
+        c = self.cam({'P.cube': pure('gamma24'), 'N.cube': pure('gamma24').split(b'\n', 2)[2]})
+        c.open_color()
+        c.edit('P.cube')
+        c.choose('Color space', 2)
+        self.assertEqual((c.setting('Gamma')['A'], c.vars['LC_GammaV'][1]), ('Setup required', 0))
+        c.choose('Gamma', 0)
+        self.assertEqual(c.setting('Gamma'), {'A': 'Blackmagic Design Film', 'V': 0, 'Max': 0})
+        self.assertEqual(c.setting('Input range')['A'], 'fp latitude')
+        c.press(70)
+        c.edit('N.cube')
+        self.assertEqual((c.vars['LC_SpaceV'][1], c.vars['LC_GammaV'][1]), (6, 0))     # unset: 6 and 0 (the list's rows)
+        c.choose('Gamma', 0)
+        self.assertEqual(c.setting('Gamma')['A'], 'Adobe RGB')
+        c.choose('Color space', 0)
+        self.assertEqual(c.setting('Color space')['A'], 'ACES')
+
     def test_a_record_saved_before_0_1_8_is_looked_at_once(self):
         """LUT.BIN from 0.1.7test (+116 = 0): the boot reads each present cube's head and saves the word"""
         files = {'P.cube': pure('gamma24')}

@@ -51,9 +51,14 @@ def run(path, card=None, accept=False, keep=False):
     rows, ok = [], True
     try:
         for i, st in enumerate(sc['steps']):
-            if 'key' in st:
+            if 'sleep' in st:
+                # 2026-12-03: "sleep" -- seconds; a key right after boot is sometimes lost (runs/lut019/flake.log)
+                time.sleep(float(st['sleep']))
+                rows.append((i, 'sleep', str(st['sleep']), ''))
+            elif 'key' in st:
                 # 2026-12-01: "change_wait" -- the first QS open after boot can take longer than the 4 s default
-                e.key(st['key'], change_wait=float(st.get('change_wait', 4.0)))
+                # 2026-12-03: "hold_ms" -- a 120 ms press sometimes moved a popup cursor several rows (runs/lut019)
+                e.key(st['key'], hold_ms=int(st.get('hold_ms', 120)), change_wait=float(st.get('change_wait', 4.0)))
                 rows.append((i, 'key', st['key'], ''))
             elif 'keys' in st:
                 e.keys(*st['keys'])

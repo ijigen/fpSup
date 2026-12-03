@@ -178,6 +178,7 @@ class Camera(U.Camera):
     SETTINGS={'Color space':('LC_SpaceV','LC_SpaceT',None),'Gamma':('LC_GammaV','LC_GammaT','LC_GammaM'),
               'Color matrix':('LC_MatrixV','LC_MatrixT','LC_MatrixM'),
               'Input range':('LC_RangeV','LC_RangeT','LC_RangeM')}   # 0.1.8test
+    DECIDE={'Color space':82,'Gamma':83,'Color matrix':84}                 # settings_y51.DECIDE_KEYS
 
     def in_settings(self):return bool(self.shown) and self.shown[-1][1]=='FT_LUTSET'
 
@@ -251,7 +252,18 @@ class Camera(U.Camera):
 
     def choose(self,title,choice):
         if title in self.SETTINGS and self.in_settings():
-            return self.notify(self.SETTINGS[title][0],choice)
+            # GUI_ENGINE_RULES R4 (camera; the settings popup: EmuFP 2026-12-03): the stock list writes the row chosen
+            # into the variable and fires no change event when it is already that value -- the core never hears it
+            var=self.SETTINGS[title][0]
+            if self.vars[var][1]==choice:
+                self.same_value_choices=getattr(self,'same_value_choices',0)+1
+                r=None
+            else:
+                r=self.notify(var,choice)
+            # 0.1.10test: then the list's third action, LC_Key = DECIDE (settings_y51.decide_notice), after the write
+            if title in self.DECIDE:
+                r=self.notify('LC_Key',self.DECIDE[title])
+            return r
         k,_row=self.find_row(title)
         return self.notify(f'LC_Choice{k}',0 if choice else 1)     # the stock popup: 0 Enable, 1 Disable
 

@@ -109,7 +109,9 @@ SUPS = {
     #   fp_finish_lut.py's file of it) / 0-1; its .JFT is <hex>_fp.JFT (fpSup/lut/fp_range.py, test_fp_range)
     # LUT 0.1.9test (2026-12-03, Bei): Blackmagic Design Film gets the Input range too (fp latitude default: 0..1 ->
     #   bmd-film(noise floor)..bmd-film(16) = 0.0362423..1.1896093); 0.1.8test read BMD as in file
-    'LUT4': ('LUT', 'LUT', '0.1.9test'),
+    # LUT 0.1.10test (2026-12-03): settings page -- a list's OK / Right also tell the core (LC_Key 82 + row), which sets
+    #   a field still unset: its row 0 could not be chosen (no change event for the current value; Gamma after -> BMD)
+    'LUT4': ('LUT', 'LUT', '0.1.10test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

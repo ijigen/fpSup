@@ -60,14 +60,14 @@ APPLY_FRAME = 7                            # controlAnimation operation ApplyFra
 REQUEST = 'submenu_01'                     # a 41-byte request of this page (MenuItem_Select FocusOn)
 
 SPACE = dict(title='Color space', models=('LC_SPACE',), rows=8, value='LC_SpaceV',
-             text='LC_SpaceT', variant=None, cap=None)
+             text='LC_SpaceT', variant=None, cap=None, decide=82)
 GAMMA = dict(title='Gamma', models=('LC_GAMMA', 'LC_GAMMA_BMD'), rows=6, value='LC_GammaV',
-             text='LC_GammaT', variant='LC_GammaX', cap='LC_GammaM')
+             text='LC_GammaT', variant='LC_GammaX', cap='LC_GammaM', decide=83)
 # user 2026-11-03: the third row.  Values are library4.h MAT_*: 0 Standard, 1 OFF,
 # 2 Custom -- Custom listed only when the author's .cube carries matrices
 # (LC_MatrixX 1: LC_MATRIX_C), as Gamma's Blackmagic variant
 MATRIX = dict(title='Color matrix', models=('LC_MATRIX', 'LC_MATRIX_C'), rows=3, value='LC_MatrixV',
-              text='LC_MatrixT', variant='LC_MatrixX', cap='LC_MatrixM')
+              text='LC_MatrixT', variant='LC_MatrixX', cap='LC_MatrixM', decide=84)
 MATRIX_LABELS = ('Standard', 'OFF', 'Custom')     # build_sup.strings() 115..117, the core's row texts
 # Bei 2026-11-07: the fourth row, "查看色卡" -- the ColorChecker the conversion left (native/conv.c conv_view, from
 # the .JFT's chart block).  A copy of DateFormat as the others (no list of its own to open: OK / Right only tell
@@ -295,6 +295,35 @@ def setting_row(pg, out, m, k, spec):
     for old in SUMMARY:
         M.move_hidden(out[P.comp(out, by[m[old]], 'objectBase', pg.pool)])
     value_field(pg, out, P.by_object(out), sel, name, spec['text'])
+    if spec.get('decide'):
+        decide_notice(pg, out, item, spec['decide'])
+
+
+# 0.1.10test (EmuFP + GDB 2026-12-03): the stock list's OK / Right on a row (ListItem keyEvent) write the row into the
+# value variable, then give the focus back -- choosing the value the variable already has fires no change event
+# (GUI_ENGINE_RULES R4), so an unset field (value 0, "Setup required") could not take its row 0 (Gamma's one
+# Blackmagic row after Color space -> Blackmagic Design).  A third action after those two tells the core LC_Key =
+# DECIDE (82 + row): native/color_ui.c then takes the list's value as chosen if the field is still unset.
+DECIDE_KEYS = (82, 83, 84)                 # native/color_ui.c DECIDE_KEY0 + row (Color space, Gamma, Color matrix)
+
+
+def decide_notice(pg, out, item, key):
+    done = []
+    i = 0
+    while i < len(out):
+        r = out[i]
+        if u32(r, 0) == 0x10006 and u32(r, 24) == item and P.pool_name(pg, r) == 'keyEvent' \
+                and pg.pool.text(u32(r, 20)) in ('OK', 'Right'):
+            n = u32(r, 16)
+            acts = out[i + 1:i + 1 + n]
+            check(n == 2 and [P.pool_name(pg, a) for a in acts] == ['controlAppVariable', 'controlFocus'],
+                  'ListItem OK / Right: controlAppVariable + controlFocus')
+            out.insert(i + 1 + n, pg.write(item, u32(r, 28), max(u32(a, 28) for a in acts) + 1, 'FT_Key', key))
+            put(r, 16, n + 1)
+            done.append(pg.pool.text(u32(r, 20)))
+            i += n
+        i += 1
+    check(sorted(done) == ['OK', 'Right'], 'ListItem OK / Right')
 
 
 def chart_row(pg, out, m, k):

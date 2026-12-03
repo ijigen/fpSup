@@ -123,6 +123,23 @@ class SettingsPageRecords(unittest.TestCase):
         return {u32(r, 20): (u32(r, 24), p.pool.text(u32(r, 28)) if u32(r, 28) < len(p.pool.data) else None)
                 for r in p.recs if r[:4] == b'\0\1\0\3'}
 
+    def test_each_lists_ok_and_right_write_then_tell_the_core(self):
+        """0.1.10test (EmuFP + GDB 2026-12-03): a ListItem's OK / Right keep the stock write of the row and the focus back,
+        then write LC_Key = 82 + row (Color space, Gamma, Color matrix): the core's notice that a row was chosen, also when
+        it is the variable's value (R4: no change event then)"""
+        p, got = self.p, {}
+        for i, r in enumerate(p.recs):
+            if p.kind(i) == 'keyEvent' and p.text(i, 20) in ('OK', 'Right'):
+                acts = [(p.kind(j), p.text(j, 36), p.text(j, 41)) for j in range(i + 1, i + 1 + u32(r, 16))]
+                if acts and acts[0][0] == 'controlAppVariable' and acts[0][1] in ('LC_SpaceV', 'LC_GammaV', 'LC_MatrixV', 'LC_RangeV'):
+                    got.setdefault(acts[0][1], []).append((p.text(i, 20), [a[0] for a in acts], acts[-1][1:]))
+        want = {'LC_SpaceV': '82', 'LC_GammaV': '83', 'LC_MatrixV': '84'}
+        for var, key in want.items():
+            self.assertEqual(sorted(got[var]), [(k, ['controlAppVariable', 'controlFocus', 'controlAppVariable'], ('LC_Key', key))
+                                                for k in ('OK', 'Right')], var)
+        self.assertEqual([a for _k, a, _l in got['LC_RangeV']], [['controlAppVariable', 'controlFocus']] * 2)   # no notice
+        self.assertEqual(Y.DECIDE_KEYS, (82, 83, 84))
+
     def test_the_chart_row_only_tells_the_core(self):
         """its OK and Right write LC_Key = 81 (no list to open); its title and value text are its own."""
         p = self.p

@@ -287,6 +287,27 @@ class NativeImportTests(IN.ImportNativeTests):
         e = c.library()[0]
         self.assertEqual((e['color'], e['gamma'], e['user'][:3]), (2, 0, (L.SPACE_SET | L.GAMMA_SET, 2, 6)))
 
+    def test_the_first_row_of_an_unset_field_can_be_chosen(self):
+        """0.1.10test (EmuFP + GDB 2026-12-03): an unset field's value is its list's row 0 (Gamma) / 6 (Color space);
+        choosing that row is no change (R4: no event; the harness's choose() models that), the list's OK notice
+        (LC_Key 82 + row) sets it"""
+        c = self.cam({'Plain.cube': IN.cube_text(2)})
+        c.open_color(); c.edit('Plain.cube')
+        self.assertEqual((c.vars['LC_SpaceV'][1], c.vars['LC_GammaV'][1]), (6, 0))
+        self.assertEqual(c.find_row('Gamma')[1]['A'], 'Setup required')
+        c.choose('Gamma', 0)                                                 # Adobe RGB, the first common gamma
+        self.assertEqual(c.find_row('Gamma')[1]['A'], 'Adobe RGB')
+        self.assertEqual(c.vars['LC_GammaV'][1], 0)
+        c.choose('Color space', 0)                                           # ACES, the first colour space
+        self.assertEqual(c.find_row('Color space')[1]['A'], 'ACES')
+        c.choose('Color space', 2)                                           # Blackmagic: the common Gamma does not fit
+        self.assertEqual((c.find_row('Gamma')[1]['A'], c.vars['LC_GammaV'][1]), ('Setup required', 0))
+        c.choose('Gamma', 0)
+        self.assertEqual(c.find_row('Gamma')[1]['A'], 'Blackmagic Design Film')
+        before = getattr(c, 'same_value_choices', 0)
+        c.choose('Gamma', 0)                                                 # now set: the same row again is nothing
+        self.assertEqual(getattr(c, 'same_value_choices', 0), before + 1)
+
     def test_a_library_saved_with_extended_video_loads_as_film(self):
         """LUT.BIN from before 2026-11-18: the user's Gamma 7, the effective one 1 within Blackmagic's list."""
         c = self.cam({'Plain.cube': IN.cube_text(2), 'Other.cube': IN.AUTHOR.encode() + IN.cube_text(3)})
