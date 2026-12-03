@@ -43,7 +43,7 @@ sys.path[:0] = [str(HERE), str(HERE / 'icons'), str(HERE / 'testclient'), str(RO
 import build_qsct as Q                      # noqa: E402
 import build_qstest as QT                   # noqa: E402
 import editor_data as E                     # noqa: E402
-OBJ_BASE = 30000                            # v0.3.6 .. 0.0.15test: the editor title objects' ids
+import editor_title as ET                   # noqa: E402
 import qs_page_data as QP                   # noqa: E402
 import test_ui_v4 as U                      # noqa: E402
 
@@ -112,6 +112,12 @@ AV_GETV = F6.FAKE + 0xBA40
 NAMES = ['MV_QSMENU_QS%d' % k for k in range(1, 9)]
 STOCK_CINE = [struct.unpack_from('<2I', IMG, 0x2E431A4 + 8 * i) for i in range(51)] if IMG else []
 CNAME, TNAME = Q.file_name(), QT.file_name()
+
+
+def _st_offsets():
+    sys.path.insert(0, str(HERE / 'tools'))
+    import st_offsets
+    return st_offsets.offsets()
 CPATH = '\\fpSup\\' + CNAME
 REC_WORDS = Q.REC_WORDS
 
@@ -207,6 +213,28 @@ class Cam(U.Cam):
         self.put(QSLAY + 4, QSCTX)
         self.put(QSTREE + 0xC, 1)
 
+    def _foot_frame(self, r):
+        """QS-Share 0.1.4test: QSC_<role>I<j> = f selects the footer object's clip key whose value is ftxt[j][role][f]'s
+        private id (P_FRING).  The harness models that animation: QSC_<role><j> takes the buffer's text, as the POST_STR
+        of it did before (offsets of struct st: tools/st_offsets.py, the product's clang flags).  The page itself is
+        checked in EmuFP (projects/emufp-lab matrix V1 = J pixel for pixel)."""
+        import re as _re
+        name = self.cstr(r[1])
+        m = _re.fullmatch(r'QSC_(FL|FS|FY|FG|FC|FN|FM|FP|FQ|FR)I(\d+)', name)
+        if not m:
+            return False
+        role, j, f = m.group(1), int(m.group(2)), r[2]
+        off = _st_offsets()
+        a = self.st() + off['ftxt'] + (((j * len(QP.FOOT_ROLES) + QP.FOOT_ROLES.index(role)) * 2 + f) * 64)
+        text_var, value = f'QSC_{role}{j}', self.cstr(a, 2048)
+        self.posts.append((name, f))
+        self.posts.append((text_var, value))
+        if name in self.vars:
+            self.vars[name] = (self.vars[name][0], f)
+        if text_var in self.vars:
+            self.vars[text_var] = (self.vars[text_var][0], value)
+        return True
+
     def _hook(self, mu, addr, size, data):
         name = self.by_addr.get(addr)
         r = [self.r(getattr(T3, 'UC_ARM_REG_R%d' % i)) for i in range(4)]
@@ -245,8 +273,13 @@ class Cam(U.Cam):
             return self._ret(0)
         if name == 'QS_STATE':
             return self._ret(QSOBJ)
+        if addr == 0xC0593F30 and self._foot_frame(r):        # 0.1.4test: a footer text frame -> the text it shows
+            return self._ret(0)
         if addr == 0xC0593FE0:                                # POST_STR: texts longer than ft6's 256
             name, value = self.cstr(r[1]), self.cstr(r[2], 2048)
+            if not hasattr(self, 'str_posts'):
+                self.str_posts = []
+            self.str_posts.append(name)                       # 0.1.4test: which variables still get a text post
             if getattr(self, 'strbuf', None):
                 # the firmware's pending-text arena (FUN_c055ee50, called from the enqueue FUN_c055e1e8 for a text
                 # variable event): the text is copied at POST time into 0x400 bytes of the buffer events are being
@@ -543,7 +576,7 @@ def copy_tiles(page_bytes):
         icon01 = E.children(objs, tile, 'Icon01')
         cine = E.children(objs, icon01, 'Icon01_CINE')
         index, string = E.children(objs, cine, 'index'), E.children(objs, cine, 'string')
-        titles = [i for i, (n, p) in objs.items() if p == cine and n == 'String']       # v0.3.6 .. 0.0.15test
+        titles = [i for i, (n, p) in objs.items() if p == cine and n == ET.OBJ_NAME]     # v0.3.6
         var = E.pool_offset(f'MV_QSMENU_QS{k}')
         ev = [o for o, tag, s in recs if tag == E.T_EVENT and E.be(page_bytes, o + 24) == cine
               and E.be(page_bytes, o + 36) == var and page_bytes[o + 44] == 0x23]
@@ -737,16 +770,12 @@ class Header(unittest.TestCase):
 
 class OwnImages(unittest.TestCase):
     def test_pack_in_the_go_file(self):
-        """0.0.14test: the go FT4S file carries QS-Share's own images as its image pack (fpui_install loads it before
-        the page pack): an NBR pack with exactly build_icons.IMAGES, 74 high, white premultiplied (lum = alpha).
-        0.0.15test: per function name (the CSV IMAGE, the list strip image) an 86-wide list image, the stock list width,
-        its letters inside the stock list rows (title face 24..49, small face 27..46); the icon table's name field holds
-        the function name, then (when they differ) the tile image's name, and the IMG_OWN image word points at the tile
-        image's name."""
+        """0.0.14test: the go FT4S file carries QS-Share's own title images as its image pack (fpui_install loads it
+        before the page pack): an NBR pack with exactly qss_recipe / qss_mbps / qss_qr / qss_aspect (0.1.9test), 74 high, white premultiplied
+        (lum = alpha), each name in the icon table with the IMG_OWN image word pointing at that very name."""
         import build_icons as BI
         sys.path.insert(0, str(ROOT / 'research' / 'ui' / 'tools'))
         import xci
-        import numpy as np
         b, info = cblob()
         go = b[info['go_file_off']:info['go_file_off'] + info['go_file_len']]
         w = struct.unpack_from('<13I', go)
@@ -754,34 +783,25 @@ class OwnImages(unittest.TestCase):
         self.assertGreater(logo_len, 16)
         pack = go[logo_off:logo_off + logo_len]
         self.assertEqual(pack[:4], b'NBR\0')
-        own = {n: (wd, blob) for n, wd, blob in BI.images()}
-        self.assertEqual(set(own), {x[0] for x in BI.IMAGES})
+        found = {}
+        for name, _t, width in BI.ICONS:
+            i = pack.index((name + '.xci').encode())
+            self.assertGreater(i, 0)
+            found[name] = width
+        own = dict((n, (wd, blob)) for n, wd, blob in BI.images())
         for name, (wd, blob) in own.items():
-            self.assertGreater(pack.index((name + '.xci').encode()), 0)
             self.assertIn(blob, pack)
             ww, h, lum, al = xci.decode(blob)
             self.assertEqual((ww, h), (wd, 74))
             self.assertTrue((lum == al).all())
-        stock_list = BI.stock('menu_cine_timeCode').shape[1]
-        for n, _t, tile in BI.FUNCS:
-            self.assertIn(n, own, n)                                  # the list image: what the CSV IMAGE names
-            _w, _h, _lum, al = xci.decode(own[n][1])
-            self.assertEqual(al.shape[1], stock_list, n)
-            rows = np.where((al > 0).any(1))[0]
-            self.assertGreaterEqual(rows.min(), 24, n)
-            self.assertLessEqual(rows.max(), 52, n)
-            self.assertIn(tile, own, n)
+        self.assertEqual(set(found), set(own))
         icons_off = info['icons_off']
-        tiles = {n: g for n, _t, g in BI.FUNCS}
         for i, n in enumerate(info['icons']):
             e = icons_off + i * (Q.ICON_NAME + 16)
             self.assertEqual(b[e:e + len(n) + 1], n.encode() + b'\0')
             img = struct.unpack_from('<I', b, e + Q.ICON_NAME)[0]
-            if n in tiles:
-                at = e if tiles[n] == n else e + len(n) + 1
-                self.assertEqual(img, Q.IMG_OWN | at, n)
-                self.assertEqual(b[at:b.index(b'\0', at)].decode(), tiles[n])
-                self.assertLess(at + len(tiles[n]), e + Q.ICON_NAME)
+            if n in own:
+                self.assertEqual(img, Q.IMG_OWN | e, n)
             else:
                 self.assertFalse(img & Q.IMG_OWN, n)
 
@@ -833,8 +853,8 @@ class EditorPages(unittest.TestCase):
     def ours(self, data, o, t):
         """A record v0.3.6 added: our object, or a record it owns."""
         if t == QP.T_OBJECT:
-            return E.be(data, o + 20) >= OBJ_BASE
-        return t in QP.OWNER and E.be(data, o + QP.OWNER[t]) >= OBJ_BASE
+            return E.be(data, o + 20) >= ET.OBJ_BASE
+        return t in QP.OWNER and E.be(data, o + QP.OWNER[t]) >= ET.OBJ_BASE
 
     def check_page(self, cam, p, titled=frozenset()):
         n = stw(cam, ST_N)
@@ -847,7 +867,7 @@ class EditorPages(unittest.TestCase):
         srecs, _sobjs, sts = copy_tiles(stock)
         self.assertEqual([t for o, t, _s in recs if not self.ours(data, o, t)],
                          [t for _o, t, _s in srecs])                 # the stock records, in order
-        self.assertEqual(sum(1 for o, t, _s in recs if t == QP.T_OBJECT and self.ours(data, o, t)), 0)   # 0.0.16test
+        self.assertEqual(sum(1 for o, t, _s in recs if t == QP.T_OBJECT and self.ours(data, o, t)), 8)
         self.assertEqual(recs[-1][1], 0xFFFFFFFF)
         _h, rows = csv_records(cam.csv(E.CSVS[E.PAGE_CSV[E.PAGES[p]]][1]))
         labels = self.labels(cam)
@@ -865,15 +885,21 @@ class EditorPages(unittest.TestCase):
                 self.assertEqual(cstr(cam, cam.call(RESOLVE, r0=F6.READER, r1=got['text'], thumb=True)[0]),
                                  rows[row][3])
                 look = icons[rows[row][2]]
-                self.assertIsNone(tl['title'], k)                     # 0.0.16test: no title object
-                if i in titled:                                      # a title with a stock icon: no borrowed icon
+                self.assertTrue(tl['title_played'], k)
+                if i in titled:                                      # v0.3.6: text, no borrowed icon
                     self.assertEqual((got['image'], got['rect'], got['size'], got['pos']),
                                      (look[0], 0.0, 0.0, f32(look[3])), (k, ui))
+                    self.assertEqual(got['title'], labels[i][0], (k, ui))
+                    self.assertEqual(self.text(cam, got['title']), rows[row][3])
                 else:
                     self.assertEqual((got['image'], got['rect'], got['size'], got['pos']),
                                      (look[0], f32(look[1]), f32(look[2]), f32(look[3])), (k, ui))
-            for ui in range(49):                                     # every stock id as before
-                self.assertEqual(page_build_state(tl, ui), page_build_state(st, ui), (k, ui))
+                    self.assertEqual(self.text(cam, got['title']), ' ', (k, ui))
+            for ui in range(49):                                     # every stock id as before, no title
+                want = page_build_state(st, ui)
+                got = page_build_state(tl, ui)
+                self.assertEqual(self.text(cam, got.pop('title')), ' ', (k, ui))
+                self.assertEqual(got, want, (k, ui))
         return data, hdr, stock
 
     def test_both_pages_initialise_every_new_id(self):
@@ -884,33 +910,14 @@ class EditorPages(unittest.TestCase):
         for p in range(2):
             self.check_page(self.full, p, self.titled)
 
-    def test_editor_adds_no_object(self):
-        """0.0.16test (Bei: no added objects): both editor page copies hold exactly the stock records -- the same number of
-        each record type, the same objects (id, name, parent) -- with 2 and with 16 functions, titles among them.  Our
-        ids live only in keys at t(id) inside stock clips, the event ranges, the interval ends and the counts."""
-        for cam in (self.cam, self.full):
-            for p, page in enumerate(E.PAGES):
-                _a, data, _hdr, _off = cam.page_copy(p)
-                _sa, _soff, stock = E.page_bytes(page)
-                kinds = []
-                for blob in (stock, data):
-                    count = {}
-                    for _o, t, _s in E.records(blob):
-                        count[t] = count.get(t, 0) + 1
-                    kinds.append(count)
-                self.assertEqual(kinds[1], kinds[0], page)
-                objs = [E.objects(b, E.records(b)) for b in (stock, data)]
-                self.assertEqual(objs[1], objs[0], page)
-
     def test_own_title_images(self):
         """0.0.14test (Bei 2026-11-26: private icons): a QSC_F_TITLE function naming one of QS-Share's own images
-        (qss_recipe / qss_mbps / qss_qr) gets the tile image in its editor tile's Icon01 -- the image key a string id
-        that resolves to the tile image's name and is borrowed (never freed), the stock title look (150 / 86 wide), no
-        text title.  0.0.15test: its CSV row's IMAGE (the list strip) is the function's name, our 86-wide list image
-        (qss_recipe; the tile draws qss_recipe_qs).  A title function naming a stock icon keeps v0.3.6's text title;
-        a non-title one may name our image too.  The same 8 added objects as without."""
+        (qss_recipe / qss_mbps / qss_qr) gets that image in its editor tile's Icon01 -- the image key a string id that
+        resolves to the image's name and is borrowed (never freed), the stock title look (150 / 86 wide), no text title.
+        A title function naming a stock icon keeps v0.3.6's text title; a non-title one may name our image too.  The
+        same 8 added objects as without (no object of the images' own)."""
         import build_icons as BI
-        tile_of = {n: g for n, _t, g in BI.FUNCS}
+        width = {n: w for n, _t, w in BI.ICONS}
         funcs = [('R', 'RECIPE', 'qss_recipe', 4), ('M', 'MB/s', 'qss_mbps', 4), ('Q', 'QR', 'qss_qr', 4),
                  ('T', 'Text', 'menu_wb', 4), ('P', 'Plain', 'qss_mbps', 0)]
         cam = boot([(CNAME, cblob()[0]), (TNAME, QT.build(funcs=funcs))])
@@ -919,23 +926,20 @@ class EditorPages(unittest.TestCase):
         for p in range(2):
             _a, data, _hdr, _off = cam.page_copy(p)
             recs, _objs, ts = copy_tiles(data)
-            self.assertEqual(sum(1 for o, t, _s in recs if t == QP.T_OBJECT and self.ours(data, o, t)), 0)
-            _h, rows = csv_records(cam.csv(E.CSVS[E.PAGE_CSV[E.PAGES[p]]][1]))
-            for i, (_n, label, icon, flags) in enumerate(funcs):
-                row = next(r for r in rows if r[1] == str(49 + i))
-                self.assertEqual(row[2], icon, (p, i))                  # the list strip draws the list image
+            self.assertEqual(sum(1 for o, t, _s in recs if t == QP.T_OBJECT and self.ours(data, o, t)), 8)
             for k, tl in enumerate(ts):
                 for i, (_n, label, icon, flags) in enumerate(funcs):
                     got = page_build_state(tl, 49 + i)
-                    if icon in tile_of:
-                        tile = tile_of[icon]
+                    if icon in width:
                         name = cam.call(RESOLVE, r0=F6.READER, r1=got['image'], thumb=True)[0]
-                        self.assertEqual(cstr(cam, name), tile, (p, k, i))
+                        self.assertEqual(cstr(cam, name), icon, (p, k, i))
                         self.assertEqual(cam.call(0xC05E61C8, r0=F6.READER, r1=name, thumb=True)[0], 1, (p, k, i))
-                        w = float(BI.WIDTH[tile])
-                        self.assertEqual((got['rect'], got['size'], got['pos']), (w, w, float((256 - BI.WIDTH[tile]) // 2)))
+                        w = float(width[icon])
+                        self.assertEqual((got['rect'], got['size'], got['pos']), (w, w, float((256 - width[icon]) // 2)))
+                        self.assertEqual(self.text(cam, got['title']), ' ', (p, k, i))
                     else:                                            # v0.3.6: text, no borrowed icon
                         self.assertEqual((got['rect'], got['size']), (0.0, 0.0), (p, k, i))
+                        self.assertEqual(got['title'], labels[i][0], (p, k, i))
 
     def test_page_structure_and_budget(self):
         """v0.3.6: the copy's records keep the stock invariants (test_qs_page's
@@ -996,8 +1000,9 @@ class EditorPages(unittest.TestCase):
                 self.assertGreaterEqual(slack[0], 0)
                 stock_d, ours = sizes
                 for oid, d in ours.items():
-                    self.assertEqual(d, stock_d.get(oid, (0, 0, 0)), (page, oid))
-                self.assertEqual(set(ours), set(stock_d), page)              # 0.0.16test: no object added
+                    self.assertEqual(d, stock_d.get(oid, d if oid >= ET.OBJ_BASE else (0, 0, 0)), (page, oid))
+                    if oid >= ET.OBJ_BASE:
+                        self.assertEqual(d, (0, 0, 0), (page, oid))
 
     def test_the_freeze_precondition_is_gone(self):
         """Slot 2 holding UI 49, the editor re-entered: on the stock page the tile
@@ -1047,8 +1052,8 @@ class EditorPages(unittest.TestCase):
                 back += data[prev + shift:]
                 self.assertEqual(len(back), len(stock))
                 edited = set()
-                for pos, kind, _sel, fi, _a2, _b in E.page_edits(page):
-                    if kind != E.K_INS:
+                for pos, kind, _sel, fi, _a2, _b in ET.merged(E.page_edits(page), ET.title_edits(page), 0):
+                    if kind not in (E.K_INS, ET.K_FRAG, ET.K_FPATCH):
                         edited.update(range(pos, pos + 4))
                 diff = [i for i in range(len(stock)) if back[i] != stock[i] and i not in edited]
                 self.assertEqual(diff, [])
@@ -1436,29 +1441,6 @@ class Table(unittest.TestCase):
 
 
 @SKIP
-class EmuCap(unittest.TestCase):
-    """0.0.20test: the harness, not qsct.c.  Sensor Lab's QR.test_auto_main_all_slots_without_focus_or_ael failed on
-    0.0.19test under tools/test.py full -j 8 with r0 / sp garbage out of layout(): testcache.emu_start's wall-clock cap
-    (count / EMU_IPS = 2 s for 20 M) ran out mid-call -- the first layout() (the collection) is 11.4 M instructions at
-    ~14 M/s unloaded, 0.84 s; with 12 runs in parallel it stopped at random pcs (SL_EMU_LOG).  With the counter
-    (SL_EMU_COUNT=1) it returns.  emu_start now resumes a run the clock cut short with the counter."""
-
-    def test_layout_returns_when_the_wall_clock_runs_out(self):
-        a, b = std(), std()
-        a.layout()
-        ips = TC.EMU_IPS
-        try:
-            TC.EMU_IPS = 10 ** 18                               # the clock cap: 1 us, cut short at once
-            b.layout()                                          # asserts r0 0x77, sp back
-            b.layout()                                          # a second (QS) layout too
-        finally:
-            TC.EMU_IPS = ips
-        a.layout()
-        n = cblob()[1]['block_size'] - cblob()[1]['state_off']
-        self.assertEqual(bytes(b.mu.mem_read(b.st(), n)), bytes(a.mu.mem_read(a.st(), n)))
-
-
-@SKIP
 class Headphone(unittest.TestCase):
     def test_dial_on_our_tile_does_not_set_the_volume(self):
         c = ready()
@@ -1511,10 +1493,16 @@ MUTANTS = [
     ('count/size not adjusted', 'qsct.c', 'wr_be(q, v + x->b * popcount(x->a & mask));', 'wr_be(q, v);'),
     ('delta table not merged', 'qsct.c', 'if (last_pos == x->pos) W(deltas + 8u * (nd - 1u) + 4u) += len;', 'if (0) {}'),
     ('guard ignored', 'qsct.c', 'if (x->kind != K_ADJ && x->kind != K_ADDC && v != x->a) return 5;', ''),
-    # 0.0.16test (Bei: no added objects): v0.3.6's editor title objects are gone with their mutants (S_TITLE, the
-    # fragment / patch / constant kinds have no edit in the product build); the build can still put the objects back
-    ('editor: the v0.3.6 title objects added again', 'env', 'QSCT_MUTATE', 'addtitle'),
+    # v0.3.6: the editor tile's text title (editor_title.py)
+    ('title: never the label', 'qsct.c', 'if (sel == S_TITLE) return title ? label_id(&s->f[fi]) : blank;',
+     'if (sel == S_TITLE) return blank;'),
+    # equivalent, not listed: 'fi >= n returns 0 for S_TITLE' -- those keys sit at t(49 + fi) past the
+    # event range 48 + n and the interval end t(48 + n), so they are never played (stock ids: the t=0 key)
     ('title: the borrowed icon stays', 'qsct.c', 'if (title && (sel == S_RECT || sel == S_SIZE)) return 0;', ''),
+    ('title: constants not added', 'qsct.c', 'wr_be(q, v + x->b);', 'wr_be(q, v);'),
+    ('title: patch past the fragment', 'qsct.c', 'wr_be(out + frag_o + x->a, sel_value(', 'wr_be(out + o + x->a, sel_value('),
+    ('title: fragment not copied', 'qsct.c', 'cp(out + o, (uintptr_t)(s->block + x->a), len);', ''),
+    ('builder: no title', 'env', 'QSCT_MUTATE', 'notitle'),
     # 0.0.14test: own title images (OwnImages, EditorPages.test_own_title_images)
     ('own image: a title function keeps its text', 'qsct.c', 'if (title && qc_own_icon(s, fi)) title = 0;', ''),
     ('own image: editor image word not turned into its string id', 'qsct.c', 'if (sel == S_IMAGE) return qc_img(s, ic->image);',
@@ -1523,9 +1511,9 @@ MUTANTS = [
      '        svc->borrow(svc, s->block + c->icons_off, s->block + c->icons_off + c->n_icons * sizeof(struct icon)) != SL_OK)',
      '        0)'),
     ('own image: no image pack in the go file', 'env', 'QSCT_MUTATE', 'noownpack'),
-    # 0.0.15test: list strip images
-    ('own image: the tile draws the list image', 'env', 'QSCT_MUTATE', 'ownlistintile'),
-    ('own image: no list images in the pack', 'env', 'QSCT_MUTATE', 'nolistimage'),
+    ('builder: title without its header budget', 'env', 'QSCT_MUTATE', 'notitlehdr'),
+    ('builder: title without the parent child count', 'env', 'QSCT_MUTATE', 'notitlechild'),
+    ('builder: title not in the group', 'env', 'QSCT_MUTATE', 'notitlepair'),
     # 0.0.8test: 0.0.7test's C5 / C6 / C7 mutants (save swap, placeholders, QSC1 restore, QR reader) went with the
     # code; the table's (class Table, Registration)
     ('read sites serve stock in CINE', 'qsct.c', 'if (k < 8u && qc_live(s)) { s->site_ours[j]++; return s->tbl[k]; }', ''),

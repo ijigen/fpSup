@@ -1,0 +1,130 @@
+{
+ "card": "cards/v118-subqs_change_return",
+ "mode": "CINE",
+ "env": {
+  "EMUFP_SAVE_AREA_IMAGE": "private/camera-savearea-20261130.bin"
+ },
+ "note": "QS-Share 0.1.8test (a buffer selection per tile text) + Sensor Lab 0.1.3test emu build; build the card fresh each run (sensorlab-imx410/validation/20261202-desqueeze/emu/mkcard.sh <card> <QS-Share BIN>: the run changes the records). Baseline looked at 2026-12-02 (return = reopen, 0 px). 0.0.14 / 0.1.4 / 0.1.6test must FAIL (title / value residue). QS-Share 0.1.7test + Sensor Lab 0.1.3test emu build, Bei's settings, Bei's QS-Share record with tile 7 (stock K) replaced by DESQUEEZE (Bei 12-02 OK). A VALUE CHANGES in each sub-QS before AEL returns (subqs_return only moved): DESQUEEZE (WIDTH), then DC (WIDTH, RDIAL+: RDIAL- stays at its 6048 maximum). Bug: QS-Share 0.1.6test came back with the sub-QS title / value on the changed tiles (sensorlab-imx410/validation/20261202-desqueeze/emu walk-txt); run against cards/bei-v113dsq it must fail. Dials uncalibrated: the values are whatever EmuFP's dial gives, the baseline was looked at.",
+ "steps": [
+  {
+   "key": "QS",
+   "change_wait": 20
+  },
+  {
+   "expect": {
+    "screen": "QS_CINE"
+   },
+   "within": 8
+  },
+  {
+   "shot": "open"
+  },
+  {
+   "keys": [
+    "DOWN",
+    "RIGHT",
+    "RIGHT"
+   ]
+  },
+  {
+   "expect": {
+    "QS_QSMode": 56
+   }
+  },
+  {
+   "key": "AEL"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 65
+   }
+  },
+  {
+   "shot": "dsq-sub"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "key": "RDIAL-"
+  },
+  {
+   "shot": "dsq-chg"
+  },
+  {
+   "key": "AEL"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 56,
+    "MV_QSMENU_QS7": 56
+   }
+  },
+  {
+   "shot": "dsq-back"
+  },
+  {
+   "keys": [
+    "UP",
+    "LEFT"
+   ]
+  },
+  {
+   "expect": {
+    "QS_QSMode": 49
+   }
+  },
+  {
+   "key": "AEL"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 65
+   }
+  },
+  {
+   "shot": "dc-sub"
+  },
+  {
+   "key": "RIGHT"
+  },
+  {
+   "key": "RDIAL+"
+  },
+  {
+   "shot": "dc-chg"
+  },
+  {
+   "key": "AEL"
+  },
+  {
+   "expect": {
+    "QS_QSMode": 49,
+    "MV_QSMENU_QS7": 56
+   }
+  },
+  {
+   "shot": "dc-back"
+  },
+  {
+   "key": "QS"
+  },
+  {
+   "expect": {
+    "screen": "LV_CINE_MEDIUM"
+   }
+  },
+  {
+   "key": "QS"
+  },
+  {
+   "expect": {
+    "screen": "QS_CINE",
+    "MV_QSMENU_QS7": 56
+   }
+  },
+  {
+   "shot": "reopen"
+  }
+ ]
+}

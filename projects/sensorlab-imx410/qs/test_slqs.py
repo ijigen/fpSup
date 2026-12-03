@@ -47,8 +47,9 @@ T3, F6 = Q1.T3, Q1.F6
 SKIP = unittest.skipIf(Q1.T.Uc is None or not Q1.IMG or not __import__('shutil').which('node'),
                        'needs unicorn, out/MAIN_c0000000.bin and node; skipped = unverified')
 PATH = '\\fpSup\\' + BS.file_name()
-DC_ID, RES_ID, FPS_ID, RCP_ID, FMT_ID, MB_ID, QR_ID = 54, 55, 56, 57, 58, 59, 60   # the client's seven functions
-SLOTS = (FMT_ID, DC_ID, RES_ID, FPS_ID, RCP_ID, QR_ID, MB_ID, 19)   # the page's MAIN: FORMAT DC RES FPS RECIPE QR MB/s, WB
+DC_ID, RES_ID, FPS_ID, RCP_ID, FMT_ID, MB_ID, QR_ID, DSQ_ID = 54, 55, 56, 57, 58, 59, 60, 61   # the client's functions
+# the page's MAIN: FORMAT DC RES FPS RECIPE QR MB/s DESQUEEZE (0.1.3test, Bei 12-02: DESQUEEZE in K's place)
+SLOTS = (FMT_ID, DC_ID, RES_ID, FPS_ID, RCP_ID, QR_ID, MB_ID, DSQ_ID)
 FOOT = F6.FAKE + 0x9000                    # a struct qsc_foot for direct calls
 FOOT_WORDS = 6 + 32 + 1
 SUBS = 7
@@ -87,6 +88,10 @@ RAW_TYPE = {8: 4, 10: 3, 12: 0}                                                 
 
 
 def ap_firmware(c, descriptor=False, fr=5):
+    # harness (2026-12-01): this tree's uishare test_ft6 models [APP + 0x888] (the language resource), the main tree's
+    # left it 0 -- with it set, slm_lookup's registry lookup C05DB419 ran on an unmodelled hash and faulted (every boot
+    # of this file).  The registry is not modelled: the lookup answers "not found" (r0 1), what the 0 group gave before.
+    c.mu.mem_write(0xC05DB418, struct.pack('<HH', 0x2001, 0x4770))      # Thumb movs r0, #1; bx lr
     for a, ws in AP_STUBS.items():
         c.mu.mem_write(a, b''.join(struct.pack('<I', int(w, 16)) for w in ws))
     c.put(FR_WORD, fr)
@@ -165,7 +170,7 @@ def own_title(c, k):
     if not 0 <= i < 16:
         return None
     name = TP.info()['icons'][c.w(c.st() + 56 + 36 * i + 28)]          # struct fn: key 16, label 12, icon
-    return {n: t for n, t, _g in BI.FUNCS}.get(name)
+    return {n: t for n, t, _w in BI.ICONS}.get(name)
 
 
 def tile(c, k):
@@ -279,8 +284,6 @@ def compare(c, st):
     diff = []
     sub = st['sub']
     for k, p in enumerate(st['tiles']):
-        if sub is None and k >= 7:
-            continue                                     # stock tiles: not ours (5 = QR, 6 = MB/s)
         title, v, s, ap = tile(c, k)
         if p is None:
             if (v, s) != (' ', ' '):
@@ -481,6 +484,23 @@ SEQS = [
          'r+', 'r+', 'f-', 'bits:12', 'focus:1', 'f-', 'focus:2'] + ['f+'] * 5 + ['focus:3'] + ['f-'] * 5 +
          ['focus:0', 'f-', 'f-', 'f+', 'bits:8', 'f+', 'f+', 'focus:2', 'bits:10', 'focus:0', 'r-', 'r-', 'qs', 'qs',
           'focus:0', 'f+', 'f+', 'focus:4']),
+    # 0.1.3test (Bei 12-01 / 12-02): DESQUEEZE in K's place -- OFF / AUTO on the dial (CUSTOM -> AUTO), AEL = its
+    # sub-QS (DESQUEEZE, WIDTH, HEIGHT; whole numbers, +-1 on both dials (Bei 12-03; was rear 10), 1..99, seeded from AUTO's shape); AUTO's
+    # label follows DC / RES (OG 1x2: a non-common shape), QS closed and opened keeps it
+    dict(name='DESQUEEZE: OFF / AUTO, the WIDTH : HEIGHT sub-QS', keys=['focus:7', 'f+', 'f+', 'f-', 'f-', 'f+', 'ael',
+         'f-', 'f+', 'focus:1', 'f+', 'r+', 'f-', 'r-', 'r-', 'focus:2', 'f-', 'r-', 'r-', 'f+', 'f+', 'r+',
+         'focus:0', 'f+', 'f-', 'ael', 'focus:7', 'f+', 'focus:1', 'f-', 'focus:2'] + ['f+'] * 9 +
+         ['focus:7', 'ael', 'focus:2', 'r+', 'focus:1', 'r-', 'ael', 'qs', 'qs', 'focus:7', 'f+', 'f-', 'f-'] +
+         # a free DC narrower than 3:2: AUTO's shape is not a common one ("1.42:1"; WIDTH : HEIGHT the closest H <= 10)
+         ['focus:1', 'ael', 'focus:3', 'f+', 'focus:1', 'r-', 'r-', 'r-', 'f-', 'ael', 'focus:7', 'f+', 'ael', 'focus:1',
+          'f+', 'focus:2', 'f-', 'focus:0', 'f+', 'ael', 'focus:1', 'ael', 'focus:3', 'f+', 'focus:1', 'r-', 'r-', 'r-',
+          'r-', 'r-', 'r-', 'ael', 'focus:7', 'ael', 'focus:1', 'f+', 'ael']),
+    # 0.1.3test: a shape 1..2 % off a common one (DC 5952 x 4040 = 1.473, 3:2 - 1.8 %): "1.47:1", not "3:2" (the 1 % rule)
+    dict(name='DESQUEEZE: 1.8 % off 3:2 is not 3:2', keys=['focus:1', 'ael', 'focus:3', 'f+', 'focus:1'] + ['f-'] * 6 +
+         ['ael', 'focus:7', 'f-', 'f+', 'ael', 'focus:1', 'f+', 'focus:2', 'f+', 'ael']),
+    # 0.1.3test: OG 5248 x 4040 = 1.299 -> WIDTH : HEIGHT 13 : 10 (the H <= 10 search's last row; 9 : 7 is 1 % off)
+    dict(name='DESQUEEZE: 13:10 from H 10', keys=['focus:1', 'f-', 'ael', 'focus:3', 'f+', 'focus:1'] + ['r-'] * 5 +
+         ['ael', 'focus:7', 'f+', 'ael', 'focus:1', 'f+', 'r-', 'ael']),
 ]
 
 
@@ -563,6 +583,9 @@ class Preview(unittest.TestCase):
     def test_21(self): self.run_seq(21)
     def test_22(self): self.run_seq(22)
     def test_23(self): self.run_seq(23)
+    def test_24(self): self.run_seq(24)
+    def test_25(self): self.run_seq(25)
+    def test_26(self): self.run_seq(26)
 
     def test_format_dial_options_and_true_14(self):
         """0.0.4test: FORMAT's options are 8bit / 10bit / <own>bit / MOV (grey); on a true 14-bit recipe the RAW bit
@@ -777,7 +800,7 @@ class Preview(unittest.TestCase):
 class Tiles(unittest.TestCase):
     def test_qs_open(self):
         c = boot()
-        self.assertEqual(Q1.stw(c, Q1.ST_N), 7)
+        self.assertEqual(Q1.stw(c, Q1.ST_N), 8)                         # 0.1.3test: + DESQUEEZE
         self.assertEqual(tile(c, 0)[1:], ('DNG', '12bit', False))       # v0.5.1test: the default HD 2K 59.94 = 12b 3x3
         self.assertEqual(tile(c, 1)[1:3], ('HD', '35.9 × 20.2 mm'))
         self.assertEqual(tile(c, 4)[0], 'RECIPE')                       # QSC_F_TITLE
@@ -1089,8 +1112,12 @@ class Build(unittest.TestCase):
         # 0x100 of state reserve and the slot code (the budget was 288 B short; the page edit itself is counted below)
         # 0.0.17test + 1 KiB: the guarded text posts and SLM_Again (menu/slm_runtime.h slm_text_room .. slm_again,
         # ~0.8 KiB; the budget was 772 B short)
+        # 0.1.2test + 1 KiB: the QR restore keeps what UIC drew (qr_uic_rect's ring union, qr_square's fresh test; +344 B,
+        # the budget was 276 B short)
+        # 0.1.3test + 2 KiB: DESQUEEZE (the function, its two sub-items, the ratio helpers and record v3; +1928 B, the
+        # budget was 1180 B short)
         import slm_lv_page
-        self.assertLess(info['bytes'], 128 * 1024 + 0x800 + 0x5800 + 0x800 + 0x400 + 0x400 + 0x400 + len(slm_page.build())
+        self.assertLess(info['bytes'], 128 * 1024 + 0x800 + 0x5800 + 0x800 + 0x400 + 0x400 + 0x400 + 0x400 + 0x800 + len(slm_page.build())
                         + len(slm_page.pack()) + len(slm_lv_page.build()))
         self.assertLessEqual(info['state_off'] + BS.STATE_RESERVE, info['dma_off'])
         self.assertEqual(info['code_off'] % 8, 0)                      # the image (and its tables) 8-aligned
@@ -1135,7 +1162,7 @@ class Record(unittest.TestCase):
         c.layout()                                                   # leave()
         self.assertNotIn(PATH, c.created)
         r = self.rec(c.written[PATH])
-        self.assertEqual(r[:4], (0x32514C53, 2, 4192, 2358))
+        self.assertEqual(r[:4], (0x32514C53, 3, 4192, 2358))
         self.assertEqual(c.written[PATH][:48], blob()[0][:48])
         d = boot(card=c.written[PATH])
         self.assertEqual((tile(d, 1)[1], tile(d, 2)[1]), ('S35', '1.5K'))
@@ -1151,6 +1178,51 @@ class Record(unittest.TestCase):
         c.layout()
         d = boot(card=c.written[PATH])
         self.assertEqual([tile(d, k) for k in range(5)], want)
+
+    def dsq_custom(self, c):
+        """DESQUEEZE: AEL into its sub-QS, WIDTH +1 (from AUTO's 16 : 9 on the default HD 2K) -> CUSTOM 17:9"""
+        c.guid(DSQ_ID)
+        press(c, 5, 7)
+        c.guid(focus_int(c, 1))
+        press(c, 1, 1)
+        press(c, 5, 1)
+
+    def test_desqueeze_restored_next_boot(self):
+        """0.1.3test: record v3 carries DESQUEEZE (mode, W, H); the dial reaches the apply unit's selection"""
+        c = boot()
+        self.dsq_custom(c)
+        self.assertEqual(tile(c, 7)[1:3], ('CUSTOM', '17:9'))
+        self.assertEqual([ap_sel(c)[k] for k in ('dsq', 'dsq_w', 'dsq_h')], [2, 17, 9])
+        c.layout()
+        r = self.rec(c.written[PATH])
+        self.assertEqual(r[1], 3)
+        d = boot(card=c.written[PATH])
+        self.assertEqual(tile(d, 7)[1:3], ('CUSTOM', '17:9'))
+        press(d, 1, 7)                                               # CUSTOM -> AUTO
+        self.assertEqual(tile(d, 7)[1:3], ('AUTO', '16:9'))
+        self.assertEqual(ap_sel(d)['dsq'], 1)
+        press(d, 2, 7)
+        self.assertEqual(tile(d, 7)[1:3], ('OFF', ' '))
+        self.assertEqual(ap_sel(d)['dsq'], 0)
+
+    def test_a_v2_record_still_loads_as_desqueeze_off(self):
+        """0.1.2test's record (SLQ2 v2, 65 words) loads: the selection kept, DESQUEEZE OFF"""
+        c = boot()
+        press(c, 1, 1)                                               # HD -> S35
+        self.dsq_custom(c)
+        c.layout()
+        data = bytearray(c.written[PATH])
+        off = blob()[1]['rec_off']
+        w = list(self.rec(bytes(data)))
+        v2 = [w[0], 2] + w[2:2 + 30 + 32]                            # without the 3 DESQUEEZE words
+        h = 2166136261
+        for b in struct.pack(f'<{len(v2)}I', *v2):
+            h = ((h ^ b) * 16777619) & 0xFFFFFFFF
+        v2.append(h)
+        data[off:off + 4 * BS.REC_WORDS] = struct.pack(f'<{len(v2)}I', *v2) + bytes(4 * (BS.REC_WORDS - len(v2)))
+        d = boot(card=bytes(data))
+        self.assertEqual((tile(d, 1)[1], tile(d, 7)[1]), ('S35', 'OFF'))
+        self.assertEqual(ap_sel(d)['dsq'], 0)
 
     def test_a_damaged_record_is_the_default(self):
         c = boot()
@@ -1271,7 +1343,7 @@ class Apply(unittest.TestCase):
 
 AP_STATUS = ('bytes abi armed active cur mode_id pid result detail commits refusals lv_reloads owed picks lookups '
              'canvases recrates standby_picks carrier carrier_sets fast commit_us gated blacks').split()
-AP_SEL = 'bytes abi valid fmt dcw dch rw rh key hbin vbin hm vmax fps_n fps_d kh kv km standby'.split()
+AP_SEL = 'bytes abi valid fmt dcw dch rw rh key hbin vbin hm vmax fps_n fps_d kh kv km standby dsq dsq_w dsq_h'.split()
 
 
 def ap_status(c):
@@ -1282,7 +1354,7 @@ def ap_status(c):
 
 
 def ap_sel(c):
-    return dict(zip(AP_SEL, struct.unpack('<19i', bytes(c.mu.mem_read(sqt(c, 18), 76)))))
+    return dict(zip(AP_SEL, struct.unpack('<22i', bytes(c.mu.mem_read(sqt(c, 18), 88)))))
 
 
 class ApplyUnit(unittest.TestCase):
@@ -1293,14 +1365,14 @@ class ApplyUnit(unittest.TestCase):
     def test_entry_arms_it_and_the_change_events_reach_ap_request(self):
         c = boot()
         st = ap_status(c)
-        self.assertEqual((st['armed'], st['abi']), (1, 3), 'ap_init in sup_entry: 26 hooks + the clock gate claimed')
+        self.assertEqual((st['armed'], st['abi']), (1, 4), 'ap_init in sup_entry: 26 hooks + the clock gate claimed')
         self.assertEqual(sqt(c, 21), 0, 'ap_init returned AP_OK')
         pushes = lambda: sqt(c, 20)                                   # noqa: E731
         n0 = pushes()
         press(c, 1, 1)                                               # a dial step on DC: S35
         self.assertGreater(pushes(), n0, 'adjust -> ap_request')
         a, w = ap_sel(c), struct.unpack('<14I', bytes(c.mu.mem_read(sqt(c, 10), 56)))
-        self.assertEqual((a['bytes'], a['abi'], a['valid'], a['fmt'], a['standby']), (76, 3, 1, 0, 1))
+        self.assertEqual((a['bytes'], a['abi'], a['valid'], a['fmt'], a['standby']), (88, 4, 1, 0, 1))
         self.assertEqual((a['dcw'], a['dch'], a['rw'], a['rh'], a['key'], a['hm'], a['vmax'], a['fps_n'], a['fps_d']),
                          (w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], w[9]))
         st = ap_status(c)
@@ -1541,14 +1613,34 @@ class QRScreen:
         for b in range(3):
             self.put_buf(b, self.G)
             self.uic_record(b, 2, (0, 0, 1024, 682))
-        self.dirty = [[(0, 0, 1024, 682)] for _ in range(3)]
+        self.pending = []
+        self.tick = False          # True: a 1-px change at (0, 0) every cycle (the live view's blinking field, EmuFP F6 /
+                                   # emu.settle): UIC renders every cycle, so every buffer comes up in turn
         self.last_vars = c.vars.copy()
         self.commits = 0
 
+    REC0, RING = 0xC37B7048 + 0x18, 3
+
     def uic_record(self, b, mode, rect):
-        r = 0xC37B7048 + 0x18 + 0x20 * b
-        self.c.mu.mem_write(r, struct.pack('<7I', 0, self.FB + self.BUF * b,
-                                         *[v & 0xFFFFFFFF for v in rect], mode))
+        """Buffer b's record as C0561198 leaves it (EmuFP 2026-12-01 read 0xC37B7060..: three 0x20-byte records,
+        +4 base, +8 x, +0xC y, +0x10 w, +0x14 h, +0x18 mode, +0x1C the previous buffer's record; [0xC37B7054] = 3).
+        rect = this buffer's NEW changes; UIC draws the union of the three records' rects (FUN_c05615e0)."""
+        r = self.REC0 + 0x20 * b
+        self.c.mu.mem_write(r, struct.pack('<8I', 0, self.FB + self.BUF * b, *[v & 0xFFFFFFFF for v in rect], mode,
+                                           self.REC0 + 0x20 * ((b - 1) % self.RING)))
+        self.c.put(0xC37B7048 + 0xC, self.RING)
+
+    def drawn_rect(self):
+        """the union of the three records' rects (w, h > 0): what UIC repaints in the buffer it renders"""
+        rs = []
+        for b in range(self.RING):
+            x, y, w, h = struct.unpack('<4i', bytes(self.c.mu.mem_read(self.REC0 + 0x20 * b + 8, 16)))
+            if w > 0 and h > 0:
+                rs.append((x, y, w, h))
+        if not rs:
+            return None
+        x, y = min(r[0] for r in rs), min(r[1] for r in rs)
+        return (x, y, max(r[0] + r[2] for r in rs) - x, max(r[1] + r[3] for r in rs) - y)
 
     def put_buf(self, b, img, rect=None):
         import numpy as np
@@ -1563,9 +1655,8 @@ class QRScreen:
         import numpy as np
         return np.frombuffer(bytes(self.c.mu.mem_read(self.FB + self.BUF * b, 1024 * 682 * 2)), '<u2').reshape(682, 1024)
 
-    def change(self, rects):                                       # the GUI changed these: every buffer repaints them
-        for d in self.dirty:
-            d.extend(rects)
+    def change(self, rects):                                       # the GUI changed these (since the last render)
+        self.pending.extend(rects)
 
     def tile(self, k, focused):                                # the focused tile: darker inside, the box (live6 2693)
         x, y = TILE_X(k), TILE_Y(k)
@@ -1606,16 +1697,19 @@ class QRScreen:
             self.last_vars = self.c.vars.copy()
         self.observers(0, self.DESC + 0x40 * 3)
         b = (self.front + 1) % 3
-        rects = self.dirty[b]
+        if self.tick and mode != 1:
+            self.pending.append((0, 0, 1, 1))
+        rects = list(self.pending)
         rect = (0, 0, 0, 0)
         if rects:
             x=min(r[0] for r in rects); y=min(r[1] for r in rects)
             rect=(x,y,max(r[0]+r[2] for r in rects)-x,max(r[1]+r[3] for r in rects)-y)
         self.uic_record(b, mode, rect)
-        rendered = mode != 1 and bool(rects)
+        drawn = self.drawn_rect() if mode != 1 else None
+        rendered = drawn is not None and bool(rects)
         if rendered:
-            for r in rects: self.put_buf(b, self.G, r)
-            self.dirty[b] = []
+            self.put_buf(b, self.G, drawn)
+            self.pending = []
         qr = self.observers(2, self.DESC + 0x40 * b)
         if rendered or qr:
             self.front = b
@@ -1720,7 +1814,7 @@ class QR(unittest.TestCase):
     def test_updates_across_rotating_buffers_then_restores_submenu(self):
         """Change the payload twice before all buffers have rotated: restore each one's own QR version."""
         import numpy as np
-        c = boot(qr_force=0); lcd = QRScreen(c); c.guid(FMT_ID)
+        c = boot(qr_force=0); lcd = QRScreen(c); lcd.tick = True; c.guid(FMT_ID)
         for _ in range(3): lcd.cycle()
         old = c.cstr(qr_info(c)['url'], 96)
         for _ in range(2):
@@ -1741,6 +1835,45 @@ class QR(unittest.TestCase):
         press(c, 5, 0)                                   # return to main QS, no AEL on QR
         self.assertEqual(qr_info(c)['on'], 1)
         self.assertTrue((lcd.cycle() != lcd.G).any())
+
+    def test_sub_qs_drawing_under_the_code_survives_the_restore(self):
+        """0.1.2test (EmuFP 2026-12-01, QS-Share notes/SUBQS_STOCK_RETURN.md): the sub-QS puts another tile where the code
+        was (RECIPE sub-QS: 'ISP VBIN / 1'), drawn by UIC in the same cycle the observer puts its shadow back.  UIC's white
+        and black pixels there equal the code's own colours -- every buffer must end as UIC drew it (<= 0.1.1test: the
+        stale shadow came back on every UIC pixel of the code's colour: black holes in the text)."""
+        import numpy as np
+        c = boot(qr_force=0); lcd = QRScreen(c); lcd.tick = True; c.guid(FMT_ID)
+        for _ in range(3): lcd.cycle()
+        i = qr_info(c); x, y, n = i['x0'], i['y0'], i['side']
+        rng = np.random.RandomState(3)
+        press(c, 5, 1)                                   # DC sub-QS, without any layout load: the panel redrawn
+        lcd.G[y:y + n, x:x + n] = np.where(rng.rand(n, n) < 0.5, 0xFFFF, 0xF000)   # the new tile, in the code's colours
+        for _ in range(4): lcd.cycle()
+        self.assertEqual(qr_info(c)['nbuf'], 0)
+        for b in range(3):
+            self.assertEqual(int((lcd.get_buf(b) != lcd.G).sum()), 0, b)
+
+    def test_sub_qs_restore_where_the_change_was_drawn_in_another_buffer(self):
+        """0.1.2test: UIC's record rect is only the newest change; the buffer it renders gets the union of the ring's
+        records (FUN_c05615e0).  The code is in one buffer only (nothing else changed since it was drawn); the sub-QS
+        panel is drawn first into a buffer without the code, and the code's buffer comes up later with only a 1-px
+        change of its own -- UIC still repaints the panel there (the union), and the observer must leave it.  (EmuFP
+        2026-12-01: the own rect alone left the 462 hole pixels.)"""
+        import numpy as np
+        c = boot(qr_force=0); lcd = QRScreen(c); c.guid(FMT_ID)
+        for _ in range(3): lcd.cycle()                   # the initial full records: rendered once, then idle
+        i = qr_info(c); x, y, n = i['x0'], i['y0'], i['side']
+        self.assertEqual(i['nbuf'], 1)
+        rng = np.random.RandomState(5)
+        press(c, 5, 1)                                   # the sub-QS: its panel goes to the next buffer (no code there)
+        lcd.G[y:y + n, x:x + n] = np.where(rng.rand(n, n) < 0.5, 0xFFFF, 0xF000)
+        lcd.cycle()
+        self.assertEqual(qr_info(c)['nbuf'], 1)          # not restored yet: that buffer never held the code
+        lcd.tick = True
+        for _ in range(4): lcd.cycle()
+        self.assertEqual(qr_info(c)['nbuf'], 0)
+        for b in range(3):
+            self.assertEqual(int((lcd.get_buf(b) != lcd.G).sum()), 0, b)
 
     def test_native_owner_and_absent_tile_prevent_paint(self):
         """Text preparation on a non-QS page must not paint QR over liveview or menus."""
@@ -1860,7 +1993,7 @@ class QR(unittest.TestCase):
         while shown, and after a hide every presented frame = the GUI's own picture (no leftover in any buffer)."""
         import numpy as np
         c = boot(qr_force=0)
-        lcd = QRScreen(c)
+        lcd = QRScreen(c); lcd.tick = True
         c.guid(QR_ID)
         lcd.focus(5)
         # The QR is shown by opening QS, without AEL.
@@ -1972,6 +2105,15 @@ def timing():
 
 MUTANTS = [
     ('qs: RECIPE keeps a stock icon (its text title)', '"menu_cine_fps", "qss_recipe", "menu_cine_format"', '"menu_cine_fps", "", "menu_cine_format"'),
+    ('dsq: common shape within 2 %', '100u * dsq_err(', '50u * dsq_err('),
+    ('dsq: whole numbers only up to H 9', 'hh <= 10u; hh++', 'hh <= 9u; hh++'),
+    ('dsq: CUSTOM dials to OFF', 'if (s->dsq == AP_DSQ_RATIO) s->dsq = AP_DSQ_AUTO;', 'if (s->dsq == AP_DSQ_RATIO) s->dsq = AP_DSQ_OFF;'),
+    ('dsq: CUSTOM boxes AUTO', ': -1;   /* CUSTOM: no box */', ': 1;   /* CUSTOM: no box */'),
+    ('dsq: rear dial steps 10 (0.1.3test)', '        int x = (int)*v + d;\n', '        int x = (int)*v + d * (big ? 10 : 1);\n'),
+    ('dsq: the first step does not start from AUTO', 'if (s->dsq != AP_DSQ_RATIO) dsq_wh(st, &s->dsqw, &s->dsqh);', '(void)0;'),
+    ('dsq: not handed to apply', 'a->dsq = st->s.dsq; a->dsq_w', 'a->dsq = 0u; a->dsq_w'),
+    ('dsq: not in the record', 'if (version >= 3u) { r[k++] = s->dsq;', 'if (version >= 3u) { r[k++] = 0u;'),
+    ('dsq: a v2 record refused', '(r[1] != REC_VERSION && r[1] != 2u)', '(r[1] != REC_VERSION)'),
     ('apply: the dial does not reach ap_request', '    if (!busy()) sq_push(st);\n    return r;', '    (void)st;\n    return r;'),
     ('apply: leave() does not flush', '    sq_push(st);                                      /* v0.5.0test: leave() flushes', '    sq_apply(st);                                      /* v0.5.0test: leave() flushes'),
     ('apply: not armed at entry', '    st->ap_init_rc = ap_init(st->ap_mem, sizeof st->ap_mem, svc);', '    st->ap_init_rc = 0;'),
@@ -2162,6 +2304,14 @@ def mutate():
     only = [a for a in sys.argv[1:] if a != '--mutate' and not a.startswith('--part=')]
     k, n_parts = (int(x) for x in part[0][7:].split('/')) if part else (0, 1)
     bsrc = (HERE / 'build_slqs.py').read_text()
+    # 2026-12-02: a mutant is "caught" only against a green suite.  The unmutated run comes first; any failure there
+    # stops the run (0.1.3test: 9/9 "caught" by one test that failed without a mutant, the stale AP_ABI 3).
+    env0 = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+    r0 = subprocess.run([sys.executable, '-B', '-m', 'unittest', '-q', 'test_slqs'], cwd=HERE, env=env0,
+                        capture_output=True, text=True)
+    if r0.returncode != 0:
+        print('BASELINE FAILS (no mutant applied): fix the suite first\n' + r0.stderr[-3000:])
+        return 2
     for i, (label, old, new, *where) in enumerate(MUTANTS):
         if (only and not any(o in label for o in only)) or i % n_parts != k:
             continue

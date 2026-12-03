@@ -1710,6 +1710,13 @@ static int ap_lv_running(u32 *holder)
 }
 static void ap_lv_stop(u32 holder, u32 *cs, u32 *was)
 {
+#ifdef AP_EMU_NO_LV
+    /* EMULATOR TEST build only (build_slqs --emu-no-lv, 2026-11-30): EmuFP's GUI stops answering once a commit
+     * restarts the live view on our virtual mode (emufp-lab FINDINGS F4); this build leaves the LV alone so the UI can
+     * be checked in CinemaDNG there.  Never a product file (the output directory must be named *emu*). */
+    *cs = 0; *was = 6u; (void)holder;
+    return;
+#endif
     *cs = ((ap_fw0)AP_CAMSCH1)();
     *was = ((ap_fw1)AP_CS_GET)(*cs);
     if (*was != 6u) ((ap_fw2)AP_CS_SET)(*cs, 6u);
@@ -1717,6 +1724,11 @@ static void ap_lv_stop(u32 holder, u32 *cs, u32 *was)
 }
 static void ap_lv_start(struct ap *A, u32 holder, u32 cs, u32 was)
 {
+#ifdef AP_EMU_NO_LV
+    (void)holder; (void)cs; (void)was;
+    A->lv_reloads++;
+    return;
+#endif
     ((ap_fw1)AP_LV_START)(holder);
     if (was != 6u) ((ap_fw2)AP_CS_SET)(cs, was);
     A->lv_reloads++;
@@ -1822,6 +1834,7 @@ static int ap_commit(struct ap *A)
     int rc = apc_build(sel->dcw, sel->dch, sel->rw, sel->rh, sel->key, sel->hbin, sel->vbin, sel->hm, sel->vmax,
                        sel->fps_n, sel->fps_d, sel->kh, sel->kv, sel->km, &A->work, o);
     if (rc) { ap_to_stock(A); return ap_finish(A, rc, o->detail); }
+    apc_desqueeze(o, sel->dsq, sel->dsq_w, sel->dsq_h);     /* 0.1.3test: the LCD only (box / aspect / det) */
     /* v0.7.2test: CinemaDNG standby runs the record route (TAB3), so the record's readout must be one standby can run;
      * a standby on the stock route would switch readout at REC start (the v0.7.1test freeze) */
     if (!sel->standby || !o->rok) { ap_to_stock(A); A->gated++; return ap_finish(A, AP_E_STANDBY, 0); }

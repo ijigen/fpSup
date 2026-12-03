@@ -1,0 +1,81 @@
+? T05thread:01;
+Z0 OK
+===== 0 RIGHT
+   F [1, 1, 1, 1, 1, 1, 1, 1]
+===== 1 RDIAL-
+  5.28 obj=0xc6fba988 idx=0 new=t1S1 '31:2'                           cur='21:2'                           SET lr=0xc05d6bd9
+  5.28 obj=0xc6fbabc4 idx=0 new=t1L1 'DESQUEEZE'                      cur='DESQUEEZE'                      SKIP lr=0xc05d6bd9
+  5.28 obj=0xc6fbae00 idx=0 new=t1V1 'CUSTOM'                         cur='CUSTOM'                         SKIP lr=0xc05d6bd9
+  5.28 obj=0xc6fbb03c idx=0 new=t1Y1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+  5.28 obj=0xc702ed08 idx=0 new=t2S1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+  5.28 obj=0xc702ef44 idx=0 new=t2L1 'WIDTH'                          cur='WIDTH'                          SKIP lr=0xc05d6bd9
+  5.28 obj=0xc702f180 idx=0 new=t2V1 '<!font_menu_LB_3,CENTER><!font' cur='<!font_menu_LB_2,CENTER><!font' SET lr=0xc05d6bd9
+  5.29 obj=0xc702f3bc idx=0 new=t2Y1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+   F [2, 2, 1, 1, 1, 1, 1, 1]
+===== 2 AEL
+ 10.15 obj=0xc6fba988 idx=0 new=t1S0 '12bit'                          cur='31:2'                           SET lr=0xc05d6bd9
+ 10.15 obj=0xc6fbabc4 idx=0 new=t1L0 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.16 obj=0xc6fbae00 idx=0 new=t1V0 '<!font_menu_LB_id_D,CENTER><!f' cur='<!font_menu_LB_id_D,CENTER><!f' SKIP lr=0xc05d6bd9
+ 10.16 obj=0xc6fbb03c idx=0 new=t1Y0 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.16 obj=0xc702ed08 idx=0 new=t2S0 '35.9 Ã\x97 24.0 mm'             cur='35.9 Ã\x97 24.0 mm'             SKIP lr=0xc05d6bd9
+ 10.16 obj=0xc702ef44 idx=0 new=t2L0 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.16 obj=0xc702f180 idx=0 new=t2V0 '<!font_menu_LB_id_O,CENTER><!f' cur='<!font_menu_LB_3,CENTER><!font' SET lr=0xc05d6bd9
+ 10.16 obj=0xc702f3bc idx=0 new=t2Y0 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.16 obj=0xc70a3088 idx=0 new=t3S1 '2000Ã\x971336 Â· 1x1+RW'        cur=' '                              SET lr=0xc05d6bd9
+ 10.16 obj=0xc70a32c4 idx=0 new=t3L1 ' '                              cur='HEIGHT'                         SET lr=0xc05d6bd9
+ 10.16 obj=0xc70a3500 idx=0 new=t3V1 '<!font_menu_LB_2,CENTER><!font' cur='<!font_menu_LB_2,CENTER>'       SET lr=0xc05d6bd9
+ 10.16 obj=0xc70a373c idx=0 new=t3Y1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.16 obj=0xc7117408 idx=0 new=t4S1 '18 recipes'                     cur=' '                              SET lr=0xc05d6bd9
+ 10.17 obj=0xc7117644 idx=0 new=t4L1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.17 obj=0xc7117880 idx=0 new=t4V1 '<!font_menu_LB_2,CENTER><!font' cur=' '                              SET lr=0xc05d6bd9
+ 10.17 obj=0xc7117abc idx=0 new=t4Y1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.17 obj=0xc718b788 idx=0 new=t5S1 'RS 25.3 ms'                     cur=' '                              SET lr=0xc05d6bd9
+ 10.17 obj=0xc718b9c4 idx=0 new=t5L1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.17 obj=0xc718bc00 idx=0 new=t5V1 '12B 1Ã\x971'                    cur=' '                              SET lr=0xc05d6bd9
+ 10.17 obj=0xc718be3c idx=0 new=t5Y1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.17 obj=0xc71ffb08 idx=0 new=t6S1 'LL ~53'                         cur=' '                              SET lr=0xc05d6bd9
+ 10.17 obj=0xc71ffd44 idx=0 new=t6L1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.17 obj=0xc71fff80 idx=0 new=t6V1 '<!font_menu_LB_1,CENTER><!font' cur=' '                              SET lr=0xc05d6bd9
+ 10.17 obj=0xc72001bc idx=0 new=t6Y1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.18 obj=0xc7273e88 idx=0 new=t7S1 '31:2'                           cur=' '                              SET lr=0xc05d6bd9
+ 10.18 obj=0xc72740c4 idx=0 new=t7L1 'DESQUEEZE'                      cur=' '                              SET lr=0xc05d6bd9
+ 10.18 obj=0xc7274300 idx=0 new=t7V1 'CUSTOM'                         cur=' '                              SET lr=0xc05d6bd9
+ 10.18 obj=0xc727453c idx=0 new=t7Y1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.18 obj=0xc72e8208 idx=0 new=t8S1 'G9B-QfgVCG..'                   cur=' '                              SET lr=0xc05d6bd9
+ 10.18 obj=0xc72e8444 idx=0 new=t8L1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.18 obj=0xc72e8680 idx=0 new=t8V1 '<!font_menu_LB_id_Q,CENTER><!f' cur=' '                              SET lr=0xc05d6bd9
+ 10.18 obj=0xc72e88bc idx=0 new=t8Y1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc6fba988 idx=0 new=t1S0 '12bit'                          cur='12bit'                          SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc6fbabc4 idx=0 new=t1L0 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc6fbae00 idx=0 new=t1V0 '<!font_menu_LB_id_D,CENTER><!f' cur='<!font_menu_LB_id_D,CENTER><!f' SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc6fbb03c idx=0 new=t1Y0 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc702ed08 idx=0 new=t2S0 '35.9 Ã\x97 24.0 mm'             cur='35.9 Ã\x97 24.0 mm'             SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc702ef44 idx=0 new=t2L0 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc702f180 idx=0 new=t2V0 '<!font_menu_LB_id_O,CENTER><!f' cur='<!font_menu_LB_id_O,CENTER><!f' SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc702f3bc idx=0 new=t2Y0 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc70a3088 idx=0 new=t3S1 '2000Ã\x971336 Â· 1x1+RW'        cur='2000Ã\x971336 Â· 1x1+RW'        SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc70a32c4 idx=0 new=t3L1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc70a3500 idx=0 new=t3V1 '<!font_menu_LB_2,CENTER><!font' cur='<!font_menu_LB_2,CENTER><!font' SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc70a373c idx=0 new=t3Y1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc7117408 idx=0 new=t4S1 '18 recipes'                     cur='18 recipes'                     SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc7117644 idx=0 new=t4L1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc7117880 idx=0 new=t4V1 '<!font_menu_LB_2,CENTER><!font' cur='<!font_menu_LB_2,CENTER><!font' SKIP lr=0xc05d6bd9
+ 10.20 obj=0xc7117abc idx=0 new=t4Y1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc718b788 idx=0 new=t5S1 'RS 25.3 ms'                     cur='RS 25.3 ms'                     SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc718b9c4 idx=0 new=t5L1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc718bc00 idx=0 new=t5V1 '12B 1Ã\x971'                    cur='12B 1Ã\x971'                    SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc718be3c idx=0 new=t5Y1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc71ffb08 idx=0 new=t6S1 'LL ~53'                         cur='LL ~53'                         SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc71ffd44 idx=0 new=t6L1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc71fff80 idx=0 new=t6V1 '<!font_menu_LB_1,CENTER><!font' cur='<!font_menu_LB_1,CENTER><!font' SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc72001bc idx=0 new=t6Y1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc7273e88 idx=0 new=t7S1 '31:2'                           cur='31:2'                           SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc72740c4 idx=0 new=t7L1 'DESQUEEZE'                      cur='DESQUEEZE'                      SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc7274300 idx=0 new=t7V1 'CUSTOM'                         cur='CUSTOM'                         SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc727453c idx=0 new=t7Y1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc72e8208 idx=0 new=t8S1 'G9B-QfgVCG..'                   cur='G9B-QfgVCG..'                   SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc72e8444 idx=0 new=t8L1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc72e8680 idx=0 new=t8V1 '<!font_menu_LB_id_Q,CENTER><!f' cur='<!font_menu_LB_id_Q,CENTER><!f' SKIP lr=0xc05d6bd9
+ 10.21 obj=0xc72e88bc idx=0 new=t8Y1 ' '                              cur=' '                              SKIP lr=0xc05d6bd9
+   F [1, 1, 2, 2, 2, 2, 2, 2]
+hits total 127 lost stop replies 0

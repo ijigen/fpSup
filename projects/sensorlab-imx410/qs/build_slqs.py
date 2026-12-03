@@ -39,7 +39,7 @@ SUP_ID = 'SL41'
 # 2026-11-07 (Bei): 'Sensor Lab-IMX410' 0.0.1test = the v0.7.39test content renamed (names_v4.py).  The card
 # file's version is what the loader compares (sloader4.c cand_cmp); the header's version word is informational
 # only (sups_list), so it stays a plain build number, not derived from the version string.
-VERSION = '0.0.19test'                      # a literal: preview/server.py and build_web.py read it with ast
+VERSION = '0.1.5test'                      # a literal: preview/server.py and build_web.py read it with ast
 if VERSION != N.version(SUP_ID):
     raise ImportError(f'build_slqs VERSION {VERSION} != names_v4 {N.version(SUP_ID)}')
 NAME = N.display(SUP_ID)
@@ -47,16 +47,17 @@ HEADER_VERSION = 20
 SOURCE = HERE / 'slqs.c'
 CFG_MAGIC = 0x32344C53                     # "SL42"
 CFG_WORDS = 5
-STATE_RESERVE = 143360 + 0x37000 + 0x3200 + 0x40 + 0x2800 + 0x340 + 0x100 + 0x20    # sizeof(struct st), including v0.6 playback/HUD storage; 0x340 = 0.0.7test's live-view frame-rate text (slm_state.h); 0x100 = 0.0.15test's unit texts (slm_state.h lvfu: 2 banks x 2 pages x 4 slots x 16 B; Bei 11-19 option B); 0x20 = 0.0.17test's held-back text bookkeeping (slm_state.h text_owed ..)
+STATE_RESERVE = 143360 + 0x37000 + 0x3200 + 0x40 + 0x2800 + 0x340 + 0x100 + 0x20 + 0x500    # 0x500 = 0.1.3test's DESQUEEZE function (its qsc_func / subs / value texts: 1104 B); sizeof(struct st), including v0.6 playback/HUD storage; 0x340 = 0.0.7test's live-view frame-rate text (slm_state.h); 0x100 = 0.0.15test's unit texts (slm_state.h lvfu: 2 banks x 2 pages x 4 slots x 16 B; Bei 11-19 option B); 0x20 = 0.0.17test's held-back text bookkeeping (slm_state.h text_owed ..)
                                                             # and (v0.7.25test) ap.h AP_MEM_BYTES 0x16000 -> 0x36000: defect tables
                                                             # and (v0.7.26test) + 0x40: struct ap_status +7 words (AP_ABI 3)
                                                             # and (v0.7.27test) AP_MEM_BYTES 0x36000 -> 0x37000: the trace
                                            # _Static_assert in slqs.c too); v0.4.1test: + the QR shadow (205 x 205 x 2)
 DMA_BYTES = 0x800 + 0x400
-REC_WORDS = 2 + 30 + 4 * 8 + 1
+REC_WORDS = 2 + 33 + 4 * 8 + 1               # SLQ2 v3 (0.1.3test): + DESQUEEZE (3 words)
+REC2_WORDS = 2 + 30 + 4 * 8 + 1              # SLQ2 v2 (0.1.2test and before): still accepted, loaded as DESQUEEZE OFF
 SETTINGS_CFG_VERSION = 2
 SETTINGS_REC_MAGIC = 0x32514C53             # "SLQ2"
-SETTINGS_REC_VERSION = 2
+SETTINGS_REC_VERSION = 3
 
 
 class BuildError(RuntimeError):
@@ -235,13 +236,17 @@ def settings_record(source):
         raise BuildError('settings source config magic/version is unsupported')
     if state < flen or dma < state or h[9] != dma or dma + h[10] > block:
         raise BuildError('settings source has an invalid state/DMA range')
-    size = 4 * REC_WORDS
-    if off & 3 or off < hdr + 4 * CFG_WORDS or off + size > flen:
+    if off & 3 or off < hdr + 4 * CFG_WORDS or off + 8 > flen:
+        raise BuildError('settings source record range is invalid')
+    head = struct.unpack_from('<2I', data, off)
+    if head not in ((SETTINGS_REC_MAGIC, SETTINGS_REC_VERSION), (SETTINGS_REC_MAGIC, 2)):
+        raise BuildError('settings source record magic/version is unsupported or blank')
+    n_words = REC_WORDS if head[1] == SETTINGS_REC_VERSION else REC2_WORDS
+    size = 4 * n_words
+    if off + size > flen:
         raise BuildError('settings source record range is invalid')
     record = data[off:off + size]
-    words = struct.unpack(f'<{REC_WORDS}I', record)
-    if words[:2] != (SETTINGS_REC_MAGIC, SETTINGS_REC_VERSION):
-        raise BuildError('settings source record magic/version is unsupported or blank')
+    words = struct.unpack(f'<{n_words}I', record)
     checksum = 2166136261
     for byte in record[:-4]:
         checksum = ((checksum ^ byte) * 16777619) & 0xFFFFFFFF
@@ -250,15 +255,17 @@ def settings_record(source):
     manifest = dict(source_file=str(path), source_bytes=len(data),
                     source_sha256=hashlib.sha256(data).hexdigest(), source_sup_id=SUP_ID,
                     source_file_version=h[6], source_cfg_version=cfg_version,
-                    source_rec_off=off, record_bytes=size, record_words=REC_WORDS,
+                    source_rec_off=off, record_bytes=size, record_words=n_words,
                     record_magic=f'{words[0]:08x}', record_version=words[1],
                     record_fnv1a32=f'{checksum:08x}',
                     record_sha256=hashlib.sha256(record).hexdigest())
-    return record, manifest
+    # a v2 record goes in as it is (the client loads v2: DESQUEEZE OFF), in the v3-sized area
+    return record + bytes(4 * REC_WORDS - size), manifest
 
 
 REC_DELAY_DEFINE = '-DAP_REC_DELAY_TEST=1'     # 0.0.2test: the REC-start delay TEST build (apply/ap.c H_RECDLY)
 REC_DELAY_RESERVE = 0x800                      # struct ap_rd (800 B) + the hook's veneer and pointer in struct ap
+EMU_NO_LV_DEFINE = '-DAP_EMU_NO_LV=1'      # 2026-11-30: EmuFP UI tests in CinemaDNG (apply/ap.c ap_lv_stop/start)
 PURPLE_DEFINE = '-DAP_PURPLE_TEST=1'           # 0.0.3test: + the first-frame toggles (apply/ap.c PT_*; struct ap_rd ver 2)
 PURPLE_RESERVE = 0xC00                         # struct ap_rd ver 2: 64 + 16 x 64 B
 PURPLE_FIELDS = ['seq', 'ms', 't0', 't1', 't2', 'rc', 'line0', 'line2', 'arm_us', 'arm_line', 'ff', 'pad',
@@ -279,7 +286,7 @@ BLK_SNAP_ADDRS = ([None] * 7 + ['0xC343B590'] + ['0x300F0250', '0x300F0270', '0x
 assert len(BLK_SNAP_FIELDS) == len(BLK_SNAP_ADDRS) == 48
 
 
-def build(src=None, *, settings_from=None, rec_delay=False, purple=False, blk_snap=False):
+def build(src=None, *, settings_from=None, rec_delay=False, purple=False, blk_snap=False, emu_no_lv=False):
     record, settings = settings_record(settings_from) if settings_from is not None else (bytes(4 * REC_WORDS), None)
     src = src or os.environ.get('SLQS_SRC') or SOURCE
     rec_delay = rec_delay or purple
@@ -288,7 +295,7 @@ def build(src=None, *, settings_from=None, rec_delay=False, purple=False, blk_sn
     reserve = STATE_RESERVE + (PURPLE_RESERVE if purple else REC_DELAY_RESERVE if rec_delay else 0)
     reserve += BLK_SNAP_RESERVE if blk_snap else 0
     text = compile_text(pathlib.Path(src), ([REC_DELAY_DEFINE] if rec_delay else []) + ([PURPLE_DEFINE] if purple else [])
-                        + ([BLK_SNAP_DEFINE] if blk_snap else []), reserve)
+                        + ([BLK_SNAP_DEFINE] if blk_snap else []) + ([EMU_NO_LV_DEFINE] if emu_no_lv else []), reserve)
     hdr = B.SL4_HEADER_LEN
     lead = 4 * CFG_WORDS
     lead += -(hdr + lead) % 8                  # the code (and its folded data) 8-aligned in the block
@@ -342,6 +349,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--out', required=True)
     ap.add_argument('--settings-from', type=pathlib.Path, help='validated complete saved BIN; copy its settings record')
+    ap.add_argument('--emu-no-lv', action='store_true',
+                    help='EMULATOR TEST build: commits leave the live view alone (EmuFP F4); --out must name an *emu* directory')
     ap.add_argument('--purple-test', action='store_true',
                     help='TEST build: --rec-delay-test + the first-frame toggles (--out must name a purple directory)')
     ap.add_argument('--blk-snap-test', action='store_true',
@@ -356,11 +365,13 @@ def main():
         raise BuildError('--rec-delay-test writes the product file name: --out must be a directory named *rec-delay*')
     if a.blk_snap_test and 'blk-snap' not in out.resolve().name:
         raise BuildError('--blk-snap-test writes the product file name: --out must be a directory named *blk-snap*')
+    if a.emu_no_lv and 'emu' not in out.resolve().name:
+        raise BuildError('--emu-no-lv writes the product file name: --out must be a directory named *emu*')
     if a.settings_from is not None and (out / 'fpSup' / file_name()).resolve() == a.settings_from.resolve():
         raise BuildError('output would overwrite the settings source')
     (out / 'fpSup').mkdir(parents=True, exist_ok=True)
     blob, info = build(settings_from=a.settings_from, rec_delay=a.rec_delay_test, purple=a.purple_test,
-                       blk_snap=a.blk_snap_test)
+                       blk_snap=a.blk_snap_test, emu_no_lv=a.emu_no_lv)
     (out / 'fpSup' / file_name()).write_bytes(blob)
     fns = info.pop('functions')
     info['sq_test_off'] = info['code_off'] + fns['sq_test']        # v0.5.0test: block + this (Thumb) = sq_test

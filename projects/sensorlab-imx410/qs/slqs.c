@@ -71,7 +71,7 @@ typedef int32_t s32;
 
 #define CFG_MAGIC 0x32344C53u                 /* "SL42" */
 #define REC_MAGIC 0x32514C53u                 /* "SLQ2" */
-#define REC_VERSION 2u
+#define REC_VERSION 3u                        /* 3 (0.1.3test): + DESQUEEZE (3 words); a v2 record still loads */
 #define N_DC    6u
 #define N_RAT   5u
 #define N_KL    11u                           /* 1K..6K (7), UHD, FHD, 1x2, 1x3 (0.0.6test: anamorphic merge presets) */
@@ -144,7 +144,7 @@ typedef int32_t s32;
 #define ARGB_BLACK 0xF000u
 #define LL_MAX_FRAME 16777216u                    /* the lossless sup refuses a frame over 16 MiB (MBPS research §6.5) */
 
-enum { F_DC, F_RES, F_FPS, F_RECIPE, F_FORMAT, F_MBPS, F_QR, N_FN };
+enum { F_DC, F_RES, F_FPS, F_RECIPE, F_FORMAT, F_MBPS, F_QR, F_DSQ, N_FN };   /* F_DSQ: 0.1.3test DESQUEEZE */
 enum { K_AD, K_SCW, K_SCH, K_MH, K_MV, K_HB, K_VB, N_PARAM };   /* PARAMS order (ADC second, Bei 10-29) */
 
 /* ---------------------------------------------------------------------------------------------- tables */
@@ -172,12 +172,13 @@ static const char MODE[2][5] = {"SOFT", "STD"};
 #endif
 static const char SUB_LABEL[7][12] = {"ADC", "DC WIDTH", "DC HEIGHT", "SENSOR HBIN", "SENSOR VBIN", "ISP HBIN",
                                       "ISP VBIN"};
-static const char FN_LABEL[N_FN][10] = {"DC", "RES", "SL FPS", "RECIPE", "SL FORMAT", "MB/s", "QR"};
-static const char FN_NAME[N_FN][7] = {"DC", "RES", "FPS", "RECIPE", "FORMAT", "MBPS", "QR"};
+static const char FN_LABEL[N_FN][10] = {"DC", "RES", "SL FPS", "RECIPE", "SL FORMAT", "MB/s", "QR", "ASPECT"};   /* F_DSQ: "ASPECT" (Bei 12-03, was DESQUEEZE) */
+static const char FN_NAME[N_FN][7] = {"DC", "RES", "FPS", "RECIPE", "FORMAT", "MBPS", "QR", "DSQ"};
 /* 0.0.19test (Bei 2026-11-26: private icons): RECIPE / MB/s / QR name QS-Share's own title images (QS-Share 0.0.14test+);
- * an older QS-Share does not know the names and keeps their text titles (QSC_F_TITLE) */
+ * an older QS-Share does not know the names and keeps their text titles (QSC_F_TITLE).  0.1.5test (Bei 12-03): DESQUEEZE
+ * names qss_aspect ("ASPECT", QS-Share 0.1.9test+; Bei 12-03 renamed DESQUEEZE: it shows non-1:1 formats, not anamorphic) */
 static const char FN_ICON[N_FN][21] = {"menu_crop", "menu_cine_resolution", "menu_cine_fps", "qss_recipe", "menu_cine_format",
-                                       "qss_mbps", "qss_qr"};
+                                       "qss_mbps", "qss_qr", "qss_aspect"};
 
 /* ---------------------------------------------------------------------------------------------- state */
 struct rat { u32 n, d; };                     /* a rate n / d fps: a common rate, or CLK / (hm x VMAX) */
@@ -194,6 +195,7 @@ struct sel {                                  /* the page's S, less the UI state
     u32 fps_n, fps_d, fc_n, fc_d, fine;
     u32 rq, rd_ok, rd[N_PARAM];
     u32 kh, kv, km;
+    u32 dsq, dsqw, dsqh;                      /* 0.1.3test DESQUEEZE: AP_DSQ_OFF / AUTO / RATIO, the ratio's W : H 1..99 */
 };
 
 struct fent { struct rat f; u8 std, mark, custom, na; };   /* fpsList() */
@@ -1045,6 +1047,7 @@ static void sq_push(struct st *st)
         a->kh = st->applied.kh; a->kv = st->applied.kv; a->km = st->applied.km;
     }
     a->standby = 1;                                        /* Bei 10-29: the standby LV runs our readout too */
+    a->dsq = st->s.dsq; a->dsq_w = st->s.dsqw; a->dsq_h = st->s.dsqh;   /* 0.1.3test: the LCD only */
     st->ap_pushes++;
     st->ap_boot_owed = 0;
     st->ap_rc = ap_request(st->ap_mem, a);
@@ -1269,9 +1272,13 @@ static int qr_buf(const struct qr *q, u32 base)
     return -1;
 }
 /* the square at (x0, y0): restore 0 = the code, 1 = the shadow back.  On the way the shadow learns what UIC drew there:
- * every pixel of a buffer that never held the code, and of one that did, every pixel that is not the code's (UIC
- * repainted it since) */
-static void qr_square(struct qr *q, u32 base, int dirty, int restore)
+ * every pixel of a buffer that never held the code, every pixel inside the rect UIC repainted in this buffer this cycle
+ * (ur: x, y, w, h -- the union of the ring's records, qr_uic_rect), and of the rest of a buffer that held the code, every pixel that is
+ * not the code's.  0.1.2test: a restore leaves the pixels inside ur alone -- UIC has just drawn them (the sub-QS tile's
+ * text); <= 0.0.19test learnt only "not the code's colour" there, so UIC's white text on a white module of the code was
+ * taken for the code and put back as the stale shadow: black holes in the sub-QS tile's text (EmuFP 2026-12-01,
+ * notes/SUBQS_STOCK_RETURN.md: 462 / 462 hole pixels on the code's white). */
+static void qr_square(struct qr *q, u32 base, int dirty, int restore, const s32 *ur)
 {
     const u8 *old = dirty >= 0 ? q->prior[dirty] : q->live;
     u32 s = q->scale, side = q->side, off = QR_QZ * s, cm[QR_SHADOW > 256u ? 256u : 1u];
@@ -1283,12 +1290,16 @@ static void qr_square(struct qr *q, u32 base, int dirty, int restore)
         volatile u16 *p = (volatile u16 *)(uintptr_t)(base + (q->y0 + y) * 2u * OSD_W + 2u * q->x0);
         u16 *sh = &q->sh[y * side];
         u32 qrow = y >= off && y < off + q->n * s;
+        s32 sy = (s32)(q->y0 + y), sx0 = (s32)q->x0;
+        u32 yin = sy >= ur[1] && sy < ur[1] + ur[3];
         for (u32 x = 0; x < side; x++) {
             u32 module = qrow && cm[x] != 0xFFu, at = my * q->n + cm[x];
             u32 dark = module && !q->live[at];
             u16 c = dark ? ARGB_BLACK : ARGB_WHITE, b = p[x];
             u16 was = module && !old[at] ? ARGB_BLACK : ARGB_WHITE;
-            if (!q->have_sh || dirty < 0 || b != was) sh[x] = b;
+            u32 fresh = yin && sx0 + (s32)x >= ur[0] && sx0 + (s32)x < ur[0] + ur[2];   /* UIC drew it this cycle */
+            if (!q->have_sh || dirty < 0 || fresh || b != was) sh[x] = b;
+            if (restore && fresh) continue;              /* UIC's own pixel stays */
             p[x] = restore ? sh[x] : c;
         }
         if (qrow && ++t == s) { t = 0; my++; }
@@ -1299,7 +1310,7 @@ static void qr_req(const struct qr *q)               /* one more draw cycle of o
 {
     if (!(q->force & 1u)) ((void (*)(u32, u32))F_DRAW_REQ)(DRAW_CTRL, q->group);
 }
-static int qr_uic_rendered(u32 base)
+static int qr_uic_rect(u32 base, s32 *ur)
 {
     /* C055F0F0() = C37B7048. C0561198 writes the current buffer's rect and mode
      * after UIC runs. Mode 1 updates state WITHOUT rendering or presenting; mode 0
@@ -1309,7 +1320,26 @@ static int qr_uic_rendered(u32 base)
     for (u32 r = UIC_RECS; r < UIC_RECS_END; r += 0x20u) {
         if (W(r + 4u) != base) continue;
         u32 mode = W(r + 0x18u);
-        return (mode == 0u || mode == 2u) && (s32)W(r + 0x10u) > 0 && (s32)W(r + 0x14u) > 0;
+        /* 0.1.2test: what UIC drew into this buffer = the union of the ring's records' rects (FUN_c05615e0: from this
+         * record, [C37B7054] records along +0x1C, each +8 x, +0xC y, +0x10 w, +0x14 h; EmuFP 2026-12-01: 3 records,
+         * each +0x1C the previous buffer's).  This record's own rect is only the newest change. */
+        if (!((mode == 0u || mode == 2u) && (s32)W(r + 0x10u) > 0 && (s32)W(r + 0x14u) > 0)) return 0;
+        s32 x0 = 0x7FFFFFFF, y0 = 0x7FFFFFFF, x1 = -0x7FFFFFFF, y1 = -0x7FFFFFFF;
+        u32 n = W(UIC_RECS - 0x18u + 0xCu), e = r;
+        if (n > 10u) n = 10u;
+        for (u32 k = 0; k < n && e >= UIC_RECS && e < UIC_RECS_END && !((e - UIC_RECS) & 0x1Fu); k++) {
+            s32 x = (s32)W(e + 8u), y = (s32)W(e + 0xCu), w = (s32)W(e + 0x10u), h = (s32)W(e + 0x14u);
+            if (w > 0 && h > 0) {
+                if (x < x0) x0 = x;
+                if (y < y0) y0 = y;
+                if (x + w > x1) x1 = x + w;
+                if (y + h > y1) y1 = y + h;
+            }
+            e = W(e + 0x1Cu);
+            if (e == r) break;
+        }
+        ur[0] = x0; ur[1] = y0; ur[2] = x1 - x0; ur[3] = y1 - y0;
+        return 1;
     }
     return 0;
 }
@@ -1321,7 +1351,8 @@ static u32 qr_draw(struct qobs *ob, u32 desc, u32 arg)
     if (!desc) return 0;
     u32 base = W(desc + 4u), dims = W(desc + 8u);
     if (!base || !dims || W(dims) != OSD_W || W(dims + 4u) != OSD_H || !q->side) return 0;   /* the 1024 x 682 main layer */
-    if (!qr_uic_rendered(base)) return 0;              /* follow native UIC; no extra buffer flip for QR */
+    s32 ur[4];
+    if (!qr_uic_rect(base, ur)) return 0;              /* follow native UIC; no extra buffer flip for QR */
     int i = qr_buf(q, base);
     /* UicContentsIfBase v10/v11 publish/clear this owner via v16 (the UIC draw handler).
      * QS_CINE's main tiles have ids < 70; 70..77 are the container's temporary sub-QS.
@@ -1329,14 +1360,14 @@ static u32 qr_draw(struct qobs *ob, u32 desc, u32 arg)
     if (q->on && W(UIC_DRAW + 8u) == UIC_OWNER && W(UIC_OWNER) == UIC_OWNER_VT &&
         q->qs && W(q->qs + 0xBCu) < QS_SUB_ID0 && !busy()) {
         if (i < 0 && q->nbuf == 4u) return 0;          /* more buffers than a triple buffer: never lose one's shadow */
-        qr_square(q, base, i, 0);
+        qr_square(q, base, i, 0, ur);
         if (i < 0) { i = (int)q->nbuf++; q->buf[i] = base; }
         for (u32 k = 0; k < QR_N * QR_N; k++) q->prior[i][k] = q->live[k];
         q->draws++;
         return 1;
     }
     if (i < 0) return 0;
-    qr_square(q, base, i, 1);                         /* restore against the code this buffer actually held */
+    qr_square(q, base, i, 1, ur);                     /* restore against the code this buffer actually held */
     q->buf[i] = q->buf[--q->nbuf];
     for (u32 k = 0; k < QR_N * QR_N; k++) q->prior[i][k] = q->prior[q->nbuf][k];
     q->restores++;
@@ -1716,12 +1747,63 @@ static const char *scan_small(struct st *st, char *d)
     return d;
 }
 
+/* ---------------------------------------------------------------------------------------------- DESQUEEZE */
+/* 0.1.3test (Bei 12-01 / 12-02; preview/dcres.html DSQ, intRatio, ratioText): the live view's display shape only.
+ * OFF = the raster; AUTO = the physical shape (apply: raster x the DNG DefaultScale); CUSTOM = WIDTH : HEIGHT, whole
+ * numbers 1..99 set in the sub-QS (AEL).  The footer lists OFF / AUTO only (CUSTOM the same way as the other tiles). */
+#define DSQ_HI 99u
+static const u8 DSQ_COMMON[12][2] = {{1, 1}, {5, 4}, {4, 3}, {3, 2}, {16, 9}, {17, 9}, {2, 1}, {21, 9}, {4, 5}, {3, 4},
+                                     {2, 3}, {9, 16}};
+/* physAspect() = n / d: the raster (the recipe's record, else the nominal RES) x dc / RES per axis */
+static int dsq_phys(struct st *st, u64 *n, u64 *d)
+{
+    u32 rw, rh;
+    res_now(st, &rw, &rh);
+    cell_now(st);
+    const struct rcp *c = cur_recipe(st);
+    u32 w = c ? c->rec_w : rw, h = c ? c->rec_h : rh;
+    *n = (u64)w * st->s.dcw * rh; *d = (u64)h * st->s.dch * rw;
+    return *n && *d;
+}
+static u64 dsq_err(u64 w, u64 h, u64 n, u64 d) { u64 a = w * d, b = h * n; return a > b ? a - b : b - a; }   /* x h n */
+static int dsq_common(u64 n, u64 d)                   /* the first common W : H within 1 % of n / d, else -1 */
+{
+    for (u32 i = 0; i < 12u; i++) if (100u * dsq_err(DSQ_COMMON[i][0], DSQ_COMMON[i][1], n, d) <= DSQ_COMMON[i][1] * n) return (int)i;
+    return -1;
+}
+static void dsq_int(u64 n, u64 d, u32 *w, u32 *h)     /* intRatio: a common one, else the closest with H <= 10 */
+{
+    int k = dsq_common(n, d);
+    if (k >= 0) { *w = DSQ_COMMON[k][0]; *h = DSQ_COMMON[k][1]; return; }
+    u64 bw = udiv64(2u * n + d, 2u * d, 0), bh = 1;
+    if (!bw) bw = 1;
+    for (u64 hh = 2; hh <= 10u; hh++) {
+        u64 ww = udiv64(2u * hh * n + d, 2u * d, 0);
+        if (ww >= 1u && ww <= DSQ_HI && dsq_err(ww, hh, n, d) * bh < dsq_err(bw, bh, n, d) * hh) { bw = ww; bh = hh; }
+    }
+    *w = (u32)bw; *h = (u32)bh;
+}
+static void dsq_ratio_text(char *o, u32 cap, u64 n, u64 d)   /* ratioText: "3:2", else "2.39:1" */
+{
+    int k = dsq_common(n, d);
+    if (k >= 0) { u32 m = put_u(o, 0, cap, DSQ_COMMON[k][0]); m = put_s(o, m, cap, ":"); put_u(o, m, cap, DSQ_COMMON[k][1]); return; }
+    u32 m = put_fix(o, 0, cap, udiv64(200u * n + d, 2u * d, 0), 2);
+    put_s(o, m, cap, ":1");
+}
+static void dsq_wh(struct st *st, u32 *w, u32 *h)     /* WIDTH / HEIGHT as shown: the ratio, else AUTO's whole numbers */
+{
+    u64 n, d;
+    if (st->s.dsq == AP_DSQ_RATIO) { *w = st->s.dsqw; *h = st->s.dsqh; return; }
+    if (dsq_phys(st, &n, &d)) dsq_int(n, d, w, h); else { *w = 16; *h = 9; }
+}
+
 /* ---------------------------------------------------------------------------------------------- the record */
-#define REC_WORDS (2u + 30u + 4u * N_MEM + 1u)
-static void rec_pack(const struct sel *s, u32 *r)
+#define REC_WORDS (2u + 33u + 4u * N_MEM + 1u)
+#define REC2_WORDS (2u + 30u + 4u * N_MEM + 1u)   /* SLQ2 v2 (0.1.2test and before) */
+static void rec_pack_v(const struct sel *s, u32 *r, u32 version)
 {
     u32 k = 0;
-    r[k++] = REC_MAGIC; r[k++] = REC_VERSION;
+    r[k++] = REC_MAGIC; r[k++] = version;
     const u32 *w = &s->dcw;
     for (u32 i = 0; i < 13u; i++) r[k++] = w[i];      /* dcw .. ch */
     r[k++] = s->nmem;
@@ -1730,16 +1812,19 @@ static void rec_pack(const struct sel *s, u32 *r)
     for (u32 i = 0; i < N_PARAM; i++) r[k++] = s->rd[i];
     r[k++] = s->kh; r[k++] = s->kv; r[k++] = s->km;
     for (u32 i = 0; i < N_MEM; i++) for (u32 j = 0; j < 4u; j++) r[k++] = i < s->nmem ? s->mem[i][j] : 0;
+    if (version >= 3u) { r[k++] = s->dsq; r[k++] = s->dsqw; r[k++] = s->dsqh; }
     u32 h = 2166136261u;
     for (u32 i = 0; i < k; i++) { u32 v = r[i]; for (u32 b = 0; b < 4u; b++) { h = (h ^ (v & 0xFFu)) * 16777619u; v >>= 8; } }
     r[k] = h;
 }
+static void rec_pack(const struct sel *s, u32 *r) { rec_pack_v(s, r, REC_VERSION); }
 static int size_ok(u32 w, u32 h, u32 mw, u32 mh) { return !(w & 15u) && !(h & 1u) && w >= WMIN && h >= HMIN && w <= mw && h <= mh; }
 static int rec_load(struct sel *out, const u32 *r)
 {
     struct sel s;
     u32 chk[REC_WORDS];
-    if (r[0] != REC_MAGIC || r[1] != REC_VERSION) return 0;
+    if (r[0] != REC_MAGIC || (r[1] != REC_VERSION && r[1] != 2u)) return 0;
+    u32 ver = r[1], nw = ver == 2u ? REC2_WORDS : REC_WORDS;
     u32 k = 2, *w = &s.dcw;
     for (u32 i = 0; i < 13u; i++) w[i] = r[k++];
     s.nmem = r[k++];
@@ -1749,8 +1834,11 @@ static int rec_load(struct sel *out, const u32 *r)
     s.kh = r[k++]; s.kv = r[k++]; s.km = r[k++];
     if (s.nmem > N_MEM) return 0;
     for (u32 i = 0; i < N_MEM; i++) for (u32 j = 0; j < 4u; j++) s.mem[i][j] = r[k++];
-    rec_pack(&s, chk);
-    for (u32 i = 0; i < REC_WORDS; i++) if (chk[i] != r[i]) return 0;
+    s.dsq = 0; s.dsqw = 16; s.dsqh = 9;               /* v2: DESQUEEZE OFF, the ratio's seed */
+    if (ver >= 3u) { s.dsq = r[k++]; s.dsqw = r[k++]; s.dsqh = r[k++]; }
+    rec_pack_v(&s, chk, ver);
+    for (u32 i = 0; i < nw; i++) if (chk[i] != r[i]) return 0;
+    if (s.dsq > AP_DSQ_RATIO || !s.dsqw || !s.dsqh || s.dsqw > DSQ_HI || s.dsqh > DSQ_HI) return 0;
     if (!size_ok(s.dcw, s.dch, WMAX, HMAX) || s.rat >= N_RAT || s.resk > N_KL || s.dclock > 1u || s.reslock > 1u ||
         s.custom > 1u || (s.custom && !size_ok(s.cw, s.ch, s.dcw, s.dch)) || !s.daw || !s.dah || !s.raw || !s.rah ||
         !s.fps_n || !s.fps_d || s.kh > 5u || s.kv > 5u || s.km > 1u)
@@ -1904,6 +1992,9 @@ static const char *sq_value(void *arg)
     } else if (f == F_QR) {
         if (qs && W(qs + 0xBCu) < QS_SUB_ID0) qr_show(st);
         put_s(d, 0, TXT, "QR");
+    } else if (f == F_DSQ) {                          /* DSQ.v: OFF / AUTO / CUSTOM; WIDTH / HEIGHT: the whole number */
+        if (j == 0u) put_s(d, 0, TXT, st->s.dsq == AP_DSQ_OFF ? "OFF" : st->s.dsq == AP_DSQ_AUTO ? "AUTO" : "CUSTOM");
+        else { dsq_wh(st, &w, &h); put_u(d, 0, TXT, j == 1u ? w : h); }
     } else if (j == 0u) {
         if (!c) return "\xE2\x80\x94";
         if (!is_preset(c)) put_s(d, 0, TXT, "CUSTOM");
@@ -1989,6 +2080,11 @@ static const char *sq_small(void *arg, uint32_t *flags)
         n = 0;
         for (u32 i = 0; i < 10u; i++) d[n++] = st->qr.code[i];
         put_s(d, n, TXT, "..");
+    } else if (f == F_DSQ) {                          /* DSQ.s: the shape shown -- "16:9", "2.39:1"; OFF: nothing */
+        u64 pn, pd;
+        if (j || st->s.dsq == AP_DSQ_OFF) return 0;
+        if (st->s.dsq == AP_DSQ_RATIO) { n = put_u(d, 0, TXT, st->s.dsqw); n = put_s(d, n, TXT, ":"); put_u(d, n, TXT, st->s.dsqh); }
+        else if (dsq_phys(st, &pn, &pd)) dsq_ratio_text(d, TXT, pn, pd);
     } else if (j == 0u) {                             /* RECIPE */
         if (!c) return "no recipe";
         struct eff e;
@@ -2102,6 +2198,13 @@ static u32 sq_footer(void *arg, struct qsc_foot *o)
         n = 2; cur = 0;
     } else if (f == F_QR) {
         return 0;                                     /* no options */
+    } else if (f == F_DSQ) {                          /* DSQ.opts: OFF / AUTO (its shape under it); WIDTH / HEIGHT: spinner */
+        if (j) { o->label[0] = sq_value(arg); o->n = 1; o->spin = 1; return 1; }
+        u64 pn, pd;
+        st->fs[1][0] = 0;
+        if (dsq_phys(st, &pn, &pd)) dsq_ratio_text(st->fs[1], FT, pn, pd);
+        o->label[0] = "OFF"; o->label[1] = "AUTO"; o->small[1] = st->fs[1][0] ? st->fs[1] : 0;
+        n = 2; cur = st->s.dsq == AP_DSQ_OFF ? 0 : st->s.dsq == AP_DSQ_AUTO ? 1 : -1;   /* CUSTOM: no box */
     } else if (j == 0u) {                             /* RECIPE: the presets, RS, H<rows> when short */
         res_now(st, &w, &h);
         u32 k = 0;
@@ -2268,6 +2371,17 @@ static int sq_adjust_qs(void *arg, int step)
         int k = (int)depth_idx(depth_now(st)) + d;
         if (k < 0 || k > 2) return 0;
         depth_set(st, k == 0 ? 8u : k == 1 ? 10u : 12u);
+    } else if (f == F_DSQ && j == 0u) {               /* DSQ.adj: OFF <-> AUTO, stops at the ends; CUSTOM -> AUTO */
+        if (s->dsq == AP_DSQ_RATIO) s->dsq = AP_DSQ_AUTO;
+        else { int k = (int)s->dsq + d; if (k < 0 || k > 1) return 0; s->dsq = (u32)k; }
+        st->dirty = 1;
+    } else if (f == F_DSQ) {                          /* WIDTH / HEIGHT: +-1 on both dials (Bei 12-03), 1..99; -> CUSTOM */
+        u32 *v = j == 1u ? &s->dsqw : &s->dsqh;
+        if (s->dsq != AP_DSQ_RATIO) dsq_wh(st, &s->dsqw, &s->dsqh);   /* the first step starts from what is shown */
+        int x = (int)*v + d;
+        *v = (u32)sq_max(1, sq_min((int)DSQ_HI, x));
+        s->dsq = AP_DSQ_RATIO;
+        st->dirty = 1;
     } else if (f == F_RECIPE && j == 0u) {            /* RECIPE.adj: presets, usable only */
         const struct cell *cl = st->cur;
         const struct rcp *c = cur_recipe(st), *P[MAXR];
@@ -2579,7 +2693,7 @@ USED int sup_entry(void *block, const struct sl_svc *svc, const char *path)
     W(sq_ctx_at()) = (u32)(uintptr_t)st;
     struct sel *s = &st->s;                           /* the page's initial S */
     s->dcw = 6048; s->dch = 3402; s->dclock = 1; s->reslock = 1; s->daw = 6048; s->dah = 3402; s->raw = 6048; s->rah = 3402;
-    s->rat = 3; s->fps_n = 5994; s->fps_d = 100; s->kh = 1; s->kv = 1;
+    s->rat = 3; s->fps_n = 5994; s->fps_d = 100; s->kh = 1; s->kv = 1; s->dsqw = 16; s->dsqh = 9;
     st->loaded = (u32)rec_load(s, (const u32 *)((const u8 *)block + c->rec_off));
     for (u32 fi = 0; fi < N_FN; fi++) {
         struct qsc_func *f = &st->f[fi];
@@ -2587,7 +2701,7 @@ USED int sup_entry(void *block, const struct sl_svc *svc, const char *path)
         for (u32 k = 0; k < QSC_NAME - 1u && FN_NAME[fi][k]; k++) f->name[k] = FN_NAME[fi][k];
         f->label = FN_LABEL[fi];
         f->icon = FN_ICON[fi][0] ? FN_ICON[fi] : 0;
-        f->flags = QSC_F_CINE | QSC_F_LOCK_REC | (fi == F_RECIPE || fi == F_MBPS || fi == F_QR ? QSC_F_TITLE : 0u);
+        f->flags = QSC_F_CINE | QSC_F_LOCK_REC | (fi == F_RECIPE || fi == F_MBPS || fi == F_QR || fi == F_DSQ ? QSC_F_TITLE : 0u);
         if (fi == F_DC) f->flags |= QSC_F_REPLACE(12);
         else if (fi == F_RES) f->flags |= QSC_F_REPLACE(23);
         else if (fi == F_FPS) f->flags |= QSC_F_REPLACE(25);
@@ -2601,7 +2715,7 @@ USED int sup_entry(void *block, const struct sl_svc *svc, const char *path)
         f->small = sq_small;
         f->footer = sq_footer;
         f->arg = &st->arg[fi][0];
-        u32 ns = fi == F_DC || fi == F_RES ? 3u : fi == F_RECIPE ? 7u : fi == F_FPS ? 1u : 0u;   /* FPS: FINE */
+        u32 ns = fi == F_DC || fi == F_RES ? 3u : fi == F_RECIPE ? 7u : fi == F_FPS ? 1u : fi == F_DSQ ? 2u : 0u;   /* FPS: FINE; DSQ: WIDTH, HEIGHT */
         for (u32 j = 0; j < ns; j++) {
             struct qsc_sub *b = &st->sub[fi][j];
             b->label = fi == F_RECIPE ? SUB_LABEL[j] : fi == F_FPS ? "FINE" : j == 0u ? "WIDTH" : j == 1u ? "HEIGHT" : "RATIO";

@@ -202,44 +202,32 @@ def build(*, src=None, mutate=None, name=None, sup_id=SUP_ID, settings_from=None
     # loads it into the GUI app, as the fpSup page's logo).  A client picks one by its icon name.  Its image word is
     # IMG_OWN | the block offset of its name in this table (qsct.c qc_img: that name's private string id; the table is
     # borrowed at entry); its look is a stock title's (150 wide at x 53 like FORMAT, 86 at x 85 like FPS).
-    # 0.0.15test (Bei after SS3684): the icon name is the CSV IMAGE, which the editor's list strip draws -- an 86x74
-    # list image of ours (stock: menu_audio in the list, menu_audio_qs in the tile); the tile image's name goes in the
-    # same name field after the icon name's NUL (icon_find compares up to the NUL) and the image word points at it.
     import build_icons as BI
-    own = {n: g for n, _t, g in BI.FUNCS}
+    own = {n: w for n, w, _b in BI.images()}
     names = sorted(set(icons) | set(own))
     body.extend(bytes(-(hdr + len(body)) % 4))
     table_at = hdr + len(body)
     f32le = lambda v: struct.unpack('<I', struct.pack('<f', v))[0]
-    field = {}
     for i, n in enumerate(names):
-        field[n] = n.encode() + b'\0'
         if n in own:
             if n in icons:
                 raise BuildError('an own image named as a stock one: ' + n)
-            g = own[n] if mutate != 'ownlistintile' else n
-            at = table_at + i * (ICON_NAME + 16)
-            if g != n:
-                at += len(field[n])
-                field[n] += g.encode() + b'\0'
-            w = BI.WIDTH[g]
-            icons[n] = (IMG_OWN | at, f32le(w), f32le(w), f32le((256 - w) // 2))
+            w = own[n]
+            icons[n] = (IMG_OWN | (table_at + i * (ICON_NAME + 16)), f32le(w), f32le(w), f32le((256 - w) // 2))
     if E.DEFAULT_ICON not in icons:
         raise BuildError('the default icon has no look')
     for n in names:
-        if len(field[n]) > ICON_NAME:
+        if len(n) >= ICON_NAME:
             raise BuildError('icon name too long: ' + n)
-    icons_off = place(b''.join(field[n].ljust(ICON_NAME, b'\0') + struct.pack('<4I', *icons[n]) for n in names))
+    icons_off = place(b''.join(n.encode().ljust(ICON_NAME, b'\0') + struct.pack('<4I', *icons[n]) for n in names))
     if icons_off != table_at:
         raise BuildError('the icon table moved')
     page_name, page_name_len, page_entry, page_len, edits_off, n_edits, page_csv, ins_max = ([] for _ in range(8))
     for p in E.PAGES:
         a, off, n = O.resource_set(p)
         ed = edits_for(p, mutate)
-        # 0.0.16test (Bei: no added objects): v0.3.6's text title objects (editor_title.py) are no longer built; the
-        # build puts them back only as the mutant that proves the editor's added-object test can fail
-        if mutate == 'addtitle':
-            title = ET.title_edits(p)
+        if mutate != 'notitle':                # v0.3.6: text titles for QSC_F_TITLE functions (editor_title.py)
+            title = ET.title_edits(p, mutate)
             ed = ET.merged(ed, title, place(title[1]))
         page_name.append(place(p.encode() + b'\0'))
         page_name_len.append(len(p))
@@ -280,8 +268,7 @@ def build(*, src=None, mutate=None, name=None, sup_id=SUP_ID, settings_from=None
         raise BuildError('go targets: qsct.c knows QSC_GO_READQR only')
     go_page_off = place(QP.GO_TARGETS[1].encode() + b'\0', 1)
     go_file = QP.go_file(os.environ.get('QSCT_QS_MUTATE') or None,
-                         [] if mutate == 'noownpack' else [(n, b) for n, _w, b in BI.images()
-                                                           if mutate != 'nolistimage' or n not in BI.WIDTH_LIST])
+                         [] if mutate == 'noownpack' else [(n, b) for n, _w, b in BI.images()])
     go_file_off = place(go_file, 64)
     qs_name_off = place(QP.PAGE.encode() + b'\0')
     # v0.2.1: the bold glyphs (LB: the stock values, SB: the small lines), the markup, the lock icons

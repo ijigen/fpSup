@@ -241,6 +241,32 @@ static void apc_dscale(struct apc_out *o, u64 an, u64 ad)
     o->ds_on = 1;
 }
 
+/* 0.1.3test DESQUEEZE (Bei 12-02: the LCD only; preview/dcres.html displayAspect): the live view's box from another
+ * display aspect than the raster's.  After apc_build (the DNG, its DefaultScale and the readout are already decided).
+ *   mode 0 (off)    the raster rec_w : rec_h, as apc_build left it
+ *   mode 1 (auto)   the raster x the DNG DefaultScale = the shape playback and post show (no tag: the raster)
+ *   mode 2 (ratio)  w : h, the user's whole numbers 1..99
+ * Bounds APC_DSQ_LO..HI (1:3 .. 5:1, ratio x 1000): NO RECORDED BASIS -- they keep the box at least 1080/3 = 360 px
+ * wide and 1620/5 = 324 px high (apc_box's narrow branch floors the width to 16 px and could reach 0); the widest box
+ * a product recipe already gets with OFF is 6048 x 1346 (RES 1x3 of OG: 4.49), the narrowest 1:1.  A ratio past them
+ * is drawn at the bound.  Not measured on the camera: boxes narrower than 1:1 or wider than 4.49:1. */
+#define APC_DSQ_LO 333u
+#define APC_DSQ_HI 5000u
+static void apc_desqueeze(struct apc_out *o, u32 mode, u32 w, u32 h)
+{
+    u64 an, ad;
+    if (mode == 1u) {
+        if (!o->ds_on) return;
+        an = (u64)o->rec_w * o->ds[0] * o->ds[3];
+        ad = (u64)o->rec_h * o->ds[1] * o->ds[2];
+    } else if (mode == 2u && w && h && w <= 99u && h <= 99u) {
+        an = w; ad = h;
+    } else return;
+    if (1000u * an < APC_DSQ_LO * ad) { an = APC_DSQ_LO; ad = 1000u; }
+    else if (1000u * an > APC_DSQ_HI * ad) { an = APC_DSQ_HI; ad = 1000u; }
+    apc_display(o, an, ad);
+}
+
 /* the standby readout's freeze gate (§12.2) */
 static u32 apc_route_ok(u32 sw, u32 sh, u32 vw, u32 vh, u32 rw, u32 rh)
 {

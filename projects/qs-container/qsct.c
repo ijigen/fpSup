@@ -233,7 +233,7 @@ typedef uint8_t u8;
 #define N_SLOT    15u             /* footer slot positions (qs_page_data.N_SLOT) */
 #define BOX_NONE  15u
 #define N_WIN     7u              /* footer options shown at once */
-#define N_NAMES   296u            /* qs_page_data.NAMES (0.0.8test: + QSC_F1..8; 0.0.17test: + QSC_FW, QSC_FK; 0.0.19test: + 72 per-id frames) */
+#define N_NAMES   372u            /* qs_page_data.NAMES (0.0.8test: + QSC_F1..8; 0.1.4test: + 150 footer frames) */
 #define NAME_BYTES 12u
 #define S_KEY 0u
 #define S_L   1u
@@ -272,26 +272,8 @@ typedef uint8_t u8;
  * frame -- a change, so the event runs.  basis: stock value groups key Digits3.text per frame (21_MV_FrameRate); private
  * string ids in text keys resolve through the core (editor page E4 titles, camera 10-29). */
 #define S_FRM (S_GO + 5u)
-/* 0.0.17test (Bei: option B2): the strip in the stock footer's ten slots (qs_page_data.footer_strip).  QSC_FW: the pitch
- * frame (0 = a stock id, the stock geometry; p = 2..7: 64 p px slots); QSC_FK: slots shown (0..7); QSC_FB: the stock
- * cursor's frame (0 = a stock id: its stock size; 1..31 = its centre at 32 FB px; FB_NONE = off).  0.0.18test: the
- * page replays the frames at every QS_QSMode change (after the stock Footer group); a post's own event covers a change
- * on the same tile (the dial). */
-#define S_FW  (S_FRM + 8u)
-#define S_FK  (S_FRM + 9u)
-/* 0.0.19test (H1, projects/qs-container/notes/FOOTER_STOCK_SURVEY.md §5; GUI_ENGINE_RULES R23-R26 camera-measured 2026-11-28
- * with probe2): the strip's frames per id of ours (UI 49..72) -- QSC_W<ui> pitch, QSC_K<ui> shown count, QSC_B<ui> box.
- * Posted when the focus is on ui; set to FRAME_RESET (-1) when the focus leaves ui or QS is left on it (the stock FPS
- * holder's QS_EXCL21 <- -1): entering ui is then always a change, its events fire (R23) after the stock Footer replay
- * (R24).  QSC_FW / QSC_FK / QSC_FB are no longer posted (registered: the variable ids stay). */
-#define N_IDS       24u
-#define S_IDW       (S_FK + 1u)
-#define S_IDK       (S_IDW + N_IDS)
-#define S_IDB       (S_IDK + N_IDS)
-#define FRAME_RESET 0xFFFFFFFFu
-#define STOCK_SLOTS 10u
-#define FB_STOCK 0u
-#define FB_NONE 32u
+#define S_FRI (S_FRM + 8u)        /* 0.1.4test: QSC_<role>I<j> (int): footer slot j, role: S_FRI + N_SLOT * role + j */
+#define RING  2u                  /* qs_page_data.RING */
 #define BIG_MAX 0xFFFFu           /* 0.0.9test: no cut (0.0.8test: 13, Digits' glyph slots; Digits is no longer used) */
 #define CODE_MARK0 8u             /* QSC_Key 8 + k: tile k's marker fired (its type on at the stock ids) */
 #define DH_BYTES 128u             /* qs_page_data.DIAL_TEXT_BYTES: each guide text's slot (API 4, API 3 steps) */
@@ -327,7 +309,7 @@ typedef uint8_t u8;
 enum { R_L = 0, R_V, R_S, R_Y, N_ROLE };
 enum { FONT_PLAIN = 0, FONT_BIG = 1, FONT_SMALL = 2 };
 enum { Q_SET = 1, Q_ADD = 2, Q_INS = 3, Q_APP = 4 };
-enum { P_STR = 1, P_LOOK = 2, P_GO = 3, P_TXT = 4 };   /* 0.0.8test P_TXT: arg k*8 + role*2 + sel */
+enum { P_STR = 1, P_LOOK = 2, P_GO = 3, P_TXT = 4, P_FRING = 5 };   /* 0.0.8test P_TXT: arg k*8 + role*2 + sel */
 struct qt { u32 pos, len, fnv, out_len, op_first, op_n, patch_first, patch_n, n_out; };
 struct qop { u32 at; u8 kind, z0; u16 z1; u32 a, b; };
 struct qpatch { u32 out; u16 kind, arg; };
@@ -487,8 +469,6 @@ struct st {
     u32 early_done, early_built, early_dropped, collected;
     u32 emit_sets;                        /* 0.0.12test (appended): qc_emit_now runs */
     u32 api_slots;                        /* 0.0.13test (appended): API 10 slot() calls */
-    /* 0.0.19test (appended): the id (UI 49..72) whose frame variables hold its frames, 0 = none; frame posts / resets */
-    u32 ft_ui, ft_sets, ft_resets;
 };
 
 /* ---- the state pointer: a word in the code (writable at the cached alias) ---- */
@@ -1171,12 +1151,12 @@ static void cp(uintptr_t to, uintptr_t from, u32 n)
 
 static u32 sel_value(const struct st *s, u32 sel, u32 fi, u32 row0, u32 csv, u32 n)
 {
-    u32 v = 0;
-    /* 0.0.16test (Bei: no added objects): v0.3.6's editor text title objects (S_TITLE / S_BLANK keys) are gone; a title
-     * function's tile shows its image (0.0.14test) */
-    if (fi >= n) return 0;
+    u32 v = 0, blank = (u32)(uintptr_t)(s->block + s->cfg->blank_off) - SL_ALIAS;
+    if (sel == S_BLANK) return blank;
+    if (fi >= n) return sel == S_TITLE ? blank : 0;
     u32 title = s->fx[fi].flags & QSC_F_TITLE;
-    if (title && qc_own_icon(s, fi)) title = 0;                       /* 0.0.14test: our image keeps its look */
+    if (title && qc_own_icon(s, fi)) title = 0;                       /* 0.0.14test: our image, no text */
+    if (sel == S_TITLE) return title ? label_id(&s->f[fi]) : blank;   /* v0.3.6: the tile's text title */
     const struct icon *ic = icon_at(s, s->f[fi].icon);
     if (title && (sel == S_RECT || sel == S_SIZE)) return 0;           /* no borrowed icon (the QS page's rule) */
     if (sel == S_IMAGE) return qc_img(s, ic->image);
@@ -1332,6 +1312,12 @@ static u32 qc_patch_value(const struct st *s, u32 kind, u32 arg, u32 n, u32 *v)
         *v = (u32)(uintptr_t)(s->block + s->cfg->go_text_off) - SL_ALIAS;
         return 1;
     }
+    if (kind == P_FRING) {                                /* 0.1.4test: footer slot j, role r, frame i -> its buffer */
+        u32 i = arg % RING, jr = arg / RING, j = jr / N_FROLE, r = jr % N_FROLE;
+        if (j >= N_SLOT) return 0;
+        *v = (u32)(uintptr_t)&s->ftxt[j][r][i][0] - SL_ALIAS;
+        return 1;
+    }
     if (kind == P_TXT) {                                  /* 0.0.8test: a tile text buffer's private id */
         if (arg >= 8u * N_ROLE * 2u) return 0;
         *v = (u32)(uintptr_t)&s->txt[arg >> 3][(arg >> 1) & 3u][arg & 1u][0] - SL_ALIAS;
@@ -1429,11 +1415,11 @@ static u32 qc_qs_build(struct st *s, u32 n)
     if (!app || (app & 3u)) return 6;
     for (u32 k = 0; k < N_NAMES; k++) {
         u32 text = !(k == S_KEY || k - S_G < 8u || k == S_FB || k == S_ARW || k - S_LW < 8u || k - S_SW < 8u ||
-                     k == S_GO || k == S_DHB || k == S_RT || k == S_MK || k - S_FRM < 8u || k == S_FW || k == S_FK ||
-                     k - S_IDW < 3u * N_IDS), def[3];
+                     k == S_GO || k == S_DHB || k == S_RT || k == S_MK || k - S_FRM < 8u ||
+                     k - S_FRI < 10u * N_SLOT), def[3];
         def[0] = text ? VAR_TEXT : 0u;
         def[1] = (u32)(uintptr_t)qc_name(s, k);
-        def[2] = text ? (u32)(uintptr_t)qc_blank(s) : k - S_IDW < 3u * N_IDS ? FRAME_RESET : 0u;   /* 0.0.19test: -1 */
+        def[2] = text ? (u32)(uintptr_t)qc_blank(s) : k == S_FB ? BOX_NONE : 0u;
         if (((fn3)VAR_REGISTER)((u32)app, 1u, (u32)(uintptr_t)def)) return 7;
         s->qs_vars++;
     }
@@ -1883,17 +1869,33 @@ static void qc_texts(struct st *s)
             const char *small = qc_dbg_small(s, k, sm);
             qc_expand(s, ts, TXT_BYTES, approx ? qc_blank(s) : small, FONT_PLAIN);
             qc_expand(s, ty, TXT_BYTES, approx ? small : qc_blank(s), FONT_PLAIN);
-            u32 sel = s->t_sel[k][0];
-            if (!s->frm_posted[k] || !qc_same(tl, s->txt[k][R_L][sel]) || !qc_same(tv, s->txt[k][R_V][sel]) ||
-                !qc_same(ts, s->txt[k][R_S][sel]) || !qc_same(ty, s->txt[k][R_Y][sel])) {
-                sel ^= 1u;
-                for (u32 q = 0; q < TXT_BYTES; q++) { s->txt[k][R_L][sel][q] = tl[q]; if (!tl[q]) break; }
-                for (u32 q = 0; q < TXT_BYTES; q++) { s->txt[k][R_V][sel][q] = tv[q]; if (!tv[q]) break; }
-                for (u32 q = 0; q < TXT_BYTES; q++) { s->txt[k][R_S][sel][q] = ts[q]; if (!ts[q]) break; }
-                for (u32 q = 0; q < TXT_BYTES; q++) { s->txt[k][R_Y][sel][q] = ty[q]; if (!ty[q]) break; }
-                s->t_sel[k][0] = sel;
+            /* 0.1.8test (validation 20261202-desqueeze LOG "成因"): the GUI keeps a POINTER to our buffer (the text slot
+             * of each drawText, FUN_c05d6990) and moves it only when the new key's string differs (strcmp; equal = skip,
+             * no redraw).  A role whose text did not change at a flip stays on its old buffer -- 0.0.8..0.1.6test then
+             * wrote the next change into that very buffer (the "other" one by the tile's selection): the text under the
+             * pointer changed with no redraw, the frame's key compared equal and was skipped -> the sub-QS title / value
+             * stayed on the tile after AEL back.  Now each role has its own selection t_sel[k][r] = the buffer the GUI
+             * points at: a changed role is written into the other one (never under the pointer), an unchanged role is
+             * not touched, and the frame carries every role's selection (QSC_F<k> = 1 + sum sel_r << r, frames 1..16,
+             * qs_page_data TXT_FRAMES).  Every flip changes at least one role, so it is a change (R4) and one per cycle (R28). */
+            const char *nt[N_ROLE];
+            nt[R_L] = tl; nt[R_V] = tv; nt[R_S] = ts; nt[R_Y] = ty;
+            u32 changed = 0;
+            for (u32 r = 0; r < N_ROLE; r++)
+                if (!s->frm_posted[k] || !qc_same(nt[r], s->txt[k][r][s->t_sel[k][r] & 1u])) changed |= 1u << r;
+            if (changed) {
+                u32 frame = 1u;
+                for (u32 r = 0; r < N_ROLE; r++) {
+                    u32 sel = s->t_sel[k][r] & 1u;
+                    if (changed & (1u << r)) {
+                        sel ^= 1u;
+                        for (u32 q = 0; q < TXT_BYTES; q++) { s->txt[k][r][sel][q] = nt[r][q]; if (!nt[r][q]) break; }
+                        s->t_sel[k][r] = sel;
+                    }
+                    frame += sel << r;
+                }
                 s->frm_posted[k] = 1;
-                ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_FRM + k), 1u + sel);
+                ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_FRM + k), frame);
                 s->posts++;
             }
         }
@@ -1946,7 +1948,17 @@ static void qc_foot_text(struct st *s, u32 j, u32 role, const char *t)
 {
     char tmp[FT_BYTES];                   /* S_FL, S_FS, S_FY, S_FG, S_FC, S_FN, S_FM, S_FP, S_FQ, S_FR: N_SLOT each */
     qc_expand(s, tmp, FT_BYTES, t, FONT_PLAIN);
-    qc_post_buf(s, S_FL + N_SLOT * role + j, &s->ftxt[j][role][0][0], FT_BYTES, &s->f_sel[j][role], tmp);
+    /* 0.1.4test: into the other frame's buffer, then the frame number -- one variable per text (R28), no POST_STR */
+    char *cur = &s->ftxt[j][role][s->f_sel[j][role]][0];
+    u32 i = 0;
+    while (i < FT_BYTES && tmp[i] == cur[i] && tmp[i]) i++;
+    if (i < FT_BYTES && tmp[i] == cur[i]) return;
+    u32 f = s->f_sel[j][role] ^ 1u;
+    char *nb = &s->ftxt[j][role][f][0];
+    for (i = 0; i < FT_BYTES; i++) { nb[i] = tmp[i]; if (!tmp[i]) break; }
+    s->f_sel[j][role] = f;
+    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_FRI + N_SLOT * role + j), f);
+    s->posts++;
 }
 
 /* In the sub-QS / fine mode: "MENU Back" only when MENU returns (cfg CF_MENU_BACK); live run 3: MENU also ran
@@ -1977,33 +1989,6 @@ static void qc_dial_hint(struct st *s, u32 dh)
     const char *t = dh ? (const char *)(s->block + s->cfg->dial_off + DH_BYTES * (dh - 1u)) : qc_blank(s);
     ((fn3)POST_STR)(0, (u32)(uintptr_t)qc_name(s, S_DH), (u32)(uintptr_t)t);
     ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_DHB), dh ? 1u : 0u);
-}
-
-/* 0.0.19test: the focused id's frames (a stock id: none -- the page's QS_QSMode 0..48 event restores the stock geometry).
- * The id that held frames before gets -1 in its three variables (other variables than ui's: R3 coalesces posts to one
- * variable only); ui's three are posted (a no-op when unchanged: R4 -- nothing replayed them away meanwhile, the Footer
- * replays only at a QS_QSMode change, and that changed the id). */
-static void qc_frame_reset(struct st *s)
-{
-    if (!s->ft_ui) return;
-    u32 o = s->ft_ui - UI_BASE;
-    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_IDW + o), FRAME_RESET);
-    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_IDK + o), FRAME_RESET);
-    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_IDB + o), FRAME_RESET);
-    s->ft_ui = 0;
-    s->ft_resets++;
-}
-
-static void qc_frames(struct st *s, u32 id, u32 p, u32 m, u32 box)
-{
-    u32 ui = ((fn2)TO_UI)(CONV, qc_qs_id(s, id)), o = ui - UI_BASE;
-    if (s->ft_ui && s->ft_ui != ui) qc_frame_reset(s);
-    if (o >= N_IDS) return;
-    s->ft_ui = ui;
-    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_IDW + o), p);
-    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_IDK + o), m);
-    ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_IDB + o), box);
-    s->ft_sets++;
 }
 
 static void qc_focus(struct st *s, u32 id, u32 gui)
@@ -2053,21 +2038,21 @@ static void qc_focus(struct st *s, u32 id, u32 gui)
         p++;
     }
     s->foot_pitch = p;
-    /* 0.0.17test: option q of the window on stock slot q; the flex box centres the m shown slots (64 p px each), so
-     * slot q's centre is 512 + 32 p (2 q - m + 1) -- v0.2.1's grid position 7 + p (q - (m - 1) / 2) */
-    u32 box = FB_NONE, spin = n && f.spin, v4 = i >= 0 && (s->fx[i].flags & FX_API4);
-    if (spin) { p = 2u; m = 3u; }                                    /* "<  value  >": three 128 px slots */
+    u32 j0 = 7u - (p * (m ? m - 1u : 0u)) / 2u;                      /* option q on slot j0 + p q */
+    u32 box = BOX_NONE, spin = n && f.spin, v4 = i >= 0 && (s->fx[i].flags & FX_API4);
     if (!v4) f.mark = f.custom = f.grey = 0;                         /* API 3: reserved, ignored */
     for (u32 j = 0; j < N_SLOT; j++) {
         const char *t[N_FROLE], *b = qc_blank(s);
         u32 o = 0xFFFFFFFFu;
+        u32 q = 0xFFFFFFFFu;                                         /* slot j = j0 + p q (p = 2: 8 - m + 2q) */
+        for (u32 k = 0; k < m; k++) if (j0 + p * k == j) q = k;
         for (u32 r = 0; r < N_FROLE; r++) t[r] = b;
-        if (spin) {
-            if (j == 1u) o = 0;
-            else if (j == 0u || j == 2u) t[7] = (const char *)(s->block + s->cfg->arrow_off[j == 2u]);   /* centred */
-        } else if (j < m) {
-            o = lo + j;
-            if (o == f.cur) box = 16u + p * (2u * j + 1u) - p * m;
+        if (spin) {                                                  /* "<  value  >": slots 5, 7, 9 */
+            if (j == 7u) o = 0;
+            else if (j == 5u || j == 9u) t[7] = (const char *)(s->block + s->cfg->arrow_off[j == 9u]);   /* centred */
+        } else if (m && q < m) {
+            o = lo + q;
+            if (o == f.cur) box = j;
         }
         if (o < n) {
             /* label: white, grey (not selectable) or yellow (custom); small: grey, yellow, or the grey reason */
@@ -2081,12 +2066,10 @@ static void qc_focus(struct st *s, u32 id, u32 gui)
     }
     s->foot_on = n ? 1u : 0u;
     qc_dial_hint(s, dh);                                             /* stock / blank ids: none */
-    /* 0.0.17test: the strip's frames; a stock id: the stock geometry and cursor size only (its slots' collapse and the
-     * cursor's place are stock's).  0.0.18test: no sentinel (the GUI coalesced it, camera SS3689): a frame equal to the
-     * previous tile's fires no event; the page's QS_QSMode event replays all four frames at every focus change. */
-    if (i < 0) m = 0;                                                /* the blank tile (72): nothing shown */
-    s->fb_last = box;
-    qc_frames(s, id, p, m, box);
+    if (box != s->fb_last) {
+        s->fb_last = box;
+        ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_FB), box);
+    }
     if (i >= 0) {
         ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_ARW), 2u);
         ((fn3)POST_INT)(0, (u32)(uintptr_t)qc_name(s, S_ARW), adj);
@@ -2422,8 +2405,6 @@ static USED u32 qc_layout(u32 layout)
         if (first) s->tm[4] = ((fn0)TICK_US)();
         qc_texts(s);
         qc_focus(s, W(((fn0)QS_STATE)() + QS_FOCUS), 0);          /* the strip of the tile QS opens on */
-        if (was_qs) qc_frame_reset(s);                              /* 0.0.19test: QS left: -1 for its id (R25; posted
-                                                                     * after the frames above: the cycle keeps the -1) */
     }
     u32 r = ((fn1)s->next_lay)(layout);
     qc_release(s, layout);
@@ -2607,7 +2588,7 @@ USED int sup_entry(void *block, const struct sl_svc *svc, const char *path)
         return qc_fail(s, R_CAVE);
     s->sub_open = -1;
     s->sub_home = 8;
-    s->fb_last = FB_STOCK;
+    s->fb_last = BOX_NONE;
     s->qs_pre = W(RCACHE + 4u);              /* parsed before us: let go once (qc_release) */
     s->api.magic = QSC_API_MAGIC; s->api.version = 10;
     s->api.ui_id = qc_ui_id; s->api.refresh = qc_refresh;

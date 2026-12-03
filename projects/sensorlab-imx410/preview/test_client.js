@@ -570,12 +570,13 @@ test('rolling shutter: the live view leans by RS x pan speed for every preset re
   assert.equal(skewProblem(`matrix(1 0 ${ok} 1 ${-ok * 2020} 0)`, 25.89, 1, g), '');
 });
 
-test('screen: QR bottom-right and WB in its cell on the main QS only; tiles keep their logical index', () => {
+test('screen: QR bottom-right and DESQUEEZE (K\'s place, Bei 12-02) in its cell on the main QS only; tiles keep their logical index', () => {
   const b = site();
   const cells = id => [...b.elements.get(id).innerHTML.matchAll(/class="tile[^"]*" data-i="(\d)"/g)].map(m => +m[1]);
   assert.deepEqual([...cells('r0'), ...cells('r1')], [0, 1, 2, 3, 4, 7, 6, 5]);
   assert.match(b.elements.get('r1').innerHTML, /data-i="5"><div class="qrsq" id="qr-matrix"[^]*<\/div><\/div>$/, 'QR is the last cell');
-  assert.match(b.elements.get('r1').innerHTML.split('data-i="7"')[1].split('data-i="6"')[0], /WB/);
+  assert.match(b.elements.get('r1').innerHTML.split('data-i="7"')[1].split('data-i="6"')[0], /DESQUEEZE/);
+  assert.doesNotMatch(b.elements.get('r1').innerHTML, />WB</, 'no WB tile any more');
   b.run("S.focus = 1; act('ael');");
   assert.deepEqual([...cells('r0'), ...cells('r1')], [0, 1, 2, 3, 4, 5, 6, 7], 'sub-QS keeps the camera order');
   const c = site();
@@ -608,4 +609,59 @@ test('0.0.5test: every pre-margin code (old corpus) loads its inputs; a common r
   assert.ok(ok > 1400 && moved > 300, `${ok} ${moved}`);     // 1467 of 2511: 1044 codes are in the six old ÷6 cells
   assert.ok(custom > 1000 && custom < 1100, `${custom}`);
   assert.equal(flagged, corpus.length - ok - custom);
+});
+
+test('DESQUEEZE (12-01 web proposal): OFF = raster shape, AUTO = sensor crop shape, CUSTOM via AEL; DNG untouched', () => {
+  const b = browser({client: false});
+  b.run('setDC0(6048, 3402); setRes0(2016, 1134); S.fps = 30;');
+  const key = b.run('qualityKey()');
+  // a 3x6-like recipe: the raster is twice as tall per sensor row as wide (anamorphic V squeeze)
+  b.run(`FPSDATA.cases[${JSON.stringify(key)}] = ${JSON.stringify(cell(key, 6048, 3402, 2016, 1134, 60, [2016, 1124]).case)}; render();`);
+  assert.equal(b.run('S.dsq'), 'off', 'default OFF keeps today\'s camera behaviour');
+  const off = b.value('previewGeometry()');
+  assert.ok(Math.abs(off.w / off.h - 2016 / 1124) < 1e-9);
+  b.run("S.dsq = 'auto'; render();");
+  const auto = b.value('previewGeometry()'), phys = b.run('physAspect()');
+  assert.ok(Math.abs(phys - (2016 * 6048 / 2016) / (1124 * 3402 / 1134)) < 1e-9);
+  assert.ok(Math.abs(auto.w / auto.h - phys) < 1e-9);
+  assert.ok(auto.w <= 1024 + 1e-9 && auto.h <= 682 + 1e-9);
+  // Bei 12-01: the footer lists only OFF and AUTO
+  b.run('S.focus = 7; render();');
+  assert.deepEqual(b.value('DSQ.opts().map(o => o.l)'), ['OFF', 'AUTO']);
+  assert.equal(b.run('DSQ.sel()'), 1);
+  b.run("act('f+');"); assert.equal(b.run('S.dsq'), 'auto', 'stops at the end');
+  // AEL: the sub-QS DESQUEEZE + WIDTH + HEIGHT, focus on DESQUEEZE (as DC / RES), entering changes nothing
+  b.run("act('ael');");
+  assert.equal(b.run('S.sub'), 'dsq'); assert.equal(b.run('layout()[S.focus].t'), 'DESQUEEZE'); assert.equal(b.run('S.dsq'), 'auto');
+  b.run("act('right');"); assert.equal(b.run('layout()[S.focus].t'), 'WIDTH');
+  assert.deepEqual(b.value('layout().filter(Boolean).map(f => f.t)'), ['DESQUEEZE', 'WIDTH', 'HEIGHT']);
+  // whole numbers (Bei 12-01): AUTO's shape 1.794 starts as 16 : 9; front 1, rear 10
+  assert.equal(b.run('layout()[1].v()'), '16'); assert.equal(b.run('layout()[2].v()'), '9');
+  b.run("act('r+');"); assert.equal(b.run('S.dsqW'), 26); assert.equal(b.run('S.dsqH'), 9);
+  b.run("act('f-'); act('f-'); act('f-'); act('f-'); act('f-'); act('r-');"); assert.equal(b.run('S.dsqW'), 11);
+  b.run("act('right'); act('f-'); act('f-'); act('f-'); act('f-');");                 // HEIGHT
+  assert.equal(b.run('S.dsqH'), 5);
+  b.run("act('r-');"); assert.equal(b.run('S.dsqH'), 1, 'stops at 1');
+  b.run("act('f+'); act('f+'); act('f+'); act('f+');");
+  assert.equal(b.run('DSQ.v()'), 'CUSTOM'); assert.equal(b.run('DSQ.sel()'), -1, 'CUSTOM selects nothing below');
+  const cu = b.value('previewGeometry()');
+  assert.ok(Math.abs(cu.w / cu.h - 11 / 5) < 1e-9);
+  b.run("act('menu');");
+  assert.equal(b.run('S.sub'), null); assert.equal(b.run('S.focus'), 7, 'back on the DESQUEEZE tile');
+  assert.equal(b.run('DSQ.s()'), '11:5');
+  b.run("act('f+');"); assert.equal(b.run('S.dsq'), 'auto', 'from CUSTOM the dial goes to AUTO');
+  assert.equal(b.run('DSQ.s()'), '16:9', 'AUTO 1.794 -> 16:9 (within 1 %), no "X" label');
+  b.run("act('f-');"); assert.equal(b.run('S.dsq'), 'off');
+  // labels: a common ratio within 1 %, else a decimal with ":1"
+  assert.equal(b.run('ratioText(3952 / 2624)'), '3:2');      // APS-C 1.506
+  assert.equal(b.run('ratioText(2.39)'), '2.39:1');
+  assert.equal(b.run('ratioText(2.4)'), '2.40:1', 'no odd whole numbers (12:5) in the label');
+  assert.equal(b.run('ratioText(6048 / 3402)'), '16:9');
+  b.run("act('ael'); act('right'); act('f+');");
+  assert.equal(b.run('S.dsqW'), 17); assert.equal(b.run('S.dsqH'), 9, 'from OFF the first step also starts from AUTO');
+  b.run("act('menu');");
+  b.run("S.dsq = 'ratio'; S.dsqW = 1; S.dsqH = 2; render();");      // tall: fits the height
+  assert.equal(b.value('previewGeometry()').h, 682);
+  assert.equal(b.run('qrCode()'), b.run('qrCode()'));
+  assert.deepEqual(b.value('qrFields()'), (b.run("S.dsq = 'off'"), b.value('qrFields()')), 'the recipe code does not carry DESQUEEZE');
 });
