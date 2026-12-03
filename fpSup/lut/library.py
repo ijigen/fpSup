@@ -148,7 +148,8 @@ def resolved(entry):
     custom='matrix1' in author or 'matrix2' in author
     p6k=gamma==P6K_GAMMA                 # 0.1.12test: Film Gen 4 takes 'pocket6k' alone, and no other gamma takes it
     ok=lambda m:m is not None and (m!='custom' or custom) and (m==P6K_MATRIX)==p6k
-    matrix=next((m for m in (um,am) if ok(m)),None) or (None if p6k else 'off')   # no author's: Off (user 11-05); Film Gen 4: unset
+    matrix=next((m for m in (um,am) if ok(m)),None) or (P6K_MATRIX if p6k else 'off')   # no author's: Off (user 11-05);
+                                                 # Film Gen 4: Pocket 6K, its only matrix (0.1.13test, Bei 12-04: filled in)
     selection=Selection(color,gamma) if color is not None and gamma is not None else None
     rng=override.get('input_range',author.get('input_range')) or RANGE_DEFAULT   # 0.1.8test (native lib_unit)
     if rng not in FR.VALUES:raise ValueError('unknown LUT input range')

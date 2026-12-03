@@ -126,10 +126,13 @@ class LibraryRuleTests(unittest.TestCase):
     def test_film_gen_4_takes_pocket_6k_alone(self):
         r = L.resolved(self.entry(dict(input_space=BMD, input_gamma=GEN4, color_matrix='pocket6k')))
         self.assertEqual((r['input_gamma'], r['color_matrix'], r['configured']), (GEN4, 'pocket6k', True))
-        r = L.resolved(self.entry(dict(input_space=BMD, input_gamma=GEN4)))           # no matrix: unset, not Off
-        self.assertEqual((r['color_matrix'], r['configured']), (None, False))
+        # 0.1.13test (Bei 12-04): no matrix, or one Film Gen 4 does not take -> Pocket 6K filled in (was unset)
+        r = L.resolved(self.entry(dict(input_space=BMD, input_gamma=GEN4)))
+        self.assertEqual((r['color_matrix'], r['configured']), ('pocket6k', True))
         r = L.resolved(self.entry(dict(input_space=BMD, input_gamma=GEN4, color_matrix='standard')))
-        self.assertEqual((r['color_matrix'], r['configured']), (None, False))
+        self.assertEqual((r['color_matrix'], r['configured']), ('pocket6k', True))
+        r = L.resolved(self.entry(dict(input_space=BMD, input_gamma=GEN4), dict(color_matrix='off')))
+        self.assertEqual((r['color_matrix'], r['configured']), ('pocket6k', True))
         r = L.resolved(self.entry(dict(input_space=BMD, input_gamma=GEN4), dict(color_matrix='pocket6k')))
         self.assertEqual((r['color_matrix'], r['configured']), ('pocket6k', True))
         # no other gamma takes it: the user's Pocket 6K with Film is passed over (Off: no author line)
@@ -154,7 +157,8 @@ class LibraryRuleTests(unittest.TestCase):
             path.write_bytes(P6K_AUTHOR.replace('# FPSUP_COLOR_MATRIX pocket6k\n', '').encode() + make_cube(2))
             doc = L.refresh(doc)
             flags = struct.unpack_from('<I', L.binary(doc), L.HEADER + 96)[0]
-            self.assertEqual(flags & L.READY, L.SPACE_SET | L.GAMMA_SET)                     # the matrix unset
+            self.assertEqual(flags & L.READY, L.READY)                                       # 0.1.13test: Pocket 6K filled in
+            self.assertEqual(struct.unpack_from('<I', L.binary(doc), L.HEADER + 128)[0], 3)
 
 
 class ConstantTests(unittest.TestCase):
@@ -352,14 +356,21 @@ class NativeImportTests(IN.ImportNativeTests):
     def test_the_author_tags_and_the_cameras_asset(self):
         it = iter(np.random.default_rng(5).uniform(-.25, 1.25, (5 ** 3, 3)))
         files = {'Gen4.cube': P6K_AUTHOR.encode() + IN.cube_text(5, lambda r, g, b: next(it), fmt='{:.9f}'),
-                 'NoMat.cube': P6K_AUTHOR.replace('# FPSUP_COLOR_MATRIX pocket6k\n', '').encode() + IN.cube_text(3)}
+                 'NoMat.cube': P6K_AUTHOR.replace('# FPSUP_COLOR_MATRIX pocket6k\n', '').encode() + IN.cube_text(3),
+                 # each gamma's own: Film does not take the author's pocket6k (-> OFF), Film Gen 4 not his standard (-> Pocket 6K)
+                 'FilmP6K.cube': P6K_AUTHOR.replace('blackmagic-p6k-film-gen4', 'blackmagic-film').encode() + IN.cube_text(3),
+                 'Gen4Std.cube': P6K_AUTHOR.replace('pocket6k', 'standard').encode() + IN.cube_text(3)}
         c = self.cam(files)
         lib = {e['name']: e for e in c.library()}
         g = lib['Gen4.cube']
         self.assertEqual((g['color'], g['gamma'], g['matrix'], g['author'], g['flags'] & L.READY),
                          (2, 1, 3, (L.SPACE_SET | L.GAMMA_SET | L.MATRIX_SET, 2, 8, 3), L.READY))
         n = lib['NoMat.cube']
-        self.assertEqual((n['color'], n['gamma'], n['flags'] & L.READY), (2, 1, L.SPACE_SET | L.GAMMA_SET))   # unset matrix
+        self.assertEqual((n['color'], n['gamma'], n['matrix'], n['flags'] & L.READY), (2, 1, 3, L.READY))   # 0.1.13test: filled in
+        f = lib['FilmP6K.cube']
+        self.assertEqual((f['color'], f['gamma'], f['matrix'], f['author'][3], f['flags'] & L.READY), (2, 0, 1, 3, L.READY))
+        g = lib['Gen4Std.cube']
+        self.assertEqual((g['color'], g['gamma'], g['matrix'], g['author'][3], g['flags'] & L.READY), (2, 1, 3, 0, L.READY))
         c.open_color()
         c.choose('Gen4.cube', 1)
         i = [e['name'] for e in c.library()].index('Gen4.cube')
@@ -379,16 +390,17 @@ class NativeImportTests(IN.ImportNativeTests):
         c.choose('Gamma', 1)
         self.assertEqual(c.find_row('Gamma')[1]['A'], 'Film Gen 4 (Pocket 6K)')
         self.assertEqual((c.vars['LC_MatrixX'][1], c.vars['LC_MatrixM'][1], c.vars['LC_MatrixV'][1]), (2, 0, 0))
-        self.assertEqual(c.find_row('Color matrix')[1]['A'], 'Setup required')
-        self.assertEqual(c.library()[0]['flags'] & L.READY, L.SPACE_SET | L.GAMMA_SET)
+        # 0.1.13test (Bei 12-04): Pocket 6K is filled in at once -- no Setup required (0.1.12test: unset until chosen)
+        self.assertEqual(c.find_row('Color matrix')[1]['A'], 'Pocket 6K')
+        self.assertEqual(c.library()[0]['flags'] & L.READY, L.READY)
         before = getattr(c, 'same_value_choices', 0)
-        c.choose('Color matrix', 0)                    # its one row = the value already there: no event (R4), the notice
+        c.choose('Color matrix', 0)                    # its one row = the value already there: no event (R4); set already
         self.assertEqual(getattr(c, 'same_value_choices', 0), before + 1)
         self.assertEqual(c.find_row('Color matrix')[1]['A'], 'Pocket 6K')
         c.press(70)
         e = c.library()[0]
         self.assertEqual((e['color'], e['gamma'], e['matrix'], e['flags'] & L.READY), (2, 1, 3, L.READY))
-        self.assertEqual(e['user'], (L.SPACE_SET | L.GAMMA_SET | L.MATRIX_SET, 2, 8, 3))
+        self.assertEqual(e['user'][:3], (L.SPACE_SET | L.GAMMA_SET, 2, 8))    # the matrix is the default, not the user's
         rows = c.csv_models['LC_MATRIX_P'].decode('utf-8-sig').split('\r\n')[1:-1]
         self.assertEqual([r.split(',')[1] for r in rows], ['Pocket 6K'])
         # back to Film: Pocket 6K is not Film's -- the matrix lists as before and reads Off (no author line)

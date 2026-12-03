@@ -40,8 +40,9 @@ static void lib_resolve(struct lib_entry *e) {
     if(u&LIB_MATRIX && lib_mat_ok(e,e->user_matrix,p6k))m=e->user_matrix;
     else if(a&LIB_MATRIX && lib_mat_ok(e,e->author_matrix,p6k))m=e->author_matrix;
     else if(a&LIB_MATRIX && e->author_matrix==MAT_CUSTOM && !p6k)m=MAT_N;   /* an author's Custom without its matrices */
-    else m=p6k?MAT_N:MAT_OFF;                           /* the author gave none: Off (user 11-05; library.resolved);
-                                                         * Film Gen 4 without Pocket 6K: unset (Setup required) */
+    else m=p6k?MAT_P6K:MAT_OFF;                         /* the author gave none: Off (user 11-05; library.resolved);
+                                                         * Film Gen 4: Pocket 6K, its only matrix (0.1.13test, Bei 12-04:
+                                                         * filled in, no Setup required) */
     e->matrix=m==MAT_N?MAT_STANDARD:m;
     e->flags=(e->flags&LIB_ENABLED)|(u&LIB_SPACE || a&LIB_SPACE?LIB_SPACE:0u)|(g!=G_NONE?LIB_GAMMA:0u)|(m!=MAT_N?LIB_MATRIX:0u);
 }

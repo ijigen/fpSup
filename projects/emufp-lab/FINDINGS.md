@@ -85,3 +85,11 @@
 - QR：Sensor Lab observer 寫回 shadow 時蓋掉 UIC 剛畫、顏色剛好與 QR 相同的像素（462/462 在白模組上）；R30；修法 Sensor Lab 0.1.2test。
 - 分類：**產品 bug，已修（模擬器）**。情境 `scenarios/subqs_return.json`（舊卡 bei-v114 跑會在 r*-sub-0/1 差 477 px、r*-back／dc-back 差 3499 px）。
 - 相機未驗。細節 projects/qs-container/notes/SUBQS_STOCK_RETURN.md。
+
+## F9 LUT 設定頁：「Gamma 未設定 → 直接選 Film Gen 4 → DOWN」焦點跳到 Color space（2026-12-04，LUT 0.1.12test）
+- 看到兩次：`runs/lut_p6k_matrix-20261204-052119`、`-052319`（matrix_popup.png：焦點在 Color space；從 Gamma 往下 4 格繞回）。兩次旁邊都有 8 個單元測試平行跑（CPU 滿載）。
+- 重跑同一路徑：0.1.12test 卡 **0/13**（閒置 5＋滿載 5＋其他 3；`runs/zz_p6k_orig-20261204-0647..0722`、`zz_p6k_direct-063906`、`-064532`），
+  沒有 SetList 終點修正（R34）的對照版 **0/7**（`zz_p6k_orig-0701..0706`、`zz_p6k_direct-064250/064411`）——每次 DOWN 後 LC_Focus 5111 → 5154（Color matrix）。
+- 同一段時間模擬器的按鍵本身也會錯：MainB1 按一次 LEFT 到了 MainY5（`runs/zz_p6k_orig-20261204-071217`、`lut_p6k_autofill-20261204-072744`；正確是 FT_Y6），開機約一半按鍵全失靈（0.1.11test 也一樣）。
+- 結論：**沒能重現，成因沒量到**。不是 R34（對照版也正常），頁面與核心沒有找到會換焦點的路徑（核心不在這裡貼 LC_Focus）。最可能是模擬器按鍵投遞（多送／重複），未證實。GDB 沒上（沒有可重現的情況可下斷點）。
+- 分類：**未定（傾向模擬器按鍵）**。情境 `scenarios/lut_p6k_autofill.json` 每次都檢查這一步（LC_Focus 5111 → 5154）。相機上沒試。

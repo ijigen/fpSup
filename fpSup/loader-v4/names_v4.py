@@ -116,7 +116,8 @@ SUPS = {
     #   (227 Chinese via MainY5: squeezed text, camera 12-04)
     # LUT 0.1.12test (2026-12-04, Bei): "Pocket 6K" mode, LCD side -- Blackmagic Design gets Gamma "Film Gen 4 (Pocket 6K)"
     # (global 8) whose one Color matrix is "Pocket 6K" (Gen 4 at 5600 K); the digital gain's tables follow the Pocket 6K curve
-    'LUT4': ('LUT', 'LUT', '0.1.12test'),
+    # LUT 0.1.13test (2026-12-04, Bei): Film Gen 4 fills in its one Color matrix, Pocket 6K (no Setup required)
+    'LUT4': ('LUT', 'LUT', '0.1.13test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

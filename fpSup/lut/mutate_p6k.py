@@ -43,8 +43,9 @@ MUTANTS = {
     'c-curve-slot':       ('(gamma>7u?gamma-1u:gamma)*2u*CURVE_N', 'gamma*2u*CURVE_N', MODEL, 'lut4.c'),
     'c-gamma-id':         ('return color==2u?6u+2u*gamma:gamma;', 'return color==2u?6u+gamma:gamma;', MODEL + PAGE, 'lut4.c'),
     # library4.c: the rules
-    'c-p6k-any-matrix':   ('(m==MAT_P6K)==!!p6k;', '((m==MAT_P6K)==!!p6k || 1);', PAGE, 'library4.c'),
-    'c-p6k-default-off':  ('    else m=p6k?MAT_N:MAT_OFF;', '    else m=MAT_OFF;', PAGE, 'library4.c'),
+    'c-p6k-any-matrix':   ('(m==MAT_P6K)==!!p6k;', '((m==MAT_P6K)==!!p6k || 1);', PAGE + IMPORT, 'library4.c'),
+    'c-p6k-default-off':  ('    else m=p6k?MAT_P6K:MAT_OFF;', '    else m=MAT_OFF;', PAGE, 'library4.c'),
+    'c-p6k-default-unset': ('    else m=p6k?MAT_P6K:MAT_OFF;', '    else m=p6k?MAT_N:MAT_OFF;', PAGE + IMPORT, 'library4.c'),
     'c-p6k-not-refused':  ('    if((m==MAT_P6K)!=(want.color==2u && want.gamma==1u && (want.flags&LIB_GAMMA)))return s->last_error=SL_BADARG;   /* 0.1.12test */\n', '', REFUSE, 'library4.c'),
     'c-gamma-8-store':    ('color==2u?6u+2u*gamma:gamma,want.author_gamma', 'color==2u?6u+gamma:gamma,want.author_gamma', PAGE, 'library4.c'),
     # import.c: the author's tags
@@ -56,12 +57,16 @@ MUTANTS = {
     'c-linear-not-made':  ('    imp_linear((i32 *)(void *)(a+header+lin));\n', '', IMPORT, 'import.c'),
     # color_ui.c: the settings page
     'c-no-p6k-variant':   ('mv_int(s,MV_MATRIX_X,p6k?2u:custom);mv_int(s,MV_MATRIX_V,mv);}', 'mv_int(s,MV_MATRIX_X,custom);mv_int(s,MV_MATRIX_V,mv);}', PAGE, 'color_ui.c'),
-    'c-row-not-mapped':   ('return settings_p6k(e)?(row?MAT_N:MAT_P6K):row;', 'return settings_p6k(e)?row:row;', PAGE, 'color_ui.c'),
+    # (0.1.13test: with Pocket 6K filled in, the list's row 0 is the value already there -- no event, and the notice finds
+    #  it set; an unmapped row 0 (Standard) would also be refused by library_set_matrix (c-p6k-not-refused): equivalent now,
+    #  kept as a guard, not run)
+    # 'c-row-not-mapped':   ('return settings_p6k(e)?(row?MAT_N:MAT_P6K):row;', 'return settings_p6k(e)?row:row;', PAGE, 'color_ui.c'),
     'c-gamma-cap':        ('mv_int(s,MV_GAMMA_M,bmd?1u:5u);', 'mv_int(s,MV_GAMMA_M,bmd?0u:5u);', PAGE, 'color_ui.c'),
     # host twins
     'py-remap-off':       ('    fpos = film_positions(film) if film is not None and axis == AXIS_WIDE else None',
                            '    fpos = None', HOST, 'jft.py'),
     'py-ln-term':         ('for n in (17.0, 15.0, 13.0, 11.0, 9.0, 7.0, 5.0, 3.0, 1.0):', 'for n in (17.0, 15.0, 13.0, 11.0, 9.0, 7.0, 5.0, 1.0):', HOST, 'jft.py'),
+    'py-p6k-default':     ("or (P6K_MATRIX if p6k else 'off')", "or (None if p6k else 'off')", HOST, 'library.py'),
     'py-p6k-matrix-ok':   ("ok=lambda m:m is not None and (m!='custom' or custom) and (m==P6K_MATRIX)==p6k",
                            "ok=lambda m:m is not None and (m!='custom' or custom)", HOST, 'library.py'),
     'py-no-third-model':  ("            ('LC_MATRIX_P', rows_csv([P6K_LABEL])),\n", '', HOST, 'settings_y51.py'),
