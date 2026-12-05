@@ -489,6 +489,13 @@ successful later recordings alone.
 
 ## Experimental companion: SpaceFix 0.1.1test
 
+**Power-cycle acceptance, 2026-12-05:** Drew confirms completing the ten-cycle
+boot/power-off test discussed against section 6 of the project build rules.
+Recorded as a user-reported camera pass for the current SpaceFix 0.1.1test
+setup; the agent did not operate or observe the camera. This closes the
+previously undocumented ten-cycle check. The separate older-build/other-card
+transition check has not been explicitly confirmed by this report.
+
 The implementation is a separate Loader v4 module. Keep the existing published
 Lossless 0.3.15test and load `SpaceFix_v0.1.1test.BIN` alongside it. Remove the old
 `SpaceFix_v0.1.0test.BIN`: both versions have the same module ID, so leaving
@@ -555,8 +562,10 @@ also unverified; the core is entered at its declared container entry.
 This is instruction-level testing, not a full Sigma fp simulator. Compression
 hardware output, media I/O, task scheduling and caches are not reproduced.
 Even the native writer's successful return establishes submission, not durable
-storage. Long recordings, thermal behavior, power-switch cycles and actual
-filesystem growth must still be checked on the camera. The complete upstream UI
+storage. Camera evidence now includes an eight-minute take, extended directory
+allocation and Drew's reported ten-cycle power-switch test. Broader recording
+and thermal behavior, automatic near-full stopping and the separate older-card
+transition check remain unverified. The complete upstream UI
 integration test is separately blocked by missing sparse-checkout dependencies;
 the companion introduces no UI changes.
 
