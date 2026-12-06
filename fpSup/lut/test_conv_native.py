@@ -40,13 +40,15 @@ NX = N + NHSV                               # + the 144 HSV samples (conv.c CONV
 NDX, NXW = 3357, 3060                       # jfit.c JF_NDX: the dense extras, the first NXW stock-look weighted
 ND = NX + NDX                               # JFIT v5's dense set (conv.c CONV_ND): the untied refine's samples
 DK = 361                                    # 0.1.7test conv.c CONV_DK: an axis-8 conversion's dark samples (jft.dark_samples)
+G8 = 168                                    # 0.1.15test conv.c CONV_G8: an axis-8 conversion's grey axis / 8, before the greys
+NB8 = N + G8                                # axis 8: the grid, the greys / 8, the greys -- then the dark samples
 # struct conv_work (conv.c), field offsets
-_sizes = [('A', 8 * (NF * NF + NF)), ('xs', 12 * (ND + DK)), ('want', 12 * (ND + DK)), ('w', 4 * (ND + DK)), ('bt', 4 * 3 * 2048),
+_sizes = [('A', 8 * (NF * NF + NF)), ('xs', 12 * (ND + G8 + DK)), ('want', 12 * (ND + G8 + DK)), ('w', 4 * (ND + G8 + DK)), ('bt', 4 * 3 * 2048),
           ('tone', 4 * 3 * 2048), ('chk', 4 * 3 * NCHK), ('chkw', 4 * 3 * NCHK), ('dE', 4 * NCHK), ('m0', 36),
-          ('best', 592), ('jft', JFT_FILE), ('chki', 12 * NCHK), ('gx', 12 * NGREY), ('gw', 12 * NGREY),
-          ('gy', 12 * NGREY), ('hx', 12 * NHSV), ('alt', 592), ('alt2', 592), ('cost', 12), ('amax', 2 * 3 * 2048),
-          ('prod', 592), ('pw', 592), ('ucost', 12), ('untie', 4), ('knee', 4), ('res', 4 * (3 * (N + DK) + 123)), ('res2', 4 * (3 * (N + DK) + 123)),
-          ('u', 4 * 27 * 2048), ('pre', 4 * 5 * (N + DK)), ('J', 0)]
+          ('best', 592), ('jft', JFT_FILE), ('chki', 12 * NCHK), ('gx', 12 * (NGREY + G8)), ('gw', 12 * (NGREY + G8)),
+          ('gy', 12 * (NGREY + G8)), ('hx', 12 * NHSV), ('alt', 592), ('alt2', 592), ('cost', 12), ('amax', 2 * 3 * 2048),
+          ('prod', 592), ('pw', 592), ('ucost', 12), ('untie', 4), ('knee', 4), ('res', 4 * (3 * (NB8 + DK) + 123)), ('res2', 4 * (3 * (NB8 + DK) + 123)),
+          ('u', 4 * 27 * 2048), ('pre', 4 * 5 * (NB8 + DK)), ('J', 0)]
 JP = 20                                     # struct jfit: n, xs, want, w, base_tone, then P[148] (ARM: 4-byte pointers)
 OFF = {}
 _at = 0
@@ -470,6 +472,7 @@ class ConvNativeTests(unittest.TestCase):
         g, f, out = NS.borrows(c)
         self.assertEqual((g - g0, f - f0), (3, 2))                     # asset + samples back already; the work kept
         (q, n), = out.items()
+        print(f'\n  sizeof(struct conv_work) {n} bytes')                   # 0.1.15test 767 936 (0.1.13test 749 824: + 18 112)
         self.assertTrue(c.CONV_WORK[0] < n < c.CONV_WORK[1], n)
         self.assertEqual(NS.dangling(c, self.kept(c)), [])
         c.run_worker()
@@ -899,8 +902,8 @@ if __name__ == '__main__':
 @unittest.skipIf(U.N.T4.Uc is None or not U.N.T3.IMAGE.exists(), 'needs Unicorn and firmware image; skip is unverified')
 class WideConvNativeTests(unittest.TestCase):
     """0.1.6test: the camera's conversion of a cube whose input range reaches past CMAX (W: Gamma 2.4, 0 .. 2) renders
-    every sample at linear = 8 z (the host's jft.convert target) and writes a version-2 file with 8 at +60; an ordinary
-    cube's file stays version 1 / 0 (the bytes as before)."""
+    every sample at linear = 8 z (the host's jft.convert target) and writes a version-4 file (0.1.15test; 0.1.7test: 3,
+    0.1.6test: 2) with 8 at +60; an ordinary cube's file stays version 1 / 0 (the bytes as before)."""
 
     @classmethod
     def setUpClass(cls):
@@ -928,23 +931,27 @@ class WideConvNativeTests(unittest.TestCase):
         # the v1 stage's sample count, from what jf_fit's residuals reached: the area comes filled (NS.BORROW_IN),
         # res holds 3 n + 123 of the v1 stage alone (conv.c: jf_fit's work)
         at, snap = c.conv_area()
-        raw = bytes(c.mu.mem_read(at + OFF['res'], 4 * (3 * (N + DK) + 123))) if snap is None else snap[OFF['res']:OFF['res'] + 4 * (3 * (N + DK) + 123)]
+        nr = 4 * (3 * (NB8 + DK) + 123)
+        raw = bytes(c.mu.mem_read(at + OFF['res'], nr)) if snap is None else snap[OFF['res']:OFF['res'] + nr]
         fill = bytes([NS.BORROW_IN]) * 4
         used = max(k for k in range(len(raw) // 4) if raw[4 * k:4 * k + 4] != fill) + 1
         self.v1_n = (used - 123) // 3
         xs = c.floats('xs', 3 * N).reshape(-1, 3); want = c.floats('want', 3 * N).reshape(-1, 3)
-        if keep is not None:
-            keep['xs'] = c.floats('xs', 3 * (N + DK + NHSV)).reshape(-1, 3); keep['w'] = c.floats('w', N + DK + NHSV)
-            keep['want'] = c.floats('want', 3 * (N + DK)).reshape(-1, 3); keep['n'] = c.w(c.conv_area()[0] + OFF['J'])
+        if keep is not None:                                             # 0.1.15test: the whole set (axis 8: NB8 + DK + ...)
+            nd = NB8 + DK + NHSV + NDX
+            keep['xs'] = c.floats('xs', 3 * nd).reshape(-1, 3); keep['w'] = c.floats('w', nd)
+            keep['want'] = c.floats('want', 3 * nd).reshape(-1, 3); keep['n'] = c.w(c.conv_area()[0] + OFF['J'])
+            keep['m0'] = c.floats('m0', 9).reshape(3, 3); keep['bt'] = c.floats('bt', 3 * 2048).reshape(3, 2048)
         c.notify('LC_Key', 90)
         got = [c.files[p] for p in c.files if p.endswith('.JFT') and p.startswith('\\fpSup\\LUTDATA\\') and len(c.files[p]) > 1000]
         self.assertEqual(len(got), 1)
         return xs, want, got[0]
 
-    def test_a_wide_cube_converts_on_the_axis_of_8_into_a_version_3_file(self):
+    def test_a_wide_cube_converts_on_the_axis_of_8_into_a_version_4_file(self):
         from cube import Cube
         xs, want, data = self.converted('W.cube')
-        self.assertEqual(struct.unpack_from('<I', data, 4)[0], 3)
+        self.assertEqual(struct.unpack_from('<I', data, 4)[0], 4)                 # 0.1.15test (0.1.7test: 3)
+        self.assertEqual(self.jft.VERSION_WIDE, 4)
         self.assertEqual(struct.unpack_from('<I', data, 60)[0], 8)
         self.assertEqual(self.jft.unpack(data)['axis'], 8)
         t = F.make_target(Cube.read(self.cubes['W.cube']), space='rec709', gamma='gamma24', matrix=1)
@@ -968,11 +975,44 @@ class WideConvNativeTests(unittest.TestCase):
         self.converted('W.cube', k)
         d = self.jft.dark_samples()
         self.assertEqual(len(d), DK)
-        self.assertLess(np.abs(k['xs'][N:N + DK] - d).max(), 1e-9)
-        self.assertEqual(k['w'][N], 300.0); self.assertTrue((k['w'][N + 1:N + DK] == 1).all())
-        self.assertEqual(self.v1_n, N + DK)                              # the v1 stage takes them too (not only the later two)
-        self.assertLess(np.abs(k['xs'][N + DK:] - self.jft.hsv_samples()).max(), 1e-6)
+        self.assertLess(np.abs(k['xs'][NB8:NB8 + DK] - d).max(), 1e-9)          # 0.1.15test: after the greys / 8 and the greys
+        self.assertEqual(k['w'][NB8], 300.0); self.assertTrue((k['w'][NB8 + 1:NB8 + DK] == 1).all())
+        self.assertEqual(self.v1_n, NB8 + DK)                            # the v1 stage takes them too (not only the later two)
+        h = self.jft.hsv_samples(); h[::2] /= 8
+        self.assertLess(np.abs(k['xs'][NB8 + DK:NB8 + DK + NHSV] - h).max(), 1e-6)
         t = F.make_target(Cube.read(self.cubes['W.cube']), space='rec709', gamma='gamma24', matrix=1)
-        dE = np.linalg.norm(k['want'][N:] - F.lab709(t(8 * d, 100)), axis=1)
+        dE = np.linalg.norm(k['want'][NB8:NB8 + DK] - F.lab709(t(8 * d, 100)), axis=1)
         self.assertLess(dE.max(), 0.5)
 
+
+    def test_a_wide_cube_takes_the_axis_8_sample_set_as_jft_convert(self):
+        """0.1.15test (Bei 2026-12-07, validation/20261207-axis8-fit remapg3): the camera's whole training set of an axis-8
+        conversion is jft.training_set(.., 8) + jft.dense_set(.., 8) -- (1) lvb's grid (k/10)^3, and lvb's matrix from it,
+        (2) the grey axis / 8 (Q20, weight x 3) before the greys, (3) every other HSV sample / 8, (4) every other dense
+        extra / 8 (Q20); the dark samples after the greys.  Positions exact; targets and weights as the H checks bound them."""
+        from cube import Cube
+        k = {}
+        self.converted('W.cube', k)
+        t0 = F.make_target(Cube.read(self.cubes['W.cube']), space='rec709', gamma='gamma24', matrix=1)
+        target = lambda x, s: t0(8 * np.asarray(x, float), s)
+        xs, want, w, n = self.jft.training_set(target, 100, 8)
+        X, WANT, Wd = self.jft.dense_set(xs, want, w, target, 100, 8)
+        self.assertEqual((n, len(X)), (NB8 + DK, NB8 + DK + NHSV + NDX))
+        got = k['xs']
+        self.assertLess(np.abs(got[:1331] - X[:1331]).max(), 1e-5)                  # (1) the grid: lvb_divq vs float
+        self.assertLess(np.abs(got[1331:] - X[1331:]).max(), 1e-6)                  # (2)-(4) and the dark: the same floats
+        self.assertTrue((got[1331:NB8] == X[1331:NB8]).all())                       # (2) Q20 both sides: exact
+        e = got[n + NHSV:][::2] * (1 << 20)                                         # (4) the even ones / 8, Q20 (the
+        self.assertTrue(np.array_equal(e, np.round(e)))                             # extras themselves: ARM VFP vs host 1e-6)
+        self.assertLess(got[n + NHSV:][::2].max(), 1.0673 / 8 + 1e-6)
+        self.assertGreater(got[n + NHSV:][1::2].max(), 0.5)                         # ... the odd ones not
+        self.assertLess(np.abs(k['w'] - Wd).max(), 0.06)                             # weights (the greys / 8: x 3, so 3 x 0.02)
+        self.assertGreater(k['w'][1331:N].min(), 2.0)                                     # (2) x 3 (each sqrt-weight >= ~0.7)
+        d = np.linalg.norm(k['want'] - WANT, axis=1)
+        self.assertLess(d.mean(), 0.1); self.assertLess(np.percentile(d, 99), 1.0)
+        # (1) lvb's matrix (the v1 start) is the fit on the (k/10)^3 grid: the host's jft.fit_lvb(.., 8), table entries +-3 / 512
+        fit8, fit2 = self.jft.fit_lvb(target, 100, 8), self.jft.fit_lvb(target, 100, 1)
+        cam = np.round(k['m0'] * 512 / 2 ** fit8['shift'])
+        self.assertLessEqual(np.abs(cam - np.asarray(fit8['q'])).max(), 3, (cam.tolist(), np.asarray(fit8['q']).tolist()))
+        print(f"\n  lvb matrix: camera vs host (k/10)^3 {np.abs(cam - np.asarray(fit8['q'])).max():.0f}, vs (k/10)^2 "
+              f"{np.abs(cam - np.asarray(fit2['q'])).max():.0f} (/512)")

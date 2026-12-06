@@ -117,7 +117,10 @@ SUPS = {
     # LUT 0.1.12test (2026-12-04, Bei): "Pocket 6K" mode, LCD side -- Blackmagic Design gets Gamma "Film Gen 4 (Pocket 6K)"
     # (global 8) whose one Color matrix is "Pocket 6K" (Gen 4 at 5600 K); the digital gain's tables follow the Pocket 6K curve
     # LUT 0.1.13test (2026-12-04, Bei): Film Gen 4 fills in its one Color matrix, Pocket 6K (no Setup required)
-    'LUT4': ('LUT', 'LUT', '0.1.13test'),
+    # LUT 0.1.14test: void (12-04 white-balance draft card, projects/lut-sup/cards/20261204-lut0114-wbdraft-void) -- never reuse
+    # LUT 0.1.15test (2026-12-07, Bei): the axis-8 (fp latitude) conversion's samples cover the mid tones (linear 0.01..1;
+    #   validation/20261207-axis8-fit); axis-8 .JFT version 4 (version 3 files are converted again); axis 1 unchanged
+    'LUT4': ('LUT', 'LUT', '0.1.15test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

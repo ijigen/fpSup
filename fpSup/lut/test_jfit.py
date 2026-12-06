@@ -858,19 +858,93 @@ class RangeAxisHostTests(unittest.TestCase):
         d = np.array(jft.DGRID_Q16) / 65536
         self.assertEqual(list(jft.DTHR_Q10), [round(1024 * np.sqrt(d[k] * d[k + 1])) for k in range(9)])
 
-    def test_pack_axis_1_is_todays_header_and_8_is_version_3(self):
+    def test_pack_axis_1_is_todays_header_and_8_is_version_4(self):
         import jft
         hw = dict(shift=0, m2=[512, 0, 0, 512, 0, 0, 512, 0, 0], tone=np.zeros((3, 2048), np.uint16), ycmat=[0] * 7,
                   ceq=[[0] * 24] * 3, ygam=[0] * 18, m1=[512, 0, 0, 512, 0, 0, 512, 0, 0], knee=None)
         key = (b'12345678', 1, 2, 100, 1)
         a, b = jft.pack(key, hw, (1, 2, 3)), jft.pack(key, hw, (1, 2, 3), axis=8)
         self.assertEqual(struct.unpack_from('<I', a, 4)[0], 1); self.assertEqual(struct.unpack_from('<I', a, 60)[0], 0)
-        self.assertEqual(struct.unpack_from('<I', b, 4)[0], 3); self.assertEqual(struct.unpack_from('<I', b, 60)[0], 8)
+        self.assertEqual(struct.unpack_from('<I', b, 4)[0], 4); self.assertEqual(struct.unpack_from('<I', b, 60)[0], 8)   # 0.1.15test (0.1.7test: 3)
         self.assertEqual(a[64:], b[64:])
         self.assertEqual((jft.unpack(a)['axis'], jft.unpack(b)['axis']), (1, 8))
         bad = bytearray(b); struct.pack_into('<I', bad, 60, 4)
         with self.assertRaises(ValueError):
             jft.unpack(bytes(bad))
+
+    # ---- 0.1.15test (Bei 2026-12-07, projects/lut-sup/validation/20261207-axis8-fit/IMPLEMENTATION.md)
+    PIN = [   # jft.convert(iters=1) sha256: axis 1 as 0.1.13test's jft.py made them (checked 12-07 against that file)
+        ('rec709', 'gamma24', 'A', 1, False, '3a402c0265f0f7ed01f0a7ae3fb5f8bebb98d661fae55ba2959490c8a11780dc'),
+        ('srgb', 'gamma26', 'H', 0, False, 'e287598aa4ca0bfd4da8c7c27c47809ea5a8e662d6ecc0c7e877aed105dafbed'),
+        ('srgb', 'gamma26', 'H', 1, False, '0e1917392ca4c5c6bfe677c37966870eec6dbda4414cffaef1c4ec7d3b96463a')]
+    WIDE_0113 = '50dca24e188f90f39283547c906f57dc9b05a6caf44b6d7f99d474fe14097399'   # the axis-8 case, 0.1.13test
+    LOOKS = {'A': lambda r, g, b: (r ** 1.25, 0.1 + 0.85 * g, b ** 0.8),
+             'H': lambda r, g, b: (r * (0.7 + 0.3 * g), g * (0.9 + 0.1 * b) + 0.05 * r * b, b * (0.5 + 0.5 * r))}
+
+    def _convert(self, td, space, gamma, look, matrix, wide):
+        import jft, hashlib
+        from test_lut import make_cube
+        from cinemadng import COLOR_SPACES, COMMON_GAMMAS
+        p = Path(td) / 'a.cube'; fn = self.LOOKS[look]
+        p.write_bytes(b'LUT_3D_INPUT_RANGE 0 2\n' + make_cube(9, fn=lambda r, g, b: fn(r / 2, g / 2, b / 2)) if wide else make_cube(9, fn=fn))
+        data, _ = jft.convert(p, list(COLOR_SPACES).index(space), COMMON_GAMMAS.index(gamma), 100, matrix=matrix, iters=1)
+        return data, hashlib.sha256(data).hexdigest()
+
+    def test_axis_1_conversions_are_0_1_13test_s_bytes_and_axis_8_is_not(self):
+        import jft, tempfile
+        with tempfile.TemporaryDirectory() as td:
+            for space, gamma, look, matrix, wide, sha in self.PIN:
+                data, got = self._convert(td, space, gamma, look, matrix, wide)
+                self.assertEqual((jft.unpack(data)['axis'], got), (1, sha), (space, gamma, matrix))
+            data, got = self._convert(td, 'rec709', 'gamma24', 'A', 1, True)
+            self.assertEqual((jft.unpack(data)['axis'], jft.unpack(data)['version']), (8, 4))
+            self.assertNotEqual(got, self.WIDE_0113)
+
+    def test_fit_lvb_axis_1_is_lut_batch_eval_s_and_the_copy_follows_it(self):
+        import jft, lut_batch_eval as E
+        target = F.make_target(Cube.parse(b'LUT_3D_INPUT_RANGE 0 2\n' + __import__('test_lut').make_cube(5)), space='rec709',
+                               gamma='gamma24', matrix=1)
+        t8 = lambda x, s: target(8 * np.asarray(x, float), s)
+        a, b = E.fit_lvb(t8, 100), jft._fit_lvb_on(t8, 100, E.lvb_samples())    # the copy, on the same grid
+        for k in ('M', 'q', 'tone'):
+            self.assertTrue(np.array_equal(np.asarray(a[k]), np.asarray(b[k])), k)
+        self.assertEqual(a['shift'], b['shift'])
+        self.assertTrue(np.array_equal(jft.lvb_samples(1), E.lvb_samples()))
+        c = jft.fit_lvb(t8, 100, 8)
+        self.assertFalse(np.array_equal(np.asarray(c['M']), np.asarray(a['M'])))
+
+    def test_the_axis_8_training_set(self):
+        """(1) the grid (k/10)^3; (2) the grey axis / 8 (Q20 half up) then as it is, the / 8 copy's weight x 3; (3) every
+        other HSV sample / 8; (4) every other dense extra / 8 (Q20); the dark samples after the greys.  Axis 1 as before."""
+        import jft
+        target0 = F.make_target(Cube.parse(b'LUT_3D_INPUT_RANGE 0 2\n' + __import__('test_lut').make_cube(5)), space='rec709',
+                                gamma='gamma24', matrix=1)
+        t8 = lambda x, s: target0(8 * np.asarray(x, float), s)
+        k = np.stack(np.meshgrid(*[np.arange(11)] * 3, indexing='ij'), -1).reshape(-1, 3)
+        g, h, d = jft.grey_samples(), jft.hsv_samples(), jft.dark_samples()
+        xs1, _w1, w1, n1 = jft.training_set(t8, 100, 1)
+        self.assertEqual(n1, 1331 + 168)
+        self.assertTrue(np.array_equal(xs1, np.r_[(2047 / 1918) * (k / 10.) ** 2, g, h]))
+        xs, want, w, n = jft.training_set(t8, 100, 8)
+        self.assertEqual((n, len(xs)), (1331 + 336 + 361, 1331 + 336 + 361 + 144))
+        self.assertTrue(np.allclose(xs[:1331], (2047 / 1918) * (k / 10.) ** 3, rtol=0, atol=1e-12))          # (1)
+        g8 = xs[1331:1331 + 168]
+        self.assertTrue(np.array_equal(g8 * (1 << 20), np.floor((g * (1 << 20) + 4) / 8)))                 # (2) Q20, half up
+        self.assertTrue(np.array_equal(xs[1331 + 168:1331 + 336], g))
+        self.assertTrue(np.array_equal(xs[1331 + 336:n], d))
+        hs = h.copy(); hs[::2] /= 8
+        self.assertTrue(np.array_equal(xs[n:], hs))                                                        # (3)
+        ws = np.sqrt((1 - 2.5 * F.saturation(t8(xs[:1331 + 336], 0)) / 8) ** 8)
+        self.assertTrue(np.allclose(w[1331:1331 + 168], 3 * ws[1331:1331 + 168]))                          # (2) x 3
+        self.assertTrue(np.allclose(w[:1331], ws[:1331])); self.assertTrue(np.allclose(w[1331 + 168:1331 + 336], ws[1331 + 168:]))
+        self.assertEqual(list(w[1331 + 336:1331 + 338]), [300.0, 1.0]); self.assertTrue((w[n:] == 1).all())
+        xd, nw = jft.dense_samples()
+        X, _W, _ = jft.dense_set(xs, want, w, t8, 100, 8)
+        e = X[len(xs):]
+        self.assertTrue(np.array_equal(e[1::2], xd[1::2]))                                                 # (4)
+        self.assertTrue(np.array_equal(e[::2] * (1 << 20), np.floor((np.round(xd[::2] * (1 << 20)) + 4) / 8)))
+        X1, _W1, _ = jft.dense_set(xs1, _w1, w1, t8, 100)
+        self.assertTrue(np.array_equal(X1[len(xs1):], xd))
 
     def test_dark_samples_only_on_axis_8_and_the_build_carries_them(self):
         import jft, build_sup as P

@@ -469,8 +469,9 @@ static i32 lvb_weight(const i32 *y) {
     return (i32)v;
 }
 
-/* the fit for the loaded entry at its strength: tables and M into the row's set (M: the borrowed samples). */
-static int lvb_fit(struct lut4_state *s, struct lvb_fitmem *M, struct lvb_set *S) {
+/* the fit for the loaded entry at its strength: tables and M into the row's set (M: the borrowed samples).  cube
+ * (0.1.15test, conv.c: an axis-8 conversion's) -- the grid's levels (k/10)^3, not ^2 (jft.lvb_samples(8)). */
+static int lvb_fit(struct lut4_state *s, struct lvb_fitmem *M, struct lvb_set *S, u32 cube) {
     /* the neutral axis, two batches of 1024 (x holds LVB_S * 3 >= 3072 words) */
     for (u32 half = 0; half < 2u; half++) {
         for (u32 i = 0; i < 1024u; i++) {
@@ -483,11 +484,12 @@ static int lvb_fit(struct lut4_state *s, struct lvb_fitmem *M, struct lvb_set *S
     }
     for (u32 c = 0; c < 3; c++) for (u32 i = 1; i < LVB_N; i++)
         if (M->curve[c][i] < M->curve[c][i - 1]) M->curve[c][i] = M->curve[c][i - 1];
-    /* samples: CMAX (k/10)^2 per channel, 11^3 */
+    /* samples: CMAX (k/10)^2 per channel, 11^3 (cube: (k/10)^3) */
     for (u32 j = 0; j < LVB_S; j++) {
         u32 k[3] = {j / 121u, j / 11u % 11u, j % 11u};
         for (u32 c = 0; c < 3; c++)
-            M->x[j][c] = M->y[j][c] = (i32)lvb_divq((i64)2047 * k[c] * k[c] << 20, (i64)LVB_WHITE * 100, 0);
+            M->x[j][c] = M->y[j][c] = cube ? (i32)lvb_divq((i64)2047 * k[c] * k[c] * k[c] << 20, (i64)LVB_WHITE * 1000, 0)
+                                           : (i32)lvb_divq((i64)2047 * k[c] * k[c] << 20, (i64)LVB_WHITE * 100, 0);
     }
     u32 amount = s->amount;
     s->amount = 0;                                      /* the weights: saturation of the stock look */
@@ -989,11 +991,12 @@ static u32 lvb_fnv(const u8 *p, u32 n) { u32 h = 2166136261u; for (u32 i = 0; i 
 static int16_t lvb_s16(const u8 *p) { return (int16_t)(p[0] | p[1] << 8); }
 static u32 lvb_u16(const u8 *p) { return (u32)(p[0] | p[1] << 8); }
 static u32 lvb_u32(const u8 *p) { return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24; }
-/* a .JFT header's version (+4) and axis (+60): 1 / 0 (every axis-1 file) -> 1; 3 / 8 -> 8 (0.1.7test: with the dark
- * samples, conv.c CONV_DK); else 0 -- 2 / 8 (0.1.6test's axis-8 files, without them) is stale: converted again (jft.pack) */
+/* a .JFT header's version (+4) and axis (+60): 1 / 0 (every axis-1 file) -> 1; 4 / 8 -> 8 (0.1.15test: the axis-8
+ * samples of conv.c CONV_G8 ..); else 0 -- 3 / 8 (0.1.7..0.1.13test's, with the dark samples, conv.c CONV_DK) and 2 / 8
+ * (0.1.6test's, without them) are stale: converted again (jft.pack) */
 static u32 lvb_jft_ver(const u8 *b) {
     u32 v = lvb_u32(b + 4), a = lvb_u32(b + 60);
-    return v == 1u && !a ? 1u : v == 3u && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;
+    return v == 1u && !a ? 1u : v == 4u && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;
 }
 
 /* \fpSup\LUTDATA\<sha[:8] hex>.JFT into p (>= 39 bytes); dir_only: just the folder.  The sup's own
@@ -1224,7 +1227,7 @@ static void lvb_refresh_sets(struct lut4_state *s) {
                     lvb_c2x(s, e);
                     s->lvb.fits++;
                     s->lvb.axis = lvb_axis(s);
-                    rc = lvb_fit(s, (struct lvb_fitmem *)(void *)s->b_fit.p, N);
+                    rc = lvb_fit(s, (struct lvb_fitmem *)(void *)s->b_fit.p, N, 0u);   /* the grid as before (0.1.15test) */
                     s->lvb.axis = 1u;
                     if (rc != OK) err = (u32)(0x100 | (rc & 0xFF));
                     else if ((rc = lvb_build(M, N)) != 0) err = (u32)(0x200 | rc);

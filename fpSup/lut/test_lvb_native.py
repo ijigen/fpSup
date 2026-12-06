@@ -1313,12 +1313,15 @@ class TablesNativeTests(unittest.TestCase):
         self.assertFalse((want[0] == self.G).all())
         self.shown(c, s, 0)                                            # T_0 until B says otherwise (no hook: D 1)
 
-    def test_a_0_1_6test_axis_8_file_is_stale(self):
-        """0.1.7test: version 2 (axis 8 without the dark samples) is not read -- the set is fitted; version 3 is"""
-        old = bytearray(self.wide[self.jpath]); struct.pack_into('<I', old, 4, 2)
-        c = self.cam(dict(self.wide, **{self.jpath: bytes(old)})); self.cursor_to_m(c)
-        self.assertEqual((c.lvb()['installed'], c.lvb()['fits']), (1, 1))
-        self.assertEqual(JftNativeTests.lvb_extra(self, c)['jfts'], 0)
+    def test_an_older_axis_8_file_is_stale(self):
+        """0.1.7test: version 2 (axis 8 without the dark samples) is not read -- the set is fitted; 0.1.15test: nor version
+        3 (0.1.7..0.1.13test's sample set); version 4 is"""
+        self.assertEqual(struct.unpack_from('<I', self.wide[self.jpath], 4)[0], 4)
+        for v in (2, 3):
+            old = bytearray(self.wide[self.jpath]); struct.pack_into('<I', old, 4, v)
+            c = self.cam(dict(self.wide, **{self.jpath: bytes(old)})); self.cursor_to_m(c)
+            self.assertEqual((c.lvb()['installed'], c.lvb()['fits']), (1, 1), v)
+            self.assertEqual(JftNativeTests.lvb_extra(self, c)['jfts'], 0, v)
         c = self.cam(self.wide); self.cursor_to_m(c)
         self.assertEqual((c.lvb()['fits'], JftNativeTests.lvb_extra(self, c)['jfts']), (0, 1))
 
