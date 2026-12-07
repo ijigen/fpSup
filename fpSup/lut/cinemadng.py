@@ -50,17 +50,10 @@ GAMMAS = {
     'rec709': GammaChoice('Rec.709', 'bt709'),     # the BT.709 OETF: measured against Resolve 2026-11-24 (color.transfer)
     'srgb': GammaChoice('sRGB', 'srgb'),
     'blackmagic-film': GammaChoice('Blackmagic Design Film', 'bmd-film'),
-    # 0.1.12test (Bei 2026-12-04): the "Pocket 6K" mode -- DaVinci's Pocket 6K Film Gen 4 at D 8 (bmd_p6k.FILM_C[5]),
-    # with the Color matrix "Pocket 6K" (library.MATRICES 'pocket6k': Gen 4 at 5600 K on camera RGB) its only matrix
-    'blackmagic-p6k-film-gen4': GammaChoice('Film Gen 4 (Pocket 6K)', 'p6k-film-gen4'),
 }
 COMMON_GAMMAS = ('adobe-rgb', 'gamma24', 'gamma26', 'linear', 'rec709', 'srgb')
-BLACKMAGIC_GAMMAS = ('blackmagic-film', 'blackmagic-p6k-film-gen4')
+BLACKMAGIC_GAMMAS = ('blackmagic-film',)
 LEGACY_GAMMAS = {'blackmagic-extended-video': 'blackmagic-film'}   # listed until 2026-11-18; never had a model
-# The global Gamma index (LUT.BIN's layers, the asset header, native supported()): 0..5 the common six, 6 Film,
-# 7 the retired Extended Video (read as 6; no curve), 8 Film Gen 4 (Pocket 6K, 0.1.12test).
-GLOBAL_GAMMAS = (*COMMON_GAMMAS, 'blackmagic-film', None, 'blackmagic-p6k-film-gen4')
-P6K_GAMMA = 'blackmagic-p6k-film-gen4'
 EVIDENCE = 'projects/lut-sup/validation/20261016-cdng-menu-01/evidence.json'
 
 
@@ -98,9 +91,6 @@ class Selection:
                     gamma=self.gamma, gamma_label=GAMMAS[self.gamma].label,
                     numerical_reference_available=self.numerical_reference_available,
                     model=('pending; no numerical substitute' if not self.numerical_reference_available
-                           else 'camera RGB -> Pocket 6K Gen 4 matrix at 5600 K (Color matrix "Pocket 6K") / Pocket 6K '
-                                'Film Gen 4 at D 8 (ISO 320), as DaVinci decodes a Pocket 6K DNG (bmd_p6k); no Resolve DRT'
-                                if self.gamma == P6K_GAMMA
                            else 'white-balanced sensor RGB (no colour matrix) / Blackmagic Design Film gen 1, as read '
                                 'from Resolve; no Resolve DRT' if self.color_space == 'blackmagic-design'
                            else 'standard primaries/Bradford/transfer; no Resolve DRT'),

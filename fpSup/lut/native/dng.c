@@ -49,8 +49,6 @@ static u32 dng_choice(struct lut4_state *s, const struct lib_entry **out) {
     const struct lib_entry *e = &s->library->entries[i];
     if (!(e->flags & LIB_MATRIX) || e->matrix >= MAT_N) return LIB_NONE;
     if (e->matrix == MAT_CUSTOM && !(e->author_flags & AUTH_CUSTOM)) return LIB_NONE;
-    if (e->matrix == MAT_P6K) return LIB_NONE;          /* 0.1.12test: Pocket 6K -- the recording's disguise is a later phase
-                                                         * (projects/lut-sup/notes/P6K_DISGUISE_RECORDING_DESIGN.md): stock DNG */
     *out = e;
     return e->matrix;
 }

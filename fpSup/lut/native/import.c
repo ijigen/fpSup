@@ -194,11 +194,9 @@ static void imp_author(struct lut4_state *s,struct lib_entry *e) {
         else if((v=imp_key(buf,i,string(s,73))))
             for(u32 k=0;k<8u;k++){if(imp_is(v,string(s,77u+k))){e->author_color=k;e->author_flags|=LIB_SPACE;}}
         else if((v=imp_key(buf,i,string(s,74))))
-            {for(u32 k=0;k<8u;k++){if(imp_is(v,string(s,85u+k))){e->author_gamma=k==7u?6u:k;e->author_flags|=LIB_GAMMA;}}   /* 7: the retired Extended Video name = Film */
-             if(imp_is(v,string(s,132))){e->author_gamma=8u;e->author_flags|=LIB_GAMMA;}}   /* 0.1.12test: Film Gen 4 (Pocket 6K) */
+            for(u32 k=0;k<8u;k++){if(imp_is(v,string(s,85u+k))){e->author_gamma=k==7u?6u:k;e->author_flags|=LIB_GAMMA;}}   /* 7: the retired Extended Video name = Film */
         else if((v=imp_key(buf,i,string(s,108))))
-            {for(u32 k=0;k<3u;k++){if(imp_is(v,string(s,111u+k)))mode=k;}
-             if(imp_is(v,string(s,133)))mode=MAT_P6K;}                  /* 0.1.12test: pocket6k (string 133, appended) */
+            for(u32 k=0;k<MAT_N;k++){if(imp_is(v,string(s,111u+k)))mode=k;}
         else if((v=imp_key(buf,i,string(s,109))) || (v=imp_key(buf,i,string(s,110)))) {
             u32 two=buf[i+20u]=='2';const u8 *q=v,*end=buf+got;
             for(u32 k=0;k<9u && !bad;k++){q=imp_skip(q,end);if(!imp_q20(&q,end,16u,&m[two][k]))bad=1;}
@@ -350,7 +348,6 @@ static void imp_fp_ends(u32 g,i32 *lo,i32 *hi) {
     case 2: *lo=37440;*hi=3045951;break;                  /* Gamma 2.6  0.0357059 .. 2.9048457 */
     case 4: *lo=815;*hi=3909029;break;                    /* Rec.709    0.0007769 .. 3.7279403 */
     case 6: *lo=38003;*hi=1247396;break;                  /* BMD Film   0.0362423 .. 1.1896093 (0.1.9test) */
-    case 8: *lo=77285;*hi=1133099;break;                  /* Film Gen 4 0.0737049 .. 1.0806072 (0.1.12test, Pocket 6K c 5) */
     default: *lo=2339;*hi=3454446;break;                  /* 5 sRGB     0.0022304 .. 3.2944162 */
     }
 }
@@ -392,18 +389,6 @@ static int imp_fp_linear(u8 *a,u32 at,u32 cap,u32 n3) {
     return 0;
 }
 
-/* 0.1.12test: the Linear curve (asset slot 3) as build_sup.asset() quantises it -- rint(+-grid * 2^20), the grid
- * (1 << e) (1 + i / 256) / 2^20 for k = 256 e + i, then 128: (256 + i) 2^(e - 8), ties to even below e 8.  Not
- * carried in the import section (import_ui.constants): the eighth curve made the block 56 KB larger. */
-static void imp_linear(i32 *t) {
-    for(u32 k=0;k<CURVE_N;k++) {
-        u32 e=k>>8,n=256u+(k&255u),v;
-        if(k==27u*256u)v=1u<<27;
-        else if(e>=8u)v=n<<(e-8u);
-        else {u32 sh=8u-e,rem=n&((1u<<sh)-1u),half=1u<<(sh-1u);v=n>>sh;if(rem>half || (rem==half && (v&1u)))v++;}
-        t[k]=(i32)v;t[CURVE_N+k]=-(i32)v;
-    }
-}
 /* Build the asset for entry i from its file, into the borrowed asset area (borrow.c). */
 static int imp_asset(struct lut4_state *s,unsigned index) {
     const struct imp_section *c=imp_sec(s);
@@ -411,13 +396,10 @@ static int imp_asset(struct lut4_state *s,unsigned index) {
     if(!c || (e->origin&ORIGIN_GONE))return NO_FILE;
     u8 *a=s->b_asset.p;u32 cap=s->cfg->asset_cap;         /* borrowed by the caller (library_load_index) */
     if(!a)return NO_MEMORY;
-    u32 lin=8u*9u*4u+3u*2u*CURVE_N*4u,one=2u*CURVE_N*4u;   /* 0.1.12test: Linear (slot 3) is not carried: imp_linear */
-    u32 header=256u,body=header+c->const_len+one;
-    if(body>cap || c->const_len<lin)return BAD_ASSET;
+    u32 header=256u,body=header+c->const_len;
+    if(body>cap)return BAD_ASSET;
     for(u32 i=0;i<header;i++)a[i]=0;
-    copy(a+header,(const u8 *)s->block+c->const_off,lin);
-    imp_linear((i32 *)(void *)(a+header+lin));
-    copy(a+header+lin+one,(const u8 *)s->block+c->const_off+lin,c->const_len-lin);
+    copy(a+header,(const u8 *)s->block+c->const_off,c->const_len);
     u8 *io=s->svc->uncached(s->svc,(u8 *)s->block+s->cfg->io_off),*buf=io+4096;
     FW(0xC0365E90u,void (*)(void *,u32))(io,1);
     if(!FW(0xC0365FB0u,u32 (*)(void *,const char *,u32))(io,imp_path(s,e->name),1)){FW(0xC0365ED0u,void (*)(void *,u32))(io,2);return NO_FILE;}

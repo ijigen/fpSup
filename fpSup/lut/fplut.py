@@ -109,7 +109,7 @@ def main(argv=None):
     lib_import.add_argument('library');lib_import.add_argument('cubes',nargs='+')
     lib_import.add_argument('--input-space',choices=list(COLOR_SPACES))
     lib_import.add_argument('--input-gamma',choices=list(GAMMAS))
-    lib_import.add_argument('--color-matrix',choices=('standard','off','custom','pocket6k'),help="the user's choice; the author's line stays")
+    lib_import.add_argument('--color-matrix',choices=('standard','off','custom'),help="the user's choice; the author's line stays")
     lib_list=commands.add_parser('library-list',help='show filenames, enabled items and per-cube input settings')
     lib_list.add_argument('library')
     lib_recover=commands.add_parser('library-recover',help='merge saved camera BIN settings (by file name; older prepared records by content ID) before rebuilding')
@@ -119,7 +119,7 @@ def main(argv=None):
     lib_set.add_argument('library');lib_set.add_argument('lut',help='filename or unambiguous content ID prefix')
     lib_set.add_argument('--input-space',choices=list(COLOR_SPACES))
     lib_set.add_argument('--input-gamma',choices=list(GAMMAS))
-    lib_set.add_argument('--color-matrix',choices=('standard','off','custom','pocket6k'),
+    lib_set.add_argument('--color-matrix',choices=('standard','off','custom'),
                          help="DNG color matrix the LUT expects; the author's value clears the override")
     lib_set.add_argument('--strength',type=int,choices=(0,25,50,75,100))
     lib_set.add_argument('--enabled',choices=('on','off'))
@@ -136,7 +136,7 @@ def main(argv=None):
         sub.add_argument('output')
         sub.add_argument('--input-space', required=True, choices=list(COLOR_SPACES))
         sub.add_argument('--input-gamma', required=True, choices=list(GAMMAS),
-                         help='independent gamma; Blackmagic Design takes blackmagic-film or blackmagic-p6k-film-gen4')
+                         help='independent gamma; Blackmagic Design takes blackmagic-film alone')
         sub.add_argument('--strength', type=float, default=1.)
         sub.add_argument('--exposure', type=float, default=0., help='scene exposure adjustment in EV')
         if command == 'monitor-prepare':

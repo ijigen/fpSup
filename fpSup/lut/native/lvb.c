@@ -316,17 +316,10 @@ static int lvb_c2x_custom(const i32 *cm, i32 *out) {
     }
     return 1;
 }
-/* 0.1.12test (Bei 2026-12-04): Color matrix "Pocket 6K" (Gamma Film Gen 4 only): lvb_xyz @ M5600 (bmd_p6k.gen4_matrix(5600),
- * DaVinci's Gen 4 matrix at 5600 K), Q20 -- color.P6K_C2X_Q20; Blackmagic Design's inverse of lvb_xyz leaves M5600 @ camera RGB.
- * TODO (not this version): the matrix follows the white balance (M(CCT), perd3.py) -- republish here when it changes. */
-static void lvb_c2x_p6k(i32 *m) {
-    m[0] = 541564; m[1] = 164135; m[2] = 290925; m[3] = 155456; m[4] = 826002; m[5] = 67117; m[6] = 150582; m[7] = -558316; m[8] = 1549695;
-}
 /* before a render: the matrix of the entry whose cube was loaded (conv_start, lvb_refresh_sets).  A Custom whose
  * matrix does not invert renders as Standard (library4.c keeps such an entry from being ready at all). */
 static void lvb_c2x(struct lut4_state *s, const struct lib_entry *e) {
-    if (e->color == 2u && e->matrix == MAT_P6K) lvb_c2x_p6k(s->lvb.c2x);   /* 0.1.12test: Film Gen 4's one matrix */
-    else if (e->color == 2u) lvb_c2x_std(s->lvb.c2x);  /* Blackmagic Design: Resolve takes the sensor RGB with no colour
+    if (e->color == 2u) lvb_c2x_std(s->lvb.c2x);       /* Blackmagic Design: Resolve takes the sensor RGB with no colour
                                                         * matrix, whatever the DNG's; that gamut is this matrix's inverse
                                                         * (color.py FP_SENSOR_XYZ), so the two cancel -- only with this one */
     else if (e->matrix == MAT_OFF) lvb_c2x_off(s->lvb.c2x);
@@ -357,7 +350,6 @@ static int lvb_render(struct lut4_state *s, i32 (*buf)[3], u32 count) {
 static u32 lvb_axis(struct lut4_state *s) {
     const struct asset *a = s->asset;
     if (!a) return 1u;
-    if (a->gamma == 8u) return LVB_AXIS_WIDE;            /* 0.1.12test: Film Gen 4 (Pocket 6K) is always axis 8 (jft.axis_of) */
     const i32 *r = a->n1 ? a->range1 : a->range3;
     i32 hi = r[3];
     if (r[4] > hi) hi = r[4];
@@ -529,133 +521,20 @@ static u32 lvb_dq16(u32 k) {
     case 5: return 209715u; case 6: return 262144u; case 7: return 327680u; case 8: return 419430u; default: return 524288u;
     }
 }
-/* 0.1.12test (Bei 2026-12-04): the Film remap of a Film Gen 4 (Pocket 6K) set -- jft.film_positions, the same double
- * operations in the same order (no libm: lvb_ln / lvb_exp = jft.film_ln / film_exp).  Table k (D_k, k < 9) shows the
- * Pocket 6K curve of D_k, c = k - 4: T_k(i) = G(phi_k(i D_k / 8)), phi_k(j) = s F5^-1(F_c(j / s)), s = WHITE kappa / 8,
- * kappa = <m2 / 512, M5600> / <M5600, M5600> (bmd_p6k.FILM_C, validation/20261204-p6k-gen4 perd2.py). */
-/* constants from their bits (import.c imp_d): a double literal's 8-byte pool would need .text 8-aligned (elf_text
- * refuses).  The values are Python's doubles (jft.film_ln / film_exp / FILM_C): LN2, 1/ln 2, sqrt 2, bmd_p6k.Y0,
- * 1/19 .. 1/3 (ln's series), 1/13! .. 1/3! (exp's), 2^-19, 2^16, 2048. */
-struct lvb_fk { double ln2, invln2, sqrt2, y0, inv[9], fact[11], two19, q16, k2048, white, top; };
-static void lvb_fk_init(struct lvb_fk *K) {
-    K->ln2 = imp_d(0x3FE62E42u,0xFEFA39EFu); K->invln2 = imp_d(0x3FF71547u,0x652B82FEu); K->sqrt2 = imp_d(0x3FF6A09Eu,0x667F3BCDu);
-    K->y0 = imp_d(0x3FB2AAB0u,0x42528AE7u);
-    K->inv[0] = imp_d(0x3FAAF286u,0xBCA1AF28u);   /* 1/19 */
-    K->inv[1] = imp_d(0x3FAE1E1Eu,0x1E1E1E1Eu);   /* 1/17 */
-    K->inv[2] = imp_d(0x3FB11111u,0x11111111u);   /* 1/15 */
-    K->inv[3] = imp_d(0x3FB3B13Bu,0x13B13B14u);   /* 1/13 */
-    K->inv[4] = imp_d(0x3FB745D1u,0x745D1746u);   /* 1/11 */
-    K->inv[5] = imp_d(0x3FBC71C7u,0x1C71C71Cu);   /* 1/9 */
-    K->inv[6] = imp_d(0x3FC24924u,0x92492492u);   /* 1/7 */
-    K->inv[7] = imp_d(0x3FC99999u,0x9999999Au);   /* 1/5 */
-    K->inv[8] = imp_d(0x3FD55555u,0x55555555u);   /* 1/3 */
-    K->fact[0] = imp_d(0x3DE61246u,0x13A86D09u);   /* 1/6227020800 */
-    K->fact[1] = imp_d(0x3E21EED8u,0xEFF8D898u);   /* 1/479001600 */
-    K->fact[2] = imp_d(0x3E5AE645u,0x67F544E4u);   /* 1/39916800 */
-    K->fact[3] = imp_d(0x3E927E4Fu,0xB7789F5Cu);   /* 1/3628800 */
-    K->fact[4] = imp_d(0x3EC71DE3u,0xA556C734u);   /* 1/362880 */
-    K->fact[5] = imp_d(0x3EFA01A0u,0x1A01A01Au);   /* 1/40320 */
-    K->fact[6] = imp_d(0x3F2A01A0u,0x1A01A01Au);   /* 1/5040 */
-    K->fact[7] = imp_d(0x3F56C16Cu,0x16C16C17u);   /* 1/720 */
-    K->fact[8] = imp_d(0x3F811111u,0x11111111u);   /* 1/120 */
-    K->fact[9] = imp_d(0x3FA55555u,0x55555555u);   /* 1/24 */
-    K->fact[10] = imp_d(0x3FC55555u,0x55555555u);   /* 1/6 */
-    K->two19 = imp_d(0x3EC00000u,0x00000000u); K->q16 = imp_d(0x40F00000u,0x00000000u); K->k2048 = imp_d(0x40A00000u,0x00000000u); K->white = imp_d(0x409DF800u,0x00000000u); K->top = imp_d(0x419FFC00u,0x00000000u);
-}
-static double lvb_ln(const struct lvb_fk *K, double x) {   /* jft.film_ln: x > 0 normal */
-    union { double d; u64 u; } v; v.d = x;
-    i32 e = (i32)((v.u >> 52) & 0x7FFu) - 1023;
-    v.u = (v.u & 0x000FFFFFFFFFFFFFull) | 0x3FF0000000000000ull;    /* m in [1, 2) */
-    double m = v.d;
-    if (m > K->sqrt2) { m = m * 0.5; e = e + 1; }
-    double t = (m - 1.0) / (m + 1.0), t2 = t * t, p = K->inv[0];
-    for (u32 n = 1; n < 9u; n++) p = p * t2 + K->inv[n];
-    p = p * t2 + 1.0;
-    return (double)e * K->ln2 + (2.0 * t) * p;
-}
-static double lvb_exp(const struct lvb_fk *K, double y) {  /* jft.film_exp */
-    i32 n = (i32)(y * K->invln2 + (y >= 0 ? 0.5 : -0.5));
-    double r = y - (double)n * K->ln2, p = K->fact[0];
-    for (u32 k = 1; k < 11u; k++) p = p * r + K->fact[k];
-    p = p * r + 0.5; p = p * r + 1.0; p = p * r + 1.0;
-    union { double d; u64 u; } v; v.u = (u64)(u32)(n + 1023) << 52;   /* 2^n, |n| small: exact */
-    return p * v.d;
-}
-/* bmd_p6k.FILM_C[c], c = -4 .. 5: A, B, C, x_toe */
-static void lvb_film_c(i32 c, double *a, double *b, double *cc, double *xt) {
-    switch (c) {
-    case -4: *a = imp_d(0x3FCC23F2u,0x4D8FD5CBu); *b = imp_d(0x3FAD98E1u,0x0CF5B1C8u);
-        *cc = imp_d(0x3FE65D48u,0x45132F88u); *xt = imp_d(0x3F7475A3u,0x1A4BDBA1u); break;   /* 0.219847 0.057807 0.698887 0.004995 */
-    case -3: *a = imp_d(0x3FCB2E83u,0xA109D063u); *b = imp_d(0x3FABB667u,0x2FBA01EFu);
-        *cc = imp_d(0x3FE6204Fu,0x2AE07E5Au); *xt = imp_d(0x3F73C361u,0x13404EA5u); break;   /* 0.212357 0.054126 0.691444 0.004825 */
-    case -2: *a = imp_d(0x3FCA4180u,0xD3CFF64Du); *b = imp_d(0x3FA9E9AFu,0x5BA2BE06u);
-        *cc = imp_d(0x3FE5E3AEu,0x2541D8E8u); *xt = imp_d(0x3F74727Du,0xCBDDB984u); break;   /* 0.205124 0.050611 0.684043 0.004992 */
-    case -1: *a = imp_d(0x3FC95C8Du,0x9F9053A0u); *b = imp_d(0x3FA83211u,0xCB039EF1u);
-        *cc = imp_d(0x3FE5A77Eu,0x5EAAB042u); *xt = imp_d(0x3F74738Au,0x3B57C4E3u); break;   /* 0.198137 0.047257 0.676696 0.004993 */
-    case 0: *a = imp_d(0x3FC87F66u,0xE86C6584u); *b = imp_d(0x3FA68F08u,0x461F9F02u);
-        *cc = imp_d(0x3FE56BC8u,0x3A96D4C3u); *xt = imp_d(0x3F75F88Fu,0xC9363F57u); break;   /* 0.191388 0.04406 0.669407 0.005364 */
-    case 1: *a = imp_d(0x3FC7A9C1u,0x2F09D8C7u); *b = imp_d(0x3FA4FF86u,0x5D7CB2D9u);
-        *cc = imp_d(0x3FE530A2u,0xCA9AC365u); *xt = imp_d(0x3F7476AFu,0x89C5E6FFu); break;   /* 0.184868 0.041012 0.662187 0.004996 */
-    case 2: *a = imp_d(0x3FC6DB61u,0xBB05FAECu); *b = imp_d(0x3FA3838Cu,0x111ADA77u);
-        *cc = imp_d(0x3FE4F614u,0x5953586Du); *xt = imp_d(0x3F7478C8u,0x68B9FDBDu); break;   /* 0.17857 0.038113 0.655039 0.004998 */
-    case 3: *a = imp_d(0x3FC6141Eu,0x9AF5BA2Cu); *b = imp_d(0x3FA21A93u,0x293D102Cu);
-        *cc = imp_d(0x3FE4BC29u,0x7BFA4C62u); *xt = imp_d(0x3F75A5B9u,0x628CBD12u); break;   /* 0.172489 0.035359 0.647969 0.005285 */
-    case 4: *a = imp_d(0x3FC5538Au,0xC18F81E9u); *b = imp_d(0x3FA0C34Cu,0x1A8AC5C1u);
-        *cc = imp_d(0x3FE482F2u,0xF9873FFBu); *xt = imp_d(0x3F74CFD0u,0x8D4BAD7Du); break;   /* 0.166612 0.03274 0.640985 0.005081 */
-    default: *a = imp_d(0x3FC49995u,0x67DBB16Cu); *b = imp_d(0x3F9EFBF4u,0x01C4FC1Eu);
-        *cc = imp_d(0x3FE44A79u,0x35760392u); *xt = imp_d(0x3F72D773u,0x18FC5048u); break;   /* 0.160937 0.030258 0.634091 0.0046 */
-    }
-}
-/* M5600 (Q20, table order R(R,G,B) G(G,R,B) B(B,R,G)) -- jft.P6K_M5600_Q20 */
-static i32 lvb_p6k_m(u32 k) {
-    switch (k) {
-    case 0: return 997167;  case 1: return 163957;  case 2: return -112548; case 3: return 1109555; case 4: return -102471;
-    case 5: return 41493;   case 6: return 1208344; case 7: return 37644;   default: return -197412;
-    }
-}
-/* a Film Gen 4 set (its key: Blackmagic Design, the list's Gamma 1 = global 8) */
-static int lvb_is_film(const struct lvb_set *S) { return S->keyed && S->key[3] == 2u && S->key[4] == 1u; }
-struct lvb_film { struct lvb_fk K; double s, a, b, c, xt, yt, a5, b5, c5, x5, t5; u32 d; };   /* table k's curve, c 5's */
-static void lvb_film_k(struct lvb_film *F, u32 k) {                                          /* (jft.film_params) */
-    lvb_film_c((i32)k - 4, &F->a, &F->b, &F->c, &F->xt); lvb_film_c(5, &F->a5, &F->b5, &F->c5, &F->x5);
-    F->yt = F->a * lvb_ln(&F->K, F->xt + F->b) + F->c; F->t5 = F->a5 * lvb_ln(&F->K, F->x5 + F->b5) + F->c5; F->d = lvb_dq16(k);
-}
-/* table k's Q16 position into G for index i (k < 9; jft.film_positions) */
-static u32 lvb_film_pos(const struct lvb_film *F, u32 i) {
-    const struct lvb_fk *K = &F->K;
-    double j = (double)(i * F->d) * K->two19, lin = j / F->s;
-    double y = lin < F->xt ? K->y0 + (F->yt - K->y0) * (lin / F->xt) : F->a * lvb_ln(K, lin + F->b) + F->c;
-    double lin5 = y < F->t5 ? F->x5 * ((y - K->y0) / (F->t5 - K->y0)) : lvb_exp(K, (y - F->c5) / F->a5) - F->b5;
-    double q = (lin5 * F->s) * K->q16 + 0.5;
-    return q >= K->top ? (LVB_N - 1u) << 16 : q < 0.5 ? 0u : (u32)q;
-}
 /* 0.1.6test: the set's ten tables from G (S->tone), jft.range_tables exactly; gs.tab, cur 0, slots (the caller points them) */
 static void lvb_tables(struct lvb_set *S) {
     u16 *dt = (u16 *)(void *)(S + 1);                    /* the nine after the struct (borrowed with it: gs.ntab 10) */
     u32 wide = S->axis == LVB_AXIS_WIDE, kg = wide ? LVB_NTAB - 1u : 0u;
-    struct lvb_film F; F.s = -1.0;                       /* 0.1.12test: s > 0 = the Film remap (lvb_film_pos) */
-    if (wide && lvb_is_film(S)) {
-        lvb_fk_init(&F.K);
-        double num = imp_d(0u, 0u), den = num;            /* (no 8-byte literals: imp_d) */
-        for (u32 k = 0; k < 9u; k++) {
-            volatile i32 mi = lvb_p6k_m(k);
-            double m = (double)mi;
-            num = num + (double)S->mat[k] * m; den = den + m * m;
-        }
-        double kappa = (num * F.K.k2048) / den;
-        if (kappa > 0.0) F.s = (F.K.white * kappa) / 8.0;   /* kappa <= 0 (never from a fit): the stretch */
-    }
     S->gs.cur = 0; S->gs.slots = (u32)(uintptr_t)lvb_slots(S);
     for (u32 k = 0; k < LVB_NTAB; k++) {
         u16 *T = S->gs.ntab < LVB_NTAB || k == kg ? &S->tone[0][0] : dt + (k < kg ? k : k - 1u) * 3u * LVB_N;
         S->gs.tab[k] = (u32)(uintptr_t)T;
         if (T == &S->tone[0][0]) continue;
         u32 d = lvb_dq16(k);
-        if (F.s > 0.0) lvb_film_k(&F, k);
-        for (u32 i = 0; i < LVB_N; i++) {
-            u64 pos = F.s > 0.0 ? (u64)lvb_film_pos(&F, i) : ((u64)i * d) >> (wide ? 3 : 0);
-            for (u32 c = 0; c < 3u; c++) {
-                const u16 *g = S->tone[c];
+        for (u32 c = 0; c < 3u; c++) {
+            const u16 *g = S->tone[c];
+            for (u32 i = 0; i < LVB_N; i++) {
+                u64 pos = ((u64)i * d) >> (wide ? 3 : 0);
                 u32 idx = (u32)(pos >> 16), f = (u32)(pos & 0xFFFFu);
                 i32 v;
                 if (idx >= LVB_N - 1u) v = g[LVB_N - 1u];

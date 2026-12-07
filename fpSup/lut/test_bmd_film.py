@@ -103,8 +103,7 @@ class SensorGamutTests(unittest.TestCase):
         body = text[text.index('static void lvb_c2x_std('):]              # the Standard matrix (2026-11-24: one of three)
         m = [int(v) for v in re.findall(r'm\[\d\] = (-?\d+);', body)[:9]]
         self.assertEqual(tuple(tuple(m[3 * r:3 * r + 3]) for r in range(3)), C.FP_SENSOR_XYZ_Q20)
-        self.assertIn('else if (e->color == 2u) lvb_c2x_std(s->lvb.c2x);', text)   # Blackmagic Design renders with it, whatever the
-                                                                                   # Color matrix (but Pocket 6K: test_p6k_mode)
+        self.assertIn('if (e->color == 2u) lvb_c2x_std(s->lvb.c2x);', text)   # Blackmagic Design renders with it, whatever the Color matrix
         np.testing.assert_array_equal(C.to_xyz_matrix('fp-sensor'), np.array(C.FP_SENSOR_XYZ_Q20) / 2. ** 20)
         np.testing.assert_allclose(C.from_xyz_matrix('fp-sensor') @ C.FP_SENSOR_XYZ, np.eye(3), atol=1e-14)
         # as the asset holds it (Q20): camera RGB -> XYZ -> Blackmagic within 1.5e-6 of the identity
@@ -122,7 +121,7 @@ class SensorGamutTests(unittest.TestCase):
 
 class MenuAndAssetTests(unittest.TestCase):
     def test_film_is_the_one_blackmagic_gamma_and_extended_video_is_gone(self):
-        self.assertEqual(BLACKMAGIC_GAMMAS[0], FILM)             # (and Film Gen 4 since 0.1.12test: test_p6k_mode)
+        self.assertEqual(BLACKMAGIC_GAMMAS, (FILM,))
         self.assertNotIn('blackmagic-extended-video', GAMMAS)
         self.assertEqual(LEGACY_GAMMAS, {'blackmagic-extended-video': FILM})
         self.assertTrue(Selection(BMD, FILM).numerical_reference_available)
@@ -130,22 +129,22 @@ class MenuAndAssetTests(unittest.TestCase):
         for color in COLOR_SPACES:
             for gamma in GAMMAS:
                 with self.subTest(color=color, gamma=gamma):
-                    if (color == BMD) == (gamma in BLACKMAGIC_GAMMAS):
+                    if (color == BMD) == (gamma == FILM):
                         Selection(color, gamma)
                     else:
                         self.assertRaises(ValueError, Selection, color, gamma)
         menu = catalogue()
         self.assertEqual(menu['pending_models'], ['Resolve CinemaDNG Rec.709 gamma'])
-        self.assertEqual([g['id'] for g in menu['blackmagic_gammas']], list(BLACKMAGIC_GAMMAS))
+        self.assertEqual([g['id'] for g in menu['blackmagic_gammas']], [FILM])
         words = P.strings()
-        self.assertEqual(len(words), 135)                                  # native/lut4.c sup_entry: the indices stay (0.1.12test: + 4)
+        self.assertEqual(len(words), 131)                                  # native/lut4.c sup_entry: the indices stay
         self.assertEqual((words[20], words[21], words[91], words[92]),
                          ('Blackmagic Design Film', '', FILM, 'blackmagic-extended-video'))
 
     def test_the_asset_has_a_seventh_curve_and_the_other_models_are_the_bytes_they_were(self):
         a = P.asset(P.identity())
         curves = P.HEADER + 8 * 9 * 4
-        self.assertEqual((P.CURVES, struct.unpack_from('<I', a, 44)[0]), (8, curves + 8 * 2 * P.CURVE_N * 4))   # 8: Film Gen 4 (0.1.12test)
+        self.assertEqual((P.CURVES, struct.unpack_from('<I', a, 44)[0]), (7, curves + 7 * 2 * P.CURVE_N * 4))
         # 0.1.1test's asset (six curves), the same cube: sha-256 of its seven matrices other than Blackmagic's and
         # of its six curves -- taken from that version's build_sup.asset() before this change
         matrices = b''.join(a[P.HEADER + 36 * i:P.HEADER + 36 * (i + 1)] for i in range(8) if i != 2)
@@ -203,13 +202,13 @@ class NativeModelTests(unittest.TestCase):
         base = P.asset(P.identity())
         for color in range(9):
             for gamma in range(9):
-                want = color < 8 and (gamma in (6, 8) if color == 2 else gamma < 6)   # 8: Film Gen 4 (0.1.12test)
+                want = color < 8 and (gamma == 6 if color == 2 else gamma < 6)
                 with self.subTest(color=color, gamma=gamma):
                     c = self.cam(forged(base, color, gamma))
                     self.assertEqual(c.status()['asset'], 0 if want else -11)
                     if want:                                   # the running gamma: within the colour's own list
                         self.assertEqual((c.status()['color'], c.status()['gamma'], c.status()['model']),
-                                         (color, (gamma - 6) // 2 if color == 2 else gamma, 0))
+                                         (color, 0 if color == 2 else gamma, 0))
         c = self.cam(base)                                     # an asset right but for its last byte: refused (the check checks)
         self.assertEqual(self.cam(base[:-1] + bytes([base[-1] ^ 1])).status()['asset'], -11)
         self.assertEqual(c.status()['asset'], 0)
@@ -218,7 +217,7 @@ class NativeModelTests(unittest.TestCase):
         c = self.cam(P.asset(P.identity()))
         self.assertEqual(c.invoke(3, 2, 0), 0)
         self.assertEqual((c.status()['color'], c.status()['gamma'], c.status()['model']), (2, 0, 0))
-        self.assertEqual(c.invoke(3, 2, 2), -3)                # there is no third Blackmagic Gamma (the second, Film Gen 4: 0.1.12test)
+        self.assertEqual(c.invoke(3, 2, 1), -3)                # there is no second Blackmagic Gamma
         for color in range(8):
             if color != 2:
                 self.assertEqual(c.invoke(3, color, 6), -3)    # ... and Film is no other colour's
@@ -278,12 +277,12 @@ class NativeImportTests(IN.ImportNativeTests):
     def test_the_settings_page_lists_film_alone(self):
         c = self.cam({'Plain.cube': IN.cube_text(2)})
         c.open_color(); c.edit('Plain.cube'); c.choose('Color space', 2)
-        self.assertEqual((c.vars['LC_GammaX'][1], c.vars['LC_GammaM'][1]), (1, 1))   # Film, Film Gen 4 (0.1.12test)
+        self.assertEqual((c.vars['LC_GammaX'][1], c.vars['LC_GammaM'][1]), (1, 0))
         self.assertEqual(c.find_row('Gamma')[1]['A'], 'Setup required')       # as before: the Gamma is the user's to pick
         c.choose('Gamma', 0)
         self.assertEqual(c.find_row('Gamma')[1]['A'], 'Blackmagic Design Film')
         rows = c.csv_models['LC_GAMMA_BMD'].decode('utf-8-sig').split('\r\n')[1:-1]
-        self.assertEqual([r.split(',')[1] for r in rows], ['Blackmagic Design Film', 'Film Gen 4 (Pocket 6K)'])
+        self.assertEqual([r.split(',')[1] for r in rows], ['Blackmagic Design Film'])
         c.press(70)
         e = c.library()[0]
         self.assertEqual((e['color'], e['gamma'], e['user'][:3]), (2, 0, (L.SPACE_SET | L.GAMMA_SET, 2, 6)))

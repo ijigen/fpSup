@@ -143,22 +143,14 @@ def atlas_blob(at=None):
     return bytes(out)
 
 
-LINEAR_SLOT = 3                          # build_sup.ASSET_GAMMAS: 'linear' -- not carried (0.1.12test, below)
-
-
 def constants():
-    """build_sup.asset()'s cube-independent payload: matrices, then curves -- less the Linear curve (slot 3), which
-    native/import.c imp_linear writes itself (0.1.12test: the eighth curve, Film Gen 4, made the resident block 56 KB
-    larger and EmuFP's boot stopped before LOAD.LOG; Linear is the grid itself, so it costs no data)."""
+    """build_sup.asset()'s cube-independent payload: matrices, then curves."""
     import build_sup as B
     from cube import Cube
     one = Cube.parse(b'LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n')
     a = B.asset(one)
     three_off = struct.unpack_from('<I', a, 44)[0]
-    assert B.ASSET_GAMMAS[LINEAR_SLOT] == 'linear'
-    one_curve = 2 * B.CURVE_N * 4
-    lin = B.HEADER + 8 * 9 * 4 + LINEAR_SLOT * one_curve
-    return a[B.HEADER:lin] + a[lin + one_curve:three_off]
+    return a[B.HEADER:three_off]
 
 
 ICON_SLOT = (ICON_BYTES + 4 + 7) & ~7      # native/import.c imp_icon_slot: {u32 length, XCI}

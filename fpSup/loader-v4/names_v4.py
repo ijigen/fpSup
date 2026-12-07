@@ -122,7 +122,9 @@ SUPS = {
     #   validation/20261207-axis8-fit); axis-8 .JFT version 4 (version 3 files are converted again); axis 1 unchanged
     # LUT 0.1.16test (2026-12-07, Bei): the match % and the conversion's chart score shadows, mid tones and highlights
     #   (the ColorChecker at linear -5 -4 / -1 0 +1 / +2 +3 EV, the mean of the band means; validation/20261207-score-bands)
-    'LUT4': ('LUT', 'LUT', '0.1.16test'),
+    # LUT 0.1.17test (2026-12-07, Bei "Gen4必須拿掉"): Film Gen 4 (Pocket 6K) gamma and the Pocket 6K matrix removed
+    #   (0.1.12/0.1.13test reverted); a record saved with them reads as unset; 0.1.14..0.1.16test kept
+    'LUT4': ('LUT', 'LUT', '0.1.17test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

@@ -25,24 +25,17 @@ static int library_same(const void *a,const void *b,u32 n) {
 }
 /* The effective values from the two layers (library.resolved). */
 static int lib_fits(u32 color,u32 g) { return (color==2u)==(g>=6u); }
-/* 0.1.12test: Film Gen 4 (global 8) takes MAT_P6K alone, and no other gamma takes it (library.resolved) */
-static int lib_mat_ok(const struct lib_entry *e,u32 m,u32 p6k) {
-    return m<MAT_N && (m!=MAT_CUSTOM || e->author_flags&AUTH_CUSTOM) && (m==MAT_P6K)==!!p6k;
-}
 static void lib_resolve(struct lib_entry *e) {
     u32 a=e->author_flags,u=e->user_flags;
     u32 ug=u&LIB_GAMMA?e->user_gamma:G_NONE,ag=a&LIB_GAMMA?e->author_gamma:G_NONE;
     u32 first=ug!=G_NONE?ug:ag;
     e->color=u&LIB_SPACE?e->user_color:a&LIB_SPACE?e->author_color:first!=G_NONE && first>=6u?2u:6u;
     u32 g=ug!=G_NONE && lib_fits(e->color,ug)?ug:ag!=G_NONE && lib_fits(e->color,ag)?ag:G_NONE;
-    e->gamma=g==G_NONE?0u:g>=6u?(g==8u?1u:0u):g;          /* within the colour's list: Blackmagic 0 Film, 1 Film Gen 4 */
-    u32 m=MAT_N,p6k=g==8u;
-    if(u&LIB_MATRIX && lib_mat_ok(e,e->user_matrix,p6k))m=e->user_matrix;
-    else if(a&LIB_MATRIX && lib_mat_ok(e,e->author_matrix,p6k))m=e->author_matrix;
-    else if(a&LIB_MATRIX && e->author_matrix==MAT_CUSTOM && !p6k)m=MAT_N;   /* an author's Custom without its matrices */
-    else m=p6k?MAT_P6K:MAT_OFF;                         /* the author gave none: Off (user 11-05; library.resolved);
-                                                         * Film Gen 4: Pocket 6K, its only matrix (0.1.13test, Bei 12-04:
-                                                         * filled in, no Setup required) */
+    e->gamma=g==G_NONE?0u:g>=6u?g-6u:g;
+    u32 m=MAT_N;
+    if(u&LIB_MATRIX && (e->user_matrix!=MAT_CUSTOM || a&AUTH_CUSTOM))m=e->user_matrix;
+    else if(a&LIB_MATRIX)m=e->author_matrix==MAT_CUSTOM && !(a&AUTH_CUSTOM)?MAT_N:e->author_matrix;
+    else m=MAT_OFF;                                     /* the author gave none: Off (user 11-05; library.resolved) */
     e->matrix=m==MAT_N?MAT_STANDARD:m;
     e->flags=(e->flags&LIB_ENABLED)|(u&LIB_SPACE || a&LIB_SPACE?LIB_SPACE:0u)|(g!=G_NONE?LIB_GAMMA:0u)|(m!=MAT_N?LIB_MATRIX:0u);
 }
@@ -197,13 +190,13 @@ static int library_apply(struct lut4_state *s,u32 index,const struct lib_entry *
     choices(s);refresh(s);return s->last_error=OK;
 }
 static int library_update(struct lut4_state *s,u32 index,u32 color,u32 gamma,u32 amount,u32 flags) {
-    if(!s->library || index>=s->library->h.count || color>=8u || gamma>=(color==2?2u:6u) ||
+    if(!s->library || index>=s->library->h.count || color>=8u || gamma>=(color==2?1u:6u) ||
        amount>100u || (amount%25u && amount%20u) || flags>LIB_ALL)return SL_BADARG;   /* 25 % steps, or the box's 20 % */
     struct lib_entry want;copy(&want,&s->library->entries[index],sizeof want);
     want.flags=(want.flags&~LIB_ENABLED)|(flags&LIB_ENABLED);want.amount=amount;
     if(flags&LIB_SPACE)lib_choose(&want,LIB_SPACE,color,want.author_color,&want.user_color);
     else want.user_flags&=~LIB_SPACE;
-    if(flags&LIB_GAMMA)lib_choose(&want,LIB_GAMMA,color==2u?6u+2u*gamma:gamma,want.author_gamma,&want.user_gamma);   /* Blackmagic 0 Film = 6, 1 Film Gen 4 = 8 */
+    if(flags&LIB_GAMMA)lib_choose(&want,LIB_GAMMA,color==2u?6u+gamma:gamma,want.author_gamma,&want.user_gamma);
     else want.user_flags&=~LIB_GAMMA;
     return library_apply(s,index,&want);
 }
@@ -211,7 +204,6 @@ static int library_set_matrix(struct lut4_state *s,u32 index,u32 m) {
     if(!s->library || index>=s->library->h.count || m>=MAT_N)return SL_BADARG;
     struct lib_entry want;copy(&want,&s->library->entries[index],sizeof want);
     if(m==MAT_CUSTOM && !(want.author_flags&AUTH_CUSTOM))return s->last_error=SL_BADARG;   /* only the author's matrices */
-    if((m==MAT_P6K)!=(want.color==2u && want.gamma==1u && (want.flags&LIB_GAMMA)))return s->last_error=SL_BADARG;   /* 0.1.12test */
     lib_choose(&want,LIB_MATRIX,m,want.author_matrix,&want.user_matrix);
     return library_apply(s,index,&want);
 }
@@ -290,13 +282,18 @@ static void library_init(struct lut4_state *s) {
          * has Film alone for this camera, so a record saved with it reads as Film (6) and is not a bad library */
         if(e->author_gamma==7u)e->author_gamma=6u;
         if(e->user_gamma==7u)e->user_gamma=6u;
-        /* (an effective Blackmagic Gamma 1 was that Extended Video too; it is Film Gen 4 since 0.1.12test -- lib_resolve below
-         * makes the effective values again from the layers, so such an old record still reads as Film) */
-        if(!e->name[0] || e->name[63] || e->color>=8u || e->gamma>=(e->color==2?2u:6u) ||
+        /* 0.1.17test (Bei 2026-12-07 "Gen4必須拿掉"): 0.1.12..0.1.16test's Film Gen 4 (global 8) and Pocket 6K matrix (3) are
+         * gone -- a layer saved with one is unset (the field "Setup required", as any unset one), not a bad library */
+        if(e->author_gamma==8u){e->author_gamma=0u;e->author_flags&=~LIB_GAMMA;}
+        if(e->user_gamma==8u){e->user_gamma=0u;e->user_flags&=~LIB_GAMMA;}
+        if(e->author_matrix==3u){e->author_matrix=0u;e->author_flags&=~LIB_MATRIX;}
+        if(e->user_matrix==3u){e->user_matrix=0u;e->user_flags&=~LIB_MATRIX;}
+        if(e->matrix==3u)e->matrix=MAT_STANDARD;            /* (the effective one: lib_resolve below makes it again) */
+        if(e->color==2u && e->gamma==1u)e->gamma=0u;        /* Extended Video until 11-18, Film Gen 4 0.1.12..0.1.16test */
+        if(!e->name[0] || e->name[63] || e->color>=8u || e->gamma>=(e->color==2?1u:6u) ||
            e->amount>100u || (e->amount%25u && e->amount%20u) || e->flags>LIB_ALL)return;
         if(e->author_flags&~(LIB_READY|AUTH_CUSTOM) || e->user_flags&~LIB_READY || e->author_color>=8u ||
-           e->author_gamma>8u || e->author_gamma==7u || e->author_matrix>=MAT_N || e->user_color>=8u ||
-           e->user_gamma>8u || e->user_gamma==7u ||
+           e->author_gamma>=7u || e->author_matrix>=MAT_N || e->user_color>=8u || e->user_gamma>=7u ||
            e->user_matrix>=MAT_N || e->reserved0[0] || e->reserved0[1] || e->reserved0[2] ||
            e->reserved1[0] || e->reserved1[1])return;
         {const i32 *c=&e->cm[0][0];for(u32 j=0;j<18u;j++)if(c[j]<-16*(1<<20) || c[j]>16*(1<<20))return;}

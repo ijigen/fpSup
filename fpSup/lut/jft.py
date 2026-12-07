@@ -635,133 +635,30 @@ def axis_of(cube, gamma):
     cube's input range (its 1D shaper's if it has one, else the 3D's; the high end, the largest channel, at the asset's
     Q20) is above the curve's value at CMAX -- i.e. E^-1(range top) > CMAX --, else 1.  native/lvb.c lvb_axis does the
     same on the asset (its Q20 curve at CMAX).  Blackmagic Design Film at 0..1 is WIDE (E^-1(1) = linear 5.77)."""
-    from cinemadng import GAMMAS, P6K_GAMMA
+    from cinemadng import GAMMAS
     from color import transfer
-    if gamma == P6K_GAMMA:                  # 0.1.12test: Film Gen 4 (Pocket 6K) is always axis 8 (one conversion at D 8)
-        return AXIS_WIDE
     hi = max((cube.range1d if cube.table1d is not None else cube.range3d)[1])
     hi = np.rint(hi * 1048576) / 1048576
     top = float(transfer(np.array([CMAX]), GAMMAS[gamma].curve)[0])
     return AXIS_WIDE if hi > top else 1
 
 
-def range_tables(tone, axis, film=None):
+def range_tables(tone, axis):
     """0.1.6test, native/lvb.c lvb_tables exactly: the ten tables T_k[i] = G(min(i D_k / axis, 2047)) (positions in
-    entries of G, the file's 3 x 2048 table; linear between entries, rounded) -> (10, 3, 2048) u16.  T at D = axis is G.
-    film (0.1.12test): a Film Gen 4 (Pocket 6K) set's chroma matrix m2 (table order, Q9) -- its axis-8 tables are the
-    Film remap instead of the stretch: T_k(i) = G(phi_k(i D_k / 8)) (film_positions); T_9 is G."""
+    entries of G, the file's 3 x 2048 table; linear between entries, rounded) -> (10, 3, 2048) u16.  T at D = axis is G."""
     g = np.asarray(tone, np.int64)
     if g.shape != (3, NTONE):
         raise ValueError('tone is 3 x 2048')
     i = np.arange(NTONE, dtype=np.int64)
     out = np.zeros((len(DGRID_Q16), 3, NTONE), np.uint16)
-    fpos = film_positions(film) if film is not None and axis == AXIS_WIDE else None
     for k, d in enumerate(DGRID_Q16):
         pos = (i * d) >> (3 if axis == AXIS_WIDE else 0)
-        if fpos is not None and k < len(DGRID_Q16) - 1:
-            pos = fpos[k]
         idx, f = pos >> 16, pos & 0xFFFF
         top = idx >= NTONE - 1
         j = np.minimum(idx, NTONE - 2)
         v = g[:, j] + (((g[:, j + 1] - g[:, j]) * f + 0x8000) >> 16)
         out[k] = np.where(top, g[:, NTONE - 1:NTONE], v)
     return out
-
-
-# ---------------------------------------------------------------- 0.1.12test: the Film remap (Pocket 6K)
-# Bei 2026-12-04 ("one set, like a BMPCC"; validation/20261204-p6k-gen4 perd2.py / perd3.py): a Film Gen 4 set is fitted once
-# at D 8 (curve c 5); at digital gain D_k the camera shows the curve of D_k, c_k = round(3 (log2 D_k - 1.4456)) = k - 4,
-# by resampling the tone table:  phi_k(j) = s F5^-1(F_c(j / s)),  s = WHITE kappa / 8,  kappa = <P1, M5600> / <M5600, M5600>
-# (P1 the set's chroma matrix as the hardware holds it: m2 / 512, the tone index its own).  Native lvb.c lvb_tables computes
-# the same with the same double operations in the same order (lvb_ln / lvb_exp below are its twins), so the u16 tables are
-# equal (test_lvb_native).  No libm on the camera: ln / exp from + - * / alone.
-P6K_M5600_Q20 = None                     # filled below: round(bmd_p6k.gen4_matrix(5600) * 2^20), table order (lvb_p6k_m)
-LN2 = 0.6931471805599453
-INV_LN2 = 1.4426950408889634
-SQRT2 = 1.4142135623730951
-FILM_C0 = -4                             # c of table 0 (D 1); table k has c = k - 4
-
-
-def _p6k_m():
-    import bmd_p6k
-    q = np.rint(bmd_p6k.gen4_matrix(5600) * 2.0 ** 20).astype(int)
-    (rr, rg, rb), (gr, gg, gb), (br, bg, bb) = q.tolist()
-    return (rr, rg, rb, gg, gr, gb, bb, br, bg)
-
-
-def film_ln(x):
-    """lvb.c lvb_ln: x > 0 normal."""
-    import math
-    m, e = math.frexp(x)
-    m, e = m * 2.0, e - 1                         # m in [1, 2)
-    if m > SQRT2:
-        m, e = m * 0.5, e + 1
-    t = (m - 1.0) / (m + 1.0)
-    t2 = t * t
-    p = 1.0 / 19.0
-    for n in (17.0, 15.0, 13.0, 11.0, 9.0, 7.0, 5.0, 3.0, 1.0):
-        p = p * t2 + 1.0 / n
-    return float(e) * LN2 + (2.0 * t) * p
-
-
-_FACT = (1.0, 1.0, 2.0, 6.0, 24.0, 120.0, 720.0, 5040.0, 40320.0, 362880.0, 3628800.0, 39916800.0, 479001600.0, 6227020800.0)
-
-
-def film_exp(y):
-    """lvb.c lvb_exp."""
-    import math
-    n = int(y * INV_LN2 + (0.5 if y >= 0 else -0.5))
-    r = y - float(n) * LN2
-    p = 1.0 / 6227020800.0
-    for k in range(12, -1, -1):
-        p = p * r + 1.0 / _FACT[k]
-    return math.ldexp(p, n)
-
-
-def film_params(c):
-    """bmd_p6k.FILM_C[c] (A, B, C, x_toe) and the curve's value at the toe, yt = A ln(x_toe + B) + C (film_ln)."""
-    import bmd_p6k
-    a, b, cc, xt = bmd_p6k.FILM_C[c]
-    return a, b, cc, xt, a * film_ln(xt + b) + cc
-
-
-def film_kappa(m2):
-    """kappa from the set's chroma matrix (table order, Q9): exact integer sums in doubles, then (num * 2048) / den."""
-    num = den = 0.0
-    for q, m in zip(m2, P6K_M5600_Q20):
-        num = num + float(q) * float(m)
-        den = den + float(m) * float(m)
-    return (num * 2048.0) / den
-
-
-def film_positions(m2):
-    """-> (9, 2048) int64 Q16 positions into G for tables 0..8 (D 1 .. 6.4), lvb.c lvb_film_pos; a kappa <= 0 (never
-    from a fit) keeps the stretch."""
-    import bmd_p6k
-    kappa = film_kappa(m2)
-    i = np.arange(NTONE, dtype=np.int64)
-    out = np.zeros((len(DGRID_Q16) - 1, NTONE), np.int64)
-    if not kappa > 0.0:
-        for k, d in enumerate(DGRID_Q16[:-1]):
-            out[k] = (i * d) >> 3
-        return out
-    s = (float(WHITE) * kappa) / 8.0
-    y0 = bmd_p6k.Y0
-    a5, b5, c5, x5, t5 = film_params(5)
-    top = float((NTONE - 1) << 16)
-    for k, d in enumerate(DGRID_Q16[:-1]):
-        a, b, c, xt, yt = film_params(k + FILM_C0)
-        for ii in range(NTONE):
-            j = float(ii * d) * (1.0 / 524288.0)
-            lin = j / s
-            y = y0 + (yt - y0) * (lin / xt) if lin < xt else a * film_ln(lin + b) + c
-            lin5 = x5 * ((y - y0) / (t5 - y0)) if y < t5 else film_exp((y - c5) / a5) - b5
-            q = (lin5 * s) * 65536.0 + 0.5
-            out[k, ii] = (NTONE - 1) << 16 if q >= top else 0 if q < 0.5 else int(q)
-    return out
-
-
-P6K_M5600_Q20 = _p6k_m()
 
 
 def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=None, untied=True, cm2=None, axis=None, fp=False):
@@ -778,16 +675,14 @@ def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=
     import joint_fit_eval as J
     from cube import Cube
     from cinemadng import COLOR_SPACES, COMMON_GAMMAS, BLACKMAGIC_GAMMAS
-    if matrix not in (0, 1, 2, 3):
-        raise ValueError('matrix must be standard / off / custom / pocket6k (library.MATRICES)')
+    if matrix not in (0, 1, 2):
+        raise ValueError('matrix must be standard / off / custom (library.MATRICES)')
     # the matrix sets the target's camera -> XYZ (native/lvb.c lvb_c2x, 2026-11-24) as well as the DNG's tags (dng.c):
     # Standard, OFF (camera RGB = linear Rec.709) or the author's D65 matrix cm2 (XYZ -> camera, 9 values)
     if matrix == 2 and cm2 is None:
         raise ValueError('a custom color matrix needs the author\'s D65 matrix (cm2)')
     space = list(COLOR_SPACES)[color]
     gname = (BLACKMAGIC_GAMMAS if space == 'blackmagic-design' else COMMON_GAMMAS)[gamma]
-    if (matrix == 3) != (gname == 'blackmagic-p6k-film-gen4'):     # 0.1.12test: each the other's only partner (library.resolved)
-        raise ValueError('the Pocket 6K matrix goes with Film Gen 4 (Pocket 6K), and that gamma with it alone')
     cube = Cube.read(cube_path)
     if fp:
         import fp_range
@@ -926,7 +821,7 @@ def bin_files(bin_data, sources, log=print):
         flags, color, gamma, amount = struct.unpack_from('<4I', bin_data, p + 96)
         matrix = struct.unpack_from('<I', bin_data, p + 128)[0]
         origin = struct.unpack_from('<I', bin_data, p + 124)[0]
-        if (flags & 15) != 15 or matrix > 3 or origin != LB.ORIGIN_CAMERA:   # enabled + set up (LIB_ALL), its file there
+        if (flags & 15) != 15 or matrix > 2 or origin != LB.ORIGIN_CAMERA:   # enabled + set up (LIB_ALL), its file there
             log(f'{name}: skipped (flags {flags:#x}, matrix {matrix}, origin {origin})'); continue
         src = Path(sources) / name
         cm2 = [q / 2 ** 20 for q in struct.unpack_from('<9i', bin_data, p + 212)] if matrix == 2 else None   # lib_entry.cm[1]

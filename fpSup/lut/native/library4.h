@@ -25,9 +25,7 @@
 #define RNG_U_SET  16u
 #define RNG_U_UNIT 32u
 #define RNG_ALL    63u
-enum { MAT_STANDARD, MAT_OFF, MAT_CUSTOM, MAT_P6K, MAT_N };   /* the DNG profile the LUT was made on; MAT_P6K (0.1.12test,
-                                                    * Bei 12-04): "Pocket 6K", the one matrix of Gamma Film Gen 4 (global 8)
-                                                    * and of no other -- lib_resolve; the DNG stays stock with it (dng.c) */
+enum { MAT_STANDARD, MAT_OFF, MAT_CUSTOM, MAT_N };   /* the DNG profile the LUT was made on */
 #define G_NONE 0xFFu
 #define ORIGIN_CAMERA 1u               /* import.c: a .cube copied to the folder */
 #define ORIGIN_GONE   2u               /* ... whose file is no longer there */
@@ -36,7 +34,7 @@ enum { VIEW_LEGACY, VIEW_COLOR, VIEW_MANAGER, VIEW_PICKER, VIEW_SETTINGS };
  * flags/color/gamma/matrix are the effective values, always lib_resolve() of
  * the two layers: the user's where user_flags has the bit, else the author's.
  * Gammas in the layers are the global index (6 = Blackmagic Design Film; 7, read as 6,
- * was its Extended Video until 2026-11-18; 8 = Film Gen 4 (Pocket 6K), 0.1.12test); the effective
+ * was its Extended Video until 2026-11-18); the effective
  * gamma is the index within its family, as before.  cm: the author's custom
  * ColorMatrix1 (A) / 2 (D65), XYZ -> camera before the body's calibration, Q20. */
 struct lib_entry {

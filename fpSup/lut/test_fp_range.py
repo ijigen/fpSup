@@ -34,18 +34,16 @@ FINISH = NODES / 'fp_finish_lut.py'
 REF = ROOT / 'projects/lut-sup/validation/20261202-input-range/old017'   # 0.1.7test's .JFT of the same cubes
 REF_BMD = ROOT / 'projects/lut-sup/validation/20261203-bmd-range/old018'  # 0.1.8test's, Blackmagic Design (ref_old018.py)
 REF_0115 = ROOT / 'projects/lut-sup/validation/20261207-score-bands/ref0115'  # 0.1.15test's, every cube here (ref0115.py)
-GAMMAS = ('adobe-rgb', 'gamma24', 'gamma26', 'linear', 'rec709', 'srgb', 'blackmagic-film',
-          'blackmagic-p6k-film-gen4')   # global 0..6, then 8 (0.1.12test; 7 is the retired Extended Video)
-GEN4 = 'blackmagic-p6k-film-gen4'
+GAMMAS = ('adobe-rgb', 'gamma24', 'gamma26', 'linear', 'rec709', 'srgb', 'blackmagic-film')   # global 0..6   # 0.1.17test: Film Gen 4 (8) removed again
 FINISH_NAME = {'linear': 'Linear', 'gamma24': 'Gamma2.4', 'gamma26': 'Gamma2.6', 'srgb': 'sRGB', 'rec709': 'Rec709',
-               'adobe-rgb': 'AdobeRGB', 'blackmagic-film': 'BMDFilm', 'blackmagic-p6k-film-gen4': 'P6KFilmGen4'}
+               'adobe-rgb': 'AdobeRGB', 'blackmagic-film': 'BMDFilm'}
 SPACE = 'p3-d60'
 BMD = 'blackmagic-film'
 
 
 def space_of(gamma):
     """Blackmagic Design Film is Blackmagic Design's only gamma; the others go with P3 D60"""
-    return 'blackmagic-design' if gamma in (BMD, GEN4) else SPACE
+    return 'blackmagic-design' if gamma == BMD else SPACE
 
 
 def look(r, g, b):
@@ -55,8 +53,7 @@ def look(r, g, b):
 def pure(gamma, n=5):
     """A plain 0..1 3D export as Generate LUT writes it, the camera's two settings as FPSUP lines first."""
     from test_lut import make_cube
-    mat = '# FPSUP_COLOR_MATRIX pocket6k\n' if gamma == GEN4 else ''           # 0.1.12test: Film Gen 4's one matrix
-    return f'# FPSUP_INPUT_COLOR_SPACE {space_of(gamma)}\n# FPSUP_INPUT_GAMMA {gamma}\n{mat}'.encode() + make_cube(n, fn=look)
+    return f'# FPSUP_INPUT_COLOR_SPACE {space_of(gamma)}\n# FPSUP_INPUT_GAMMA {gamma}\n'.encode() + make_cube(n, fn=look)
 
 
 def finished(gamma, data):
@@ -86,7 +83,8 @@ def pad(data, size):
 class FpRangeHostTests(unittest.TestCase):
     def test_the_ends_are_fp_range_ends_json(self):
         ends = json.loads((NODES / 'fp_range_ends.json').read_text())
-        self.assertEqual({k: tuple(v) for k, v in ends.items()}, FR.ENDS)
+        # 0.1.17test: the DaVinci node files still carry P6KFilmGen4 (0.1.12test's asset, kept); the sup has no Film Gen 4
+        self.assertEqual({k: tuple(v) for k, v in ends.items() if k != 'P6KFilmGen4'}, FR.ENDS)
 
     def test_the_camera_constants_are_the_ends_as_printed(self):
         """native/import.c imp_fp_ends: Q20 of fp_finish_lut.py's %.7f text, global Gamma 0..6 (3 Linear: the shaper;
@@ -95,11 +93,10 @@ class FpRangeHostTests(unittest.TestCase):
         body = src[src.index('static void imp_fp_ends'):src.index('#define IMP_FP_N')]
         cases = {int(k): (int(a), int(b)) for k, a, b in re.findall(r'case (\d): \*lo=(\d+);\*hi=(\d+);', body)}
         cases[5] = tuple(map(int, re.search(r'default: \*lo=(\d+);\*hi=(\d+);', body).groups()))
-        gname = lambda g: GAMMAS[g] if g < 7 else GEN4                        # the global index
-        self.assertEqual(sorted(cases), [0, 1, 2, 4, 5, 6, 8])                   # 8: Film Gen 4 (0.1.12test)
+        self.assertEqual(sorted(cases), [0, 1, 2, 4, 5, 6])
         for g, v in cases.items():
-            self.assertEqual(v, FR.ends_q20(gname(g)), gname(g))
-            lo, hi = FR.ENDS[FINISH_NAME[gname(g)]]
+            self.assertEqual(v, FR.ends_q20(GAMMAS[g]), GAMMAS[g])
+            lo, hi = FR.ENDS[FINISH_NAME[GAMMAS[g]]]
             self.assertLess(abs(v[0] / 2 ** 20 - lo), 6e-7); self.assertLess(abs(v[1] / 2 ** 20 - hi), 6e-7)
 
     def test_the_camera_shaper_constants_are_the_json_doubles(self):
@@ -335,7 +332,7 @@ class FpRangeNativeTests(unittest.TestCase):
         # 0.1.9test: Blackmagic Design -- its Gamma row is the one-row Film list, Input range as the others
         c.press(70)
         c.edit('B.cube')
-        self.assertEqual(c.setting('Gamma'), {'A': 'Blackmagic Design Film', 'V': 0, 'Max': 1})
+        self.assertEqual(c.setting('Gamma'), {'A': 'Blackmagic Design Film', 'V': 0, 'Max': 0})
         self.assertEqual(c.vars['LC_GammaX'][1], 1)
         self.assertEqual(c.setting('Input range'), {'A': 'fp latitude', 'V': 0, 'Max': 1})
         self.assertEqual(c.vars['LC_RangeX'][1], 0)
@@ -360,7 +357,7 @@ class FpRangeNativeTests(unittest.TestCase):
         c.choose('Color space', 2)
         self.assertEqual((c.setting('Gamma')['A'], c.vars['LC_GammaV'][1]), ('Setup required', 0))
         c.choose('Gamma', 0)
-        self.assertEqual(c.setting('Gamma'), {'A': 'Blackmagic Design Film', 'V': 0, 'Max': 1})
+        self.assertEqual(c.setting('Gamma'), {'A': 'Blackmagic Design Film', 'V': 0, 'Max': 0})
         self.assertEqual(c.setting('Input range')['A'], 'fp latitude')
         c.press(70)
         c.edit('N.cube')
@@ -413,7 +410,7 @@ class FpRangeJftTests(unittest.TestCase):
 
     def test_the_tables_are_0_1_15test_s_and_axis_1_still_0_1_7test_s(self):
         """0.1.16test (validation/20261207-score-bands): the header's stats (+44 .. +55) and the chart block changed, the
-        tables did not -- every file's header otherwise and payload are 0.1.15test's (REF_0115, all 24 cubes); the 0-1
+        tables did not -- every file's header otherwise and payload are 0.1.15test's (REF_0115: its 21 cubes besides Film Gen 4's); the 0-1
         files of the six common gammas (axis 1) are still 0.1.7test's (REF) there.  (Until 0.1.14test this test compared
         whole files with 0.1.7test / 0.1.8test; 0.1.15test changed the axis-8 tables (F_, Blackmagic Film) by design and
         its own run of this test failed on those 8 -- found 12-07, the reference here replaces that.)"""
@@ -423,7 +420,7 @@ class FpRangeJftTests(unittest.TestCase):
                 self.skipTest(f'no reference ({ref}); skipped is unverified')
         core = lambda d: d[:44] + d[56:jft.HEADER + jft.PAYLOAD]          # all but the stats and the chart block
         paths = json.loads((REF_0115 / 'paths.json').read_text())
-        self.assertEqual(set(paths), set(self.got))
+        self.assertEqual({n for n in paths if 'p6k' not in n}, set(self.got))   # 0.1.17test: REF_0115 also has Film Gen 4's (gone)
         for name in sorted(self.got):
             with self.subTest(name):
                 self.assertEqual((REF_0115 / (name + '.cube')).read_bytes(), self.cubes[name])   # the same input file
@@ -434,7 +431,7 @@ class FpRangeJftTests(unittest.TestCase):
                 self.assertEqual(len(data), len(ref))
         p017 = json.loads((REF / 'paths.json').read_text())
         for g in GAMMAS:
-            if g in (BMD, GEN4):
+            if g == BMD:
                 continue
             name = f'U_{g}.cube'
             with self.subTest(name + ' 0.1.7test'):

@@ -390,8 +390,8 @@ class NativeLutTests(unittest.TestCase):
         for color,gamma in [(0,4),(6,4)]:               # Resolve's Rec.709 Gamma: pending until 2026-11-24, a model now
             self.assertEqual(c.invoke(3,color,gamma),0)
             self.assertEqual(c.status()['model'],0)
-        self.assertEqual(c.invoke(3,2,2),-3)            # no third Blackmagic Gamma
-        self.assertEqual(c.invoke(3,2,1),0)             # Extended Video went 2026-11-18; Film Gen 4 is the second since 0.1.12test
+        self.assertEqual(c.invoke(3,2,2),-3)
+        self.assertEqual(c.invoke(3,2,1),-3)            # Blackmagic's second Gamma is gone (2026-11-18)
         self.assertEqual(c.invoke(4,55),-3)
         self.assertEqual(c.invoke(5,2),-3)
 
