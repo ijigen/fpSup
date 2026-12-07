@@ -122,8 +122,8 @@ CHECKER_FILE=HERE/'checker_q20.bin'      # checker_q20(): the data the sup carri
 
 
 def checker_q20():
-    """The ColorChecker 24 at -1 / 0 / +1 EV as camera RGB (lut_batch_eval.sample_sets()['色卡'], jft.convert's
-    score), Q20 int32, 72 x 3, then the grey axis -- data in the file: the sup has no .rodata.  Read from
+    """The score set (0.1.16test: jft.score_linear -- the ColorChecker 24 at linear exposures -5 -4 -1 0 +1 +2 +3 EV,
+    camera RGB; until 0.1.15test the -1 / 0 / +1 alone, now its [48:120]), Q20 int32, 168 x 3, then the grey axis -- data in the file: the sup has no .rodata.  Read from
     checker_q20.bin (the research tree that computes it, projects/lut-sup/probes, is not public);
     checker_q20_compute() is how it was made."""
     return CHECKER_FILE.read_bytes()
@@ -134,9 +134,9 @@ def checker_q20_compute():
     sys.path.insert(0,str(ROOT/'projects/lut-sup/probes'))
     import numpy as np
     import lut_batch_eval as E
-    chk=E.sample_sets()['色卡']
-    assert chk.shape==(72,3)
     import jft                                         # + the grey axis (conv.c CONV_GREY), the same values jft.convert fits
+    chk=jft.score_linear()
+    assert chk.shape==(168,3) and np.array_equal(chk[48:120]*(1<<20),np.round(E.sample_sets()['色卡']*(1<<20)))
     grey=jft.grey_samples()
     assert grey.shape==(168,3)
     return np.round(chk*(1<<20)).astype('<i4').tobytes()+np.round(grey*(1<<20)).astype('<i4').tobytes()
@@ -144,7 +144,7 @@ def checker_q20_compute():
 
 def dark_q20():
     """0.1.7test: jft.dark_samples (the axis-8 conversion's black point, dark greys and colours), Q20 int32 x 3 --
-    data in the file, after checker_q20 (conv.c reads them at chk_off + (72 + 168) x 12)."""
+    data in the file, after checker_q20 (conv.c reads them at chk_off + (168 + 168) x 12; 0.1.15test: 72 + 168)."""
     import numpy as np
     import jft
     x=jft.dark_samples()

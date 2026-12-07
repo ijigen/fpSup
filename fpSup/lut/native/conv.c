@@ -26,7 +26,13 @@
 #include "jfit.c"
 
 #define CONV_CAP      0x400u               /* the resident struct conv_keep; build_sup.CONV_CAP */
-#define CONV_CHK      72u
+/* 0.1.16test (Bei 2026-12-07, projects/lut-sup/validation/20261207-score-bands): the score set (jft.score_positions) --
+ * the ColorChecker 24 at linear exposures, z = L / axis: shadow -5 -4 EV [0, 48), mid -1 0 +1 [48, 120) (axis 1: the 72
+ * before), high +2 +3 [120, 168) axis 8 only.  build_sup carries L (Q20, all 168) at chk_off; axis 8 takes conv_div8.
+ * The score's mean = the average of the band means, p95 and max over every point (jft.score_stats). */
+#define CONV_CHK      168u                 /* the most (axis 8); C->nchk the conversion's */
+#define CONV_CHK_1    120u                 /* axis 1: shadow + mid */
+#define CONV_CHK_S    48u                  /* the shadow band's end */
 #define CONV_GREY     168u                 /* jft.grey_samples: 24 grey levels x (1 + 6 tints), after the checker in the file */
 #define CONV_N        (LVB_S + CONV_GREY)  /* lvb's 11^3 grid, then the grey axis (11-05: the grid's greys too few) */
 #define CONV_NX       (CONV_N + JF_NHSV)   /* + the 144 HSV samples (jfit.c jf_hsv_samples), weight 1: what the fit sees */
@@ -70,7 +76,7 @@
 #define CONV_FRAME_MS 333u                 /* the stock hourglass: cmn_clock_1/2/3, 333 ms each (LV ImageProcessing) */
 #define CONV_MAGIC    0x31564E43u          /* 'CNV1' */
 #define CONV_PATCHES  48u                  /* manager_page.checker_chart: 24 patches x {target, fit} */
-#define CONV_CHK0     24u                  /* the checker's 0 EV set (lut_batch_eval.sample_sets: -1, 0, +1) */
+#define CONV_CHK0     72u                  /* the mid band's 0 EV 24 (jft.SCORE_MID0): the chart */
 #define CONV_BAR_W    640u                 /* manager_page.BAR_RECT's width */
 #define CONV_EMPTY    0x222222FFu          /* manager_page.CHART_COLOUR: a half not posted yet */
 enum { CV_IDLE, CV_RUN, CV_DONE, CV_FAIL };
@@ -105,6 +111,7 @@ struct conv_work {
     struct lvb_set scratch;                 /* lvb_fit's output (never shown, never built: no pointer to it anywhere) */
     i32 dk[CONV_DK][3];                     /* 0.1.7test: the dark samples, rendered in place: their target */
     u32 n;                                  /* the v1 stage's samples: CONV_N, + CONV_G8 + CONV_DK on axis 8 */
+    u32 nchk;                               /* 0.1.16test: the score set's points, CONV_CHK_1 or CONV_CHK (axis 8) */
 };
 /* resident (cfg->conv_off): what the manager reads at any time, and the texts the GUI is handed */
 struct conv_keep {
@@ -132,6 +139,12 @@ static struct conv_work *conv_work(struct lut4_state *s) { return (struct conv_w
 static i32 conv_round(float x) { return (i32)(x < 0 ? x - 0.5f : x + 0.5f); }
 static i32 conv_clampi(i32 v, i32 lo, i32 hi) { return v < lo ? lo : v > hi ? hi : v; }
 static i32 conv_div8(i32 v) { return (v + 4) >> 3; }                 /* 0.1.15test: Q20 / 8, rounded half up (jft.div8_q20) */
+/* 0.1.16test: point j's band (0 shadow, 1 mid, 2 high) and the score's mean from the band sums (jft.score_stats) */
+static u32 conv_band(u32 j) { return j < CONV_CHK_S ? 0u : j < CONV_CHK_1 ? 1u : 2u; }
+static float conv_band_mean(const float *sum, u32 nchk) {
+    float m = sum[0] / (float)CONV_CHK_S + sum[1] / (float)(CONV_CHK_1 - CONV_CHK_S);
+    return nchk > CONV_CHK_1 ? (m + sum[2] / (float)(CONV_CHK - CONV_CHK_1)) / 3.0f : m / 2.0f;
+}
 static void conv_w16(u8 *p, u32 v) { p[0] = (u8)v; p[1] = (u8)(v >> 8); }
 static void conv_w32(u8 *p, u32 v) { conv_w16(p, v); conv_w16(p + 2, v >> 16); }
 /* 100 - 10 x mean dE, from the header's dE x 100 (no divide instruction: x 6554 >> 16 ~ / 10) */
@@ -251,20 +264,20 @@ static void conv_chart(struct lut4_state *s, struct conv_work *C, const float *P
     struct conv_keep *K = conv_mem(s);
     int post = s->ui && K;
     u8 *blk = C->jft + JFT_BYTES;
-    float sum = 0;
-    for (u32 j = 0; j < CONV_CHK; j++) {
+    float sum[3] = {0, 0, 0};
+    for (u32 j = 0; j < C->nchk; j++) {
         float rgb[3], lab[3];
         jf_chain_t(&C->J, P, C->chk + 3 * j, rgb, 0, 0, -1);
         jf_rgb_lab(rgb[0], rgb[1], rgb[2], lab);
         float a = lab[0] - C->chkw[3 * j], b = lab[1] - C->chkw[3 * j + 1], c = lab[2] - C->chkw[3 * j + 2];
-        sum += jf_sqrt(a * a + b * b + c * c);
+        sum[conv_band(j)] += jf_sqrt(a * a + b * b + c * c);
         if (j >= CONV_CHK0 && j < CONV_CHK0 + CONV_PATCHES / 2u) {
             u32 v = conv_rgba(rgb[0], rgb[1], rgb[2]), k = 2u * (j - CONV_CHK0) + 1u;
             conv_w32(blk + 16u + 4u * k, v);
             if (post) conv_patch(s, K, k, v);
         }
     }
-    u32 pct = conv_pct((u32)conv_round(100.0f * sum / (float)CONV_CHK));
+    u32 pct = conv_pct((u32)conv_round(100.0f * conv_band_mean(sum, C->nchk)));   /* 0.1.16test: the band rule */
     conv_w32(blk + 8u, pct);
     if (post) conv_match(s, K, pct);
 }
@@ -406,21 +419,24 @@ static void conv_seal(struct conv_work *C) {
     conv_w32(blk + JFC_BYTES - 4u, lvb_fnv(blk, JFC_BYTES - 4u));
 }
 
-/* the ColorChecker at -1 / 0 / +1 EV: the chain (P) against the cube's target, dE76 mean / p95 / max x 100 */
+/* the score set (0.1.16test: shadow / mid / high bands): the chain (P) against the cube's target, dE76 mean (the band
+ * rule) / p95 / max x 100 */
 static void conv_score_chk(struct lut4_state *s, struct conv_work *C, const float *P) {
     jf_build_tone(&C->J, P);
-    float *d = C->dE, sum = 0;
-    for (u32 j = 0; j < CONV_CHK; j++) {
+    float *d = C->dE, sum[3] = {0, 0, 0};
+    u32 n = C->nchk;
+    for (u32 j = 0; j < n; j++) {
         float lab[3]; jf_sample(&C->J, P, C->chk + 3 * j, lab, 0);
         float a = lab[0] - C->chkw[3 * j], b = lab[1] - C->chkw[3 * j + 1], c = lab[2] - C->chkw[3 * j + 2];
         float v = jf_sqrt(a * a + b * b + c * c);
         u32 k = j; while (k && d[k - 1] > v) { d[k] = d[k - 1]; k--; }   /* insertion: d stays sorted */
-        d[k] = v; sum += v;
+        d[k] = v; sum[conv_band(j)] += v;
     }
-    float mean = sum / (float)CONV_CHK;
-    float p95 = d[67] + 0.45f * (d[68] - d[67]);                       /* np.percentile(95), 72 values: 67.45 */
+    float mean = conv_band_mean(sum, n);
+    /* np.percentile(95): rank 0.95 (n - 1) -- 120 values: 113.05, 168: 158.65 */
+    float p95 = n > CONV_CHK_1 ? d[158] + 0.65f * (d[159] - d[158]) : d[113] + 0.05f * (d[114] - d[113]);
     s->conv.stats[0] = (u32)conv_round(100.0f * mean); s->conv.stats[1] = (u32)conv_round(100.0f * p95);
-    s->conv.stats[2] = (u32)conv_round(100.0f * d[CONV_CHK - 1u]);
+    s->conv.stats[2] = (u32)conv_round(100.0f * d[n - 1u]);
 }
 
 /* ---------------------------------------------------------------- the worker's job */
@@ -565,8 +581,12 @@ static int conv_inputs(struct lut4_state *s, struct conv_work *C, struct lvb_fit
     rc = lvb_fit(s, F, &C->scratch, wide);                            /* 0.1.15test: axis 8, the grid (k/10)^3 */
     if (rc == OK) {
         const i32 *src = (const i32 *)((const u8 *)s->block + s->cfg->chk_off);
-        for (u32 j = 0; j < CONV_CHK * 3u; j++) { C->chki[j / 3u][j % 3u] = src[j]; C->chk[j] = (float)src[j] / (float)Q; }
-        rc = lvb_render(s, C->chki, CONV_CHK);
+        C->nchk = wide ? CONV_CHK : CONV_CHK_1;                       /* 0.1.16test: the score set, z = L / axis */
+        for (u32 j = 0; j < C->nchk * 3u; j++) {
+            i32 v = wide ? conv_div8(src[j]) : src[j];
+            C->chki[j / 3u][j % 3u] = v; C->chk[j] = (float)v / (float)Q;
+        }
+        rc = lvb_render(s, C->chki, C->nchk);
         for (u32 j = 0; rc == OK && j < CONV_GREY * 3u; j++) {        /* axis 8: [0, CONV_G8) / 8, then as it is */
             i32 v = src[CONV_CHK * 3u + j]; u32 g = j / 3u + ng - CONV_GREY, c = j % 3u;
             C->gx[g][c] = C->gw[g][c] = C->gy[g][c] = v;
@@ -624,7 +644,7 @@ static int conv_inputs(struct lut4_state *s, struct conv_work *C, struct lvb_fit
         jf_rgb_lab((float)C->hx[j][0] / (float)Q, (float)C->hx[j][1] / (float)Q, (float)C->hx[j][2] / (float)Q, C->want + 3 * (n + j));
         C->w[n + j] = 1.0f;
     }
-    for (u32 j = 0; j < CONV_CHK; j++)
+    for (u32 j = 0; j < C->nchk; j++)
         jf_rgb_lab((float)C->chki[j][0] / (float)Q, (float)C->chki[j][1] / (float)Q, (float)C->chki[j][2] / (float)Q, C->chkw + 3 * j);
     for (u32 c = 0; c < 3u; c++) for (u32 k = 0; k < LVB_N; k++) C->bt[c * LVB_N + k] = jf_clamp((float)F->curve[c][k] / (float)Q, 0, 1);
     {   /* lvb's matrix, table order -> rows (lv_fit.table_order), x 2^shift / 512 */

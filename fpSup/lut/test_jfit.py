@@ -873,11 +873,14 @@ class RangeAxisHostTests(unittest.TestCase):
             jft.unpack(bytes(bad))
 
     # ---- 0.1.15test (Bei 2026-12-07, projects/lut-sup/validation/20261207-axis8-fit/IMPLEMENTATION.md)
-    PIN = [   # jft.convert(iters=1) sha256: axis 1 as 0.1.13test's jft.py made them (checked 12-07 against that file)
-        ('rec709', 'gamma24', 'A', 1, False, '3a402c0265f0f7ed01f0a7ae3fb5f8bebb98d661fae55ba2959490c8a11780dc'),
-        ('srgb', 'gamma26', 'H', 0, False, 'e287598aa4ca0bfd4da8c7c27c47809ea5a8e662d6ecc0c7e877aed105dafbed'),
-        ('srgb', 'gamma26', 'H', 1, False, '0e1917392ca4c5c6bfe677c37966870eec6dbda4414cffaef1c4ec7d3b96463a')]
-    WIDE_0113 = '50dca24e188f90f39283547c906f57dc9b05a6caf44b6d7f99d474fe14097399'   # the axis-8 case, 0.1.13test
+    # jft.convert(iters=1), sha256 of the PAYLOAD (the tables; 0.1.16test changed the header's stats and the chart block
+    # only): axis 1 as 0.1.13test's and 0.1.15test's jft.py made them, axis 8 as 0.1.15test's (checked 12-07 against those files)
+    PIN = [
+        ('rec709', 'gamma24', 'A', 1, False, 'e598bf23892635dd27e71d430b76850b566aac63308d470dfb11a1a1054fdb8a'),
+        ('srgb', 'gamma26', 'H', 0, False, '2e71aa1476b5b7b20129fef869d5b64b3d611328c243737ff7a3cbbd71d7bd6a'),
+        ('srgb', 'gamma26', 'H', 1, False, 'fbb8459760d639886d09448cae8c8e8c27386b8cfa095fad724eea6d92d0b2fa'),
+        ('rec709', 'gamma24', 'A', 1, True, '479b92c8e2b42f8f1bab36e6d0a0543d06bff929862c98784390bd9ce20b00fa')]
+    WIDE_0113 = '806e8337b9616b3ec4eebebedf09c6c9223558f4ab09c119cd3efe22c901afff'   # the axis-8 case's payload, 0.1.13test
     LOOKS = {'A': lambda r, g, b: (r ** 1.25, 0.1 + 0.85 * g, b ** 0.8),
              'H': lambda r, g, b: (r * (0.7 + 0.3 * g), g * (0.9 + 0.1 * b) + 0.05 * r * b, b * (0.5 + 0.5 * r))}
 
@@ -888,17 +891,54 @@ class RangeAxisHostTests(unittest.TestCase):
         p = Path(td) / 'a.cube'; fn = self.LOOKS[look]
         p.write_bytes(b'LUT_3D_INPUT_RANGE 0 2\n' + make_cube(9, fn=lambda r, g, b: fn(r / 2, g / 2, b / 2)) if wide else make_cube(9, fn=fn))
         data, _ = jft.convert(p, list(COLOR_SPACES).index(space), COMMON_GAMMAS.index(gamma), 100, matrix=matrix, iters=1)
-        return data, hashlib.sha256(data).hexdigest()
+        return data, hashlib.sha256(data[jft.HEADER:jft.HEADER + jft.PAYLOAD]).hexdigest()
 
-    def test_axis_1_conversions_are_0_1_13test_s_bytes_and_axis_8_is_not(self):
+    def test_the_tables_are_0_1_15test_s_and_axis_8_not_0_1_13test_s(self):
         import jft, tempfile
         with tempfile.TemporaryDirectory() as td:
             for space, gamma, look, matrix, wide, sha in self.PIN:
                 data, got = self._convert(td, space, gamma, look, matrix, wide)
-                self.assertEqual((jft.unpack(data)['axis'], got), (1, sha), (space, gamma, matrix))
+                self.assertEqual((jft.unpack(data)['axis'], got), (8 if wide else 1, sha), (space, gamma, matrix, wide))
             data, got = self._convert(td, 'rec709', 'gamma24', 'A', 1, True)
             self.assertEqual((jft.unpack(data)['axis'], jft.unpack(data)['version']), (8, 4))
             self.assertNotEqual(got, self.WIDE_0113)
+
+    def test_the_score_set_bands_and_the_build_carries_them(self):
+        """0.1.16test (validation/20261207-score-bands): ColorChecker 24 at linear -5 -4 / -1 0 +1 / +2 +3 EV; axis 1 the
+        first two bands as they are (its mid band = the 72 before), axis 8 all three / 8 (Q20); build_sup carries all 168."""
+        import jft, lut_batch_eval as E, build_sup as P
+        L = jft.score_linear()
+        self.assertEqual(L.shape, (168, 3))
+        self.assertTrue(np.array_equal(L * (1 << 20), np.round(L * (1 << 20))))
+        for k, ev in enumerate(jft.SCORE_EV):
+            self.assertTrue(np.allclose(L[24 * k:24 * k + 24], E.to_camera(E.srgb_lin(E.CHECKER) * 2.0 ** ev), atol=1e-6), ev)
+        self.assertTrue(np.array_equal(L[48:120] * (1 << 20), np.round(E.sample_sets()['色卡'] * (1 << 20))))
+        self.assertEqual(jft.SCORE_EV[3], 0); self.assertEqual(jft.SCORE_MID0, 72)
+        self.assertTrue(np.array_equal(jft.score_positions(1), L[:120]))
+        self.assertTrue(np.array_equal(jft.score_positions(8), jft.div8_q20(L)))
+        carried = np.frombuffer(P.checker_q20(), '<i4').reshape(-1, 3)
+        self.assertEqual(len(carried), 168 + 168)
+        self.assertTrue(np.array_equal(carried[:168], np.round(L * (1 << 20))))
+        self.assertTrue(np.array_equal(carried[168:], np.round(jft.grey_samples() * (1 << 20))))
+        d = np.r_[np.full(48, 1.0), np.full(72, 2.0), np.full(48, 6.0)]
+        self.assertAlmostEqual(jft.score_stats(d, 8)[0], 3.0)                  # (1 + 2 + 6) / 3, not the plain mean 2.86
+        self.assertAlmostEqual(jft.score_stats(d[:120], 1)[0], 1.5)             # (1 + 2) / 2, not 1.6
+        self.assertEqual(jft.score_stats(d, 8)[1:], (float(np.percentile(d, 95)), 6.0))
+
+    def test_the_chart_is_the_mid_band_s_0_ev(self):
+        import jft, tempfile
+        with tempfile.TemporaryDirectory() as td:
+            for wide in (False, True):
+                data, _ = self._convert(td, 'rec709', 'gamma24', 'A', 1, wide)
+                u = jft.unpack(data)
+                from test_lut import make_cube
+                fn = self.LOOKS['A']
+                text = b'LUT_3D_INPUT_RANGE 0 2\n' + make_cube(9, fn=lambda r, g, b: fn(r / 2, g / 2, b / 2)) if wide else make_cube(9, fn=fn)
+                t0 = F.make_target(Cube.parse(text), space='rec709', gamma='gamma24', matrix=1)
+                ax = 8 if wide else 1
+                z = jft.score_positions(ax)[72:96]
+                self.assertEqual(u['chart']['patches'][0::2], jft.rgba(t0(ax * z, 100)), wide)
+                self.assertEqual(u['chart']['match'], jft.match_percent(u['stats'][0]))
 
     def test_fit_lvb_axis_1_is_lut_batch_eval_s_and_the_copy_follows_it(self):
         import jft, lut_batch_eval as E

@@ -355,8 +355,40 @@ def rgba(rgb):
     return [int(r) << 24 | int(g) << 16 | int(b) << 8 | 0xFF for r, g, b in q]
 
 
+# 0.1.16test (Bei 2026-12-07, validation/20261207-score-bands): the score set -- the ColorChecker 24 at these exposures in
+# LINEAR (L = checker x 2^ev), at z = L / axis: shadow -5 -4, mid -1 0 +1 (axis 1: exactly the 72 points before), high
+# +2 +3 (axis 8 only).  native/conv.c CONV_CHK*; build_sup carries score_linear() (Q20) at chk_off.
+SCORE_EV = (-5, -4, -1, 0, 1, 2, 3)
+SCORE_BANDS = ((0, 48), (48, 120), (120, 168))      # shadow, mid, high
+SCORE_MID0 = 72                                     # the mid band's 0 EV 24: the chart
+
+
+def score_linear():
+    """the score set's linear camera RGB, all 7 exposures (168 x 3), Q20-rounded: what build_sup carries"""
+    _probes()
+    import lut_batch_eval as E
+    x = np.concatenate([E.to_camera(E.srgb_lin(E.CHECKER) * 2.0 ** ev) for ev in SCORE_EV])
+    return np.round(x * (1 << 20)) / (1 << 20)
+
+
+def score_positions(axis=1):
+    """the score set's z (native/conv.c conv_inputs): axis 1 the shadow and mid bands (120) as they are; axis 8 all three
+    bands (168) div8_q20"""
+    L = score_linear()
+    return L[:SCORE_BANDS[1][1]] if axis == 1 else div8_q20(L)
+
+
+def score_stats(dE, axis=1):
+    """(mean, p95, max) of the score set's dE76: mean = the average of the band means (2 bands on axis 1, 3 on axis 8);
+    p95 and max over every point (native/conv.c conv_score_chk)"""
+    dE = np.asarray(dE, float)
+    bands = SCORE_BANDS[:2 if axis == 1 else 3]
+    assert len(dE) == bands[-1][1]
+    return (float(np.mean([dE[a:b].mean() for a, b in bands])), float(np.percentile(dE, 95)), float(dE.max()))
+
+
 def chart_values(target_rgb, fit_rgb, mean_de):
-    """The 0 EV checker's 24 targets and fits (display RGB 0..1) and the mean dE76 over the 72 -> chart_block's dict."""
+    """The mid band's 0 EV 24 targets and fits (display RGB 0..1) and the score's mean dE76 (score_stats) -> chart_block's dict."""
     t, f = rgba(target_rgb), rgba(fit_rgb)
     return dict(match=match_percent(mean_de), patches=[v for p in zip(t, f) for v in p])
 
@@ -777,11 +809,12 @@ def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=
     P, hw = choose(candidates, bt)
     if untied:
         P, hw, _info = untie(P, hw, *dense_set(xs, want, w, lambda x, s: target(x, s), amount, axis), bt, iters)
-    chk = E.sample_sets()['色卡']
+    chk = score_positions(axis)                         # 0.1.16test: shadow / mid (/ high) bands, z = L / axis
     fit_rgb = chain(chk, P, (bt * F.TONE_MAX))
     dE = E.score_set(target(chk, amount), fit_rgb)
-    stats = (float(dE.mean()), float(np.percentile(dE, 95)), float(dE.max()))
-    chart = chart_values(target(chk[24:48], amount), fit_rgb[24:48], stats[0])   # the 0 EV set, as conv.c's chart
+    stats = score_stats(dE, axis)
+    m0 = slice(SCORE_MID0, SCORE_MID0 + 24)
+    chart = chart_values(target(chk[m0], amount), fit_rgb[m0], stats[0])   # the mid band's 0 EV 24, as conv.c's chart
     return pack((sha, color, gamma, amount, matrix), hw, stats, chart, axis), stats
 
 

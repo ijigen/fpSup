@@ -33,6 +33,7 @@ NODES = ROOT / 'projects/lut-sup/assets/davinci-range-nodes'
 FINISH = NODES / 'fp_finish_lut.py'
 REF = ROOT / 'projects/lut-sup/validation/20261202-input-range/old017'   # 0.1.7test's .JFT of the same cubes
 REF_BMD = ROOT / 'projects/lut-sup/validation/20261203-bmd-range/old018'  # 0.1.8test's, Blackmagic Design (ref_old018.py)
+REF_0115 = ROOT / 'projects/lut-sup/validation/20261207-score-bands/ref0115'  # 0.1.15test's, every cube here (ref0115.py)
 GAMMAS = ('adobe-rgb', 'gamma24', 'gamma26', 'linear', 'rec709', 'srgb', 'blackmagic-film',
           'blackmagic-p6k-film-gen4')   # global 0..6, then 8 (0.1.12test; 7 is the retired Extended Video)
 GEN4 = 'blackmagic-p6k-film-gen4'
@@ -410,24 +411,35 @@ class FpRangeJftTests(unittest.TestCase):
                 self.assertEqual(pj, fj, f'{g}: first difference at {next((i for i in range(len(pj)) if pj[i] != fj[i]), None)}')
                 self.assertEqual(struct.unpack_from('<I', pj, 60)[0], 8)    # the wide axis, as the finished file
 
-    def test_off_and_the_finished_file_are_0_1_7test_s_bytes(self):
-        """the six common gammas against 0.1.7test (REF); Blackmagic Design Film against 0.1.8test (REF_BMD: there it was
-        "As in file", so 0-1 and the finished file must keep 0.1.8test's bytes)"""
-        for ref in (REF, REF_BMD):
+    def test_the_tables_are_0_1_15test_s_and_axis_1_still_0_1_7test_s(self):
+        """0.1.16test (validation/20261207-score-bands): the header's stats (+44 .. +55) and the chart block changed, the
+        tables did not -- every file's header otherwise and payload are 0.1.15test's (REF_0115, all 24 cubes); the 0-1
+        files of the six common gammas (axis 1) are still 0.1.7test's (REF) there.  (Until 0.1.14test this test compared
+        whole files with 0.1.7test / 0.1.8test; 0.1.15test changed the axis-8 tables (F_, Blackmagic Film) by design and
+        its own run of this test failed on those 8 -- found 12-07, the reference here replaces that.)"""
+        import jft
+        for ref in (REF, REF_0115):
             if not ref.exists():
                 self.skipTest(f'no reference ({ref}); skipped is unverified')
+        core = lambda d: d[:44] + d[56:jft.HEADER + jft.PAYLOAD]          # all but the stats and the chart block
+        paths = json.loads((REF_0115 / 'paths.json').read_text())
+        self.assertEqual(set(paths), set(self.got))
+        for name in sorted(self.got):
+            with self.subTest(name):
+                self.assertEqual((REF_0115 / (name + '.cube')).read_bytes(), self.cubes[name])   # the same input file
+                path, data = self.got[name]
+                ref = (REF_0115 / (name + '.jft')).read_bytes()
+                self.assertEqual(path, paths[name])
+                self.assertEqual(core(data), core(ref))
+                self.assertEqual(len(data), len(ref))
+        p017 = json.loads((REF / 'paths.json').read_text())
         for g in GAMMAS:
-            if g == GEN4:                                       # 0.1.12test: no 0.1.8test reference for it
+            if g in (BMD, GEN4):
                 continue
-            ref = REF_BMD if g == BMD else REF
-            paths = json.loads((ref / 'paths.json').read_text())
-            for name in (f'U_{g}.cube', f'F_{g}.cube'):
-                with self.subTest(name):
-                    self.assertEqual((ref / (name + '.cube')).read_bytes(), self.cubes[name])   # the same input file
-                    path, data = self.got[name]
-                    self.assertEqual(path, paths[name])
-                    self.assertEqual(data, (ref / (name + '.jft')).read_bytes())
-
+            name = f'U_{g}.cube'
+            with self.subTest(name + ' 0.1.7test'):
+                self.assertEqual(self.got[name][0], p017[name])
+                self.assertEqual(core(self.got[name][1]), core((REF / (name + '.jft')).read_bytes()))
 
 def convert_all(cubes, workdir):
     """{name: bytes} -> {name: (card path, .JFT bytes)}: each cube alone on a fresh camera (converted rows would fill

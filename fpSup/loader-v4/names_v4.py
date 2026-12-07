@@ -120,7 +120,9 @@ SUPS = {
     # LUT 0.1.14test: void (12-04 white-balance draft card, projects/lut-sup/cards/20261204-lut0114-wbdraft-void) -- never reuse
     # LUT 0.1.15test (2026-12-07, Bei): the axis-8 (fp latitude) conversion's samples cover the mid tones (linear 0.01..1;
     #   validation/20261207-axis8-fit); axis-8 .JFT version 4 (version 3 files are converted again); axis 1 unchanged
-    'LUT4': ('LUT', 'LUT', '0.1.15test'),
+    # LUT 0.1.16test (2026-12-07, Bei): the match % and the conversion's chart score shadows, mid tones and highlights
+    #   (the ColorChecker at linear -5 -4 / -1 0 +1 / +2 +3 EV, the mean of the band means; validation/20261207-score-bands)
+    'LUT4': ('LUT', 'LUT', '0.1.16test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

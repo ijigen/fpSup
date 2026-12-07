@@ -34,7 +34,8 @@ CONV_MAGIC = 0x31564E43
 JFT_BYTES = 64 + 12580                      # JFIT v5: + m1 (set 1), 20 bytes; v6: + the CKNEE block, 16
 JFC_BYTES = 212                             # the chart block after it (Bei 11-07: lvb.c JFC_BYTES, jft.CHART_BYTES)
 JFT_FILE = JFT_BYTES + JFC_BYTES
-N, NF, NCHK = 1331 + 168, 148, 72          # lvb's 11^3 grid + jft.grey_samples (conv.c CONV_GREY); A: the untied + CKNEE 148
+N, NF, NCHK = 1331 + 168, 148, 168         # lvb's 11^3 grid + jft.grey_samples (conv.c CONV_GREY); A: the untied + CKNEE 148
+NCHK1, MID0 = 120, 72                      # 0.1.16test: the score set (conv.c CONV_CHK 168 max; axis 1: 120), its 0 EV 24 at 72
 NHSV, NGREY = 144, 168
 NX = N + NHSV                               # + the 144 HSV samples (conv.c CONV_NX, JFIT v2 / v3's refine)
 NDX, NXW = 3357, 3060                       # jfit.c JF_NDX: the dense extras, the first NXW stock-look weighted
@@ -294,14 +295,15 @@ class ConvNativeTests(unittest.TestCase):
         # inputs: lvb's samples, the ColorChecker set
         samples = np.r_[E.lvb_samples(), self.jft.grey_samples()]                # the grid, then the grey axis
         self.assertLess(np.abs(c.floats('xs', 3 * N).reshape(-1, 3) - samples).max(), 1e-5)
-        chk = c.floats('chk', 3 * NCHK).reshape(-1, 3)
-        self.assertLess(np.abs(chk - E.sample_sets()['色卡']).max(), 1e-5)
+        chk = c.floats('chk', 3 * NCHK1).reshape(-1, 3)
+        self.assertLess(np.abs(chk - self.jft.score_positions(1)).max(), 1e-9)          # 0.1.16test: shadow + mid, Q20
+        self.assertTrue(np.allclose(chk[48:120], E.sample_sets()['色卡'], atol=1e-6))     # the mid band: the 72 before
         # the targets: the cube as the host renders it (lv_fit.make_target)
         from cube import Cube
         target = F.make_target(Cube.read(self.cubes['H.cube']), space='srgb', gamma='gamma26', matrix=1)   # no author line: Color matrix Off
         host_w = np.sqrt((1 - 2.5 * F.saturation(np.clip(target(samples, 0), 0, 1)) / 8) ** 8)
         self.assertLess(np.abs(c.floats('w', N)[-168:] - host_w[-168:]).max(), 0.02)   # the greys' weights as lvb's
-        for name, xs, n in (('want', samples, N), ('chkw', chk, NCHK)):
+        for name, xs, n in (('want', samples, N), ('chkw', chk, NCHK1)):
             host = F.lab709(np.clip(target(xs, 100), 0, 1))
             d = np.linalg.norm(c.floats(name, 3 * n).reshape(-1, 3) - host, axis=1)
             self.assertLess(d.mean(), 0.05, name); self.assertLess(d.max(), 0.5, name)
@@ -316,8 +318,8 @@ class ConvNativeTests(unittest.TestCase):
         self.assertLess(np.abs(wd[:NXW] - np.sqrt((1 - 2.5 * F.saturation(np.clip(target(xd[:NXW], 0), 0, 1)) / 8) ** 8)).max(), 0.02)
         # the score: the chain on the checker vs the camera's own target Lab
         lab = F.lab709(self.jft.chain(chk, P, bt * F.TONE_MAX, split=True))
-        dE = np.linalg.norm(lab - c.floats('chkw', 3 * NCHK).reshape(-1, 3), axis=1)
-        want = (dE.mean(), np.percentile(dE, 95), dE.max())
+        dE = np.linalg.norm(lab - c.floats('chkw', 3 * NCHK1).reshape(-1, 3), axis=1)
+        want = self.jft.score_stats(dE, 1)                       # 0.1.16test: the mean of the band means
         for a, b in zip(u['stats'], want):
             self.assertAlmostEqual(a, b, delta=0.008)          # x 100, rounded (0.005); 2026-11-24: 0.006 -> 0.008, the Off
                                                                # target's 3.06 against 3.0538 here (0.0062) with every sample above within its bound
@@ -342,15 +344,15 @@ class ConvNativeTests(unittest.TestCase):
         self.assertEqual(c.vars['LC_Bar'][1], 0)
         # tops: the cube's render of the 0 EV checker (C->chki, Q20), as 0xRRGGBBAA; bottoms: not yet
         _a, snap = c.conv_area()
-        raw = bytes(c.mu.mem_read(c.conv_mem() + OFF['chki'], 72 * 12))
-        chki = np.frombuffer(raw, '<i4').reshape(72, 3) / float(1 << 20)
-        tops = self.rgba(chki[24:48])
+        raw = bytes(c.mu.mem_read(c.conv_mem() + OFF['chki'], NCHK1 * 12))
+        chki = np.frombuffer(raw, '<i4').reshape(NCHK1, 3) / float(1 << 20)
+        tops = self.rgba(chki[MID0:MID0 + 24])
         self.assertEqual([c.vars[names[2 * p]][1] for p in range(24)], tops)
         self.assertEqual({c.vars[names[2 * p + 1]][1] for p in range(24)}, {0x222222FF})
         # the cube's colours, as the host renders them (lv_fit.make_target, 100 %)
         from cube import Cube
         target = F.make_target(Cube.read(self.cubes['H.cube']), space='srgb', gamma='gamma26', matrix=1)   # no author line: Color matrix Off
-        host = self.rgba(np.clip(target(E.sample_sets()['色卡'][24:48], 100), 0, 1))
+        host = self.rgba(np.clip(target(self.jft.score_positions(1)[MID0:MID0 + 24], 100), 0, 1))
         self.assertLessEqual(max(np.abs(self.channels(a) - self.channels(b)).max() for a, b in zip(tops, host)), 2)
         c.run_worker()
         posts = c.posts[before:]
@@ -360,6 +362,16 @@ class ConvNativeTests(unittest.TestCase):
         ticks = c.conv()['ticks']
         self.assertGreaterEqual(ticks, 1)
         self.assertEqual(len(matches), 1 + 3 + ticks + 1)            # open, each v1 start and the seed, every step, the result
+        # 0.1.16test: the identity start's match (the first one posted after the open) is the band rule on its chain --
+        # the mean of the shadow and mid band means (jft.score_stats), not the plain mean over the 120 (told apart here)
+        bt0 = c.floats('bt', 3 * 2048).reshape(3, 2048); chk0 = c.floats('chk', 3 * NCHK1).reshape(-1, 3)
+        P0 = np.r_[np.eye(3).ravel(), np.eye(3).ravel(), np.zeros(27), E.POST_ID]
+        dE0 = np.linalg.norm(F.lab709(self.jft.chain(chk0, P0, bt0 * F.TONE_MAX, split=True)) -
+                             c.floats('chkw', 3 * NCHK1).reshape(-1, 3), axis=1)
+        band, plain = self.jft.match_percent(self.jft.score_stats(dE0, 1)[0]), self.jft.match_percent(dE0.mean())
+        print(f'\n  identity start: match {matches[1]}, band rule {band}%, plain mean {plain}%')
+        self.assertNotEqual(band, plain)
+        self.assertEqual(matches[1], f'Match {band}%')
         bars = [v for n, v in posts if n == 'LC_Bar']
         self.assertEqual(bars[-1], 640)
         self.assertEqual(bars, sorted(bars))
@@ -367,7 +379,7 @@ class ConvNativeTests(unittest.TestCase):
         P = c.floats('best', 148)
         bt = c.floats('bt', 3 * 2048).reshape(3, 2048)
         chk = c.floats('chk', 3 * NCHK).reshape(-1, 3)
-        want = self.rgba(self.jft.chain(chk[24:48], P, bt * F.TONE_MAX, split=True))
+        want = self.rgba(self.jft.chain(chk[MID0:MID0 + 24], P, bt * F.TONE_MAX, split=True))
         got = [c.vars[names[2 * p + 1]][1] for p in range(24)]
         self.assertLessEqual(max(np.abs(self.channels(a) - self.channels(b)).max() for a, b in zip(got, want)), 1)
         self.assertEqual([c.vars[names[2 * p]][1] for p in range(24)], tops)   # the targets stay
@@ -420,10 +432,10 @@ class ConvNativeTests(unittest.TestCase):
             # dh uniform +-40: out of order before the clamp; both sides pack it in order (jf_hue_safe / jft.hue_safe)
             self.assertFalse(min(15 + np.roll(P32[51:75], -1) - P32[51:75]) >= self.jft.HUE_GAP, scale)
             self.assertTrue(self.jft.hue_in_order(got['ceq'][2]), (scale, self.jft.hue_steps(got['ceq'][2])))
-            chk = c.floats('chk', 3 * NCHK).reshape(-1, 3)
+            chk = c.floats('chk', 3 * NCHK1).reshape(-1, 3)
             dE = np.linalg.norm(F.lab709(self.jft.chain(chk, P32, bt * F.TONE_MAX, split=True)) -
-                                c.floats('chkw', 3 * NCHK).reshape(-1, 3), axis=1)
-            for a, b in zip(self.jft.unpack(data)['stats'], (dE.mean(), np.percentile(dE, 95), dE.max())):
+                                c.floats('chkw', 3 * NCHK1).reshape(-1, 3), axis=1)
+            for a, b in zip(self.jft.unpack(data)['stats'], self.jft.score_stats(dE, 1)):
                 self.assertAlmostEqual(a, b, delta=0.006)
             seen = getattr(self, '_shifts', set()); seen.add(hw['shift']); self._shifts = seen
         self.assertTrue({1, 2} & self._shifts, self._shifts)            # the shift path was exercised
@@ -674,7 +686,7 @@ class ConvNativeTests(unittest.TestCase):
         shown = {}
         for n, v in posts[:idx[8]]:
             if n.startswith('LC_P'): shown[n] = v
-        want_ = self.rgba(self.jft.chain(chk[24:48], c.floats('best', 148), bt * F.TONE_MAX, split=True))
+        want_ = self.rgba(self.jft.chain(chk[MID0:MID0 + 24], c.floats('best', 148), bt * F.TONE_MAX, split=True))
         got = [shown[f'LC_P{2 * p + 1:02d}'] for p in range(24)]
         self.assertLessEqual(max(np.abs(self.channels(a) - self.channels(b)).max() for a, b in zip(got, want_)), 1)
         c.notify('LC_Key', 90)
@@ -777,7 +789,7 @@ class ConvNativeTests(unittest.TestCase):
         self.assertNotIn(0x222222FF, patches)                          # every half posted
         # the host twin of the block: the same bytes from the same values, and the fits as joint_fit_eval.chain
         self.assertEqual(data[JFT_BYTES:], self.jft.chart_block(data[:JFT_BYTES], u['chart']))
-        want = self.rgba(self.jft.chain(chk[24:48], P, bt * F.TONE_MAX, split=True))
+        want = self.rgba(self.jft.chain(chk[MID0:MID0 + 24], P, bt * F.TONE_MAX, split=True))
         self.assertLessEqual(max(np.abs(self.channels(a) - self.channels(b)).max()
                                  for a, b in zip(patches[1::2], want)), 1)
         self.assertEqual(self.jft.rgba([[0.5, 1.2, -1]]), [0x80FF00FF])  # conv_rgba: half up, clamped
@@ -794,7 +806,7 @@ class ConvNativeTests(unittest.TestCase):
         self.assertEqual(u['chart']['match'], self.jft.match_percent(stats[0]))
         from cube import Cube
         target = F.make_target(Cube.read(self.cubes['H.cube']), space='srgb', gamma='gamma26', matrix=1)   # no author line: Color matrix Off
-        self.assertEqual(u['chart']['patches'][0::2], self.jft.rgba(target(E.sample_sets()['色卡'][24:48], 100)))
+        self.assertEqual(u['chart']['patches'][0::2], self.jft.rgba(target(self.jft.score_positions(1)[MID0:MID0 + 24], 100)))
 
     def test_the_row_shows_the_chart_from_the_file_alone(self):
         """OK on "Color chart": the 48 halves and the match from the file's block (here rewritten, so they can only
@@ -942,6 +954,9 @@ class WideConvNativeTests(unittest.TestCase):
             keep['xs'] = c.floats('xs', 3 * nd).reshape(-1, 3); keep['w'] = c.floats('w', nd)
             keep['want'] = c.floats('want', 3 * nd).reshape(-1, 3); keep['n'] = c.w(c.conv_area()[0] + OFF['J'])
             keep['m0'] = c.floats('m0', 9).reshape(3, 3); keep['bt'] = c.floats('bt', 3 * 2048).reshape(3, 2048)
+            keep['chk'] = c.floats('chk', 3 * NCHK).reshape(-1, 3); keep['chkw'] = c.floats('chkw', 3 * NCHK).reshape(-1, 3)
+            keep['best'] = c.floats('best', 148)
+            keep['chki'] = np.frombuffer(bytes(c.mu.mem_read(c.conv_area()[0] + OFF['chki'], NCHK * 12)), '<i4').reshape(NCHK, 3)
         c.notify('LC_Key', 90)
         got = [c.files[p] for p in c.files if p.endswith('.JFT') and p.startswith('\\fpSup\\LUTDATA\\') and len(c.files[p]) > 1000]
         self.assertEqual(len(got), 1)
@@ -1016,3 +1031,34 @@ class WideConvNativeTests(unittest.TestCase):
         self.assertLessEqual(np.abs(cam - np.asarray(fit8['q'])).max(), 3, (cam.tolist(), np.asarray(fit8['q']).tolist()))
         print(f"\n  lvb matrix: camera vs host (k/10)^3 {np.abs(cam - np.asarray(fit8['q'])).max():.0f}, vs (k/10)^2 "
               f"{np.abs(cam - np.asarray(fit2['q'])).max():.0f} (/512)")
+
+    def test_a_wide_cube_scores_shadow_mid_and_high(self):
+        """0.1.16test (Bei 2026-12-07, validation/20261207-score-bands): the axis-8 score set is jft.score_positions(8) --
+        the ColorChecker at linear -5 -4 / -1 0 +1 / +2 +3 EV, z = L / 8 (Q20, exact); the header's stats are jft.score_stats
+        on the camera's own result (the mean of the three band means), the chart block the mid band's 0 EV 24 and its match
+        the header's mean as a percentage; the tables as packed from that result."""
+        from cube import Cube
+        k = {}
+        _xs, _want, data = self.converted('W.cube', k)
+        z = self.jft.score_positions(8)
+        self.assertEqual(z.shape, (168, 3))
+        self.assertTrue((k['chk'] == z.astype(np.float32)).all())                     # Q20 both sides
+        t0 = F.make_target(Cube.read(self.cubes['W.cube']), space='rec709', gamma='gamma24', matrix=1)
+        d = np.linalg.norm(k['chkw'] - F.lab709(np.clip(t0(8 * z, 100), 0, 1)), axis=1)
+        self.assertLess(d.mean(), 0.1); self.assertLess(d.max(), 1.0)                 # the targets at linear L
+        u = self.jft.unpack(data)
+        lab = F.lab709(self.jft.chain(z, k['best'], k['bt'] * F.TONE_MAX, split=True))
+        dE = np.linalg.norm(lab - k['chkw'], axis=1)
+        want = self.jft.score_stats(dE, 8)
+        for a, b in zip(u['stats'], want):
+            self.assertAlmostEqual(a, b, delta=0.008)
+        print(f"\n  axis-8 score: camera {u['stats']}, host on its result {tuple(round(v, 3) for v in want)}, "
+              f"plain mean {dE.mean():.3f}, bands {[round(float(dE[a:b].mean()), 2) for a, b in self.jft.SCORE_BANDS]}")
+        self.assertGreater(abs(dE.mean() - want[0]), 0.005)                         # the band rule is not the plain mean here
+        self.assertEqual(u['chart']['match'], self.jft.match_percent(u['stats'][0]))
+        tops = ConvNativeTests.rgba(np.clip(t0(8 * z[MID0:MID0 + 24], 100), 0, 1))
+        got = u['chart']['patches'][0::2]
+        self.assertLessEqual(max(np.abs(ConvNativeTests.channels(a) - ConvNativeTests.channels(b)).max() for a, b in zip(got, tops)), 2)
+        fits = ConvNativeTests.rgba(self.jft.chain(z[MID0:MID0 + 24], k['best'], k['bt'] * F.TONE_MAX, split=True))
+        self.assertLessEqual(max(np.abs(ConvNativeTests.channels(a) - ConvNativeTests.channels(b)).max()
+                                 for a, b in zip(u['chart']['patches'][1::2], fits)), 1)
