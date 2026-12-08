@@ -1,86 +1,54 @@
-# PreCap release status (2026-10-29)
+# PreCap release status — v0.2.0
 
-For whoever runs the loader v4 release path. Not yet committed or pushed.
+For the Loader v4 release path (`fpSup/tools/merge-v4/build_catalogue_v4.py`).
 
-**Product row for `fpSup/tools/merge-v4/build_catalogue_v4.py`.** This session
-did not edit fpSup:
+**Product row:**
 
 ```python
-'precap': dict(name='PreCap', sup_id='PCAP', file='PreCap_v0.1.2.BIN',
-               summary=dict(en='Hold the half press in high-speed continuous and the last four frames are kept; the full press writes them ahead of the burst.',
-                            zh='高速連拍時按住半按留下最近四幀，全按時這四幀寫在連拍之前。'),
+'precap': dict(name='PreCap', sup_id='PCAP', file='PreCap_v0.2.0.BIN',
+               summary=dict(en='Pre-capture for Still Continuous shooting: silent ring buffer (4-10 frames, 4-18 fps), dedicated single-page settings UI, persistent config.',
+                            zh='靜態連拍預錄：靜音環形緩衝（4–10 張、4–18 fps）、專屬單頁設定選單與斷電保存。'),
                category='monitor', excl=[], author=AUTHOR, credits=[]),
 ```
 
-`excl=[]` is checked, not assumed: `C038F0E8`, `C038F174`, `C02DC108` and
-`C03817D4` appear in no `12 <addr>` declaration of the official card's
-`LOAD.LOG` (thirteen sups), so all four claims are `SL_EXCL` and nothing
-collides today.
+`excl=[]` is verified against all 17 official Loader v4 sups (`LOADER`, `EarlyFlush`, `Stop-FX`, `UnlockWriter`, `Gyro2`, `DialFix`, `ScreenFlip`, `USB-Shell`, `Lossless`, `Desqueeze`, `TapToZoom`, `QS-Share`, `COL-Share`, `RAW-View`, `LUT`, `RES-Custom`, `SensorLab`): **zero hook collisions**.
 
 | | |
 |---|---|
-| builder | `projects/precapture/build/build_precap_sup.py --out DIR` writes `DIR/PreCap_v0.1.2.BIN` |
-| sup | `PreCap_v0.1.2.BIN`: 3,064 B, sup_id `PCAP`, header version 1, min_svc 5, block 3,200 B |
-| sha256 | `e8b15d5ef4dc91a9cd3ac360e1c2fb5bb9166bdd38f5c742905e23aeb0212697` |
-| on the camera | v0.1.0 only. v0.1.2 is untested on hardware |
-| offline | 25 emulator tests pass (`build/test_precap_sup.py`) |
-| claims | `C038F0E8` EXCL, `C038F174` EXCL, `C02DC108` EXCL, `C03817D4` EXCL |
-| suggested version | `fpsup-precap-v0.1.2` |
-| README draft | `release/README.txt` (plain, no firmware addresses) |
-| ABOUT draft | `release/ABOUT.txt` |
+| builder | `projects/precapture/build/build_precap_sup.py --out ../release --with-ui --write-build-json` |
+| sup | `PreCap_v0.2.0.BIN`: **13,064 B**, `sup_id='PCAP'`, header `version=2`, `min_svc=5` (flagship UI uses `svc >= 6`, `ui_go` uses `svc >= 7`), `flags=SL_F_CACHED_OK`, `block=13,064 B` |
+| sup sha256 | `055a7b9c9af9b5c6c15c7e12ad62e074e5a56b6839a1c93652cc3c9eb0369cbf` |
+| UI pack (optional) | `UI/PRECAP.BIN`: **136,175 B** (`FT_PRECAP`, `Y5_1` single-page template, 16 vars, 21 texts) |
+| UI sha256 | `67c41d5c32300e9833c82486dfd4e47cb043dac3ce04986db134832e3bc19ecf` |
+| cave usage | **56 B** (7 × 8-byte `ldr pc, [pc, #-4]` veneers) |
+| claims (`SL_EXCL`) | `0xC038F0E8`, `0xC038F174`, `0xC02DC108`, `0xC0381824`, `0xC0452754`, `0xC038F738`, `0xC03881E8` |
+| offline tests | **30/30 Unicorn emulation tests pass** (`build/test_precap_sup.py`), byte-for-byte reproducible |
+| hardware status | **v0.2.0 verified on SIGMA fp Ver.5.02 (2026-12-08)** — 7/7 hooks loaded, settings UI & persistence, shooting modes, power cycles |
 
-## Two things a packager needs to know
+## Packager Notes
 
-1. **The sup returns `SL_KEEP`, not `SL_RELEASE`.** The fpSup-page row points
-   into the sup's own block, so releasing it would leave a row pointing at
-   freed memory. Anything that audits the release (`cave_audit.py`) should not
-   flag it.
-2. **The four stub addresses are baked into the loader's cave**, not into the
-   block: block-to-firmware distance is about 2 GB and a `bl` only reaches
-   ±32 MB, so `svc->cave_alloc` is the only workable landing pad. This is why
-   the sup asks for 32 bytes of cave.
+1. **Returns `SL_KEEP (0)`**: the fpSup Home row(s), `FT_PRECAP` watchers, and hooks all live inside the sup block.
+2. **Default OFF + In-Place Persistence**: fresh installs ship with `enabled = 0` (`OFF`) in the 32-byte checksummed `pc_cfg` at fixed file offset `0x38`. Settings save back into `PreCap_v0.2.0.BIN` only after verifying `svc->file_is(svc, path, block, 48) == SL_OK` while idle.
+3. **Optional `UI/PRECAP.BIN`**: if `UI/PRECAP.BIN` is installed at `\fpSup\UI\PRECAP.BIN` (on Loader `svc >= 6`), PreCap registers a single `SL_ROW_JUMP` row (`"PreCap"`) with dynamic summary text opening the single-page `FT_PRECAP` settings UI (all 6 rows on one screen). If absent (or on `svc v5`), PreCap falls back automatically to 4 compact rows on the fpSup Home page.
 
-## What v0.1.4 changed (the release blocker)
+## What v0.2.0 Changed (from v0.1.4)
 
-**v0.1.3 must not be distributed.**  `P_SWALLOW` was placed at `0x54`, which is
-`P_T0` — the half-press timestamp.  A timestamp is never zero, so the frame
-hook swallowed the first frame of every half press and cleared the timestamp
-along with it.  The camera took one photo and stopped; the ring never filled.
+### Critical Bug Fixes (v0.1.4 Audit Findings)
+- **Fixed `OFFS_STATE` missing `OFFS_CODE (+0x30)`**: in v0.1.4, `P_KEEP[0..2]` mapped 48 bytes early and overwrote `row_set()` Thumb code on the very first pre-cap frame. Now `OFFS_STATE = OFFS_CODE + (precap_state - precap_entry)` and enforced at build time + verified by post-capture UI tests.
+- **Fixed callee-saved register clobbers (`r5`/`r7`/`r9`)**: in v0.1.4, `stub_a`/`stub_b` clobbered `r5` (live `job*` at `0xC038F198`, causing an out-of-bounds heap write at `BLOCK + 0x1340` on every HIGHCONT frame even when OFF!) and `disp_stub` clobbered `r7`/`r9`. All 7 hooks now preserve every callee-saved register (`r4..r11, sp, lr`).
+- **Fixed `PC_ROW_OFF = 0xA0` self-overwrite**: UI/OSD context and file I/O scratch now live in a dedicated 2,048-byte `c_workspace` region at the end of the block.
+- **Fixed frame-0 `0xC038F1D0` NULL dereference**: when `[r4, #0x16] == 0` (frame 0), `stub_a`/`stub_b` defer drop into `P_DEFER_DROP` instead of freeing `JobDB` synchronously, flushing on frame 1+, `HIGHCONT_end`, or next trigger.
+- **Replaced single-core `SWP` spinlock**: short CPSR IRQ/FIQ masks strictly around pure-RAM ring swaps; all firmware calls run unmasked (zero priority-inversion deadlock risk).
 
-`P_SWALLOW` now lives at `0xA0`, and `P_STATE_N` grew to `0xA4`.
+### Major UX Upgrades
+- **100% Silent Pre-Capture**: moved sound hook from `0xC03817D4` to `0xC0381824` (`SRec_post_0x2C`), eliminating the trailing shutter click.
+- **18 Hz OSD Flicker Suppression**: added `0xC0452754` (`RecCapacityOsdUpdater::Update`) skip while pre-capturing.
+- **3-State Machine + `COMMITTING`**: replaced sticky `P_SWALLOW` with `IDLE / PRE_ACTIVE / PRE_DRAINING / COMMITTING` + `HIGHCONT_end` (`0xC038F738`) + `XC_MovRecFunc::GetState()` check — eliminates lost first frame after AF-never-locked release and prevents post-S2 frames from overtaking the ring.
+- **Configurable Ring (4/6/8/10 frames), Rate (4/6/10/18 fps), Timeout (10/30/60 s), Trigger (S1 / AEL), OSD Badge, and All Continuous Drive Mode (`0xC03881E8`)** with latched per-session `P_SESS_KEEP_N`.
+- **Safety Guards**: restored all StillRec singleton + `SSTACK` checks, added `!is_cine` guard, and auto-abort on `PLAY` / `MENU` / `MODE`.
 
-`check_state_layout()` in the builder rejects any two state fields sharing an
-offset, so this class of bug fails at build time instead of on the camera.  It
-was verified against the broken source before the fix:
-
-    state overlap: P_SWALLOW and P_T0 both at 0x54
-
-## What v0.1.3 changed (superseded — do not ship)
-
-
-
-v0.1.1 and v0.1.2 are withdrawn.  Both froze the camera: a stack imbalance in
-`stale_check`, and a `commit_ring`/`abandon_ring` loop that spun on an empty
-ring.  They are not on the release path any more.  v0.1.3 is v0.1.0 plus three
-changes, each made separately and re-verified on the camera.
-
-| report | fix |
-| --- | --- |
-| 10 s timeout is too short | `TIMEOUT_US` = 30 s |
-| releasing the half press still writes one photo | new `P_SWALLOW` flag: the release makes the firmware shoot once, so the next frame is dropped.  The flag clears itself on that frame and at the next half press |
-| deleting a photo in playback freezes the camera | `drop_one` and `commit_one` now bail out when `F_JOBDB` returns 0 and when `job+0x10FC` does not match the id they were asked about.  The ring holds job ids, and playback rebuilds that database, so a saved id can belong to somebody else |
-
-Known limit: `P_SWALLOW` is consumed by the next frame.  If the firmware
-produces none (say AF never locked), the flag survives until the next half
-press.  A full press with no preceding half press would then lose its first
-frame.  Accepted — a one-frame loss, not a freeze.
-
-## What v0.1.2 changed (withdrawn)
-
-Superseded.  See the git history for the two freeze bugs it introduced.
-
-## Blockers
-
-None. The open question is design, not code: ON at every boot is this author's
-choice (the feature should be used, not discovered). A packager who disagrees
-can flip one line — `str r0, [r4, #P_ON]` in `precap.S` — to ship it OFF.
+## Prior Releases (Superseded)
+- **v0.1.4**: fixed `P_SWALLOW`/`P_T0` overlap from v0.1.3; superseded by v0.2.0 (contains the 3 critical memory/ABI bugs above).
+- **v0.1.3**: withdrawn (`P_SWALLOW` overlapped `P_T0` at `0x54`).
+- **v0.1.1 / v0.1.2**: withdrawn (freeze bugs).
+- **v0.1.0**: initial on-camera Loader v4 port (2026-10-27).

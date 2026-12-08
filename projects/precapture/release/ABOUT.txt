@@ -1,2 +1,2 @@
-en: Pre-capture for the high-speed continuous mode: holding the half press keeps the last half second in a ring; the full press writes those four frames ahead of the burst. The shutter stays silent while the ring fills.
-zh: 高速連拍預錄：按住半按把最近半秒留在環裡，全按時這 4 張寫在連拍之前；環在存的時候快門不出聲。
+en: Pre-capture for Still Continuous shooting: silent configurable ring buffer (4-10 frames, 4-18 fps, S1 or AEL trigger, High or All Continuous), dedicated single-page settings UI, and persistent config.
+zh: 靜態連拍預錄：全程靜音可調環形緩衝（4–10 張、4–18 fps、支援半按或 AEL 觸發、高速或全連拍模式），內建單頁設定選單與斷電保存。

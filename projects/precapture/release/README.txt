@@ -1,66 +1,85 @@
 ================================================================
- PreCap  fpSup-PreCap v0.1.4
+ PreCap  fpSup-PreCap v0.2.0
  SIGMA fp Ver.5.02 only -- Loader v4 card
 ================================================================
 
 WHAT IT IS
 
-  Pre-capture for the high-speed continuous drive mode. Hold the half
-  press and the camera runs the burst as usual, but the frames do not
-  reach the card: the newest four are kept in a ring, about half a
-  second of them. Press the shutter all the way and those four are
-  written ahead of the frames taken after the press, so the picture
-  that made you press is in the file. Let go of the half press and the
-  ring is thrown away.
+  Pre-capture for Still Continuous shooting. Hold the trigger (Shutter
+  Half-Press, or optionally the AEL back button) and the camera silently
+  buffers recent frames in RAM without writing to the SD card. Press the
+  shutter all the way to save those buffered frames ahead of the live
+  burst in exact chronological order. Release without pressing full
+  shutter and the buffer is discarded cleanly -- zero files written and
+  zero file-number skips.
 
-  - Drive mode: HIGH SPEED CONTINUOUS only. Single shot, medium
-    continuous and the cine modes are untouched -- there the camera
-    behaves exactly as without this sup.
-  - The shutter sound is muted while the ring fills. From the full
-    press onwards it sounds normally.
-  - Where: the fpSup page, row "PreCap", ON / OFF. ON at every boot.
-  - ON is the default because the feature is meant to be used, not
-    discovered. Turn it OFF if you would rather not have four extra
-    frames in a burst.
+  - Default state: OFF on fresh install. Enable it from the fpSup menu.
+  - All settings are saved automatically inside PreCap_v0.2.0.BIN across
+    reboots.
+  - 100% silent while pre-capturing (no trailing shutter click on release).
+  - Reduced screen distraction: suppresses 18 Hz capacity-counter OSD
+    flicker while buffering. For the cleanest Live View, also set the
+    camera's own "Shutter Blackout" setting to OFF.
+
+SETTINGS (fpSup > PreCap)
+
+  With \fpSup\UI\PRECAP.BIN installed (single-page settings sub-page):
+    PreCap     : Off / On                      (default: Off)
+    Frames     : 4 / 6 / 8 / 10                (default: 6)
+    Rate       : 4 / 6 / 10 / 18 fps           (default: 6 fps)
+    Trigger    : Half-Press / AEL              (default: Half-Press)
+    Timeout    : 10 s / 30 s / 60 s            (default: 30 s)
+    Drive Mode : High Only / All Cont          (default: High Only)
+
+  Without \fpSup\UI\PRECAP.BIN (single-file fallback):
+    PreCap automatically adds 4 compact rows directly on the fpSup Home
+    page (PreCap, PreCap Frames [4/6/8], PreCap Rate [4/6/10 fps], and
+    PreCap Trig [S1/AEL]).
+
+CHOOSING RING DEPTH (Frames)
+
+  The fp has 518 MiB of Still RAW buffer RAM:
+    - 14-bit DNG : 6 frames (default) is ideal; 8 is the safe max.
+                   Avoid 10 in 14-bit DNG (can stall burst or fall back
+                   to uncompressed 51 MB DNG).
+    - 12-bit DNG or JPEG-only : 8 to 10 frames are safe.
+    - RAW+JPEG uses the same RAW pool budget as RAW-only.
+    - If Fill Light or HDR is enabled, stick to 4 frames.
 
 WHAT TO EXPECT
 
-  The burst really runs underneath: the screen flickers, the frame
-  counter advances and the file numbering moves on while you are only
-  half pressing. This is the cost of driving the camera's own burst
-  pipeline instead of a private one, and it is why the four committed
-  frames are exact rather than approximate.
-
-  If you half press and then let go, nothing is written. The frame
-  numbers still move.
+  - Still Continuous only (High Speed by default, or High/Med/Low when
+    Drive Mode = All Cont). Single shot and CINE modes are untouched.
+  - Discarding pre-capture frames does NOT advance SDIMxxxx file numbers.
+  - Pressing PLAY, MENU, or MODE while buffering aborts pre-capture cleanly.
+  - Entering and leaving pre-capture still switches the sensor between
+    60 fps Live View and 18 fps continuous readout (hardware constraint
+    of full-resolution 24 MP capture).
 
 INSTALL
 
-  Copy PreCap_v0.1.4.BIN into \fpSup\ next to the other sups. To make
-  a whole card, use fpSup-Merge and tick PreCap.
+  Full install (recommended -- dedicated settings sub-page):
+    1. Copy PreCap_v0.2.0.BIN into \fpSup\ on your Loader v4 card.
+    2. Copy UI\PRECAP.BIN into \fpSup\UI\ on your Loader v4 card.
 
-  Take the card out and the camera is back to normal.
+  Minimal single-file install (Home-page fallback rows):
+    1. Copy PreCap_v0.2.0.BIN into \fpSup\ on your Loader v4 card.
 
-TESTED
+  Remove the file(s) from the card to return the camera to stock.
 
-  2026-10-27, SIGMA fp Ver.5.02, on a Loader v4 card alongside the
-  other twelve sups. Half press alone: no file, ring discarded.
-  Half press then full press: four frames committed ahead of the
-  burst. Single shot: the factory shutter, no pre-capture engaged.
-  Five power cycles with the hooks still installed and the cave never
-  walked past its end.
+VERIFICATION
 
-  Offline: 16 emulator tests (entry contract, the page switch, the
-  ring, commit, drop, mute) plus the 24 tests of the development
-  build this one was made from.
-
-NOT TESTED
-
-  - Medium continuous and the cine modes were only checked to the
-    extent that they do not engage; their own recording was not
-    measured with this sup on the card.
-  - Bursts longer than ten seconds: the ring stops pre-capturing at
-    ten seconds and returns to the plain burst, on purpose.
+  Offline: 30 Unicorn emulation tests against Sigma fp Ver.5.02 ROM
+  (entry contract, all 7 hooks, ABI/callee-saved register preservation,
+  code-integrity & post-capture UI checks, dynamic ring 4/6/8/10 & rates,
+  frame-0 defer-drop, 3-state machine, zero-leak silence, 18 Hz flicker
+  skip, AEL trigger, All-Cont routing, self-writeback persistence &
+  file_is guards, flagship FT_PRECAP + fallback UI, zero-collision audit
+  across all 17 official Loader v4 sups, and byte-for-byte build
+  reproducibility).
+  Hardware: tested on SIGMA fp Ver.5.02 with Loader v4 card (2026-12-08) —
+  7/7 hooks loaded cleanly, settings persistence, mode switching, pre-capture
+  shooting, and repeated power cycles verified.
 
 REPORTING
 
