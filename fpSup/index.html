@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>fpSup — recording, motion and monitoring tools for the SIGMA fp</title>
-<meta name="description" content="Custom recording formats, lossless CinemaDNG, Gyroflow stabilisation data, RAW monitoring and screen flip for the SIGMA fp. Choose your tools in fpSup-Merge. Firmware Ver.5.02 only.">
+<meta name="description" content="Custom sensor modes and open gate formats, lossless CinemaDNG, .cube LUTs, RAW monitoring, Gyroflow stabilisation data, anamorphic preview and more for the SIGMA fp. Choose your tools in fpSup-Merge. Firmware Ver.5.02 only.">
 
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ijigen.github.io/fpSup/">
 <meta property="og:title" content="fpSup — more ways to shoot with the SIGMA fp">
-<meta property="og:description" content="Custom recording formats, lossless CinemaDNG, Gyroflow stabilisation data, RAW monitoring and screen flip. Pick the tools you want and make a card in fpSup-Merge.">
+<meta property="og:description" content="Custom sensor modes and open gate formats, lossless CinemaDNG, .cube LUTs, RAW monitoring, Gyroflow stabilisation data and more. Pick the tools you want and make a card in fpSup-Merge.">
 <meta property="og:image" content="https://ijigen.github.io/fpSup/assets/fpsup-logo.png">
 <meta property="og:image:width" content="463">
 <meta property="og:image:height" content="500">
@@ -39,11 +39,13 @@
   </picture>
   <div class="hero-text">
     <h1 class="sr">fpSup</h1>
-    <p class="lede en">More ways to shoot with your SIGMA fp: custom recording formats,
-    lossless CinemaDNG, motion data for Gyroflow, RAW monitoring and screen flip.
+    <p class="lede en">More ways to shoot with your SIGMA fp: your own sensor modes and
+    open gate formats, lossless CinemaDNG, your .cube LUTs on the screen, RAW monitoring,
+    motion data for Gyroflow, anamorphic preview, tap to zoom and more.
     Pick the tools you want in fpSup-Merge and load them from the SD card.</p>
-    <p class="lede zh">讓 SIGMA fp 有更多拍攝方式:自訂錄影格式、無損 CinemaDNG、
-    Gyroflow 防震資料、RAW 監看與螢幕翻轉。
+    <p class="lede zh">讓 SIGMA fp 有更多拍攝方式:自選感光元件模式與 Open Gate 格式、
+    無損 CinemaDNG、在螢幕上套用自己的 .cube LUT、RAW 監看、Gyroflow 防震資料、
+    變形鏡頭預覽、點擊放大等等。
     在 fpSup-Merge 勾選需要的功能,從 SD 卡載入。</p>
     <ul class="chips">
       <li><b>SIGMA fp</b> &nbsp;<span class="en">not the fp L</span><span class="zh">不是 fp L</span></li>
@@ -107,26 +109,51 @@ including how to remove the tools.</p>
 requirements and what has been tested; fpSup-Merge shows the current versions.</p>
 <p class="lede zh">依照拍攝流程選擇功能。各功能指南有設定、使用條件與測試紀錄;
 目前版本在 fpSup-Merge 裡查看。</p>
+<h3><span class="en">Recording formats</span><span class="zh">錄影格式</span></h3>
 <div class="grid">
+  <a class="row" href="guide/sensor-lab.html">
+    <b><span class="en">Sensor Lab &middot; choose the sensor mode</span><span class="zh">Sensor Lab &middot; 自選感光元件模式</span></b>
+    <small class="en">Pick the sensor crop, resolution, frame rate and readout recipe in Quick Set, with the data rate shown; the camera records exactly that mode.</small>
+    <small class="zh">在快速設定選感光元件裁切、解析度、幀率與讀取配方,並顯示資料率;相機照選定的模式錄影。</small>
+    <span class="m"><span class="en">test build</span><span class="zh">測試版</span></span>
+  </a>
   <a class="row" href="guide/res-custom.html">
-    <b><span class="en">Res-Custom &middot; recording formats</span><span class="zh">Res-Custom &middot; 錄影格式</span></b>
+    <b><span class="en">Res-Custom &middot; open gate formats</span><span class="zh">Res-Custom &middot; Open Gate 格式</span></b>
     <small class="en">OG2K, OG3K, OG3.5K, OG4K and S16 on one card, selected in Settings and Quick Set.</small>
     <small class="zh">OG2K、OG3K、OG3.5K、OG4K 與 S16 放在同一張卡,在 Settings 和 Quick Set 選擇。</small>
   </a>
   <a class="row" href="guide/lossless.html">
     <b><span class="en">Lossless &middot; CinemaDNG compression</span><span class="zh">Lossless &middot; CinemaDNG 無損壓縮</span></b>
-    <small class="en">Record lossless-compressed CinemaDNG with the camera's own hardware codec.</small>
-    <small class="zh">用相機內建的硬體編碼器錄無損壓縮 CinemaDNG。</small>
+    <small class="en">Smaller CinemaDNG files with the same image, compressed by the camera&rsquo;s own hardware codec. fpSup-Merge adds the writer tools it needs.</small>
+    <small class="zh">用相機內建的硬體編碼器錄無損壓縮 CinemaDNG,檔案更小、畫質不變。fpSup-Merge 會一併加入它需要的寫卡工具。</small>
+    <span class="m"><span class="en">test build</span><span class="zh">測試版</span></span>
   </a>
-  <a class="row" href="guide/gyro2.html">
-    <b><span class="en">Gyro2 &middot; motion data for stabilisation</span><span class="zh">Gyro2 &middot; 防震運動資料</span></b>
-    <small class="en">Motion data inside every CinemaDNG frame, used with the Gyroflow (fpSup) plugin to stabilise footage in DaVinci Resolve.</small>
-    <small class="zh">運動資料直接寫進每一格 CinemaDNG,搭配 Gyroflow(fpSup)外掛在 DaVinci Resolve 裡防震。</small>
+</div>
+<h3><span class="en">Monitoring and colour</span><span class="zh">監看與色彩</span></h3>
+<div class="grid">
+  <a class="row" href="guide/lut.html">
+    <b><span class="en">LUT &middot; your .cube on the camera</span><span class="zh">LUT &middot; 把 .cube 放進相機</span></b>
+    <small class="en">Converts a .cube LUT for the camera&rsquo;s colour hardware: the look shows on the screen and is recorded into JPG and MOV (RAW stays RAW). Pick it in the native COLOR list.</small>
+    <small class="zh">把 .cube LUT 轉成相機色彩硬體的設定:螢幕上看得到,JPG 與 MOV 也會套用(RAW 不變)。在原生 COLOR 清單裡選用。</small>
+    <span class="m"><span class="en">test build</span><span class="zh">測試版</span></span>
   </a>
   <a class="row" href="guide/raw-view.html">
     <b><span class="en">RAW-View &middot; RAW monitoring</span><span class="zh">RAW-View &middot; RAW 監看</span></b>
-    <small class="en">Monitor the RAW about to be recorded in 12-bit CinemaDNG, including where highlights clip.</small>
-    <small class="zh">監看 12-bit CinemaDNG 即將錄下的 RAW,看清高光在哪裡過曝。</small>
+    <small class="en">The screen shows the RAW about to be recorded: what clips on screen clips in the DNG.</small>
+    <small class="zh">螢幕顯示即將錄下的 RAW:畫面上過曝的地方,錄下來就是過曝。</small>
+    <span class="m"><span class="en">test build</span><span class="zh">測試版</span></span>
+  </a>
+  <a class="row" href="guide/desqueeze.html">
+    <b><span class="en">Desqueeze &middot; anamorphic preview</span><span class="zh">Desqueeze &middot; 變形鏡頭預覽</span></b>
+    <small class="en">Preview at 1.33x, 1.6x or 2.0x, with scaled frame guides. Recorded files are unchanged.</small>
+    <small class="zh">以 1.33x、1.6x 或 2.0x 還原比例預覽,構圖線跟著縮放;錄下的檔案不變。</small>
+    <span class="m"><span class="en">by Jose Hurtado</span><span class="zh">作者 Jose Hurtado</span></span>
+  </a>
+  <a class="row" href="guide/tap-to-zoom.html">
+    <b><span class="en">Tap To Zoom &middot; focus check</span><span class="zh">Tap To Zoom &middot; 點擊放大</span></b>
+    <small class="en">Tap the LCD to zoom around that point at 2x, 4x or 8x; tap again for the full frame. Works while recording.</small>
+    <small class="zh">輕觸 LCD 以該點為中心放大 2x、4x 或 8x,再點一次還原全畫面。錄影中也可使用。</small>
+    <span class="m"><span class="en">by Jose Hurtado</span><span class="zh">作者 Jose Hurtado</span></span>
   </a>
   <a class="row" href="guide/screenflip.html">
     <b><span class="en">ScreenFlip &middot; screen orientation</span><span class="zh">ScreenFlip &middot; 螢幕方向</span></b>
@@ -134,9 +161,38 @@ requirements and what has been tested; fpSup-Merge shows the current versions.</
     <small class="zh">背螢幕翻轉 180°、左右鏡像,或兩者一起;各顯示模式可以分別設定。</small>
   </a>
 </div>
-<p class="note en"><b>In development:</b> Split Record, HDRx, LUT preview and AF optimisation.
+<h3><span class="en">Motion</span><span class="zh">運動資料</span></h3>
+<div class="grid">
+  <a class="row" href="guide/gyro2.html">
+    <b><span class="en">Gyro2 &middot; motion data for stabilisation</span><span class="zh">Gyro2 &middot; 防震運動資料</span></b>
+    <small class="en">Motion data inside every CinemaDNG frame, used with the Gyroflow (fpSup) plugin to stabilise footage in DaVinci Resolve.</small>
+    <small class="zh">運動資料直接寫進每一格 CinemaDNG,搭配 Gyroflow(fpSup)外掛在 DaVinci Resolve 裡防震。</small>
+  </a>
+</div>
+<h3><span class="en">Handling and reliability</span><span class="zh">操作與穩定</span></h3>
+<div class="grid">
+  <a class="row" href="tools/card-composer/">
+    <b><span class="en">Dial Fix &middot; rear wheel</span><span class="zh">Dial Fix &middot; 後轉盤</span></b>
+    <small class="en">The rear wheel moves exactly one step per click, in the direction you turn it, also when spun fast.</small>
+    <small class="zh">後轉盤每轉一格只走一步、方向正確,快轉也不亂跳。</small>
+    <span class="m"><span class="en">by Andy_hal9000 &middot; test build</span><span class="zh">作者 Andy_hal9000 &middot; 測試版</span></span>
+  </a>
+  <a class="row" href="guide/stopfx.html">
+    <b><span class="en">Stop-FX &middot; abnormal stop recovery</span><span class="zh">Stop-FX &middot; 異常停錄處理</span></b>
+    <small class="en">Helps the camera clear pending frames after an abnormal recording stop. Use alone or with Lossless.</small>
+    <small class="zh">幫助相機在異常停錄後清理暫存影格,可單獨或搭配 Lossless 使用。</small>
+    <span class="m"><span class="en">by Ruari</span><span class="zh">作者 Ruari</span></span>
+  </a>
+  <a class="row" href="tools/card-composer/">
+    <b><span class="en">Unlock Writer and Early Flush &middot; card writing</span><span class="zh">Unlock Writer 與 Early Flush &middot; 寫卡</span></b>
+    <small class="en">The camera keeps working while the card is written, and small frames reach the card sooner, so long compressed or small-format takes do not stop early.</small>
+    <small class="zh">寫卡時相機照常處理後續畫格,小幀也更早寫入記憶卡,壓縮或小尺寸格式的長錄影不會提早停止。</small>
+    <span class="m"><span class="en">Unlock Writer is a test build</span><span class="zh">Unlock Writer 為測試版</span></span>
+  </a>
+</div>
+<p class="note en"><b>In development:</b> Split Record, HDRx and AF optimisation.
 See their status in <a href="tools/card-composer/">fpSup-Merge</a>.</p>
-<p class="note zh"><b>開發中:</b>Split Record、HDRx、LUT 預覽與 AF 最佳化。
+<p class="note zh"><b>開發中:</b>Split Record、HDRx 與 AF 最佳化。
 進度在 <a href="tools/card-composer/">fpSup-Merge</a> 裡查看。</p>
 <p class="secondary en">For developers, <a href="tools/card-composer/?pick=usbshell">Shell</a>
 provides commands and memory access over USB.
