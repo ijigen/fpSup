@@ -178,8 +178,9 @@ _Static_assert(sizeof(struct lvb_set) % 32u == 0, "lvb_set keeps the tone tables
  *   site B 0xC032F728 `ldr r6, [ip]` (RAW_CORR Q10; r0..r3 free, ip the input, sp NOT 8-aligned: leaf) -> lvb_dg_stub
  * Each through a cave veneer `ldr r0, [pc]; ldr pc, [pc]; &M->gn; stub`.  eff (lvb_gs_stub, standby only, every
  * FUN_c03131e0 run -- the next run after a change, as RAW-View) = root+0x08 is one of our two sets' (p08[]: lvb_cur's
- * test, lvb_gain_sync) && COLOR OFF (0xC) && CinemaDNG && 12-bit && the PQ manager's last command not playback /
- * develop (0xB..0xD).  B: eff == 1 && bank 0 && not playback -> 0x400.  Claimed SL_EXCL; a refusal (RAW-View holds
+ * test, lvb_gain_sync) && the camera's runtime state says CINE standby with CinemaDNG 12-bit (0.1.18test: CameraMgr's
+ * applied copy and LiveViewModeMgr's key, not the menu settings bank -- see the stubs) && the PQ manager's last command
+ * not playback / develop (0xB..0xD).  B: eff == 1 && bank 0 && not playback -> 0x400.  Claimed SL_EXCL; a refusal (RAW-View holds
  * them) or a site that is not stock leaves both stock: gain_result says why, the rest of LUT runs as before. */
 struct lvb_gain {
     u32 magic;                              /* LVB_GN_MAGIC once the two sites are ours */
@@ -684,8 +685,14 @@ extern const u8 lvb_ygam_stub[], lvb_ygam_words[];
 
 /* The gain rule's two stubs (struct lvb_gain above): entered by `bl` -> veneer (r0 = &M->gn), the original
  * instruction redone first.  Data only, no call, no stack (B's sp is not 8-aligned).  Constants by movw / movt:
- *   root+0x08 0xC2F1A06C; settings bank selector byte 0xC31B954C (0 -> A 0xC31B32BC, else B 0xC31B8B84),
- *   +0x12C COLOR (OFF 0xC), +0x784 format (0 CinemaDNG), +0x788 CinemaDNG bits (0 = 12); PQ_LASTCMD 0xC3413CF4. */
+ *   root+0x08 0xC2F1A06C; PQ_LASTCMD 0xC3413CF4.
+ * 0.1.18test (2026-12-09, Bei): eff from the camera's runtime state, not the menu settings bank (in STILL the bank
+ * still says CinemaDNG 12-bit, so the rule ran there: the stills JPG then got the firmware digital gain AND the
+ * T_k table's -- JPEG ~D x too bright, validation/20261209-lv-vs-jpg).  research/imaging-hw/notes/
+ * GAIN_STATE_RUNTIME_VARS.md; values read on the camera in STILL LV and CINE standby (same doc):
+ *   CameraMgr applied copy: guard 0xC31F8C90 == 1, +0x44 0xC31F86E0 == 1 (CINE standby; STILL 0, recording 2),
+ *     +0xC 0xC31F86A8 == 0 (CinemaDNG), +8 0xC31F86A4 == 0 (12-bit);
+ *   LiveViewModeMgr: guard 0xC375D838 == 1, key.mode 0xC375D7D4 == 1 (CINE; STILL 0). */
 __asm__(
 "   .arm\n"
 "   .global lvb_gs_stub\n"
@@ -702,21 +709,27 @@ __asm__(
 "   ldrne   r3, [r0, #12]\n"
 "   cmpne   ip, r3\n"
 "   bne     1f\n"                       /* not one of our sets: stock */
-"   movw    ip, #0x954C\n"
-"   movt    ip, #0xC31B\n"
-"   ldrb    ip, [ip]\n"
-"   cmp     ip, #0\n"
-"   movweq  r3, #0x32BC\n"
-"   movwne  r3, #0x8B84\n"
-"   movt    r3, #0xC31B\n"
-"   ldr     ip, [r3, #0x12C]\n"
-"   cmp     ip, #0xC\n"
+"   movw    r3, #0x8C90\n"
+"   movt    r3, #0xC31F\n"
+"   ldr     ip, [r3]\n"
+"   cmp     ip, #1\n"
+"   bne     1f\n"                       /* CameraMgr's applied copy not valid */
+"   ldr     ip, [r3, #-0x5B0]\n"       /* 0xC31F86E0 (+0x44): 1 = CINE standby (STILL 0, recording 2) */
+"   cmp     ip, #1\n"
 "   bne     1f\n"
-"   ldr     ip, [r3, #0x784]\n"
+"   ldr     ip, [r3, #-0x5E8]\n"       /* 0xC31F86A8 (+0xC): 0 = CinemaDNG */
 "   cmp     ip, #0\n"
 "   bne     1f\n"
-"   ldr     ip, [r3, #0x788]\n"
+"   ldr     ip, [r3, #-0x5EC]\n"       /* 0xC31F86A4 (+8): 0 = 12-bit */
 "   cmp     ip, #0\n"
+"   bne     1f\n"
+"   movw    r3, #0xD838\n"
+"   movt    r3, #0xC375\n"
+"   ldr     ip, [r3]\n"
+"   cmp     ip, #1\n"
+"   bne     1f\n"                       /* LiveViewModeMgr's key not valid */
+"   ldr     ip, [r3, #-0x64]\n"        /* 0xC375D7D4 key.mode: 1 = CINE (STILL 0) */
+"   cmp     ip, #1\n"
 "   bne     1f\n"
 "   movw    ip, #0x3CF4\n"
 "   movt    ip, #0xC341\n"

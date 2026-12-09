@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""0.1.5test 增益規則(native/lvb.c lvb_gs_stub / lvb_dg_stub / lvb_gain_install)與 0.1.6test 曲線表軸、
+"""0.1.5test（0.1.18test 改讀相機執行期狀態）增益規則(native/lvb.c lvb_gs_stub / lvb_dg_stub / lvb_gain_install)與 0.1.6test 曲線表軸、
 十張表(lvb_tables / lvb_borrow_set / lvb_axis / lvb_render / lvb_jft_ver、conv.c 檔頭)的突變檢查:
 每個突變改一個檔一處,跑指定測試,必須有測試失敗。原檔不動。
 
@@ -23,10 +23,14 @@ MUTANTS = {
     'a-not-standby-too':   ('"   bxne    lr\\n"                       /* not standby', '"   nop\\n"                       /* not standby'),
     'a-no-set-check':      ('"   bne     1f\\n"                       /* not one of our sets', '"   nop\\n"                       /* not one of our sets'),
     'a-held-set-only':     ('"   ldrne   r3, [r0, #12]\\n"', '"   ldrne   r3, [r0, #8]\\n"'),
-    'a-colour-ignored':    ('"   cmp     ip, #0xC\\n"', '"   cmp     ip, ip\\n"'),
-    'a-format-ignored':    ('"   ldr     ip, [r3, #0x784]\\n"', '"   mov     ip, #0\\n"'),
-    'a-bits-ignored':      ('"   ldr     ip, [r3, #0x788]\\n"', '"   mov     ip, #0\\n"'),
-    'a-bank-a-always':     ('"   movwne  r3, #0x8B84\\n"', '"   movwne  r3, #0x32BC\\n"'),
+    # 0.1.18test: the camera's runtime state instead of the menu settings bank
+    'a-cam-guard-ignored': ('"   bne     1f\\n"                       /* CameraMgr', '"   nop\\n"                       /* CameraMgr'),
+    'a-cam-mode-ignored':  ('"   ldr     ip, [r3, #-0x5B0]\\n"', '"   mov     ip, #1\\n"'),
+    'a-cam-mode-still-ok': ('"   ldr     ip, [r3, #-0x5B0]\\n"', '"   ldr     ip, [r3, #-0x5B4]\\n"'),
+    'a-format-ignored':    ('"   ldr     ip, [r3, #-0x5E8]\\n"', '"   mov     ip, #0\\n"'),
+    'a-bits-ignored':      ('"   ldr     ip, [r3, #-0x5EC]\\n"', '"   mov     ip, #0\\n"'),
+    'a-lvm-guard-ignored': ('"   bne     1f\\n"                       /* LiveViewModeMgr', '"   nop\\n"                       /* LiveViewModeMgr'),
+    'a-lvm-mode-ignored':  ('"   ldr     ip, [r3, #-0x64]\\n"', '"   mov     ip, #1\\n"'),
     'a-playback-ignored':  ('"   movhi   r1, #1\\n"', '"   mov     r1, #1\\n"'),
     'a-playback-range':    ('"   cmp     ip, #2\\n"', '"   cmp     ip, #1\\n"'),
     'a-rule-8':            ('"   mov     r2, #7\\n"', '"   mov     r2, #8\\n"'),

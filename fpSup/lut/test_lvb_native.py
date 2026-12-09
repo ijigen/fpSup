@@ -985,7 +985,9 @@ class KneeNativeTests(unittest.TestCase):
 GS_SITE, GS_WORD = 0xC0313244, 0xE595200C          # ldr r2, [r5, #0xc]   (FUN_c03131e0: gain_state)
 DG_SITE, DG_WORD = 0xC032F728, 0xE59C6000          # ldr r6, [ip]         (the final RAW_CORR digital gain, Q10)
 GN_MAGIC = 0x314E4147
-SEL, BANK_A, BANK_B = 0xC31B954C, 0xC31B32BC, 0xC31B8B84
+# 0.1.18test: the camera's runtime state (research/imaging-hw/notes/GAIN_STATE_RUNTIME_VARS.md; camera 2026-12-09)
+CAM_GUARD, CAM_MODE, CAM_FMT, CAM_BITS = 0xC31F8C90, 0xC31F86E0, 0xC31F86A8, 0xC31F86A4   # CameraMgr applied copy
+LVM_GUARD, LVM_MODE = 0xC375D838, 0xC375D7D4                                             # LiveViewModeMgr key
 PQ_LASTCMD = 0xC3413CF4
 
 
@@ -993,8 +995,9 @@ PQ_LASTCMD = 0xC3413CF4
                  'requires Unicorn, firmware and seg1; skipped is unverified')
 class GainNativeTests(unittest.TestCase):
     """lvb.c lvb_gs_stub / lvb_dg_stub (RAW-View rv_resident.S stub_gs / stub_dg, COLS): run through the real veneers
-    and stub bytes, the firmware's state as memory words.  On = a LUT set shown (root+0x08) && COLOR OFF && CinemaDNG
-    && 12-bit && not playback; then standby's gain state 0 -> 7 and bank 0's RAW_CORR -> 0x400.  What this does NOT
+    and stub bytes, the firmware's state as memory words.  On = a LUT set shown (root+0x08) && the camera's runtime
+    state is CINE standby with CinemaDNG 12-bit (0.1.18test: CameraMgr's applied copy + LiveViewModeMgr's key, not the
+    menu settings bank) && not playback; then standby's gain state 0 -> 7 and bank 0's RAW_CORR -> 0x400.  What this does NOT
     show: that the camera runs FUN_c03131e0 again soon after a change (RAW-View's camera run says it does), the
     picture, AE, the recorded DNG."""
 
@@ -1028,10 +1031,10 @@ class GainNativeTests(unittest.TestCase):
         self.fmt(c)
         return c
 
-    def fmt(self, c, color=0xC, fmt=0, bits=0, sel=0, last=2):
-        bank = BANK_A if sel == 0 else BANK_B
-        c.mu.mem_write(SEL, bytes([sel]))
-        c.put(bank + 0x12C, color); c.put(bank + 0x784, fmt); c.put(bank + 0x788, bits)
+    def fmt(self, c, mode=1, fmt=0, bits=0, lv=1, guard=1, lv_guard=1, last=2):
+        """mode / lv: CameraMgr +0x44 / LiveViewModeMgr key.mode (CINE standby 1, STILL 0, recording 2)"""
+        c.put(CAM_GUARD, guard); c.put(CAM_MODE, mode); c.put(CAM_FMT, fmt); c.put(CAM_BITS, bits)
+        c.put(LVM_GUARD, lv_guard); c.put(LVM_MODE, lv)
         c.put(PQ_LASTCMD, last)
 
     def veneer(self, c, site):
@@ -1137,23 +1140,28 @@ class GainNativeTests(unittest.TestCase):
         self.assertEqual(self.site_b(c, 0x2000), 0x400)
         self.assertGreaterEqual(self.gn(c)['na'], 1); self.assertGreaterEqual(self.gn(c)['nb'], 1)
 
-    def test_settings_bank_b_is_read_when_selected(self):
+    def test_still_mode_is_stock_whatever_the_menu_settings_say(self):
+        """0.1.18test (validation/20261209-lv-vs-jpg): in STILL the menu bank still says CinemaDNG 12-bit; the camera's
+        runtime state says STILL (0 / 0, read on the camera) -- stock, so the JPEG does not get the gain twice"""
         c = self.cam()
         self.cursor_to_m(c)
-        self.fmt(c, sel=0)
-        c.put(BANK_B + 0x784, 1)                                       # bank B: MOV -- not read with sel 0
         self.assertEqual(self.site_a(c, 0), 7)
-        self.fmt(c, sel=1)                                             # bank B CinemaDNG 12 ...
-        c.put(BANK_A + 0x784, 1)                                       # ... bank A MOV: not read with sel 1
-        self.assertEqual(self.site_a(c, 0), 7)
-        c.put(BANK_B + 0x788, 1)
+        self.fmt(c, mode=0, lv=0)                                      # STILL LV, as read on the camera
         self.assertEqual(self.site_a(c, 0), 0)
+        self.assertEqual(self.gn(c)['eff'], 0)
+        self.assertEqual(self.site_b(c, 0x2000), 0x2000)
+        for kw in (dict(mode=0), dict(lv=0), dict(guard=0), dict(lv_guard=0), dict(mode=2), dict(lv=5)):
+            self.fmt(c, **kw)
+            self.assertEqual(self.site_a(c, 0), 0, kw)
+            self.assertEqual(self.gn(c)['eff'], 0, kw)
+        self.fmt(c)
+        self.assertEqual(self.site_a(c, 0), 7)
 
     # ---------------------------------------------------------------- off: every other case is stock
-    def test_mov_other_bit_depths_and_other_colour_modes_are_stock(self):
+    def test_mov_and_other_bit_depths_are_stock(self):
         c = self.cam()
         self.cursor_to_m(c)
-        for kw in (dict(fmt=1), dict(bits=1), dict(bits=2), dict(bits=3), dict(bits=4), dict(color=0), dict(color=0xB)):
+        for kw in (dict(fmt=1), dict(bits=1), dict(bits=2), dict(bits=3), dict(bits=4)):
             self.fmt(c, **kw)
             self.assertEqual(self.site_a(c, 0), 0, kw)
             self.assertEqual(self.gn(c)['eff'], 0, kw)

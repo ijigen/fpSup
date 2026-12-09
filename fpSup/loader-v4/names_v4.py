@@ -124,7 +124,10 @@ SUPS = {
     #   (the ColorChecker at linear -5 -4 / -1 0 +1 / +2 +3 EV, the mean of the band means; validation/20261207-score-bands)
     # LUT 0.1.17test (2026-12-07, Bei "Gen4必須拿掉"): Film Gen 4 (Pocket 6K) gamma and the Pocket 6K matrix removed
     #   (0.1.12/0.1.13test reverted); a record saved with them reads as unset; 0.1.14..0.1.16test kept
-    'LUT4': ('LUT', 'LUT', '0.1.17test'),
+    # LUT 0.1.18test (2026-12-09, Bei: stills LV darker than the JPEG): the gain rule (site A/B) decides CINE standby +
+    #   CinemaDNG 12-bit from the camera's runtime state (CameraMgr applied copy, LiveViewModeMgr key), not the menu
+    #   settings bank -- in STILL it ran and the JPEG got the digital gain twice (validation/20261209-lv-vs-jpg)
+    'LUT4': ('LUT', 'LUT', '0.1.18test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]
