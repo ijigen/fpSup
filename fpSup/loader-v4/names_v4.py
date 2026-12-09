@@ -136,7 +136,9 @@ SUPS = {
     #   On the camera its JPG still topped out early (~98 vs the LV's 161 at ISO 160 1/6 s) -> dropped, never committed
     # LUT 0.1.22test (2026-12-09): step 3 again -- gain states stock in STILL; the LV's bank-0 D picks T_k, 1x; the
     #   capture's two bank-1 JPEG writes pick T_k from the capture's D, 1x, ctx1 tone key cleared; DNG pass untouched
-    'LUT4': ('LUT', 'LUT', '0.1.22test'),
+    # LUT 0.1.23test (2026-12-09, Bei "原廠增益本來就不可以亂改 那不是LUT該做的事"): the gain state is never changed
+    #   (no CINE standby 7, no recording 3 / 5 / 6 -> 7); only the digital gain -> 1x + T_k (LV, MOV, stills' JPEG passes)
+    'LUT4': ('LUT', 'LUT', '0.1.23test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

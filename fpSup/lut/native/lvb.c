@@ -694,6 +694,10 @@ extern const u8 lvb_ygam_stub[], lvb_ygam_words[];
  *   LiveViewModeMgr: guard 0xC375D838 == 1, key.mode 0xC375D7D4 == 1 (CINE; STILL 0).
  * 0.1.19test (Bei 12-09 "照初衷把所有模式的高光收回做完"; HIGHLIGHT_GAIN_PLAN.md, Bei 11-24 "切 cdng 切 mov 都不該變化"):
  * every CINE format -- MOV, CinemaDNG 8 / 10 / 12-bit -- takes the 12-bit rule with a LUT shown, not 12-bit alone.
+ * 0.1.23test (Bei 12-09 "原廠增益本來就不可以亂改 那不是LUT該做的事"): lvb_gs_stub never changes the gain state any
+ * more -- no 7 at CINE standby (0.1.19), no 3 / 5 / 6 -> 7 while recording (0.1.20): the analog gain / HCG are the
+ * firmware's in every mode.  The stub only decides eff at standby (CINE 1, STILL 2) for lvb_dg_stub, which keeps the
+ * LUT's own part: the firmware's digital gain to 1x and its factor into T_k (LV, MOV, the stills' JPEG passes).
  * 0.1.22test (step 3, Bei 12-09 "本來就不該改變RAW"): STILL too, gain states all stock (the DNG untouched): the LV's
  * bank-0 D picks T_k and goes 1x; the capture's two bank-1 JPEG writes (callers 0xC039AF50 / 0xC02C0978, not the DNG
  * pass 0xC02C0A08) pick T_k from the capture's own D, go 1x and clear the ctx1 tone key too -- highlights to the
@@ -708,19 +712,7 @@ __asm__(
 "lvb_gs_stub:\n"
 "   ldr     r2, [r5, #0xc]\n"           /* the original: gain_state */
 "   cmp     r2, #0\n"
-"   beq     9f\n"                       /* standby: decide eff below */
-"   ldr     r1, [r0, #4]\n"             /* not standby: eff kept from standby ... */
-"   cmp     r1, #1\n"
-"   bxne    lr\n"
-"   cmp     r2, #3\n"                   /* ... 0.1.20test: a CINE recording's MOV / CinemaDNG 8 / 10-bit rule */
-"   cmpne   r2, #5\n"
-"   cmpne   r2, #6\n"
-"   bxne    lr\n"                       /* 7 (12-bit, HDMI RAW), 1 (stills), others: untouched */
-"   ldr     r1, [r0, #16]\n"
-"   add     r1, r1, #1\n"
-"   str     r1, [r0, #16]\n"
-"   mov     r2, #7\n"                   /* the 12-bit rule: what the standby showed */
-"   bx      lr\n"
+"   bxne    lr\n"                       /* not standby: the firmware's gain state, always (0.1.23test) */
 "9: mov     r1, #0\n"
 "   movw    ip, #0xA06C\n"
 "   movt    ip, #0xC2F1\n"
@@ -759,13 +751,7 @@ __asm__(
 "   cmp     ip, #2\n"
 "   movhi   r1, r2\n"                   /* not playback / develop: eff = 1 CINE, 2 STILL */
 "1: str     r1, [r0, #4]\n"
-"   cmp     r1, #1\n"
-"   movne   r2, #0\n"
-"   bxne    lr\n"                       /* stock gain state (0): the rule off, and STILL (its LV RAW_CORR follows the ISO) */
-"   ldr     r3, [r0, #16]\n"
-"   add     r3, r3, #1\n"
-"   str     r3, [r0, #16]\n"
-"   mov     r2, #7\n"                   /* movie_raw_12bit */
+"   mov     r2, #0\n"                   /* the firmware's standby gain state (0), always: eff is only read */
 "   bx      lr\n"
 "   .global lvb_dg_stub\n"
 "lvb_dg_stub:\n"

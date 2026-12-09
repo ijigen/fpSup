@@ -1126,26 +1126,24 @@ class GainNativeTests(unittest.TestCase):
         self.assertEqual(self.gn(c)['eff'], 0)
 
     # ---------------------------------------------------------------- on
-    def test_a_picked_lut_on_cinemadng_12_bit_takes_the_12_bit_rule_and_1x(self):
+    def test_a_picked_lut_keeps_the_firmware_gain_state_and_1x(self):
         c = self.cam()
         self.cursor_to_m(c)
         self.assertEqual(c.lvb()['installed'], 1)
         g = self.gn(c)
         self.assertEqual(g['p08'][0], c.w(P08))                       # the held set is what root+0x08 shows
-        self.assertEqual(self.site_a(c, 0), 7)
+        self.assertEqual(self.site_a(c, 0), 0)
         self.assertEqual(self.gn(c)['eff'], 1)
         self.assertEqual(self.site_b(c, 0x2000, bank=0), 0x400)
         self.assertEqual(self.site_b(c, 0x2000, bank=1), 0x2000)       # stills (bank 1): stock
         self.assertEqual(self.site_b(c, 0x400 * 5, bank=2), 0x400 * 5)
         self.assertEqual(self.site_a(c, 1), 1)                         # not standby: the firmware's own state ...
         self.assertEqual(self.site_a(c, 7), 7)
-        for rec in (3, 5, 6):                                          # 0.1.20test: MOV / CDNG 8 / 10-bit recording -> 7
-            self.assertEqual(self.site_a(c, rec), 7, rec)
-        for other in (2, 4, 8, 9):
+        for other in (2, 3, 4, 5, 6, 8, 9):                            # 0.1.23test: every state the firmware's own
             self.assertEqual(self.site_a(c, other), other, other)
         self.assertEqual(self.gn(c)['eff'], 1)                         # ... and eff kept (recording: B stays 1x)
         self.assertEqual(self.site_b(c, 0x2000), 0x400)
-        self.assertGreaterEqual(self.gn(c)['na'], 1); self.assertGreaterEqual(self.gn(c)['nb'], 1)
+        self.assertEqual(self.gn(c)['na'], 0); self.assertGreaterEqual(self.gn(c)['nb'], 1)   # 0.1.23test: A never rewrites
 
     def test_recording_rules_untouched_when_the_rule_is_off(self):
         """0.1.20test: eff 0 (no LUT shown) -> a recording's 3 / 5 / 6 stay the firmware's; 0.1.21test: STILL's eff 2
@@ -1165,7 +1163,7 @@ class GainNativeTests(unittest.TestCase):
         runtime state says STILL (0 / 0, read on the camera) -- stock, so the JPEG does not get the gain twice"""
         c = self.cam()
         self.cursor_to_m(c)
-        self.assertEqual(self.site_a(c, 0), 7)
+        self.assertEqual(self.site_a(c, 0), 0)
         self.fmt(c, mode=0, lv=0)                                      # STILL LV, as read on the camera
         self.assertEqual(self.site_a(c, 0), 0)                         # 0.1.21test: STILL's standby stays stock (its
         self.assertEqual(self.gn(c)['eff'], 2)                         # LV RAW_CORR follows the ISO), eff 2
@@ -1186,7 +1184,7 @@ class GainNativeTests(unittest.TestCase):
             self.assertEqual(self.gn(c)['eff'], 0, kw)
             self.assertEqual(self.site_b(c, 0x500, bank=1), 0x500, kw)
         self.fmt(c)
-        self.assertEqual(self.site_a(c, 0), 7)
+        self.assertEqual(self.site_a(c, 0), 0)
         self.assertEqual(self.site_b(c, 0x500, bank=1), 0x500)        # CINE: bank 1 untouched
 
     # ---------------------------------------------------------------- off: every other case is stock
@@ -1196,29 +1194,31 @@ class GainNativeTests(unittest.TestCase):
         self.cursor_to_m(c)
         for kw in (dict(fmt=1), dict(bits=3), dict(bits=4), dict(bits=1), dict()):
             self.fmt(c, **kw)
-            self.assertEqual(self.site_a(c, 0), 7, kw)
+            self.assertEqual(self.site_a(c, 0), 0, kw)
             self.assertEqual(self.gn(c)['eff'], 1, kw)
             self.assertEqual(self.site_b(c, 0x2000), 0x400, kw)
 
     def test_playback_keeps_the_clips_gain_and_live_view_takes_it_again(self):
         c = self.cam()
         self.cursor_to_m(c)
-        self.assertEqual(self.site_a(c, 0), 7)
+        self.assertEqual(self.site_a(c, 0), 0)
         c.put(PQ_LASTCMD, 0xC)                                         # CinemaDNG playback, no standby run yet
         self.assertEqual(self.site_b(c, 0x2000), 0x2000)               # B itself: the clip's ISO gain
         for last in (0xB, 0xC, 0xD):
             c.put(PQ_LASTCMD, last)
             self.assertEqual(self.site_a(c, 0), 0, hex(last))
+            self.assertEqual(self.gn(c)['eff'], 0, hex(last))          # 0.1.23test: A's own playback check
             self.assertEqual(self.site_b(c, 0x2000), 0x2000, hex(last))
         for last in (0xA, 0xE, 2):                                     # live / anything else: on again
             c.put(PQ_LASTCMD, last)
-            self.assertEqual(self.site_a(c, 0), 7, hex(last))
+            self.assertEqual(self.site_a(c, 0), 0, hex(last))
+            self.assertEqual(self.gn(c)['eff'], 1, hex(last))
             self.assertEqual(self.site_b(c, 0x2000), 0x400, hex(last))
 
     def test_a_stock_mode_turns_it_off(self):
         c = self.cam()
         self.cursor_to_m(c)
-        self.assertEqual(self.site_a(c, 0), 7)
+        self.assertEqual(self.site_a(c, 0), 0)
         self.unpick(c)
         self.assertEqual(c.roots(), STOCK)
         self.assertEqual(self.gn(c)['p08'], [0, 0])
@@ -1234,7 +1234,8 @@ class GainNativeTests(unittest.TestCase):
         CN.ClistNativeTests.pick_row(self, c, 16)
         self.assertNotEqual(c.roots(), STOCK)
         self.assertIn(c.w(P08), self.gn(c)['p08'])
-        self.assertEqual(self.site_a(c, 0), 7)
+        self.assertEqual(self.site_a(c, 0), 0)
+        self.assertEqual(self.gn(c)['eff'], 1)                         # 0.1.23test: the preview set (either slot) on
         CN.ClistNativeTests.pick_row(self, c, 6)
         self.assertEqual(c.roots(), STOCK)
         self.assertEqual(self.site_a(c, 0), 0)
@@ -1267,7 +1268,7 @@ class GainNativeTests(unittest.TestCase):
     def test_power_off_puts_both_sites_back(self):
         c = self.cam()
         self.cursor_to_m(c)
-        self.assertEqual(self.site_a(c, 0), 7)
+        self.assertEqual(self.site_a(c, 0), 0)
         for o in [o for o, _ in c.registered]:                         # COL-Share's routine and the loader's journal
             c.call(c.w(c.w(o) + 12), r0=o, r1=4)
         self.assertEqual((c.w(GS_SITE), c.w(DG_SITE)), (GS_WORD, DG_WORD))
@@ -1366,7 +1367,7 @@ class TablesNativeTests(unittest.TestCase):
 
     def test_b_picks_the_table_of_the_firmwares_gain_and_clears_the_key(self):
         c = self.cam(self.wide); self.cursor_to_m(c)
-        self.assertEqual(self.site_a(c, 0), 7)
+        self.assertEqual(self.site_a(c, 0), 0)
         s = self.sel(c)
         cases = [(0x2000, 9), (5120, 7), (1024, 0), (2048, 3), (0x40000, 9), (100, 0)]
         for j, thr in enumerate(self.jft.DTHR_Q10):                      # every threshold, both sides
@@ -1445,7 +1446,7 @@ class TablesNativeTests(unittest.TestCase):
         c = self.cam(self.wide)
         c.run(c.w(0xC0D119FC), r0=0)
         CN.ClistNativeTests.pick_row(self, c, 16)                    # the cursor's preview: sel[1]
-        self.assertEqual(self.site_a(c, 0), 7)
+        self.assertEqual(self.site_a(c, 0), 0)
         self.site_b(c, 5120)
         s = self.sel(c, 1)
         self.assertEqual(s['cur'], 7); self.shown(c, s, 7)
