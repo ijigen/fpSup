@@ -693,15 +693,29 @@ extern const u8 lvb_ygam_stub[], lvb_ygam_words[];
  *   CameraMgr applied copy: guard 0xC31F8C90 == 1, +0x44 0xC31F86E0 == 1 (CINE standby; STILL 0, recording 2);
  *   LiveViewModeMgr: guard 0xC375D838 == 1, key.mode 0xC375D7D4 == 1 (CINE; STILL 0).
  * 0.1.19test (Bei 12-09 "照初衷把所有模式的高光收回做完"; HIGHLIGHT_GAIN_PLAN.md, Bei 11-24 "切 cdng 切 mov 都不該變化"):
- * every CINE format -- MOV, CinemaDNG 8 / 10 / 12-bit -- takes the 12-bit rule with a LUT shown, not 12-bit alone. */
+ * every CINE format -- MOV, CinemaDNG 8 / 10 / 12-bit -- takes the 12-bit rule with a LUT shown, not 12-bit alone.
+ * 0.1.20test (step 2): while recording, eff (kept from standby) turns the firmware's MOV / CinemaDNG 8 / 10-bit rule
+ * (3 / 5 / 6, FUN_c039dde8) into 7 too, so the recorded MOV is what the standby showed; 7, 1 and the rest untouched. */
 __asm__(
 "   .arm\n"
 "   .global lvb_gs_stub\n"
 "lvb_gs_stub:\n"
 "   ldr     r2, [r5, #0xc]\n"           /* the original: gain_state */
 "   cmp     r2, #0\n"
-"   bxne    lr\n"                       /* not standby (recording...): untouched, eff kept */
-"   mov     r1, #0\n"
+"   beq     9f\n"                       /* standby: decide eff below */
+"   ldr     r1, [r0, #4]\n"             /* not standby: eff kept from standby ... */
+"   cmp     r1, #1\n"
+"   bxne    lr\n"
+"   cmp     r2, #3\n"                   /* ... 0.1.20test: a CINE recording's MOV / CinemaDNG 8 / 10-bit rule */
+"   cmpne   r2, #5\n"
+"   cmpne   r2, #6\n"
+"   bxne    lr\n"                       /* 7 (12-bit, HDMI RAW), 1 (stills), others: untouched */
+"   ldr     r1, [r0, #16]\n"
+"   add     r1, r1, #1\n"
+"   str     r1, [r0, #16]\n"
+"   mov     r2, #7\n"                   /* the 12-bit rule: what the standby showed */
+"   bx      lr\n"
+"9: mov     r1, #0\n"
 "   movw    ip, #0xA06C\n"
 "   movt    ip, #0xC2F1\n"
 "   ldr     ip, [ip]\n"                 /* root+0x08 */

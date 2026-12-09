@@ -20,7 +20,12 @@ CONV = ['test_conv_native.WideConvNativeTests']
 
 # name: (old, new[, tests[, file]]) -- default GainNativeTests, native/lvb.c
 MUTANTS = {
-    'a-not-standby-too':   ('"   bxne    lr\\n"                       /* not standby', '"   nop\\n"                       /* not standby'),
+    'a-not-standby-too':   ('"   beq     9f\\n"', '"   b       9f\\n"'),
+    'a-rec-eff-ignored':   ('"   ldr     r1, [r0, #4]\\n"             /* not standby', '"   mov     r1, #1\\n"             /* not standby'),
+    'a-rec-5-missed':      ('"   cmpne   r2, #5\\n"', '"   cmpne   r2, #3\\n"'),
+    'a-rec-6-missed':      ('"   cmpne   r2, #6\\n"', '"   cmpne   r2, #3\\n"'),
+    'a-rec-all':           ('"   bxne    lr\\n"                       /* 7 (12-bit', '"   nop\\n"                       /* 7 (12-bit'),
+    'a-rec-wrong-rule':    ('"   mov     r2, #7\\n"                   /* the 12-bit rule: what', '"   mov     r2, #3\\n"                   /* the 12-bit rule: what'),
     'a-no-set-check':      ('"   bne     1f\\n"                       /* not one of our sets', '"   nop\\n"                       /* not one of our sets'),
     'a-held-set-only':     ('"   ldrne   r3, [r0, #12]\\n"', '"   ldrne   r3, [r0, #8]\\n"'),
     # 0.1.18test: the camera's runtime state instead of the menu settings bank
@@ -31,7 +36,7 @@ MUTANTS = {
     'a-lvm-mode-ignored':  ('"   ldr     ip, [r3, #-0x64]\\n"', '"   mov     ip, #1\\n"'),
     'a-playback-ignored':  ('"   movhi   r1, #1\\n"', '"   mov     r1, #1\\n"'),
     'a-playback-range':    ('"   cmp     ip, #2\\n"', '"   cmp     ip, #1\\n"'),
-    'a-rule-8':            ('"   mov     r2, #7\\n"', '"   mov     r2, #8\\n"'),
+    'a-rule-8':            ('"   mov     r2, #7\\n"                   /* movie_raw_12bit', '"   mov     r2, #8\\n"                   /* movie_raw_12bit'),
     'a-uses-r4':           ('"   ldr     r3, [r0, #16]\\n"\n"   add     r3, r3, #1\\n"\n"   str     r3, [r0, #16]\\n"',
                             '"   ldr     r4, [r0, #16]\\n"\n"   add     r4, r4, #1\\n"\n"   str     r4, [r0, #16]\\n"'),
     'b-bank-ignored':      ('"   bxne    lr\\n"                       /* bank 1', '"   nop\\n"                       /* bank 1'),

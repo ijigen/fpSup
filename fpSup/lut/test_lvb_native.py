@@ -1136,9 +1136,24 @@ class GainNativeTests(unittest.TestCase):
         self.assertEqual(self.site_b(c, 0x400 * 5, bank=2), 0x400 * 5)
         self.assertEqual(self.site_a(c, 1), 1)                         # not standby: the firmware's own state ...
         self.assertEqual(self.site_a(c, 7), 7)
+        for rec in (3, 5, 6):                                          # 0.1.20test: MOV / CDNG 8 / 10-bit recording -> 7
+            self.assertEqual(self.site_a(c, rec), 7, rec)
+        for other in (2, 4, 8, 9):
+            self.assertEqual(self.site_a(c, other), other, other)
         self.assertEqual(self.gn(c)['eff'], 1)                         # ... and eff kept (recording: B stays 1x)
         self.assertEqual(self.site_b(c, 0x2000), 0x400)
         self.assertGreaterEqual(self.gn(c)['na'], 1); self.assertGreaterEqual(self.gn(c)['nb'], 1)
+
+    def test_recording_rules_untouched_when_the_rule_is_off(self):
+        """0.1.20test: eff 0 (no LUT shown / STILL) -> a recording's 3 / 5 / 6 stay the firmware's"""
+        c = self.cam()
+        for rec in (3, 5, 6, 7):
+            self.assertEqual(self.site_a(c, rec), rec, rec)
+        self.cursor_to_m(c)
+        self.fmt(c, mode=0, lv=0)
+        self.assertEqual(self.site_a(c, 0), 0)                         # STILL standby: eff 0
+        for rec in (1, 3, 5, 6):
+            self.assertEqual(self.site_a(c, rec), rec, rec)
 
     def test_still_mode_is_stock_whatever_the_menu_settings_say(self):
         """0.1.18test (validation/20261209-lv-vs-jpg): in STILL the menu bank still says CinemaDNG 12-bit; the camera's

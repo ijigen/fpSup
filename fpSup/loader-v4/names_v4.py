@@ -129,7 +129,9 @@ SUPS = {
     #   settings bank -- in STILL it ran and the JPEG got the digital gain twice (validation/20261209-lv-vs-jpg)
     # LUT 0.1.19test (2026-12-09, Bei "照初衷把所有模式的高光收回做完"): the gain rule in every CINE format (MOV,
     #   CinemaDNG 8 / 10 / 12-bit) with a LUT shown, standby -- step 1 of HIGHLIGHT_GAIN_PLAN (recording, stills: later)
-    'LUT4': ('LUT', 'LUT', '0.1.19test'),
+    # LUT 0.1.20test (2026-12-09): step 2 -- a CINE recording with the rule on (LUT shown at standby) takes the 12-bit
+    #   rule too (the firmware's 3 / 5 / 6 -> 7): the recorded MOV keeps what the standby showed
+    'LUT4': ('LUT', 'LUT', '0.1.20test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]
