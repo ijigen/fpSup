@@ -1158,16 +1158,15 @@ class GainNativeTests(unittest.TestCase):
         self.assertEqual(self.site_a(c, 0), 7)
 
     # ---------------------------------------------------------------- off: every other case is stock
-    def test_mov_and_other_bit_depths_are_stock(self):
+    def test_every_cine_format_takes_the_rule(self):
+        """0.1.19test (Bei 11-24 "切 cdng 切 mov 都不該變化"): MOV and CinemaDNG 8 / 10 / 12-bit alike"""
         c = self.cam()
         self.cursor_to_m(c)
-        for kw in (dict(fmt=1), dict(bits=1), dict(bits=2), dict(bits=3), dict(bits=4)):
+        for kw in (dict(fmt=1), dict(bits=3), dict(bits=4), dict(bits=1), dict()):
             self.fmt(c, **kw)
-            self.assertEqual(self.site_a(c, 0), 0, kw)
-            self.assertEqual(self.gn(c)['eff'], 0, kw)
-            self.assertEqual(self.site_b(c, 0x2000), 0x2000, kw)
-            self.fmt(c)
-            self.assertEqual(self.site_a(c, 0), 7, kw)                 # back: on at the next standby run
+            self.assertEqual(self.site_a(c, 0), 7, kw)
+            self.assertEqual(self.gn(c)['eff'], 1, kw)
+            self.assertEqual(self.site_b(c, 0x2000), 0x400, kw)
 
     def test_playback_keeps_the_clips_gain_and_live_view_takes_it_again(self):
         c = self.cam()
@@ -1358,7 +1357,7 @@ class TablesNativeTests(unittest.TestCase):
         c = self.cam(self.wide); self.cursor_to_m(c)
         self.site_a(c, 0); self.site_b(c, 0x2000)
         self.assertEqual(self.sel(c)['cur'], 9)
-        self.fmt(c, fmt=1)                                             # MOV: the firmware's RAW_CORR does the gain
+        self.fmt(c, mode=0, lv=0)                                      # STILL: the firmware's RAW_CORR does the gain (0.1.19test: MOV is on now)
         self.assertEqual(self.site_a(c, 0), 0)
         self.assertEqual(self.site_b(c, 0x2000), 0x2000)
         s = self.sel(c); self.assertEqual(s['cur'], 0); self.shown(c, s, 0)

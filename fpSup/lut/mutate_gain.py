@@ -27,8 +27,6 @@ MUTANTS = {
     'a-cam-guard-ignored': ('"   bne     1f\\n"                       /* CameraMgr', '"   nop\\n"                       /* CameraMgr'),
     'a-cam-mode-ignored':  ('"   ldr     ip, [r3, #-0x5B0]\\n"', '"   mov     ip, #1\\n"'),
     'a-cam-mode-still-ok': ('"   ldr     ip, [r3, #-0x5B0]\\n"', '"   ldr     ip, [r3, #-0x5B4]\\n"'),
-    'a-format-ignored':    ('"   ldr     ip, [r3, #-0x5E8]\\n"', '"   mov     ip, #0\\n"'),
-    'a-bits-ignored':      ('"   ldr     ip, [r3, #-0x5EC]\\n"', '"   mov     ip, #0\\n"'),
     'a-lvm-guard-ignored': ('"   bne     1f\\n"                       /* LiveViewModeMgr', '"   nop\\n"                       /* LiveViewModeMgr'),
     'a-lvm-mode-ignored':  ('"   ldr     ip, [r3, #-0x64]\\n"', '"   mov     ip, #1\\n"'),
     'a-playback-ignored':  ('"   movhi   r1, #1\\n"', '"   mov     r1, #1\\n"'),
