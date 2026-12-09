@@ -211,14 +211,14 @@ figure.shot figcaption{font-size:.84rem; color:var(--dim); margin-top:7px}
 .videos{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:16px 0 0}
 @media(max-width:620px){.videos{grid-template-columns:1fr}}
 .vid{margin:0}
-.vid button{display:block; width:100%; padding:0; border:1px solid var(--line);
+.vid button,.vid a.out{display:block; width:100%; padding:0; border:1px solid var(--line);
   border-radius:3px; overflow:hidden; background:var(--panel); cursor:pointer;
   position:relative; aspect-ratio:16/9; line-height:0}
-.vid button:hover{border-color:var(--sig)}
-.vid button:focus-visible{outline:2px solid var(--sig); outline-offset:2px}
+.vid button:hover,.vid a.out:hover{border-color:var(--sig)}
+.vid button:focus-visible,.vid a.out:focus-visible{outline:2px solid var(--sig); outline-offset:2px}
 .vid img{width:100%; height:100%; object-fit:cover; display:block;
   transition:opacity .15s}
-.vid button:hover img{opacity:.82}
+.vid button:hover img,.vid a.out:hover img{opacity:.82}
 .vid .play{position:absolute; inset:0; display:flex; align-items:center;
   justify-content:center; pointer-events:none}
 .vid .play svg{width:52px; height:52px; filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
