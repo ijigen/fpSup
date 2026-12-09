@@ -694,6 +694,12 @@ extern const u8 lvb_ygam_stub[], lvb_ygam_words[];
  *   LiveViewModeMgr: guard 0xC375D838 == 1, key.mode 0xC375D7D4 == 1 (CINE; STILL 0).
  * 0.1.19test (Bei 12-09 "照初衷把所有模式的高光收回做完"; HIGHLIGHT_GAIN_PLAN.md, Bei 11-24 "切 cdng 切 mov 都不該變化"):
  * every CINE format -- MOV, CinemaDNG 8 / 10 / 12-bit -- takes the 12-bit rule with a LUT shown, not 12-bit alone.
+ * 0.1.22test (step 3, Bei 12-09 "本來就不該改變RAW"): STILL too, gain states all stock (the DNG untouched): the LV's
+ * bank-0 D picks T_k and goes 1x; the capture's two bank-1 JPEG writes (callers 0xC039AF50 / 0xC02C0978, not the DNG
+ * pass 0xC02C0A08) pick T_k from the capture's own D, go 1x and clear the ctx1 tone key too -- highlights to the
+ * sensor's (STILLS_DIGITAL_GAIN_PATH.md 13).  A first try (0.1.21test) kept STILL's standby on the stills rule (1) and
+ * left the capture on the LV's table: its JPG topped out at ~98 against the LV's 161 -- dropped.  (The LV's bank 0 sat
+ * at 2x at every ISO at 1/6 s: the slow-shutter LV, stock, not rule 1.)  eff: 1 CINE, 2 STILL.
  * 0.1.20test (step 2): while recording, eff (kept from standby) turns the firmware's MOV / CinemaDNG 8 / 10-bit rule
  * (3 / 5 / 6, FUN_c039dde8) into 7 too, so the recorded MOV is what the standby showed; 7, 1 and the rest untouched. */
 __asm__(
@@ -731,13 +737,19 @@ __asm__(
 "   bne     1f\n"                       /* CameraMgr's applied copy not valid */
 "   ldr     ip, [r3, #-0x5B0]\n"       /* 0xC31F86E0 (+0x44): 1 = CINE standby (STILL 0, recording 2) */
 "   cmp     ip, #1\n"
+"   moveq   r2, #1\n"                   /* r2 (0 here) as the mode: 1 CINE ... */
+"   beq     3f\n"
+"   cmp     ip, #0\n"
 "   bne     1f\n"
-"   movw    r3, #0xD838\n"
+"   mov     r2, #2\n"                   /* ... 2 STILL (0.1.21test) */
+"3: movw    r3, #0xD838\n"
 "   movt    r3, #0xC375\n"
 "   ldr     ip, [r3]\n"
 "   cmp     ip, #1\n"
 "   bne     1f\n"                       /* LiveViewModeMgr's key not valid */
-"   ldr     ip, [r3, #-0x64]\n"        /* 0xC375D7D4 key.mode: 1 = CINE (STILL 0) */
+"   ldr     ip, [r3, #-0x64]\n"        /* 0xC375D7D4 key.mode: 1 = CINE, 0 = STILL -- must agree */
+"   cmp     r2, #1\n"
+"   addne   ip, ip, #1\n"              /* STILL: 0 -> 1 */
 "   cmp     ip, #1\n"
 "   bne     1f\n"
 "   movw    ip, #0x3CF4\n"
@@ -745,10 +757,11 @@ __asm__(
 "   ldr     ip, [ip]\n"
 "   sub     ip, ip, #0xB\n"
 "   cmp     ip, #2\n"
-"   movhi   r1, #1\n"                   /* not playback / develop */
+"   movhi   r1, r2\n"                   /* not playback / develop: eff = 1 CINE, 2 STILL */
 "1: str     r1, [r0, #4]\n"
-"   cmp     r1, #0\n"
-"   bxeq    lr\n"                       /* stock gain state (0) */
+"   cmp     r1, #1\n"
+"   movne   r2, #0\n"
+"   bxne    lr\n"                       /* stock gain state (0): the rule off, and STILL (its LV RAW_CORR follows the ISO) */
 "   ldr     r3, [r0, #16]\n"
 "   add     r3, r3, #1\n"
 "   str     r3, [r0, #16]\n"
@@ -758,9 +771,23 @@ __asm__(
 "lvb_dg_stub:\n"
 "   ldr     r6, [ip]\n"                 /* the original: the clamped RAW_CORR digital gain, Q10 */
 "   cmp     r5, #0\n"
-"   bxne    lr\n"                       /* bank 1 (stills): untouched */
-"   str     r6, [r0, #32]\n"            /* draw: the firmware's own gain (host reads it) */
-"   movw    r1, #0x3CF4\n"
+"   beq     0f\n"
+"   cmp     r5, #1\n"
+"   bxne    lr\n"                       /* other banks: untouched */
+"   ldr     r1, [r0, #4]\n"             /* bank 1 (the capture; 0.1.22test): STILL with the rule on -- the JPEG pass's */
+"   cmp     r1, #2\n"                   /* own D picks T_k, then 1x (the DNG pass is 0x400: T_0 / 1x, the DNG */
+"   bxne    lr\n"                       /* is developed later from its own pass) */
+"   ldr     r1, [sp, #0x58]\n"          /* the caller: the two JPEG writes (0xC039AF50, 0xC02C0978), not the DNG */
+"   movw    r3, #0xAF50\n"               /* pass (0xC02C0A08, 0x400 anyway) -- STILLS_DIGITAL_GAIN_PATH.md 13.2 */
+"   movt    r3, #0xC039\n"
+"   cmp     r1, r3\n"
+"   movwne  r3, #0x0978\n"
+"   movtne  r3, #0xC02C\n"
+"   cmpne   r1, r3\n"
+"   bxne    lr\n"
+"   b       7f\n"
+"0: str     r6, [r0, #32]\n"            /* draw: the firmware's own gain (host reads it) */
+"7: movw    r1, #0x3CF4\n"
 "   movt    r1, #0xC341\n"
 "   ldr     r1, [r1]\n"
 "   sub     r1, r1, #0xB\n"
@@ -784,8 +811,8 @@ __asm__(
 "   bls     8f\n"                       /* G alone (the big area refused): never switched */
 "   mov     r2, #0\n"                   /* k: the gain rule off -> T_0 (the firmware's RAW_CORR did the gain) */
 "   ldr     r3, [r0, #4]\n"
-"   cmp     r3, #1\n"
-"   bne     5f\n"
+"   cmp     r3, #0\n"
+"   beq     5f\n"
 "   add     r3, r0, #40\n"              /* on: how many thresholds are <= the firmware's gain */
 "4: ldr     ip, [r3], #4\n"
 "   cmp     r6, ip\n"
@@ -813,17 +840,19 @@ __asm__(
 "   movt    ip, #0xC2F1\n"
 "   mvn     r2, #0\n"
 "   str     r2, [ip]\n"                 /* the ctx0 tone key: the stock PQ path reads the slots again */
+"   str     r2, [ip, #4]\n"             /* 0xC2F19D48, ctx1's (the capture's develop; 0.1.22test) */
 "   ldr     r2, [r0, #36]\n"
 "   add     r2, r2, #1\n"
 "   str     r2, [r0, #36]\n"
 "8: ldr     r1, [r0, #4]\n"
-"   cmp     r1, #1\n"
-"   bxne    lr\n"
+"   cmp     r1, #0\n"
+"   bxeq    lr\n"
 "   ldr     r1, [r0, #20]\n"
 "   add     r1, r1, #1\n"
 "   str     r1, [r0, #20]\n"
 "   mov     r6, #0x400\n"               /* 1.0x */
 "   bx      lr\n"
+"   nop\n"                             /* placement only: unicorn skipped a Thumb it/strne at a page start in lvb_knee (0.1.21test build) */
 "   .thumb\n");
 extern const u8 lvb_gs_stub[], lvb_dg_stub[];
 

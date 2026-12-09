@@ -131,7 +131,12 @@ SUPS = {
     #   CinemaDNG 8 / 10 / 12-bit) with a LUT shown, standby -- step 1 of HIGHLIGHT_GAIN_PLAN (recording, stills: later)
     # LUT 0.1.20test (2026-12-09): step 2 -- a CINE recording with the rule on (LUT shown at standby) takes the 12-bit
     #   rule too (the firmware's 3 / 5 / 6 -> 7): the recorded MOV keeps what the standby showed
-    'LUT4': ('LUT', 'LUT', '0.1.20test'),
+    # LUT 0.1.21test (2026-12-09, Bei "修照相吧" / "本來就不該改變RAW"): step 3 -- STILL with a LUT shown takes the
+    #   stills rule (1) at standby, RAW_CORR bank 0 1x + T_k, and the capture's bank-1 JPEG pass 1x; DNG untouched.
+    #   On the camera its JPG still topped out early (~98 vs the LV's 161 at ISO 160 1/6 s) -> dropped, never committed
+    # LUT 0.1.22test (2026-12-09): step 3 again -- gain states stock in STILL; the LV's bank-0 D picks T_k, 1x; the
+    #   capture's two bank-1 JPEG writes pick T_k from the capture's D, 1x, ctx1 tone key cleared; DNG pass untouched
+    'LUT4': ('LUT', 'LUT', '0.1.22test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

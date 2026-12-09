@@ -1084,19 +1084,22 @@ class GainNativeTests(unittest.TestCase):
         self.assertEqual((after['r5'], after['r6']), (self.HELPER, 936))
         return c.r(U.N.T3.UC_ARM_REG_R2)
 
-    def site_b(self, c, gain=0x2000, bank=0, sp=None):
+    JPEG1, JPEG2, DNGPASS = 0xC039AF50, 0xC02C0978, 0xC02C0A08              # [sp, #0x58] at site B: bank 1's callers
+
+    def site_b(self, c, gain=0x2000, bank=0, sp=None, caller=JPEG1):
         """0xC032F728 (through its bl's veneer): the r6 the RAW_CORR write goes on with"""
         v, g = self.veneer(c, DG_SITE)
         c.put(self.GAINW, gain)
         self.regs(c, r5=bank, ip=self.GAINW, r6=0x5A5A5A5A, **self.KEEP)
         sp = sp if sp is not None else (U.N.T3.STACK - 0x1000) & ~7 | 4          # sp = 4 (mod 8) there
+        c.put(sp + 0x58, caller)
         log, done = self.watch_writes(c)
         r0, sp_after = c.call(v, r0=0x0BADF00D, sp=sp)
         done()
         self.assertEqual(sp_after, sp)
         self.assertFalse([a for a in log if sp - 0x400 <= a < sp + 0x400], [hex(a) for a in log])   # leaf: no stack
         sel = {c.w(g + 24), c.w(g + 28)} - {0}
-        ok = lambda a: g <= a < g + 76 or a == 0xC2F19D44 or any(s <= a < s + 4 for s in sel) or \
+        ok = lambda a: g <= a < g + 76 or a in (0xC2F19D44, 0xC2F19D48) or any(s <= a < s + 4 for s in sel) or \
             any(c.w(s + 8) <= a < c.w(s + 8) + 33 * 8 for s in sel)              # gn, the ctx0 key, a set's cur / slots
         self.assertTrue(all(ok(a) for a in log), [hex(a) for a in log])
         after = self.regs(c)
@@ -1145,14 +1148,16 @@ class GainNativeTests(unittest.TestCase):
         self.assertGreaterEqual(self.gn(c)['na'], 1); self.assertGreaterEqual(self.gn(c)['nb'], 1)
 
     def test_recording_rules_untouched_when_the_rule_is_off(self):
-        """0.1.20test: eff 0 (no LUT shown / STILL) -> a recording's 3 / 5 / 6 stay the firmware's"""
+        """0.1.20test: eff 0 (no LUT shown) -> a recording's 3 / 5 / 6 stay the firmware's; 0.1.21test: STILL's eff 2
+        leaves the capture's own rule (1) and every other state alone"""
         c = self.cam()
         for rec in (3, 5, 6, 7):
             self.assertEqual(self.site_a(c, rec), rec, rec)
         self.cursor_to_m(c)
         self.fmt(c, mode=0, lv=0)
-        self.assertEqual(self.site_a(c, 0), 0)                         # STILL standby: eff 0
-        for rec in (1, 3, 5, 6):
+        self.assertEqual(self.site_a(c, 0), 0)                         # STILL standby: stock, eff 2
+        self.assertEqual(self.gn(c)['eff'], 2)
+        for rec in (1, 3, 5, 6, 7):
             self.assertEqual(self.site_a(c, rec), rec, rec)
 
     def test_still_mode_is_stock_whatever_the_menu_settings_say(self):
@@ -1162,15 +1167,27 @@ class GainNativeTests(unittest.TestCase):
         self.cursor_to_m(c)
         self.assertEqual(self.site_a(c, 0), 7)
         self.fmt(c, mode=0, lv=0)                                      # STILL LV, as read on the camera
-        self.assertEqual(self.site_a(c, 0), 0)
-        self.assertEqual(self.gn(c)['eff'], 0)
-        self.assertEqual(self.site_b(c, 0x2000), 0x2000)
-        for kw in (dict(mode=0), dict(lv=0), dict(guard=0), dict(lv_guard=0), dict(mode=2), dict(lv=5)):
-            self.fmt(c, **kw)
+        self.assertEqual(self.site_a(c, 0), 0)                         # 0.1.21test: STILL's standby stays stock (its
+        self.assertEqual(self.gn(c)['eff'], 2)                         # LV RAW_CORR follows the ISO), eff 2
+        self.assertEqual(self.site_a(c, 1), 1)                         # the capture's stills rule untouched
+        self.assertEqual(self.site_b(c, 0x2000, bank=0), 0x400)       # LV 1x, T_k does the gain
+        self.assertEqual(self.site_b(c, 0x500, bank=1), 0x400)        # the capture's JPEG passes 1x
+        self.assertEqual(self.site_b(c, 0x500, bank=1, caller=self.JPEG2), 0x400)
+        self.assertEqual(self.site_b(c, 0x500, bank=1, caller=self.DNGPASS), 0x500)   # not the DNG pass (0x400 there)
+        self.assertEqual(self.site_b(c, 0x500, bank=1, caller=0xC0000000), 0x500)    # other bank-1 users untouched
+        self.assertEqual(self.site_b(c, 0x500, bank=2), 0x500)        # other banks untouched
+        c.put(PQ_LASTCMD, 0xC)
+        self.assertEqual(self.site_b(c, 0x500, bank=1), 0x500)        # playback / develop: untouched
+        c.put(PQ_LASTCMD, 2)
+        for kw in (dict(mode=0), dict(lv=0), dict(guard=0), dict(lv_guard=0), dict(mode=2), dict(lv=5),
+                   dict(mode=2, lv=0), dict(mode=3, lv=0)):   # recording / other with the STILL key: not STILL
+            self.fmt(c, **kw)                                          # CINE / STILL disagree, guards off, recording
             self.assertEqual(self.site_a(c, 0), 0, kw)
             self.assertEqual(self.gn(c)['eff'], 0, kw)
+            self.assertEqual(self.site_b(c, 0x500, bank=1), 0x500, kw)
         self.fmt(c)
         self.assertEqual(self.site_a(c, 0), 7)
+        self.assertEqual(self.site_b(c, 0x500, bank=1), 0x500)        # CINE: bank 1 untouched
 
     # ---------------------------------------------------------------- off: every other case is stock
     def test_every_cine_format_takes_the_rule(self):
@@ -1368,11 +1385,33 @@ class TablesNativeTests(unittest.TestCase):
             self.assertEqual(c.w(g + 36), nsw + int(moved))
             s = s2
 
+    def test_still_picks_the_table_too(self):
+        """0.1.21test: STILL (eff 2) chooses T_k from the firmware's bank-0 gain like CINE, the LV at 1x"""
+        c = self.cam(self.wide); self.cursor_to_m(c)
+        self.fmt(c, mode=0, lv=0)
+        self.assertEqual(self.site_a(c, 0), 0)
+        s = self.sel(c)
+        for q10, k in ((2048, 3), (0x2000, 9), (1024, 0)):
+            self.assertEqual(self.site_b(c, q10), 0x400)
+            self.assertEqual(self.sel(c)['cur'], k, q10)
+            self.shown(c, s, k)
+        self.site_b(c, 2048)                                           # LV T_3; the capture's JPEG pass D 1.25: T_1,
+        for key in (KEY_CTX0, KEY_CTX0 + 4):                           # both tone keys cleared (ctx1 develops the JPG)
+            c.put(key, 0x1234)
+        self.assertEqual(self.site_b(c, 0x500, bank=1), 0x400)
+        self.assertEqual(self.sel(c)['cur'], 1)
+        self.shown(c, s, 1)
+        self.assertEqual((c.w(KEY_CTX0), c.w(KEY_CTX0 + 4)), (0xFFFFFFFF, 0xFFFFFFFF))
+        c.put(KEY_CTX0 + 4, 0x1234)
+        self.assertEqual(self.site_b(c, 0x400, bank=1, caller=GainNativeTests.DNGPASS), 0x400)   # the DNG pass: no switch
+        self.assertEqual(self.sel(c)['cur'], 1)
+        self.assertEqual(c.w(KEY_CTX0 + 4), 0x1234)
+
     def test_the_rule_off_shows_t0_and_leaves_the_gain(self):
         c = self.cam(self.wide); self.cursor_to_m(c)
         self.site_a(c, 0); self.site_b(c, 0x2000)
         self.assertEqual(self.sel(c)['cur'], 9)
-        self.fmt(c, mode=0, lv=0)                                      # STILL: the firmware's RAW_CORR does the gain (0.1.19test: MOV is on now)
+        self.fmt(c, guard=0)                                           # rule off (0.1.21test: STILL is on now): the firmware's RAW_CORR does the gain
         self.assertEqual(self.site_a(c, 0), 0)
         self.assertEqual(self.site_b(c, 0x2000), 0x2000)
         s = self.sel(c); self.assertEqual(s['cur'], 0); self.shown(c, s, 0)
