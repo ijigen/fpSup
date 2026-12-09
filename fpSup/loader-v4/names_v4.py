@@ -138,7 +138,10 @@ SUPS = {
     #   capture's two bank-1 JPEG writes pick T_k from the capture's D, 1x, ctx1 tone key cleared; DNG pass untouched
     # LUT 0.1.23test (2026-12-09, Bei "原廠增益本來就不可以亂改 那不是LUT該做的事"): the gain state is never changed
     #   (no CINE standby 7, no recording 3 / 5 / 6 -> 7); only the digital gain -> 1x + T_k (LV, MOV, stills' JPEG passes)
-    'LUT4': ('LUT', 'LUT', '0.1.23test'),
+    # LUT 0.2.0test (2026-12-10, Bei: 0.1.1test is the new starting point): 0.1.1test + the colour space / Gamma fixes
+    #   (0.1.3test Color matrix in the picture, 0.1.4test Rec.709 model, 0.1.10test unset row 0 choosable) + Blackmagic
+    #   Design Film (0.1.2test) + hot_update.py; none of 0.1.5..0.1.23test's gain / table / Input range / Gen 4 work
+    'LUT4': ('LUT', 'LUT', '0.2.0test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

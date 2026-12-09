@@ -148,6 +148,55 @@ def oracle(target, strength):
 
 @unittest.skipIf(U.N.T4.Uc is None or not U.N.T3.IMAGE.exists() or not SEG1.exists(),
                  'requires Unicorn, firmware and seg1; skipped is unverified')
+class LvbMatrixTests(unittest.TestCase):
+    """2026-11-24: the render's camera -> XYZ follows the entry's Color matrix (lvb.c lvb_c2x).  One look, three
+    entries: Off (no author line), Standard, Custom -- each fit equals lv_fit's for that matrix, and no two agree."""
+    CM2 = (0.9, -0.25, -0.1, -0.45, 1.3, 0.1, -0.1, 0.2, 0.45)
+
+    @classmethod
+    def setUpClass(cls):
+        LN.LibraryNativeTests.setUpClass.__func__(cls)
+        root = cls.root / 'lvbm'; root.mkdir()
+        tags = b'# FPSUP_INPUT_COLOR_SPACE rec709\n# FPSUP_INPUT_GAMMA gamma24\n'
+        look = lambda k: (lambda r, g, b: (r ** 1.25, 0.1 + (0.85 - 0.01 * k) * g, b ** 0.8))   # a hair apart: the library keys by table
+        lines = {'O.cube': b'', 'S.cube': b'# FPSUP_COLOR_MATRIX standard\n',
+                 'C.cube': ('# FPSUP_COLOR_MATRIX2 ' + ' '.join(map(str, cls.CM2)) + '\n').encode()}
+        paths = []
+        for k, (name, extra) in enumerate(lines.items()):
+            p = root / name; p.write_bytes(tags + extra + make_cube(9, fn=look(k))); paths.append(p)
+        doc = L.import_cubes(L.blank(), paths)
+        for ident in [e['id'] for e in doc['luts']]:             # by content ID: the three share a title
+            doc = L.configure(doc, ident, enabled=True)
+        cls.ldoc = cls.ddoc = doc
+        cls.lfiles = LN.with_library(cls.files, doc)
+        cls.cubes = {name: (root / name) for name in lines}
+        cls.kinds = {'O.cube': dict(matrix=1), 'S.cube': dict(matrix=0), 'C.cube': dict(matrix=2, cm2=cls.CM2)}
+
+    @classmethod
+    def tearDownClass(cls): cls.temp.cleanup()
+    setter = CN.ClistNativeTests.setter
+
+    def test_each_matrix_setting_fits_its_own_target(self):
+        from cube import Cube
+        self.assertEqual([L.resolved(e)['color_matrix'] for e in self.ldoc['luts']], ['off', 'standard', 'custom'])
+        mats = {}
+        for name, kind in self.kinds.items():
+            c = LvbNativeTests.cam(self)
+            LvbNativeTests.pick(self, c, name)
+            want = oracle(F.make_target(Cube.read(self.cubes[name]), 'rec709', 'gamma24', **kind), 100)
+            tabs = c.tone_tables()
+            for ch in range(3):
+                d = c.tone_at(tabs[ch]).astype(int) - want['tone'][ch].astype(int)
+                self.assertLessEqual(np.abs(d).max(), 2, (name, ch))
+            q = np.array(F.table_order(want['q']))
+            mats[name] = np.array(c.lvb()['mat'])
+            self.assertLessEqual(np.abs(mats[name] - q).max(), 3, (name, mats[name].tolist(), q.tolist()))
+        for a, b in (('O.cube', 'S.cube'), ('O.cube', 'C.cube'), ('S.cube', 'C.cube')):
+            self.assertGreater(np.abs(mats[a] - mats[b]).max(), 40, (a, b))     # Q9: the settings are far apart
+
+
+@unittest.skipIf(U.N.T4.Uc is None or not U.N.T3.IMAGE.exists() or not SEG1.exists(),
+                 'requires Unicorn, firmware and seg1; skipped is unverified')
 class LvbNativeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -190,7 +239,7 @@ class LvbNativeTests(unittest.TestCase):
 
     def target(self, name):
         from cube import Cube
-        return F.make_target(Cube.read(self.cubes[name]), 'rec709', 'gamma24')
+        return F.make_target(Cube.read(self.cubes[name]), 'rec709', 'gamma24', matrix=1)   # no author line: Color matrix Off
 
     def test_installed_at_the_entry_and_stock_until_a_lut_row(self):
         c = self.cam()
@@ -673,15 +722,15 @@ class JftNativeTests(unittest.TestCase):
         self.assertEqual(out, other)
 
     def test_an_older_jfit_file_falls_back_to_the_fit(self):
-        """JFIT_VERSION 7 (2026-11-11, the CKNEE slope / 16): a file an older fit made (+40 = 1 .. 6) is stale -- not read
-        (why 4); a v4-sized one (no m1) or a v5-sized one (no CKNEE block) is refused by its size too (why 2)."""
-        self.assertEqual((self.u['jfit_version'], self.jft.JFIT_VERSION), (7, 7))
+        """JFIT_VERSION 8 (2026-11-24, the target follows the Color matrix): a file an older fit made (+40 = 1 .. 7) is
+        stale -- not read (why 4); a v4-sized one (no m1) or a v5-sized one (no CKNEE block) is refused by its size too (why 2)."""
+        self.assertEqual((self.u['jfit_version'], self.jft.JFIT_VERSION), (8, 8))
         for n in (12544, 12564):
             short = bytearray(self.jfiles[self.jpath][:64 + n]); struct.pack_into('<I', short, 12, 64 + n)
             c = self.cam_of(dict(self.lfiles, **{self.jpath: bytes(short)}))
             self.cursor_to_m(c)
             self.assertEqual(self.lvb_extra(c)['jfts'], 0, n)
-        for v in (1, 2, 3, 4, 5, 6):
+        for v in (1, 2, 3, 4, 5, 6, 7):
             old = bytearray(self.jfiles[self.jpath]); struct.pack_into('<I', old, 40, v)
             c = self.cam_of(dict(self.lfiles, **{self.jpath: bytes(old)}))
             self.cursor_to_m(c)

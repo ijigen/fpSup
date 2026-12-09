@@ -72,7 +72,9 @@ class Ole2026Tests(unittest.TestCase):
     def test_candidate_cannot_enable_pending_raw_models_or_linear_cube_export(self):
         self.assertFalse(description()['resolve_pixel_match_verified'])
         self.assertFalse(description()['raw_menu_registration'])
-        self.assertFalse(Selection('blackmagic-design', 'blackmagic-film').numerical_reference_available)
+        # 0.1.4test (2026-11-24): Gamma "Rec.709" got its model (Resolve's CinemaDNG decode measured = BT.709 OETF), so it
+        # is no longer pending (Blackmagic Film has its model too: 11-18) -- this line had failed since then
+        self.assertTrue(Selection('rec709', 'rec709').numerical_reference_available)
         for size in (1, 66, True, 3.5):
             with self.assertRaises(ValueError): cube_bytes(size, 'bwg-film5', correction=True)
         for bad in ('p3-linear', None, 'bmd-raw-film'):

@@ -20,8 +20,8 @@
                   patch p's target then its fit, LC_P00..47), fnv1a of the 208 before
 
 The fidelity numbers ("還原度") are the hardware chain against the cube's target on the ColorChecker 24 at
--1 / 0 / +1 EV (lut_batch_eval.sample_sets), mean / p95 / max dE76.  Any matrix: the
-host target is lv_fit.make_target, which equals the camera's render (test_lvb_native); the matrix is key only."""
+-1 / 0 / +1 EV (lut_batch_eval.sample_sets), mean / p95 / max dE76.  The host target is
+lv_fit.make_target, which equals the camera's render (test_lvb_native), for the entry's Color matrix (JFIT 8)."""
 import ctypes
 from pathlib import Path
 import struct
@@ -35,7 +35,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 MAGIC = 0x3154464A                   # 'JFT1'
 VERSION = 1
-JFIT_VERSION = 7                     # bump when the conversion's fit changes: old files are stale (native/lvb.c JFT_JFIT;
+JFIT_VERSION = 8                     # bump when the conversion's fit changes: old files are stale (native/lvb.c JFT_JFIT;
                                      # 2 = jf_fit_direct "direct10+144"; 3 = "xlm10+144": jf_fit 2 x 20 on the ordinary
                                      # samples, then jf_fit_direct 10 from the cheaper on + the 144 HSV, Bei 2026-11-07;
                                      # 4 = 3 + the CEQ hue order (11-10: a v3 file could hold a decreasing hue pair, which
@@ -45,7 +45,9 @@ JFIT_VERSION = 7                     # bump when the conversion's fit changes: o
                                      # payload (a v4 file is shorter: its size check fails too); 6 = 5 + the CKNEE
                                      # (2026-11-11: freed in the untied refine, kept when it lowers the packed cost;
                                      # its 16-byte block after m1 -- a v5 file is shorter too); 7 = 6 with the slope code / 16 (11-11, camera-read;
-                                     # a v6 file's codes meant / 19: same size, stale by this number)
+                                     # a v6 file's codes meant / 19: same size, stale by this number;
+                                     # 8 = 7 with the target's camera -> XYZ taken from the Color matrix setting (2026-11-24:
+                                     # it was Standard's for every setting; a file made for OFF or Custom is stale)
 HEADER = 64
 NTONE = 2048
 ORG_H = [0, 2731, 5461, 8192, 10923, 13653, 16384, 19115, 21845, 24576, 27307, 30037,
@@ -491,7 +493,7 @@ def untie(P, hw, xs, want, w, bt, iters=None, knee=True):
     return P, hw, info
 
 
-def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=None, untied=True):
+def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=None, untied=True, cm2=None):
     """-> (JFT bytes, stats (mean, p95, max dE76 on the ColorChecker at -1/0/+1 EV)).  JFIT v3 (Bei 2026-11-07):
     native/conv.c's route (route()) -- jf_fit from the identity and from lvb's matrix on lvb's samples + the grey
     axis, the cheaper refined by jf_fit_direct on those + the 144 HSV samples (weight 1); refined, seed, other: the
@@ -505,11 +507,13 @@ def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=
     from cinemadng import COLOR_SPACES, COMMON_GAMMAS, BLACKMAGIC_GAMMAS
     if matrix not in (0, 1, 2):
         raise ValueError('matrix must be standard / off / custom (library.MATRICES)')
-    # the matrix is part of the key only: the camera's render (lvb_render, the asset) does not read it -- it goes to
-    # the DNG (dng.c) -- so the host target is the same for all three (11-05: default Off, user)
+    # the matrix sets the target's camera -> XYZ (native/lvb.c lvb_c2x, 2026-11-24) as well as the DNG's tags (dng.c):
+    # Standard, OFF (camera RGB = linear Rec.709) or the author's D65 matrix cm2 (XYZ -> camera, 9 values)
+    if matrix == 2 and cm2 is None:
+        raise ValueError('a custom color matrix needs the author\'s D65 matrix (cm2)')
     space = list(COLOR_SPACES)[color]
     gname = (BLACKMAGIC_GAMMAS if space == 'blackmagic-design' else COMMON_GAMMAS)[gamma]
-    target = F.make_target(Cube.read(cube_path), space=space, gamma=gname)
+    target = F.make_target(Cube.read(cube_path), space=space, gamma=gname, matrix=matrix, cm2=cm2)
     fit = E.fit_lvb(target, amount)
     base = np.r_[E.lvb_samples(), grey_samples()]
     xs = np.r_[base, hsv_samples()]; want = F.lab709(target(xs, amount))
@@ -611,7 +615,9 @@ def library_files(document, log=print):
         gamma = (BLACKMAGIC_GAMMAS if color == 2 else COMMON_GAMMAS).index(v['input_gamma'])
         source = Path(entry['source']).read_bytes()
         key = LB.camera_identity(LB.camera_name(entry['filename']), len(source))
-        data, stats = convert(Path(entry['source']), color, gamma, v['strength_percent'], key[:8], LB.MATRICES.index(v['color_matrix']))
+        matrix = LB.MATRICES.index(v['color_matrix'])
+        cm2 = [q / 2 ** 20 for q in LB.custom_matrices(entry['author'])[1]] if matrix == 2 else None
+        data, stats = convert(Path(entry['source']), color, gamma, v['strength_percent'], key[:8], matrix, cm2=cm2)
         files[path_for(key.hex())] = data
         report[entry['id']] = stats
         log(f'{entry["filename"]}: {match_percent(stats[0])}% match  (dE mean {stats[0]:.2f}  p95 {stats[1]:.2f}  max {stats[2]:.2f})')
@@ -637,7 +643,8 @@ def bin_files(bin_data, sources, log=print):
         if (flags & 15) != 15 or matrix > 2 or origin != LB.ORIGIN_CAMERA:   # enabled + set up (LIB_ALL), its file there
             log(f'{name}: skipped (flags {flags:#x}, matrix {matrix}, origin {origin})'); continue
         src = Path(sources) / name
-        data, st = convert(src, color, gamma, amount, bytes.fromhex(ident)[:8], matrix)
+        cm2 = [q / 2 ** 20 for q in struct.unpack_from('<9i', bin_data, p + 212)] if matrix == 2 else None   # lib_entry.cm[1]
+        data, st = convert(src, color, gamma, amount, bytes.fromhex(ident)[:8], matrix, cm2=cm2)
         files[path_for(ident)] = data
         log(f'{name}: {match_percent(st[0])}% match  (dE mean {st[0]:.2f}  p95 {st[1]:.2f}  max {st[2]:.2f})')
     return files

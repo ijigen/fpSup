@@ -62,6 +62,8 @@ enum { T_BLANK, T_FOOTER, T_POPUP, T_PAGE_HINT, T_FULL, T_WRITE, T_BUSY, T_NONE,
  * SS__3481..3483); 583 is the width of the 11-12 screenshots (x 441..1024), where every label fit. */
 #define SETTINGS_POPUP_W 583u
 #define CHART_KEY       81u                /* the settings page's "Color chart" row: OK / Right (settings_y51.CHART_KEY) */
+#define DECIDE_KEY0     82u                /* 0.1.10test: + row (0 Color space, 1 Gamma, 2 Color matrix): the list's OK /
+                                            * Right, after its value write (settings_y51.decide_notice) */
 /* How many LUTs may be on (Bei 2026-11-10): COL-Share's room for us -- 12 minus the other clients' rows
  * (RAW-View's one: 11) -- cols.c lut_room.  "LUT (on/room)" in the title; On past it says "List full". */
 static u32 lut_room(struct lut4_state *s);
@@ -118,7 +120,7 @@ static u32 mv_vslot(u32 group,u32 k) {
     if(group==MV_VERSION_X)return k?MV_VERSION_X+k-1u:MV_X0+11u;
     return k?group+k-1u:MV_X0+5u+(group-MV_VISIBLE)/MV_ROWS;
 }
-static int mv_ready(const struct lib_entry *e) { return (e->flags&LIB_READY)==LIB_READY && supported(e->color,e->gamma); }
+static int mv_ready(const struct lib_entry *e) { return (e->flags&LIB_READY)==LIB_READY && usable(e->color,e->gamma); }
 /* On as the manager shows it: enabled, set up and converted (user 11-05: "如果.cube沒有轉譯過，他應該就要是off");
  * an enabled cube whose .JFT is gone (or whose settings changed) shows Off, and On converts it again.  Display
  * only: the library's flag is left as it is (nothing written at open), the COLOR list already skips it. */
@@ -227,9 +229,9 @@ static void settings_refresh(struct lut4_state *s) {
     if(title!=e->name)s->ui_cache[MV_PAGE_TITLE]=0;           /* one buffer for every cube: post it again */
     mv_str(s,MV_PAGE_TITLE,title);
     mv_int(s,MV_SPACE_V,e->color);mv_int(s,MV_GAMMA_V,e->gamma);
-    mv_int(s,MV_GAMMA_X,bmd);mv_int(s,MV_GAMMA_M,bmd?1u:5u);
+    mv_int(s,MV_GAMMA_X,bmd);mv_int(s,MV_GAMMA_M,bmd?0u:5u);
     mv_str(s,MV_SPACE_T,e->flags&LIB_SPACE?s->colors[e->color<8u?e->color:0u]:string(s,53));
-    mv_str(s,MV_GAMMA_T,e->flags&LIB_GAMMA?(bmd?s->blackmagic[e->gamma&1u]:s->common[e->gamma<6u?e->gamma:0u])
+    mv_str(s,MV_GAMMA_T,e->flags&LIB_GAMMA?(bmd?s->blackmagic[0]:s->common[e->gamma<6u?e->gamma:0u])
            :string(s,53));
     /* the matrix row: Custom listed only with the author's matrices (LC_MATRIX_C) */
     u32 custom=!!(e->author_flags&AUTH_CUSTOM);
@@ -287,7 +289,7 @@ static void mark_lists(struct lut4_state *s) {
     const char *mats[3]={string(s,115),string(s,116),string(s,117)};
     s->ui_marks=model_texts(0x535F434Cu,0x45434150u,0u,s->colors,8,ac);
     s->ui_marks|=model_texts(0x475F434Cu,0x414D4D41u,0u,s->common,6,ag<6u?ag:LIB_NONE)<<4;
-    s->ui_marks|=model_texts(0x475F434Cu,0x414D4D41u,0x444D425Fu,s->blackmagic,2,ag!=LIB_NONE && ag>=6u?ag-6u:LIB_NONE)<<8;
+    s->ui_marks|=model_texts(0x475F434Cu,0x414D4D41u,0x444D425Fu,s->blackmagic,1,ag==6u?0u:LIB_NONE)<<8;
     s->ui_marks|=model_texts(0x4D5F434Cu,0x49525441u,0x58u,mats,2,am)<<12;
     s->ui_marks|=model_texts(0x4D5F434Cu,0x49525441u,0x435F58u,mats,3,am)<<16;
 }
@@ -329,6 +331,19 @@ static void open_settings(struct lut4_state *s,u32 index) {
     fpui_set(s->ui,MV_GO,++s->ui_goseq);
 }
 
+/* 0.1.10test (EmuFP + GDB 2026-12-03): OK / Right in a row's list.  The stock list writes the row chosen into the
+ * value variable and fires no change event when it already held that value (GUI_ENGINE_RULES R4): an unset field
+ * shows "Setup required" with its value 0 (Gamma after Color space -> Blackmagic Design: its one row is 0), so its row
+ * 0 could not be chosen.  Here, a field still unset takes the value the page holds (what this core posted, = what the
+ * list wrote when nothing changed); a set field was the change event's (or nothing changed). */
+static void settings_decide(struct lut4_state *s,u32 row) {
+    struct lib_entry *e=edited(s);if(!e || row>2u || conv_running(s))return;
+    u32 slot=row==0u?MV_SPACE_V:row==1u?MV_GAMMA_V:MV_MATRIX_V,c=s->ui_cache[slot];
+    if(!c || e->flags&(row==0u?LIB_SPACE:row==1u?LIB_GAMMA:LIB_MATRIX))return;
+    if(row==2u){if(!library_set_matrix(s,s->edit_index,c-1u))cols_sync(s);}
+    else {s->set_rows[row].set(s,(int)(c-1u));cols_sync(s);}
+    s->ui_cache[slot]=0;settings_refresh(s);
+}
 static u32 color_key_body(uintptr_t desc) {
     struct lut4_state *s=color_ctx();if(!s || !s->ui)return 0;u32 key=fpui_value(desc);
     if(!key)return 0;
@@ -339,6 +354,8 @@ static u32 color_key_body(uintptr_t desc) {
         if(key==CHART_KEY && !chart) {     /* Bei 11-07: the cube's chart again, from its .JFT (conv_view) */
             u32 rc=conv_view(s,s->edit_index);
             mv_str(s,MV_CHART_T,ctext(s,rc==0u?T_BLANK:rc==1u?T_BUSY:T_AGAIN));   /* CVV_SHOWN / CVV_BUSY / "Convert again" */
+        } else if(key>=DECIDE_KEY0 && key<DECIDE_KEY0+3u) {
+            settings_decide(s,key-DECIDE_KEY0);
         } else if(key==MENU_NOTICE && !chart) {   /* back on the cube that was edited, not the title (MENU on the chart: just closes it) */
             s->ui_view=VIEW_MANAGER;
             u32 slot=mv_slot_of(s,s->edit_index);
