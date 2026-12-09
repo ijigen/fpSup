@@ -100,7 +100,7 @@
 #define JFT_PAY_M1    12544u              /* the payload's m1 (9 x i16 + 2 pad, v5), after the v4 payload (jfit.c JF_PAY_M1) */
 #define JFT_PAY_KN    12564u              /* the payload's CKNEE block (v6, jfit.c JF_PAY_KN): u32 on (0 / 1), then the 12 bytes
                                            * of the PQ table record's +4 .. +15 (lvb_knee) */
-#define JFT_JFIT      8u                  /* jft.JFIT_VERSION, header +40: the fit that made the file (2026-11-07: v2 =
+#define JFT_JFIT      7u                  /* jft.JFIT_VERSION, header +40: the fit that made the file (2026-11-07: v2 =
                                            * jfit.c jf_fit_direct "direct10+144", v3 = "xlm10+144": jf_fit 2 x 20, then
                                            * jf_fit_direct 10 from the cheaper; 11-10: v4 = v3 + the CEQ hue order --
                                            * a v3 file may hold a decreasing hue pair, magenta in greens on camera;
@@ -132,23 +132,7 @@
                                              * into ctx0 meanwhile, ~1 s), before the pointers go back and up goes 0 */
 #define LVB_MS        0xC002B920u           /* ms since boot (conv.c MS_CLOCK) */
 
-/* 0.1.6test (Bei 2026-11-30): each set holds its curve table G (tone, from the .JFT or the fit) and, when the big area
- * could be borrowed, nine more after the struct -- the ten tables T_k[i] = G(min(i D_k / axis, 2047)) for D_k = 1, 1.25,
- * 1.6, 2, 2.5, 3.2, 4, 5, 6.4, 8 (lvb_tables; jft.range_tables the host twin).  lvb_dg_stub points the 33 slots at T_k
- * for the firmware's own digital gain (RAW_CORR's, before the hook makes it 1x) while the gain rule is on, at T_0 (D 1:
- * the firmware's RAW_CORR did the gain) otherwise, and clears the ctx0 tone key -- the stock PQ path reloads, as for
- * RAW-View's per-ISO tables.  axis 1 (today's): G = T_0; axis 8 (the cube reaches past CMAX): G = T_9.
- * A set borrowed without the nine (the area refused): G alone, never switched (axis 1: today's table; axis 8: D 8's). */
-#define LVB_NTAB      10u
-#define LVB_AXIS_WIDE 8u
-#define LVB_TABB      (3u * LVB_N * 2u)     /* one table: 3 channels x 2048 u16 */
-#define LVB_EXTRA     ((LVB_NTAB - 1u) * LVB_TABB)
-struct lvb_gsel {                           /* what lvb_dg_stub reads in a set (offsets in its asm) */
-    u32 cur;                                /* +0: the table k the slots point at */
-    u32 ntab;                               /* +4: 10, or 1 (G alone) */
-    u32 slots;                              /* +8: lvb_slots(S): 33 {0, table} */
-    u32 tab[LVB_NTAB];                      /* +12: T_k (channel 0; 1, 2 at +0x1000, +0x2000) */
-};
+/* The shown row's tables (borrowed: s->b_set; COL-Share's setter stub writes the root words from crec). */
 struct lvb_set {
     u16 tone[3][LVB_N];                     /* read by the ISP: written, then publish() */
     u32 slots_raw[2u * 33u + 2u];           /* 33 {0, table}; the used start is = 4 (mod 8) */
@@ -164,40 +148,9 @@ struct lvb_set {
     u32 ygam[18];                           /* the YGAM words (jft only) */
     u8 ycm[LVB_N28 * LVB_R28];              /* YCMAT copy, OFF record ours */
     u8 ceq[LVB_N50 * LVB_R50];              /* CEQ copy, OFF TGT ours */
-    u32 axis;                               /* 0.1.6test: 1, or LVB_AXIS_WIDE (the .JFT's, or the fit's lvb_axis) */
-    struct lvb_gsel gs;
-    u32 pad2[2];
+    u32 pad2[0];
 };
 _Static_assert(sizeof(struct lvb_set) % 32u == 0, "lvb_set keeps the tone tables aligned");
-
-/* LUT 0.1.5test: on CinemaDNG 12-bit with a LUT set shown, the RAW-View gain rule (projects/rawview/build/
- * rv_resident.S stub_gs / stub_dg, COLS; README「增益 hook 設計」): the standby gain state 0 becomes 7 (12-bit
- * recording's analog / digital split) and bank 0's final RAW_CORR digital gain 1x, so the sensor's saturation is
- * tone index 1918 = the cube's 1.0 (stock clips at 1/1.067 of it).  Tone tables, the conversion, .JFT: unchanged.
- *   site A 0xC0313244 `ldr r2, [r5, #0xc]` (FUN_c03131e0; r0 r1 r3 ip free, sp 8-aligned) -> lvb_gs_stub
- *   site B 0xC032F728 `ldr r6, [ip]` (RAW_CORR Q10; r0..r3 free, ip the input, sp NOT 8-aligned: leaf) -> lvb_dg_stub
- * Each through a cave veneer `ldr r0, [pc]; ldr pc, [pc]; &M->gn; stub`.  eff (lvb_gs_stub, standby only, every
- * FUN_c03131e0 run -- the next run after a change, as RAW-View) = root+0x08 is one of our two sets' (p08[]: lvb_cur's
- * test, lvb_gain_sync) && the camera's runtime state says CINE standby (0.1.18test: CameraMgr's applied copy and
- * LiveViewModeMgr's key, not the menu settings bank; 0.1.19test: any CINE format, not CinemaDNG 12-bit alone -- see the
- * stubs) && the PQ manager's last command not playback / develop (0xB..0xD).  B: eff == 1 && bank 0 && not playback -> 0x400.  Claimed SL_EXCL; a refusal (RAW-View holds
- * them) or a site that is not stock leaves both stock: gain_result says why, the rest of LUT runs as before. */
-struct lvb_gain {
-    u32 magic;                              /* LVB_GN_MAGIC once the two sites are ours */
-    u32 eff;                                /* +4: lvb_gs_stub's last standby answer (B reads it) */
-    u32 p08[2];                             /* +8 / +12: the held set's and the preview set's mat08, 0 = none */
-    u32 na, nb;                             /* +16 / +20: times A gave 7 / B gave 1x (host / tests) */
-    u32 sel[2];                             /* +24 / +28: &set->gs of p08[0] / p08[1]'s set (0.1.6test) */
-    u32 draw;                               /* +32: the last bank-0 digital gain the firmware made (Q10, before B) */
-    u32 nsw;                                /* +36: table switches */
-    u32 thr[LVB_NTAB - 1u];                 /* +40: jft.DTHR_Q10 -- table k = how many are <= draw */
-};
-#define LVB_GN_MAGIC  0x314E4147u           /* "GAN1" */
-#define LVB_GS_SITE   0xC0313244u
-#define LVB_GS_W      0xE595200Cu           /* ldr r2, [r5, #0xc] */
-#define LVB_DG_SITE   0xC032F728u
-#define LVB_DG_W      0xE59C6000u           /* ldr r6, [ip] */
-#define VENEER_R0     0xE59F0000u           /* ldr r0, [pc] */
 
 /* The lvb region of the block (cfg->lvb_off): what the ISP / DNG hooks read at any time.  The set and a
  * .JFT being read (s->b_jbuf, lvb_jbuf) are borrowed. */
@@ -215,7 +168,6 @@ struct lvb_mem {
         u32 rec[2][4];                      /* the record the ISP reads; a new one goes into the other */
         u32 enables, switches, offs, restores;   /* counts (tests) */
     } kn;
-    struct lvb_gain gn;                     /* 0.1.5test: the RAW-View gain rule (lvb_gs_stub / lvb_dg_stub read it) */
 };
 _Static_assert(sizeof(struct lvb_mem) <= LVB_CAP, "lvb region");
 /* lvb_fit's samples: borrowed for a fit (borrow.c, s->b_fit), never resident (2026-11-07) */
@@ -275,87 +227,22 @@ static i64 lvb_divq(i64 n, i64 d, u32 frac) {
     return neg ? -(i64)q : (i64)q;
 }
 
-/* camera RGB (Q20) -> XYZ D65 (Q20), by the entry's Color matrix (2026-11-24: until then always Standard's, whatever
- * the setting -- so a cube made on OFF material, which Resolve decodes with the OFF matrices the DNG carries, came out
- * about a fifth more saturated on the camera; projects/lut-sup/validation/20261124-resolve-ref).
- *   Standard  rv_color.cam_to_709() then 709 -> XYZ (lv_fit.C2R, M709): the non-OFF base matrix at D65
- *   OFF       709 -> XYZ alone: the OFF base matrix at D65 is the Rec.709 primaries (camera RGB = linear Rec.709)
- *   Custom    the author's D65 matrix (XYZ -> camera, e->cm[1]) the same way: (cm . M709) with each row summing to 1,
- *             inverted, then 709 -> XYZ (lv_fit.camera_to_709)
- * One matrix per conversion: Resolve moves between the A and D65 matrices with the white balance, this does not. */
-/* (no constant tables in this file: the block is position-independent and has no data relocations -- values are set in code) */
-static void lvb_c2x_std(i32 *m) {
-    m[0] = 570889; m[1] = 124374; m[2] = 301362; m[3] = 238996; m[4] = 755001; m[5] = 54578; m[6] = 76447; m[7] = -296584; m[8] = 1362098;
-}
-static void lvb_c2x_off(i32 *m) {                       /* linear 709 -> XYZ D65, Q20 */
-    m[0] = 432423; m[1] = 374954; m[2] = 189248; m[3] = 222968; m[4] = 749909; m[5] = 75699; m[6] = 20270; m[7] = 124985; m[8] = 996705;
-}
-static int lvb_c2x_custom(const i32 *cm, i32 *out) {
-    i32 q[9]; float X[9], a[9], v[9];
-    lvb_c2x_off(q);
-    for (u32 k = 0; k < 9u; k++) X[k] = (float)q[k] * 9.5367431640625e-07f;
-    for (u32 r = 0; r < 3u; r++) {
-        float sum = 0;
-        for (u32 c = 0; c < 3u; c++) {
-            float x = 0;
-            for (u32 k = 0; k < 3u; k++) x += (float)cm[3u * r + k] * 9.5367431640625e-07f * X[3u * k + c];
-            a[3u * r + c] = x; sum += x;
-        }
-        if (sum > -1e-4f && sum < 1e-4f) return 0;
-        for (u32 c = 0; c < 3u; c++) a[3u * r + c] /= sum;
-    }
-    float d = a[0] * (a[4] * a[8] - a[5] * a[7]) - a[1] * (a[3] * a[8] - a[5] * a[6]) + a[2] * (a[3] * a[7] - a[4] * a[6]);
-    if (d > -1e-4f && d < 1e-4f) return 0;
-    v[0] = (a[4] * a[8] - a[5] * a[7]) / d; v[1] = (a[2] * a[7] - a[1] * a[8]) / d; v[2] = (a[1] * a[5] - a[2] * a[4]) / d;
-    v[3] = (a[5] * a[6] - a[3] * a[8]) / d; v[4] = (a[0] * a[8] - a[2] * a[6]) / d; v[5] = (a[2] * a[3] - a[0] * a[5]) / d;
-    v[6] = (a[3] * a[7] - a[4] * a[6]) / d; v[7] = (a[1] * a[6] - a[0] * a[7]) / d; v[8] = (a[0] * a[4] - a[1] * a[3]) / d;
-    for (u32 r = 0; r < 3u; r++) for (u32 c = 0; c < 3u; c++) {
-        float x = 0;
-        for (u32 k = 0; k < 3u; k++) x += X[3u * r + k] * v[3u * k + c];
-        if (x > 15.9f || x < -15.9f) return 0;
-        out[3u * r + c] = (i32)(x < 0 ? x * 1048576.0f - 0.5f : x * 1048576.0f + 0.5f);
-    }
-    return 1;
-}
-/* before a render: the matrix of the entry whose cube was loaded (conv_start, lvb_refresh_sets).  A Custom whose
- * matrix does not invert renders as Standard (library4.c keeps such an entry from being ready at all). */
-static void lvb_c2x(struct lut4_state *s, const struct lib_entry *e) {
-    if (e->color == 2u) lvb_c2x_std(s->lvb.c2x);       /* Blackmagic Design: Resolve takes the sensor RGB with no colour
-                                                        * matrix, whatever the DNG's; that gamut is this matrix's inverse
-                                                        * (color.py FP_SENSOR_XYZ), so the two cancel -- only with this one */
-    else if (e->matrix == MAT_OFF) lvb_c2x_off(s->lvb.c2x);
-    else if (e->matrix != MAT_CUSTOM || !lvb_c2x_custom(e->cm[1], s->lvb.c2x)) lvb_c2x_std(s->lvb.c2x);
-}
-static void lvb_xyz(const i32 *m, const i32 *c, i32 *out) {
+/* camera RGB (Q20) -> XYZ D65 (Q20): rv_color.cam_to_709() then 709 -> XYZ (lv_fit.C2R, M709) */
+static void lvb_xyz(const i32 *c, i32 *out) {
     i64 r = c[0], g = c[1], b = c[2];
-    out[0] = (i32)((m[0] * r + m[1] * g + m[2] * b) >> 20);
-    out[1] = (i32)((m[3] * r + m[4] * g + m[5] * b) >> 20);
-    out[2] = (i32)((m[6] * r + m[7] * g + m[8] * b) >> 20);
+    out[0] = (i32)((570889 * r + 124374 * g + 301362 * b) >> 20);
+    out[1] = (i32)((238996 * r + 755001 * g + 54578 * b) >> 20);
+    out[2] = (i32)((76447 * r - 296584 * g + 1362098 * b) >> 20);
 }
 static i32 lvb_clip(i32 v) { return v < 0 ? 0 : v > Q ? Q : v; }
 
 /* render() count samples of camera RGB in place: buf holds RGB in, clipped code out */
 static int lvb_render(struct lut4_state *s, i32 (*buf)[3], u32 count) {
-    if (!s->lvb.c2x[4]) lvb_c2x_std(s->lvb.c2x);                       /* never set: Standard */
-    i32 ax = s->lvb.axis == LVB_AXIS_WIDE ? (i32)LVB_AXIS_WIDE : 1;     /* 0.1.6test: the cube sees linear = axis * z */
-    for (u32 i = 0; i < count; i++) { i32 c[3] = {buf[i][0] * ax, buf[i][1] * ax, buf[i][2] * ax}; lvb_xyz(s->lvb.c2x, c, buf[i]); }
+    for (u32 i = 0; i < count; i++) { i32 c[3] = {buf[i][0], buf[i][1], buf[i][2]}; lvb_xyz(c, buf[i]); }
     int rc = lut4_render(s, &buf[0][0], &buf[0][0], count);
     if (rc != OK) return rc;
     for (u32 i = 0; i < count; i++) for (u32 c = 0; c < 3; c++) buf[i][c] = lvb_clip(buf[i][c]);
     return OK;
-}
-
-/* 0.1.6test: the loaded asset's curve-table axis (jft.axis_of): 8 when the cube's input range (the 1D shaper's if any,
- * else the 3D's; the largest channel's top) is above its Gamma's curve at CMAX -- the asset's own Q20 curve, no
- * formula here --, else 1 */
-static u32 lvb_axis(struct lut4_state *s) {
-    const struct asset *a = s->asset;
-    if (!a) return 1u;
-    const i32 *r = a->n1 ? a->range1 : a->range3;
-    i32 hi = r[3];
-    if (r[4] > hi) hi = r[4];
-    if (r[5] > hi) hi = r[5];
-    return hi > curve(s, (i32)lvb_divq((i64)(LVB_N - 1u) << 20, LVB_WHITE, 0), a->gamma) ? LVB_AXIS_WIDE : 1u;
 }
 
 /* the curve at z (Q20 camera value; index z * 1918, clamped like np.interp), and its slope */
@@ -462,9 +349,8 @@ static i32 lvb_weight(const i32 *y) {
     return (i32)v;
 }
 
-/* the fit for the loaded entry at its strength: tables and M into the row's set (M: the borrowed samples).  cube
- * (0.1.15test, conv.c: an axis-8 conversion's) -- the grid's levels (k/10)^3, not ^2 (jft.lvb_samples(8)). */
-static int lvb_fit(struct lut4_state *s, struct lvb_fitmem *M, struct lvb_set *S, u32 cube) {
+/* the fit for the loaded entry at its strength: tables and M into the row's set (M: the borrowed samples). */
+static int lvb_fit(struct lut4_state *s, struct lvb_fitmem *M, struct lvb_set *S) {
     /* the neutral axis, two batches of 1024 (x holds LVB_S * 3 >= 3072 words) */
     for (u32 half = 0; half < 2u; half++) {
         for (u32 i = 0; i < 1024u; i++) {
@@ -477,12 +363,11 @@ static int lvb_fit(struct lut4_state *s, struct lvb_fitmem *M, struct lvb_set *S
     }
     for (u32 c = 0; c < 3; c++) for (u32 i = 1; i < LVB_N; i++)
         if (M->curve[c][i] < M->curve[c][i - 1]) M->curve[c][i] = M->curve[c][i - 1];
-    /* samples: CMAX (k/10)^2 per channel, 11^3 (cube: (k/10)^3) */
+    /* samples: CMAX (k/10)^2 per channel, 11^3 */
     for (u32 j = 0; j < LVB_S; j++) {
         u32 k[3] = {j / 121u, j / 11u % 11u, j % 11u};
         for (u32 c = 0; c < 3; c++)
-            M->x[j][c] = M->y[j][c] = cube ? (i32)lvb_divq((i64)2047 * k[c] * k[c] * k[c] << 20, (i64)LVB_WHITE * 1000, 0)
-                                           : (i32)lvb_divq((i64)2047 * k[c] * k[c] << 20, (i64)LVB_WHITE * 100, 0);
+            M->x[j][c] = M->y[j][c] = (i32)lvb_divq((i64)2047 * k[c] * k[c] << 20, (i64)LVB_WHITE * 100, 0);
     }
     u32 amount = s->amount;
     s->amount = 0;                                      /* the weights: saturation of the stock look */
@@ -511,48 +396,8 @@ static int lvb_fit(struct lut4_state *s, struct lvb_fitmem *M, struct lvb_set *S
         S->tone[c][i] = (u16)(((i64)M->curve[c][at] * LVB_TMAX + (1 << 19)) >> 20);
     }
     for (u32 k = 0; k < 9u; k++) S->mat[k] = S->mat1[k] = t[k];   /* lvb's own fit: both sets the one matrix */
-    S->shift = shift; S->knee = 0; S->axis = s->lvb.axis == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 1u;
+    S->shift = shift; S->knee = 0;
     return OK;
-}
-
-/* jft.DGRID_Q16[k] (no constant tables in this file) */
-static u32 lvb_dq16(u32 k) {
-    switch (k) {
-    case 0: return 65536u;  case 1: return 81920u;  case 2: return 104858u; case 3: return 131072u; case 4: return 163840u;
-    case 5: return 209715u; case 6: return 262144u; case 7: return 327680u; case 8: return 419430u; default: return 524288u;
-    }
-}
-/* 0.1.6test: the set's ten tables from G (S->tone), jft.range_tables exactly; gs.tab, cur 0, slots (the caller points them) */
-static void lvb_tables(struct lvb_set *S) {
-    u16 *dt = (u16 *)(void *)(S + 1);                    /* the nine after the struct (borrowed with it: gs.ntab 10) */
-    u32 wide = S->axis == LVB_AXIS_WIDE, kg = wide ? LVB_NTAB - 1u : 0u;
-    S->gs.cur = 0; S->gs.slots = (u32)(uintptr_t)lvb_slots(S);
-    for (u32 k = 0; k < LVB_NTAB; k++) {
-        u16 *T = S->gs.ntab < LVB_NTAB || k == kg ? &S->tone[0][0] : dt + (k < kg ? k : k - 1u) * 3u * LVB_N;
-        S->gs.tab[k] = (u32)(uintptr_t)T;
-        if (T == &S->tone[0][0]) continue;
-        u32 d = lvb_dq16(k);
-        for (u32 c = 0; c < 3u; c++) {
-            const u16 *g = S->tone[c];
-            for (u32 i = 0; i < LVB_N; i++) {
-                u64 pos = ((u64)i * d) >> (wide ? 3 : 0);
-                u32 idx = (u32)(pos >> 16), f = (u32)(pos & 0xFFFFu);
-                i32 v;
-                if (idx >= LVB_N - 1u) v = g[LVB_N - 1u];
-                else v = (i32)g[idx] + (i32)((((i64)g[idx + 1] - g[idx]) * f + 0x8000) >> 16);
-                T[c * LVB_N + i] = (u16)v;
-            }
-        }
-    }
-}
-/* a set's area: with the nine tables, else G alone (Bei 2026-11-30: never no LUT for want of the big one) */
-static struct lvb_set *lvb_borrow_set(struct lut4_state *s, struct lut_area *a) {
-    struct lvb_set *N = (struct lvb_set *)(void *)lut_borrow(s, a, sizeof(struct lvb_set) + LVB_EXTRA);
-    if (N) { N->gs.ntab = LVB_NTAB; s->lvb.wide_sets++; return N; }
-    if (library_busy()) return 0;                        /* recording: no second ask */
-    N = (struct lvb_set *)(void *)lut_borrow(s, a, sizeof(struct lvb_set));
-    if (N) { N->gs.ntab = 1u; s->lvb.narrow_sets++; }
-    return N;
 }
 
 /* stock copies with the OFF entries ours; nothing is pointed at yet */
@@ -568,8 +413,7 @@ static int lvb_build(struct lvb_mem *M, struct lvb_set *S) {
         for (u32 k = 0; k < 9u; k++) e[k] = (int16_t)(g ? S->mat[k] : S->mat1[k]);   /* root+0x10 set 1, root+0x08 set 2 */
     }
     u32 *slots = lvb_slots(S);
-    lvb_tables(S);                                       /* 0.1.6test: the slots at T_0 until lvb_dg_stub says otherwise */
-    for (u32 j = 0; j < 33u; j++) { slots[2u * j] = 0; slots[2u * j + 1u] = S->gs.tab[0] + (j % 3u) * (LVB_N * 2u); }
+    for (u32 j = 0; j < 33u; j++) { slots[2u * j] = 0; slots[2u * j + 1u] = (u32)(uintptr_t)S->tone[j % 3u]; }
     u32 base = ((((u32)(uintptr_t)slots - LVB_CURVES)) >> 3) + 15u;   /* idx = base + 3 contrast + ch */
     copy(S->modes, (const void *)(uintptr_t)LVB_T70, LVB_N70 * 8u);
     u32 hit = 0;
@@ -683,206 +527,6 @@ __asm__(
 "   .thumb\n");
 extern const u8 lvb_ygam_stub[], lvb_ygam_words[];
 
-/* The gain rule's two stubs (struct lvb_gain above): entered by `bl` -> veneer (r0 = &M->gn), the original
- * instruction redone first.  Data only, no call, no stack (B's sp is not 8-aligned).  Constants by movw / movt:
- *   root+0x08 0xC2F1A06C; PQ_LASTCMD 0xC3413CF4.
- * 0.1.18test (2026-12-09, Bei): eff from the camera's runtime state, not the menu settings bank (in STILL the bank
- * still says CinemaDNG 12-bit, so the rule ran there: the stills JPG then got the firmware digital gain AND the
- * T_k table's -- JPEG ~D x too bright, validation/20261209-lv-vs-jpg).  research/imaging-hw/notes/
- * GAIN_STATE_RUNTIME_VARS.md; values read on the camera in STILL LV and CINE standby (same doc):
- *   CameraMgr applied copy: guard 0xC31F8C90 == 1, +0x44 0xC31F86E0 == 1 (CINE standby; STILL 0, recording 2);
- *   LiveViewModeMgr: guard 0xC375D838 == 1, key.mode 0xC375D7D4 == 1 (CINE; STILL 0).
- * 0.1.19test (Bei 12-09 "照初衷把所有模式的高光收回做完"; HIGHLIGHT_GAIN_PLAN.md, Bei 11-24 "切 cdng 切 mov 都不該變化"):
- * every CINE format -- MOV, CinemaDNG 8 / 10 / 12-bit -- takes the 12-bit rule with a LUT shown, not 12-bit alone.
- * 0.1.23test (Bei 12-09 "原廠增益本來就不可以亂改 那不是LUT該做的事"): lvb_gs_stub never changes the gain state any
- * more -- no 7 at CINE standby (0.1.19), no 3 / 5 / 6 -> 7 while recording (0.1.20): the analog gain / HCG are the
- * firmware's in every mode.  The stub only decides eff at standby (CINE 1, STILL 2) for lvb_dg_stub, which keeps the
- * LUT's own part: the firmware's digital gain to 1x and its factor into T_k (LV, MOV, the stills' JPEG passes).
- * 0.1.22test (step 3, Bei 12-09 "本來就不該改變RAW"): STILL too, gain states all stock (the DNG untouched): the LV's
- * bank-0 D picks T_k and goes 1x; the capture's two bank-1 JPEG writes (callers 0xC039AF50 / 0xC02C0978, not the DNG
- * pass 0xC02C0A08) pick T_k from the capture's own D, go 1x and clear the ctx1 tone key too -- highlights to the
- * sensor's (STILLS_DIGITAL_GAIN_PATH.md 13).  A first try (0.1.21test) kept STILL's standby on the stills rule (1) and
- * left the capture on the LV's table: its JPG topped out at ~98 against the LV's 161 -- dropped.  (The LV's bank 0 sat
- * at 2x at every ISO at 1/6 s: the slow-shutter LV, stock, not rule 1.)  eff: 1 CINE, 2 STILL.
- * 0.1.20test (step 2): while recording, eff (kept from standby) turns the firmware's MOV / CinemaDNG 8 / 10-bit rule
- * (3 / 5 / 6, FUN_c039dde8) into 7 too, so the recorded MOV is what the standby showed; 7, 1 and the rest untouched. */
-__asm__(
-"   .arm\n"
-"   .global lvb_gs_stub\n"
-"lvb_gs_stub:\n"
-"   ldr     r2, [r5, #0xc]\n"           /* the original: gain_state */
-"   cmp     r2, #0\n"
-"   bxne    lr\n"                       /* not standby: the firmware's gain state, always (0.1.23test) */
-"9: mov     r1, #0\n"
-"   movw    ip, #0xA06C\n"
-"   movt    ip, #0xC2F1\n"
-"   ldr     ip, [ip]\n"                 /* root+0x08 */
-"   ldr     r3, [r0, #8]\n"
-"   cmp     ip, r3\n"
-"   ldrne   r3, [r0, #12]\n"
-"   cmpne   ip, r3\n"
-"   bne     1f\n"                       /* not one of our sets: stock */
-"   movw    r3, #0x8C90\n"
-"   movt    r3, #0xC31F\n"
-"   ldr     ip, [r3]\n"
-"   cmp     ip, #1\n"
-"   bne     1f\n"                       /* CameraMgr's applied copy not valid */
-"   ldr     ip, [r3, #-0x5B0]\n"       /* 0xC31F86E0 (+0x44): 1 = CINE standby (STILL 0, recording 2) */
-"   cmp     ip, #1\n"
-"   moveq   r2, #1\n"                   /* r2 (0 here) as the mode: 1 CINE ... */
-"   beq     3f\n"
-"   cmp     ip, #0\n"
-"   bne     1f\n"
-"   mov     r2, #2\n"                   /* ... 2 STILL (0.1.21test) */
-"3: movw    r3, #0xD838\n"
-"   movt    r3, #0xC375\n"
-"   ldr     ip, [r3]\n"
-"   cmp     ip, #1\n"
-"   bne     1f\n"                       /* LiveViewModeMgr's key not valid */
-"   ldr     ip, [r3, #-0x64]\n"        /* 0xC375D7D4 key.mode: 1 = CINE, 0 = STILL -- must agree */
-"   cmp     r2, #1\n"
-"   addne   ip, ip, #1\n"              /* STILL: 0 -> 1 */
-"   cmp     ip, #1\n"
-"   bne     1f\n"
-"   movw    ip, #0x3CF4\n"
-"   movt    ip, #0xC341\n"
-"   ldr     ip, [ip]\n"
-"   sub     ip, ip, #0xB\n"
-"   cmp     ip, #2\n"
-"   movhi   r1, r2\n"                   /* not playback / develop: eff = 1 CINE, 2 STILL */
-"1: str     r1, [r0, #4]\n"
-"   mov     r2, #0\n"                   /* the firmware's standby gain state (0), always: eff is only read */
-"   bx      lr\n"
-"   .global lvb_dg_stub\n"
-"lvb_dg_stub:\n"
-"   ldr     r6, [ip]\n"                 /* the original: the clamped RAW_CORR digital gain, Q10 */
-"   cmp     r5, #0\n"
-"   beq     0f\n"
-"   cmp     r5, #1\n"
-"   bxne    lr\n"                       /* other banks: untouched */
-"   ldr     r1, [r0, #4]\n"             /* bank 1 (the capture; 0.1.22test): STILL with the rule on -- the JPEG pass's */
-"   cmp     r1, #2\n"                   /* own D picks T_k, then 1x (the DNG pass is 0x400: T_0 / 1x, the DNG */
-"   bxne    lr\n"                       /* is developed later from its own pass) */
-"   ldr     r1, [sp, #0x58]\n"          /* the caller: the two JPEG writes (0xC039AF50, 0xC02C0978), not the DNG */
-"   movw    r3, #0xAF50\n"               /* pass (0xC02C0A08, 0x400 anyway) -- STILLS_DIGITAL_GAIN_PATH.md 13.2 */
-"   movt    r3, #0xC039\n"
-"   cmp     r1, r3\n"
-"   movwne  r3, #0x0978\n"
-"   movtne  r3, #0xC02C\n"
-"   cmpne   r1, r3\n"
-"   bxne    lr\n"
-"   b       7f\n"
-"0: str     r6, [r0, #32]\n"            /* draw: the firmware's own gain (host reads it) */
-"7: movw    r1, #0x3CF4\n"
-"   movt    r1, #0xC341\n"
-"   ldr     r1, [r1]\n"
-"   sub     r1, r1, #0xB\n"
-"   cmp     r1, #2\n"
-"   bxls    lr\n"                       /* CinemaDNG playback: the clip's own ISO gain, the tables as they are */
-"   movw    ip, #0xA06C\n"
-"   movt    ip, #0xC2F1\n"
-"   ldr     ip, [ip]\n"                 /* root+0x08: which of our sets is shown */
-"   ldr     r1, [r0, #8]\n"
-"   cmp     ip, r1\n"
-"   ldreq   r1, [r0, #24]\n"
-"   beq     2f\n"
-"   ldr     r1, [r0, #12]\n"
-"   cmp     ip, r1\n"
-"   ldreq   r1, [r0, #28]\n"
-"   movne   r1, #0\n"
-"2: cmp     r1, #0\n"
-"   beq     8f\n"                       /* none: no table to choose */
-"   ldr     r2, [r1, #4]\n"
-"   cmp     r2, #1\n"
-"   bls     8f\n"                       /* G alone (the big area refused): never switched */
-"   mov     r2, #0\n"                   /* k: the gain rule off -> T_0 (the firmware's RAW_CORR did the gain) */
-"   ldr     r3, [r0, #4]\n"
-"   cmp     r3, #0\n"
-"   beq     5f\n"
-"   add     r3, r0, #40\n"              /* on: how many thresholds are <= the firmware's gain */
-"4: ldr     ip, [r3], #4\n"
-"   cmp     r6, ip\n"
-"   blo     5f\n"
-"   add     r2, r2, #1\n"
-"   cmp     r2, #9\n"
-"   blo     4b\n"
-"5: ldr     r3, [r1]\n"
-"   cmp     r3, r2\n"
-"   beq     8f\n"                       /* the slots show T_k already */
-"   str     r2, [r1]\n"
-"   add     r3, r1, #12\n"
-"   ldr     r3, [r3, r2, lsl #2]\n"     /* T_k, channel 0 */
-"   ldr     r1, [r1, #8]\n"             /* the 33 slots {0, table}: 11 contrasts x 3 channels */
-"   mov     r2, #11\n"
-"6: str     r3, [r1, #4]\n"
-"   add     ip, r3, #0x1000\n"
-"   str     ip, [r1, #12]\n"
-"   add     ip, ip, #0x1000\n"
-"   str     ip, [r1, #20]\n"
-"   add     r1, r1, #24\n"
-"   subs    r2, r2, #1\n"
-"   bne     6b\n"
-"   movw    ip, #0x9D44\n"
-"   movt    ip, #0xC2F1\n"
-"   mvn     r2, #0\n"
-"   str     r2, [ip]\n"                 /* the ctx0 tone key: the stock PQ path reads the slots again */
-"   str     r2, [ip, #4]\n"             /* 0xC2F19D48, ctx1's (the capture's develop; 0.1.22test) */
-"   ldr     r2, [r0, #36]\n"
-"   add     r2, r2, #1\n"
-"   str     r2, [r0, #36]\n"
-"8: ldr     r1, [r0, #4]\n"
-"   cmp     r1, #0\n"
-"   bxeq    lr\n"
-"   ldr     r1, [r0, #20]\n"
-"   add     r1, r1, #1\n"
-"   str     r1, [r0, #20]\n"
-"   mov     r6, #0x400\n"               /* 1.0x */
-"   bx      lr\n"
-"   nop\n"                             /* placement only: unicorn skipped a Thumb it/strne at a page start in lvb_knee (0.1.21test build) */
-"   .thumb\n");
-extern const u8 lvb_gs_stub[], lvb_dg_stub[];
-
-/* The sets lvb_cur would answer (root+0x08 = their mat08) for lvb_gs_stub; after every record move. */
-static void lvb_gain_sync(struct lut4_state *s) {
-    struct lvb_mem *M = lvb_mem(s);
-    if (!M || M->gn.magic != LVB_GN_MAGIC) return;
-    struct lvb_set *S = lvb_held(s), *V = lvb_prevset(s);
-    volatile u32 *g = &M->gn.p08[0];
-    g[0] = g[1] = 0;                                     /* never a p08 with another set's sel (lvb_dg_stub) */
-    M->gn.sel[0] = S && S->ok ? (u32)(uintptr_t)&S->gs : 0;
-    M->gn.sel[1] = V && V->ok ? (u32)(uintptr_t)&V->gs : 0;
-    __asm__ volatile("" ::: "memory");
-    g[0] = S && S->ok ? (u32)(uintptr_t)S->mat08 : 0;
-    g[1] = V && V->ok ? (u32)(uintptr_t)V->mat08 : 0;
-}
-
-/* From lvb_install, after its own sites: the gain rule's two (0 = ours; 4 a site not stock, 5 refused -- RAW-View
- * holds them --, 6 no cave).  Nothing is written unless both are claimed. */
-static u32 lvb_gain_install(struct lut4_state *s, struct lvb_mem *M) {
-    const struct sl_svc *svc = s->svc;
-    u32 stock[1];
-    M->gn.magic = 0; M->gn.eff = 0; M->gn.p08[0] = M->gn.p08[1] = 0; M->gn.na = M->gn.nb = 0;
-    M->gn.sel[0] = M->gn.sel[1] = 0; M->gn.draw = M->gn.nsw = 0;
-    {   /* jft.DTHR_Q10 (code, not a table: the block has no data relocations) */
-        u32 *h = M->gn.thr;
-        h[0] = 1145u; h[1] = 1448u; h[2] = 1832u; h[3] = 2290u; h[4] = 2896u; h[5] = 3664u; h[6] = 4579u; h[7] = 5793u; h[8] = 7327u;
-    }
-    if (lvb_rd(LVB_GS_SITE) != LVB_GS_W || lvb_rd(LVB_DG_SITE) != LVB_DG_W) return 4;
-    stock[0] = LVB_GS_W; if (svc->claim(svc, LVB_GS_SITE, 4u, stock, SL_EXCL) != SL_OK) return 5;
-    stock[0] = LVB_DG_W; if (svc->claim(svc, LVB_DG_SITE, 4u, stock, SL_EXCL) != SL_OK) return 5;
-    u32 v = svc->cave_alloc(svc, 32u);
-    if (!v || (v & 7u)) return 6;
-    u32 g = (u32)(uintptr_t)&M->gn;
-    lvb_wr(v, VENEER_R0); lvb_wr(v + 4u, VENEER_PC); lvb_wr(v + 8u, g); lvb_wr(v + 12u, (u32)(uintptr_t)lvb_gs_stub & ~1u);
-    lvb_wr(v + 16u, VENEER_R0); lvb_wr(v + 20u, VENEER_PC); lvb_wr(v + 24u, g); lvb_wr(v + 28u, (u32)(uintptr_t)lvb_dg_stub & ~1u);
-    M->gn.magic = LVB_GN_MAGIC;
-    lvb_gain_sync(s);
-    svc->publish(svc);
-    lvb_wr(LVB_GS_SITE, cl_bl(LVB_GS_SITE, v)); lvb_wr(LVB_DG_SITE, cl_bl(LVB_DG_SITE, v + 16u));
-    svc->publish(svc);
-    return 0;
-}
-
 static u32 lvb_bw(u32 site, u32 to) {                  /* Thumb B.W site -> to (fpui_stock fst_hook_fv) */
     u32 off = to - (site + 4u), s = off >> 31, i1 = (off >> 23) & 1u, i2 = (off >> 22) & 1u;
     u32 j1 = (1u ^ i1) ^ s, j2 = (1u ^ i2) ^ s;
@@ -907,20 +551,10 @@ static u32 lvb_fnv(const u8 *p, u32 n) { u32 h = 2166136261u; for (u32 i = 0; i 
 static int16_t lvb_s16(const u8 *p) { return (int16_t)(p[0] | p[1] << 8); }
 static u32 lvb_u16(const u8 *p) { return (u32)(p[0] | p[1] << 8); }
 static u32 lvb_u32(const u8 *p) { return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24; }
-/* a .JFT header's version (+4) and axis (+60): 1 / 0 (every axis-1 file) -> 1; 4 / 8 -> 8 (0.1.15test: the axis-8
- * samples of conv.c CONV_G8 ..); else 0 -- 3 / 8 (0.1.7..0.1.13test's, with the dark samples, conv.c CONV_DK) and 2 / 8
- * (0.1.6test's, without them) are stale: converted again (jft.pack) */
-static u32 lvb_jft_ver(const u8 *b) {
-    u32 v = lvb_u32(b + 4), a = lvb_u32(b + 60);
-    return v == 1u && !a ? 1u : v == 4u && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;
-}
 
-/* \fpSup\LUTDATA\<sha[:8] hex>.JFT into p (>= 39 bytes); dir_only: just the folder.  The sup's own
- * files stay out of \fpSup\LUT\, which is the user's cubes alone (2026-11-06).  fp (0.1.8test, library4.c lib_fp:
- * the cube read with the fp range): <hex>_fp.JFT -- the input-range setting keys the file by its name, so the
- * file's bytes are what the conversion of that reading gives (= fp_finish_lut.py's file of the cube converted as it
- * is), "0-1" keeps the name and bytes of before, and switching back finds the other one still there. */
-static void lvb_jpath(char *p, const u8 *sha, int dir_only, u32 fp) {
+/* \fpSup\LUTDATA\<sha[:8] hex>.JFT into p (>= 36 bytes); dir_only: just the folder.  The sup's own
+ * files stay out of \fpSup\LUT\, which is the user's cubes alone (2026-11-06) */
+static void lvb_jpath(char *p, const u8 *sha, int dir_only) {
     const char *pre = "\\fpSup\\LUTDATA\\";
     u32 n = 0;
     while (pre[n]) { p[n] = pre[n]; n++; }
@@ -933,13 +567,12 @@ static void lvb_jpath(char *p, const u8 *sha, int dir_only, u32 fp) {
         u32 i = cam ? (k < 4u ? 4u + k : 16u + k) : k;
         u32 d = (sha[i] >> (h ? 0 : 4)) & 15u; p[n++] = (char)(d < 10u ? '0' + d : 'a' + d - 10u);
     }
-    if (fp) { p[n++] = '_'; p[n++] = 'f'; p[n++] = 'p'; }
     p[n++] = '.'; p[n++] = 'J'; p[n++] = 'F'; p[n++] = 'T'; p[n] = 0;
 }
 /* The row's .JFT (jft.py, conv.c) into its set: 1 = used, 0 = none / stale / damaged */
 static int lvb_jft_in(struct lut4_state *s, struct lvb_mem *M, struct lvb_set *S, const struct lib_entry *e, const u8 *b);
 static int lvb_jft(struct lut4_state *s, struct lvb_mem *M, struct lvb_set *S, const struct lib_entry *e) {
-    lvb_jpath(M->jpath, e->sha, 0, lib_fp(e));
+    lvb_jpath(M->jpath, e->sha, 0);
     u32 *why = &s->lvb.jft_why[0];
     *why = 0;
     u8 *b = lvb_jbuf(s);
@@ -953,8 +586,7 @@ static int lvb_jft_in(struct lut4_state *s, struct lvb_mem *M, struct lvb_set *S
     (void)M;
     u32 *why = &s->lvb.jft_why[0];
     const u8 *y = b + 64u;
-    if (lvb_u32(b) != JFT_MAGIC || !lvb_jft_ver(b) || lvb_u32(b + 8) != 64u || lvb_u32(b + 12) != JFT_BYTES) return *why = 2, 0;
-    S->axis = lvb_jft_ver(b);
+    if (lvb_u32(b) != JFT_MAGIC || lvb_u32(b + 4) != 1u || lvb_u32(b + 8) != 64u || lvb_u32(b + 12) != JFT_BYTES) return *why = 2, 0;
     for (u32 i = 0; i < 8u; i++) if (b[16 + i] != e->sha[i]) return *why = 3, 0;
     if (lvb_u32(b + 24) != e->color || lvb_u32(b + 28) != e->gamma || lvb_u32(b + 32) != e->amount ||
         lvb_u32(b + 36) != e->matrix || lvb_u32(b + 40) != JFT_JFIT) return *why = 4, 0;
@@ -1045,7 +677,6 @@ static int lvb_install(struct lut4_state *s) {
     lvb_wr(LVB_YGW, lvb_bw(LVB_YGW, v + 64u));
     svc->publish(svc);
     s->lvb.ready = 1;
-    s->lvb.gain_result = LUT_BISECT == 4 ? 0x99u : lvb_gain_install(s, M);   /* a refusal: only the gain rule is off */
     return 0;
 }
 
@@ -1105,8 +736,7 @@ static int lvb_borrow_fit(struct lut4_state *s) {               /* the largest f
     return 0;
 }
 static void lvb_refresh_sets(struct lut4_state *s);
-static void lvb_gain_sync(struct lut4_state *s);
-static void lvb_refresh(struct lut4_state *s) { lvb_refresh_sets(s); lvb_knee(s); lvb_gain_sync(s); }   /* the CKNEE, the gain rule's sets after the records */
+static void lvb_refresh(struct lut4_state *s) { lvb_refresh_sets(s); lvb_knee(s); }   /* the CKNEE after the records */
 static void lvb_refresh_sets(struct lut4_state *s) {
     struct lvb_mem *M = lvb_mem(s);
     struct lut_cols *L = &s->cols;
@@ -1127,7 +757,7 @@ static void lvb_refresh_sets(struct lut4_state *s) {
         if (S && S->keyed && library_same(key, S->key, sizeof key)) keep = S->ok ? S : 0;   /* held already */
         else if (V && V->ok && library_same(key, V->key, sizeof key)) keep = V;   /* the cursor's preview: picked */
         else if (s->lvb.failed && library_same(key, s->lvb.fail_key, sizeof key)) err = s->lvb.result;   /* failed: not again */
-        else if (!(N = lvb_borrow_set(s, &nb))) err = 0x600u;   /* again next time */
+        else if (!(N = (struct lvb_set *)(void *)lut_borrow(s, &nb, sizeof(struct lvb_set)))) err = 0x600u;   /* again next time */
         else {
             s->lvb.sets++;
             copy(N->key, key, sizeof key); N->keyed = 1; N->ok = 0; N->jft = 0; N->knee = 0;
@@ -1140,11 +770,8 @@ static void lvb_refresh_sets(struct lut4_state *s) {
                 if (rc != OK) err = (u32)(0x300 | (rc & 0xFF));
                 else {
                     s->color = key[3]; s->gamma = key[4]; s->amount = key[5];
-                    lvb_c2x(s, e);
                     s->lvb.fits++;
-                    s->lvb.axis = lvb_axis(s);
-                    rc = lvb_fit(s, (struct lvb_fitmem *)(void *)s->b_fit.p, N, 0u);   /* the grid as before (0.1.15test) */
-                    s->lvb.axis = 1u;
+                    rc = lvb_fit(s, (struct lvb_fitmem *)(void *)s->b_fit.p, N);
                     if (rc != OK) err = (u32)(0x100 | (rc & 0xFF));
                     else if ((rc = lvb_build(M, N)) != 0) err = (u32)(0x200 | rc);
                     else N->ok = 1;
@@ -1196,7 +823,7 @@ static void lvb_refresh_sets(struct lut4_state *s) {
  * most: the active row's set + this one (+ the new one while it is made).  Cost a step: one .JFT read (12.8 KB)
  * and ~26 KB of table copies (test_capacity counts the instructions). */
 static void lvb_preview_set(struct lut4_state *s, u32 key);
-static void lvb_preview(struct lut4_state *s, u32 key) { lvb_preview_set(s, key); lvb_knee(s); lvb_gain_sync(s); }
+static void lvb_preview(struct lut4_state *s, u32 key) { lvb_preview_set(s, key); lvb_knee(s); }
 static void lvb_preview_set(struct lut4_state *s, u32 key) {
     struct lvb_mem *M = lvb_mem(s);
     struct lut_cols *L = &s->cols;
@@ -1212,7 +839,7 @@ static void lvb_preview_set(struct lut4_state *s, u32 key) {
         k[0] = key; copy(&k[1], e->sha, 8u); k[3] = e->color; k[4] = e->gamma; k[5] = e->amount; k[6] = e->matrix;
         if (S && S->ok && library_same(k, S->key, sizeof k)) want = 0;          /* the active row: its set is shown */
         else if (V && V->ok && library_same(k, V->key, sizeof k)) return;     /* shown already */
-        else if (!(N = lvb_borrow_set(s, &nb))) { s->lvb.preview_fail++; want = 0; }
+        else if (!(N = (struct lvb_set *)(void *)lut_borrow(s, &nb, sizeof(struct lvb_set)))) { s->lvb.preview_fail++; want = 0; }
         else {
             copy(N->key, k, sizeof k); N->keyed = 1; N->ok = 0; N->jft = 0; N->knee = 0;
             if (lvb_jft(s, M, N, e) && !lvb_build(M, N)) {

@@ -13,7 +13,6 @@ import unittest
 from unittest.mock import patch
 
 import build_sup as P
-import fp_range
 import jft
 import library as L
 import cube_metadata as CM
@@ -165,10 +164,9 @@ class Camera(U.Camera):
         count=struct.unpack_from('<I',bytes(self.mu.mem_read(lib,64)),16)[0]
         for i in range(min(count,32)):
             r=bytes(self.mu.mem_read(lib+64+256*i,256))
-            flags,color,gamma,amount=struct.unpack_from('<4I',r,96);matrix=struct.unpack_from('<I',r,128)[0]
-            fp=fp_range.fp(struct.unpack_from('<I',r,116)[0],color,bool(flags&4))   # 0.1.8test lib_fp: the _fp file
-            if '\\'+jft.path_for(r[:32].hex(),fp).replace('/','\\')==path:   # lvb_jpath's name (11-10: size + name for CAM1)
+            if '\\'+jft.path_for(r[:32].hex()).replace('/','\\')==path:   # lvb_jpath's name (11-10: size + name for CAM1)
                 if r[32:96].split(b'\0')[0].decode() in self.no_jft:return
+                flags,color,gamma,amount=struct.unpack_from('<4I',r,96);matrix=struct.unpack_from('<I',r,128)[0]
                 self.files[path]=struct.pack('<4I8s5I3I2I',0x3154464A,1,64,64+jft.PAYLOAD,r[:8],color,gamma,amount,matrix,jft.JFIT_VERSION,
                                              self.JFT_SCORE,self.JFT_SCORE,self.JFT_SCORE,0,0)
                 return
@@ -176,9 +174,7 @@ class Camera(U.Camera):
     # The settings page has no slots: two stock lists on their own variables
     # (color_ui.SETTINGS_VARS).  These read them the way the slot helpers do.
     SETTINGS={'Color space':('LC_SpaceV','LC_SpaceT',None),'Gamma':('LC_GammaV','LC_GammaT','LC_GammaM'),
-              'Color matrix':('LC_MatrixV','LC_MatrixT','LC_MatrixM'),
-              'Input range':('LC_RangeV','LC_RangeT','LC_RangeM')}   # 0.1.8test
-    DECIDE={'Color space':82,'Gamma':83,'Color matrix':84}                 # settings_y51.DECIDE_KEYS
+              'Color matrix':('LC_MatrixV','LC_MatrixT','LC_MatrixM')}
 
     def in_settings(self):return bool(self.shown) and self.shown[-1][1]=='FT_LUTSET'
 
@@ -252,18 +248,7 @@ class Camera(U.Camera):
 
     def choose(self,title,choice):
         if title in self.SETTINGS and self.in_settings():
-            # GUI_ENGINE_RULES R4 (camera; the settings popup: EmuFP 2026-12-03): the stock list writes the row chosen
-            # into the variable and fires no change event when it is already that value -- the core never hears it
-            var=self.SETTINGS[title][0]
-            if self.vars[var][1]==choice:
-                self.same_value_choices=getattr(self,'same_value_choices',0)+1
-                r=None
-            else:
-                r=self.notify(var,choice)
-            # 0.1.10test: then the list's third action, LC_Key = DECIDE (settings_y51.decide_notice), after the write
-            if title in self.DECIDE:
-                r=self.notify('LC_Key',self.DECIDE[title])
-            return r
+            return self.notify(self.SETTINGS[title][0],choice)
         k,_row=self.find_row(title)
         return self.notify(f'LC_Choice{k}',0 if choice else 1)     # the stock popup: 0 Enable, 1 Disable
 
@@ -320,7 +305,7 @@ class LibraryNativeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp=tempfile.TemporaryDirectory();cls.root=Path(cls.temp.name)
-        tags=lambda space,gamma:f'# FPSUP_INPUT_COLOR_SPACE {space}\n# FPSUP_INPUT_GAMMA {gamma}\n# FPSUP_INPUT_RANGE unit\n'.encode()   # 0.1.8test: 0..1 as before
+        tags=lambda space,gamma:f'# FPSUP_INPUT_COLOR_SPACE {space}\n# FPSUP_INPUT_GAMMA {gamma}\n'.encode()
         paths=[]                          # B.cube: a BOM, its author lines, then > 8 KiB of comments
         for name,space,gamma,scale in [('A.cube','rec709','gamma24',1),('B.cube','p3-d65','gamma26',.7),('Unknown_709.cube',None,None,.8)]:
             path=cls.root/name;path.write_bytes((CM.BOM if name=='B.cube' else b'')+(tags(space,gamma) if space else b'')+
@@ -385,7 +370,7 @@ class LibraryNativeTests(unittest.TestCase):
         self.assertEqual(c.texts('LC_SPACE')[space],COLOR_SPACES['p3-d65'].label+self.STAR)
         self.assertEqual(self.starred(c,'LC_GAMMA'),[gamma])
         for name in ('LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C'):self.assertEqual(self.starred(c,name),[],name)
-        self.assertEqual(set(c.model_notified),{'LC_SPACE','LC_GAMMA','LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C','LC_RANGE'})
+        self.assertEqual(set(c.model_notified),{'LC_SPACE','LC_GAMMA','LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C'})
         # the user's own choice moves nothing: the star stays the author's
         c.choose('Color space',0);c.press(70);c.edit('B.cube')
         self.assertEqual(self.starred(c,'LC_SPACE'),[space])
@@ -512,7 +497,7 @@ class LibraryNativeTests(unittest.TestCase):
     def test_ael_opens_two_settings_rows_and_menu_returns_to_the_manager(self):
         c=self.cam();c.edit('B.cube')
         self.assertRegex(c.vars['LC_PageTitle'][1],r'^B\.cube(  \d+% match)?$')   # + the match when its .JFT is there
-        self.assertEqual(set(c.current_rows()),{'Color space','Gamma','Color matrix','Input range'})
+        self.assertEqual(set(c.current_rows()),{'Color space','Gamma','Color matrix'})
         self.assertEqual(c.vars['LC_RightFooter'][1],' ')
         space=c.find_row('Color space')[1];gamma=c.find_row('Gamma')[1]
         self.assertEqual((space['A'],space['Max'],gamma['A'],gamma['Max']),('P3 D65',7,'Gamma 2.6',5))
@@ -527,26 +512,24 @@ class LibraryNativeTests(unittest.TestCase):
         # the page's Return waits for LC_Back, posted after the manager's focus (diagK3)
         self.assertNotEqual(c.vars['LC_Back'][1],back)
 
-    def test_settings_popups_take_their_width_from_the_page_not_the_stock_variable(self):
-        # Bei 11-14 / 12-02, camera 12-04 (SS__3954..3960): the settings lists 227 px wide.  The firmware rewrites
-        # submenu_width at every row focus (EmuFP + GDB 12-04), so 0.1.1..0.1.10test's post of 583 did not hold.
-        # 0.1.11test: the page's width objects follow LC_PopW, registered at 583 and never posted.
+    def test_settings_page_sets_the_stock_popup_width_itself(self):
+        # Bei 11-14 (SS__3481..3483): the firmware writes submenu_width only for requests in its
+        # submenu_width.csv, so the settings popups kept the last stock popup's width (227: labels squeezed)
         c=self.cam();n=len(c.posts);c.edit('B.cube')
-        self.assertEqual(c.vars['LC_PopW'][1],583)
-        self.assertNotIn('submenu_width',c.vars)
-        self.assertFalse([p for p in c.posts[n:] if p[0] in ('submenu_width','LC_PopW')])
+        self.assertNotIn('submenu_width',c.vars)            # the stock variable: posted, never registered by us
+        self.assertIn(('submenu_width',583),c.posts[n:])
 
     def test_lists_are_own_csv_models_and_gamma_follows_blackmagic(self):
         c=self.cam()
-        self.assertEqual(set(c.csv_models),{'LC_SPACE','LC_GAMMA','LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C','LC_RANGE','LC_RANGE_NA'})
+        self.assertEqual(set(c.csv_models),{'LC_SPACE','LC_GAMMA','LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C'})
         rows=lambda n:c.csv_models[n].decode('utf-8-sig').split('\r\n')[1:-1]
         self.assertEqual([r.split(',')[1] for r in rows('LC_SPACE')],[v.label for v in P.COLOR_SPACES.values()])
-        self.assertEqual(len(rows('LC_GAMMA')),6);self.assertEqual(len(rows('LC_GAMMA_BMD')),1)
+        self.assertEqual(len(rows('LC_GAMMA')),6);self.assertEqual(len(rows('LC_GAMMA_BMD')),2)
         self.assertTrue(all(c.csv_models[n].endswith(b'\r\n') for n in c.csv_models))
         c.edit('B.cube')
         self.assertEqual((c.vars['LC_GammaX'][1],c.vars['LC_GammaM'][1]),(0,5))
         c.choose('Color space',2)
-        self.assertEqual((c.vars['LC_GammaX'][1],c.vars['LC_GammaM'][1]),(1,0))       # Film alone (2026-11-18)
+        self.assertEqual((c.vars['LC_GammaX'][1],c.vars['LC_GammaM'][1]),(1,1))
         self.assertEqual(c.vars['LC_Focus'][1],c.vars['LC_SRow0'][1])
 
     def test_every_color_space_and_its_gammas_by_index(self):
@@ -611,19 +594,14 @@ class LibraryNativeTests(unittest.TestCase):
         self.assertEqual(c.status()['asset'],-15)
         self.assertEqual((c.user_value(0,L.SPACE_SET),c.user_value(0,L.GAMMA_SET)),(2,None))   # blackmagic-design, unset
         self.assertEqual(c.record(0)['author'][2],L.GAMMAS_ALL.index('gamma24'))   # kept; it does not fit Blackmagic
-        again=without_jft(lambda:self.cam(c.saved_files()),'A.cube')   # no .JFT: the pick parses the cube
+        again=without_jft(lambda:self.cam(c.saved_files()),'A.cube')   # Blackmagic: never converted
         self.assertEqual(again.status()['asset'],-15)
         again.edit('A.cube');self.assertEqual(again.find_row('Color space')[1]['A'],'Blackmagic Design')
-        again.choose('Color space',6);again.choose('Gamma',4)
-        # Rec.709's Gamma is a model since 0.1.4test (the BT.709 OETF; pending and refused -11 before): picked and rendered
-        self.assertEqual(self.pick(again,0),0)
-        self.assertEqual(again.render([[.1,.2,.3]])[0],0)
-        # Blackmagic Design with its Gamma chosen is a model now: picked and rendered
-        again.choose('Color space',2);again.choose('Gamma',0)
-        self.assertEqual(again.find_row('Gamma')[1]['A'],'Blackmagic Design Film')
-        self.assertEqual(self.pick(again,0),0)
-        self.assertEqual((again.status()['color'],again.status()['gamma'],again.status()['model']),(2,0,0))
-        self.assertEqual(again.render([[.1,.2,.3]])[0],0)
+        again.choose('Gamma',0)
+        # a pending model (Blackmagic) is refused as the cube is parsed (import.c: the asset's own check), no
+        # longer loaded and refused at render as a computer-prepared asset was (-12 then)
+        self.assertEqual(self.pick(again,0),-11)
+        self.assertEqual(again.render([[.1,.2,.3]])[0],-15)
 
     def test_pick_saves_across_boot_with_no_source_cube_write(self):
         c=self.cam();self.assertEqual(self.pick(c,1),0)

@@ -71,7 +71,7 @@ class SettingsPageRecords(unittest.TestCase):
             elif any(p.kind(j) == 'controlAppState' for j in acts):   # header / footer: the stock page's own
                 for j in acts:
                     self.assertIn(norm(p.recs[j]), stock)
-        self.assertEqual(n, 5)                         # Color space, Gamma, Color matrix, Input range (0.1.8test), Color chart
+        self.assertEqual(n, 4)                         # Color space, Gamma, Color matrix, Color chart
 
     def test_lc_back_sends_the_rows_stock_return(self):
         p = self.p
@@ -100,7 +100,7 @@ class SettingsPageRecords(unittest.TestCase):
 
     def test_no_value_bound_to_a_row_variable_caps_it_below_the_list(self):
         p = self.p
-        for spec in (Y.SPACE, Y.GAMMA, Y.MATRIX, Y.RANGE):
+        for spec in (Y.SPACE, Y.GAMMA, Y.MATRIX):
             owners = {u32(r, 24) for i, r in enumerate(p.recs)          # an event: owner +24, variable +40
                       if p.kind(i) == 'appVariableEvent' and p.text(i, 40) == spec['value']}
             self.assertGreaterEqual(len(owners), 3, spec['value'])
@@ -113,7 +113,7 @@ class SettingsPageRecords(unittest.TestCase):
         p = self.p
         objs = {u32(r, 20) for i, r in enumerate(p.recs) if r[:4] == b'\0\1\0\3'}
         lists = [r for r in p.recs if r[:4] == b'\0\1\0\x08']
-        self.assertEqual(len(lists), 5)
+        self.assertEqual(len(lists), 4)
         for r in lists:
             self.assertTrue(all(u32(r, o) in objs for o in C.S.template_ids(r)))
 
@@ -122,23 +122,6 @@ class SettingsPageRecords(unittest.TestCase):
         p = self.p
         return {u32(r, 20): (u32(r, 24), p.pool.text(u32(r, 28)) if u32(r, 28) < len(p.pool.data) else None)
                 for r in p.recs if r[:4] == b'\0\1\0\3'}
-
-    def test_each_lists_ok_and_right_write_then_tell_the_core(self):
-        """0.1.10test (EmuFP + GDB 2026-12-03): a ListItem's OK / Right keep the stock write of the row and the focus back,
-        then write LC_Key = 82 + row (Color space, Gamma, Color matrix): the core's notice that a row was chosen, also when
-        it is the variable's value (R4: no change event then)"""
-        p, got = self.p, {}
-        for i, r in enumerate(p.recs):
-            if p.kind(i) == 'keyEvent' and p.text(i, 20) in ('OK', 'Right'):
-                acts = [(p.kind(j), p.text(j, 36), p.text(j, 41)) for j in range(i + 1, i + 1 + u32(r, 16))]
-                if acts and acts[0][0] == 'controlAppVariable' and acts[0][1] in ('LC_SpaceV', 'LC_GammaV', 'LC_MatrixV', 'LC_RangeV'):
-                    got.setdefault(acts[0][1], []).append((p.text(i, 20), [a[0] for a in acts], acts[-1][1:]))
-        want = {'LC_SpaceV': '82', 'LC_GammaV': '83', 'LC_MatrixV': '84'}
-        for var, key in want.items():
-            self.assertEqual(sorted(got[var]), [(k, ['controlAppVariable', 'controlFocus', 'controlAppVariable'], ('LC_Key', key))
-                                                for k in ('OK', 'Right')], var)
-        self.assertEqual([a for _k, a, _l in got['LC_RangeV']], [['controlAppVariable', 'controlFocus']] * 2)   # no notice
-        self.assertEqual(Y.DECIDE_KEYS, (82, 83, 84))
 
     def test_the_chart_row_only_tells_the_core(self):
         """its OK and Right write LC_Key = 81 (no list to open); its title and value text are its own."""
@@ -183,25 +166,6 @@ class SettingsPageRecords(unittest.TestCase):
         heads = [u32(r, 20) for r in p.recs if r[:4] == b'\0\1\0\3' and u32(r, 24) == Y.ROOT]
         self.assertEqual(heads[0], top[0])                                   # first among Root's children
         self.assertFalse(C.P.Lab.duplicate_local_ids(p.page))
-
-
-    def test_the_popups_width_is_the_pages_own_variable(self):
-        """0.1.11test (camera 12-04 SS__3954..3960, EmuFP + GDB 12-04): the lists were 227 px wide because the width
-        objects follow submenu_width, which the firmware rewrites at every row focus.  The page's default
-        variable-name (what the width objects' events use) is LC_PopW = 583, registered and never written by the
-        core; no event names submenu_width, and only the ten width objects (2 per row) use the default."""
-        p = self.p
-        vn = p.pool.find('variable-name')
-        defaults = [(i, o) for i, r in enumerate(p.recs) if u32(r, 0) == 0x11009
-                    for o in range(0, len(r) - 8) if u32(r, o) == vn]
-        self.assertEqual(len(defaults), 1)
-        self.assertEqual(p.text(*(lambda i, o: (i, o + 4))(*defaults[0])), Y.POPUP_W_VAR)
-        self.assertIn((C.F.VAR_INT, Y.POPUP_W_VAR, 583), C.variables())
-        names = [p.text(i, 28) for i, r in enumerate(p.recs) if u32(r, 0) == 0x10003]
-        self.assertEqual(sorted(n for n in names if n in Y.WIDTH_OBJECTS), sorted(Y.WIDTH_OBJECTS * 5))
-        sw = p.pool.find('submenu_width')
-        self.assertFalse([i for i, r in enumerate(p.recs) if p.kind(i) in ('appVariableEvent', 'appVariableChangeEvent')
-                          and any(u32(r, o) == sw for o in range(28, len(r) - 3))])
 
 
 if __name__ == '__main__':

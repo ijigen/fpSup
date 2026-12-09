@@ -39,20 +39,6 @@ static void lib_resolve(struct lib_entry *e) {
     e->matrix=m==MAT_N?MAT_STANDARD:m;
     e->flags=(e->flags&LIB_ENABLED)|(u&LIB_SPACE || a&LIB_SPACE?LIB_SPACE:0u)|(g!=G_NONE?LIB_GAMMA:0u)|(m!=MAT_N?LIB_MATRIX:0u);
 }
-/* 0.1.8test: the input range (library4.h RNG_*).  1 = "0-1": the user's choice, else the author's, else fp (0). */
-static u32 lib_unit(const struct lib_entry *e) {
-    u32 r=e->range;
-    return r&RNG_U_SET?!!(r&RNG_U_UNIT):r&RNG_A_SET?!!(r&RNG_A_UNIT):0u;
-}
-/* the setting means something for this cube: a plain 0..1 3D file (0.1.9test: Blackmagic Design too, Bei 2026-12-03) */
-static u32 lib_range_applies(const struct lib_entry *e) {
-    return (e->range&(RNG_KNOWN|RNG_PLAIN))==(RNG_KNOWN|RNG_PLAIN) && e->color<8u;
-}
-/* the cube is read with the fp range (import.c imp_fp_apply), and its .JFT is the "_fp" one (lvb.c lvb_jpath):
- * the setting is fp, it applies, and its Gamma is set (one of the six, or Blackmagic's Film: jft.py fp_range.fp the same) */
-static u32 lib_fp(const struct lib_entry *e) {
-    return lib_range_applies(e) && !lib_unit(e) && (e->flags&LIB_GAMMA) && e->gamma<6u;
-}
 /* The user's choice of one field: the author's own value is no override (it clears one). */
 static void lib_choose(struct lib_entry *e,u32 bit,u32 value,u32 author,u32 *user) {
     if(e->author_flags&bit && author==value)e->user_flags&=~bit;
@@ -190,7 +176,7 @@ static int library_apply(struct lut4_state *s,u32 index,const struct lib_entry *
     choices(s);refresh(s);return s->last_error=OK;
 }
 static int library_update(struct lut4_state *s,u32 index,u32 color,u32 gamma,u32 amount,u32 flags) {
-    if(!s->library || index>=s->library->h.count || color>=8u || gamma>=(color==2?1u:6u) ||
+    if(!s->library || index>=s->library->h.count || color>=8u || gamma>=(color==2?2u:6u) ||
        amount>100u || (amount%25u && amount%20u) || flags>LIB_ALL)return SL_BADARG;   /* 25 % steps, or the box's 20 % */
     struct lib_entry want;copy(&want,&s->library->entries[index],sizeof want);
     want.flags=(want.flags&~LIB_ENABLED)|(flags&LIB_ENABLED);want.amount=amount;
@@ -205,17 +191,6 @@ static int library_set_matrix(struct lut4_state *s,u32 index,u32 m) {
     struct lib_entry want;copy(&want,&s->library->entries[index],sizeof want);
     if(m==MAT_CUSTOM && !(want.author_flags&AUTH_CUSTOM))return s->last_error=SL_BADARG;   /* only the author's matrices */
     lib_choose(&want,LIB_MATRIX,m,want.author_matrix,&want.user_matrix);
-    return library_apply(s,index,&want);
-}
-/* 0.1.8test: the settings page's Input range row (0 fp latitude, 1 "0-1"); the author's value (else fp) clears the
- * user's choice, as lib_choose.  A cube the setting does not apply to keeps it as it is. */
-static int library_set_range(struct lut4_state *s,u32 index,u32 unit) {
-    if(!s->library || index>=s->library->h.count || unit>1u)return SL_BADARG;
-    struct lib_entry want;copy(&want,&s->library->entries[index],sizeof want);
-    if(!lib_range_applies(&want))return s->last_error=SL_BADARG;
-    u32 author=want.range&RNG_A_SET?!!(want.range&RNG_A_UNIT):0u;
-    want.range&=~(RNG_U_SET|RNG_U_UNIT);
-    if(unit!=author)want.range|=RNG_U_SET|(unit?RNG_U_UNIT:0u);
     return library_apply(s,index,&want);
 }
 static int library_enabled(struct lut4_state *s,u32 index,u32 on) {
@@ -278,22 +253,10 @@ static void library_init(struct lut4_state *s) {
        (l->h.active!=LIB_NONE && l->h.active>=l->h.count) || l->h.checksum!=library_hash(l))return;
     for(u32 i=0;i<l->h.count;i++) {
         struct lib_entry *e=&l->entries[i];
-        /* until 2026-11-18 Blackmagic had a second Gamma, global 7 ("Extended Video"; never a model): DaVinci Resolve
-         * has Film alone for this camera, so a record saved with it reads as Film (6) and is not a bad library */
-        if(e->author_gamma==7u)e->author_gamma=6u;
-        if(e->user_gamma==7u)e->user_gamma=6u;
-        /* 0.1.17test (Bei 2026-12-07 "Gen4必須拿掉"): 0.1.12..0.1.16test's Film Gen 4 (global 8) and Pocket 6K matrix (3) are
-         * gone -- a layer saved with one is unset (the field "Setup required", as any unset one), not a bad library */
-        if(e->author_gamma==8u){e->author_gamma=0u;e->author_flags&=~LIB_GAMMA;}
-        if(e->user_gamma==8u){e->user_gamma=0u;e->user_flags&=~LIB_GAMMA;}
-        if(e->author_matrix==3u){e->author_matrix=0u;e->author_flags&=~LIB_MATRIX;}
-        if(e->user_matrix==3u){e->user_matrix=0u;e->user_flags&=~LIB_MATRIX;}
-        if(e->matrix==3u)e->matrix=MAT_STANDARD;            /* (the effective one: lib_resolve below makes it again) */
-        if(e->color==2u && e->gamma==1u)e->gamma=0u;        /* Extended Video until 11-18, Film Gen 4 0.1.12..0.1.16test */
-        if(!e->name[0] || e->name[63] || e->color>=8u || e->gamma>=(e->color==2?1u:6u) ||
+        if(!e->name[0] || e->name[63] || e->color>=8u || e->gamma>=(e->color==2?2u:6u) ||
            e->amount>100u || (e->amount%25u && e->amount%20u) || e->flags>LIB_ALL)return;
         if(e->author_flags&~(LIB_READY|AUTH_CUSTOM) || e->user_flags&~LIB_READY || e->author_color>=8u ||
-           e->author_gamma>=7u || e->author_matrix>=MAT_N || e->user_color>=8u || e->user_gamma>=7u ||
+           e->author_gamma>=8u || e->author_matrix>=MAT_N || e->user_color>=8u || e->user_gamma>=8u ||
            e->user_matrix>=MAT_N || e->reserved0[0] || e->reserved0[1] || e->reserved0[2] ||
            e->reserved1[0] || e->reserved1[1])return;
         {const i32 *c=&e->cm[0][0];for(u32 j=0;j<18u;j++)if(c[j]<-16*(1<<20) || c[j]>16*(1<<20))return;}
@@ -302,7 +265,6 @@ static void library_init(struct lut4_state *s) {
          * (camera 11-05: an empty manager).  The checksum above already stands for the bytes. */
         lib_resolve(e);
         if(e->origin>3u || e->source_len>CUBE_MAX || e->source_options>1u)return;
-        e->range&=RNG_ALL;                         /* 0.1.8test's word (0 before it): bits it does not know go */
         for(u32 j=0;j<i;j++)if(library_same(e->sha,l->entries[j].sha,32))return;
     }
     s->library=l;copy(s->library_guard,l,64);s->library_hidden=0;

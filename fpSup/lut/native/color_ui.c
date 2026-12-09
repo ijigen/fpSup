@@ -46,26 +46,22 @@ enum { MV_PAGE_TITLE = MV_HEADER + 1u, MV_SROW0, MV_SPACE_V, MV_SPACE_SUB, MV_BA
        MV_BUSY, MV_CLOCK0, MV_CHART = MV_CLOCK0 + 3u,      /* conv.c: the converting overlay, its hourglass */
        MV_BAR, MV_MATCH, MV_PATCH0,                        /* conv.c conv_chart: the ColorChecker (manager_page.checker_chart) */
        MV_CHART_T = MV_PATCH0 + 48u,                       /* the settings page's "Color chart" row: its text (conv_view) */
-       MV_RANGE_V, MV_RANGE_X, MV_RANGE_M, MV_RANGE_T,     /* 0.1.8test: the Input range row (settings_y51.RANGE) */
-       MV_POPW,                                            /* 0.1.11test: LC_PopW, the popups' width (page data only; never posted) */
        MV_COUNT };
 _Static_assert(MV_COUNT <= sizeof(((struct lut4_state *)0)->ui_cache) / sizeof(u32),
                "ui_cache too small for MV_COUNT: mv_int/mv_str/mv_forget would write past it into struct lut_cols");
 /* color_ui.TEXTS */
 enum { T_BLANK, T_FOOTER, T_POPUP, T_PAGE_HINT, T_FULL, T_WRITE, T_BUSY, T_NONE, T_PAGE, T_AEL,
-       T_SETUP, T_GO, T_TITLE, T_BACK, T_AGAIN, T_NOCOLS, T_NOROW, T_COUNT };
+       T_SETUP, T_GO, T_TITLE, T_BACK, T_AGAIN, T_NOCOLS, T_NOROW, T_SUBW, T_COUNT };
 #define MV_HEADER_FOCUS 3451u
 #define MV_TAB_FOCUS    55u
 #define AEL_KEY         80u
 #define MENU_NOTICE     70u
-/* The settings popups' width: 0.1.11test, page data only (settings_y51.popup_width) -- the popups' width objects
- * follow the private LC_PopW (583, color_ui.variables()), not the stock submenu_width.  Until 0.1.10test this core
- * posted submenu_width 583 when the page opened, but every row's focus (its stock 'submenu_01' sync request) has the
- * firmware write submenu_width again from the last stock page's width table for the language (FUN_c04b6238;
- * EmuFP + GDB 2026-12-04): 891 English via MainB1, 227 Chinese via MainY5 (camera 12-04, SS__3954..3960: squeezed). */
+/* The stock popup width (px, app variable submenu_width).  The firmware sets it on a popup's request only when
+ * the request is in its submenu_width.csv (FUN_c04b6308 -> 0: nothing written), so a private page's popup kept the
+ * last stock popup's width -- 227 after the fpSup page's On / Off popup squeezed "Blackmagic Design" (Bei 11-14,
+ * SS__3481..3483); 583 is the width of the 11-12 screenshots (x 441..1024), where every label fit. */
+#define SETTINGS_POPUP_W 583u
 #define CHART_KEY       81u                /* the settings page's "Color chart" row: OK / Right (settings_y51.CHART_KEY) */
-#define DECIDE_KEY0     82u                /* 0.1.10test: + row (0 Color space, 1 Gamma, 2 Color matrix): the list's OK /
-                                            * Right, after its value write (settings_y51.decide_notice) */
 /* How many LUTs may be on (Bei 2026-11-10): COL-Share's room for us -- 12 minus the other clients' rows
  * (RAW-View's one: 11) -- cols.c lut_room.  "LUT (on/room)" in the title; On past it says "List full". */
 static u32 lut_room(struct lut4_state *s);
@@ -122,7 +118,7 @@ static u32 mv_vslot(u32 group,u32 k) {
     if(group==MV_VERSION_X)return k?MV_VERSION_X+k-1u:MV_X0+11u;
     return k?group+k-1u:MV_X0+5u+(group-MV_VISIBLE)/MV_ROWS;
 }
-static int mv_ready(const struct lib_entry *e) { return (e->flags&LIB_READY)==LIB_READY && usable(e->color,e->gamma); }
+static int mv_ready(const struct lib_entry *e) { return (e->flags&LIB_READY)==LIB_READY && supported(e->color,e->gamma); }
 /* On as the manager shows it: enabled, set up and converted (user 11-05: "如果.cube沒有轉譯過，他應該就要是off");
  * an enabled cube whose .JFT is gone (or whose settings changed) shows Off, and On converts it again.  Display
  * only: the library's flag is left as it is (nothing written at open), the COLOR list already skips it. */
@@ -231,20 +227,15 @@ static void settings_refresh(struct lut4_state *s) {
     if(title!=e->name)s->ui_cache[MV_PAGE_TITLE]=0;           /* one buffer for every cube: post it again */
     mv_str(s,MV_PAGE_TITLE,title);
     mv_int(s,MV_SPACE_V,e->color);mv_int(s,MV_GAMMA_V,e->gamma);
-    mv_int(s,MV_GAMMA_X,bmd);mv_int(s,MV_GAMMA_M,bmd?0u:5u);
+    mv_int(s,MV_GAMMA_X,bmd);mv_int(s,MV_GAMMA_M,bmd?1u:5u);
     mv_str(s,MV_SPACE_T,e->flags&LIB_SPACE?s->colors[e->color<8u?e->color:0u]:string(s,53));
-    mv_str(s,MV_GAMMA_T,e->flags&LIB_GAMMA?(bmd?s->blackmagic[0]:s->common[e->gamma<6u?e->gamma:0u])
+    mv_str(s,MV_GAMMA_T,e->flags&LIB_GAMMA?(bmd?s->blackmagic[e->gamma&1u]:s->common[e->gamma<6u?e->gamma:0u])
            :string(s,53));
     /* the matrix row: Custom listed only with the author's matrices (LC_MATRIX_C) */
     u32 custom=!!(e->author_flags&AUTH_CUSTOM);
     mv_int(s,MV_MATRIX_V,e->matrix<MAT_N?e->matrix:MAT_STANDARD);
     mv_int(s,MV_MATRIX_X,custom);mv_int(s,MV_MATRIX_M,custom?2u:1u);
     mv_str(s,MV_MATRIX_T,e->flags&LIB_MATRIX?string(s,115u+(e->matrix<MAT_N?e->matrix:0u)):string(s,53));
-    /* 0.1.8test: Input range -- fp latitude / 0-1; a cube it does not apply to (library4.c lib_range_applies) gets
-     * the one-row list "As in file" (LC_RangeX 1), as Gamma's Blackmagic variant */
-    u32 on=lib_range_applies(e),unit=lib_unit(e);
-    mv_int(s,MV_RANGE_V,on?unit:0u);mv_int(s,MV_RANGE_X,!on);mv_int(s,MV_RANGE_M,on?1u:0u);
-    mv_str(s,MV_RANGE_T,string(s,on?128u+unit:130u));
 }
 
 /* The author's choice in each list gets a mark (user 2026-11-03: a star, else *), written into
@@ -296,11 +287,9 @@ static void mark_lists(struct lut4_state *s) {
     const char *mats[3]={string(s,115),string(s,116),string(s,117)};
     s->ui_marks=model_texts(0x535F434Cu,0x45434150u,0u,s->colors,8,ac);
     s->ui_marks|=model_texts(0x475F434Cu,0x414D4D41u,0u,s->common,6,ag<6u?ag:LIB_NONE)<<4;
-    s->ui_marks|=model_texts(0x475F434Cu,0x414D4D41u,0x444D425Fu,s->blackmagic,1,ag==6u?0u:LIB_NONE)<<8;
+    s->ui_marks|=model_texts(0x475F434Cu,0x414D4D41u,0x444D425Fu,s->blackmagic,2,ag!=LIB_NONE && ag>=6u?ag-6u:LIB_NONE)<<8;
     s->ui_marks|=model_texts(0x4D5F434Cu,0x49525441u,0x58u,mats,2,am)<<12;
     s->ui_marks|=model_texts(0x4D5F434Cu,0x49525441u,0x435F58u,mats,3,am)<<16;
-    const char *ranges[2]={string(s,128),string(s,129)};                 /* 0.1.8test: LC_RANGE, the author's value */
-    s->ui_marks|=model_texts(0x525F434Cu,0x45474E41u,0u,ranges,2,e->range&RNG_A_SET?!!(e->range&RNG_A_UNIT):LIB_NONE)<<20;
 }
 
 static void color_ui_refresh(struct lut4_state *s) {
@@ -329,6 +318,7 @@ static void open_settings(struct lut4_state *s,u32 index) {
     for(u32 i=MV_TABS_AT;i<MV_TABS_AT+MV_TABS;i++)mv_int(s,i,0);
     mv_str(s,MV_OK,ctext(s,T_FOOTER));
     mv_str(s,MV_CHART_T,ctext(s,T_BLANK));
+    {const char *w=ctext(s,T_SUBW);if(w)FPUI_FW(FPUI_POST_INT,fpui_fn3)(0,(u32)(uintptr_t)w,SETTINGS_POPUP_W);}
     settings_refresh(s);
     mv_focus(s,fpui_first(s->ui,MV_SROW0));
     back_request(s,"");
@@ -339,19 +329,6 @@ static void open_settings(struct lut4_state *s,u32 index) {
     fpui_set(s->ui,MV_GO,++s->ui_goseq);
 }
 
-/* 0.1.10test (EmuFP + GDB 2026-12-03): OK / Right in a row's list.  The stock list writes the row chosen into the
- * value variable and fires no change event when it already held that value (GUI_ENGINE_RULES R4): an unset field
- * shows "Setup required" with its value 0 (Gamma after Color space -> Blackmagic Design: its one row is 0), so its row
- * 0 could not be chosen.  Here, a field still unset takes the value the page holds (what this core posted, = what the
- * list wrote when nothing changed); a set field was the change event's (or nothing changed). */
-static void settings_decide(struct lut4_state *s,u32 row) {
-    struct lib_entry *e=edited(s);if(!e || row>2u || conv_running(s))return;
-    u32 slot=row==0u?MV_SPACE_V:row==1u?MV_GAMMA_V:MV_MATRIX_V,c=s->ui_cache[slot];
-    if(!c || e->flags&(row==0u?LIB_SPACE:row==1u?LIB_GAMMA:LIB_MATRIX))return;
-    if(row==2u){if(!library_set_matrix(s,s->edit_index,c-1u))cols_sync(s);}
-    else {s->set_rows[row].set(s,(int)(c-1u));cols_sync(s);}
-    s->ui_cache[slot]=0;settings_refresh(s);
-}
 static u32 color_key_body(uintptr_t desc) {
     struct lut4_state *s=color_ctx();if(!s || !s->ui)return 0;u32 key=fpui_value(desc);
     if(!key)return 0;
@@ -362,8 +339,6 @@ static u32 color_key_body(uintptr_t desc) {
         if(key==CHART_KEY && !chart) {     /* Bei 11-07: the cube's chart again, from its .JFT (conv_view) */
             u32 rc=conv_view(s,s->edit_index);
             mv_str(s,MV_CHART_T,ctext(s,rc==0u?T_BLANK:rc==1u?T_BUSY:T_AGAIN));   /* CVV_SHOWN / CVV_BUSY / "Convert again" */
-        } else if(key>=DECIDE_KEY0 && key<DECIDE_KEY0+3u) {
-            settings_decide(s,key-DECIDE_KEY0);
         } else if(key==MENU_NOTICE && !chart) {   /* back on the cube that was edited, not the title (MENU on the chart: just closes it) */
             s->ui_view=VIEW_MANAGER;
             u32 slot=mv_slot_of(s,s->edit_index);
@@ -430,11 +405,6 @@ static u32 settings_choice(uintptr_t desc,u32 row) {
     struct lut4_state *s=color_ctx();if(!s || !s->ui || s->ui_view!=VIEW_SETTINGS)return 0;
     struct lib_entry *e=edited(s);u32 v=fpui_value(desc);
     if(conv_running(s)){settings_refresh(s);return 0;}
-    if(row==3u) {                      /* 0.1.8test: the input range; refused where it does not apply (one row then) */
-        if(e && lib_range_applies(e) && v<=1u && v!=lib_unit(e) && !library_set_range(s,s->edit_index,v))cols_sync(s);
-        s->ui_cache[MV_RANGE_V]=0;
-        settings_refresh(s);return 0;
-    }
     if(row==2u) {                      /* the matrix: the library refuses Custom without the author's */
         if(e && (v!=e->matrix || !(e->flags&LIB_MATRIX)) && !library_set_matrix(s,s->edit_index,v))cols_sync(s);
         s->ui_cache[MV_MATRIX_V]=0;
@@ -458,8 +428,6 @@ static u32 settings_space(uintptr_t d){return aligned_call(settings_space_body,d
 static u32 settings_gamma(uintptr_t d){return aligned_call(settings_gamma_body,d);}
 static u32 settings_matrix_body(uintptr_t d){return settings_choice(d,2);}
 static u32 settings_matrix(uintptr_t d){return aligned_call(settings_matrix_body,d);}
-static u32 settings_range_body(uintptr_t d){return settings_choice(d,3);}
-static u32 settings_range(uintptr_t d){return aligned_call(settings_range_body,d);}
 static u32 color_key(uintptr_t d){return aligned_call(color_key_body,d);}
 static u32 color_focus(uintptr_t d){return aligned_call(color_focus_body,d);}
 static u32 color_go_back(uintptr_t d){return aligned_call(color_go_back_body,d);}
@@ -505,7 +473,6 @@ static void color_ui_init(struct lut4_state *s) {
     fpui_watch(ui,mv_vslot(MV_CHOICE,4),color_choice4);fpui_watch(ui,mv_vslot(MV_CHOICE,5),color_choice5);
     fpui_watch(ui,MV_SPACE_V,settings_space);fpui_watch(ui,MV_GAMMA_V,settings_gamma);
     fpui_watch(ui,MV_MATRIX_V,settings_matrix);
-    fpui_watch(ui,MV_RANGE_V,settings_range);
     fpui_watch(ui,MV_GO,color_go_back);
     {char *go=(char *)fpui_text(ui,T_GO);if(go)*go=0;}   /* no request until AEL names one */
     {char *b=(char *)fpui_text(ui,T_BACK);if(b)*b=0;}   /* nor a Return until MENU */

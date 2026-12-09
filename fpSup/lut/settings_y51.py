@@ -60,26 +60,20 @@ APPLY_FRAME = 7                            # controlAnimation operation ApplyFra
 REQUEST = 'submenu_01'                     # a 41-byte request of this page (MenuItem_Select FocusOn)
 
 SPACE = dict(title='Color space', models=('LC_SPACE',), rows=8, value='LC_SpaceV',
-             text='LC_SpaceT', variant=None, cap=None, decide=82)
+             text='LC_SpaceT', variant=None, cap=None)
 GAMMA = dict(title='Gamma', models=('LC_GAMMA', 'LC_GAMMA_BMD'), rows=6, value='LC_GammaV',
-             text='LC_GammaT', variant='LC_GammaX', cap='LC_GammaM', decide=83)
+             text='LC_GammaT', variant='LC_GammaX', cap='LC_GammaM')
 # user 2026-11-03: the third row.  Values are library4.h MAT_*: 0 Standard, 1 OFF,
 # 2 Custom -- Custom listed only when the author's .cube carries matrices
 # (LC_MatrixX 1: LC_MATRIX_C), as Gamma's Blackmagic variant
 MATRIX = dict(title='Color matrix', models=('LC_MATRIX', 'LC_MATRIX_C'), rows=3, value='LC_MatrixV',
-              text='LC_MatrixT', variant='LC_MatrixX', cap='LC_MatrixM', decide=84)
+              text='LC_MatrixT', variant='LC_MatrixX', cap='LC_MatrixM')
 MATRIX_LABELS = ('Standard', 'OFF', 'Custom')     # build_sup.strings() 115..117, the core's row texts
 # Bei 2026-11-07: the fourth row, "查看色卡" -- the ColorChecker the conversion left (native/conv.c conv_view, from
 # the .JFT's chart block).  A copy of DateFormat as the others (no list of its own to open: OK / Right only tell
 # the core, LC_Key = CHART_KEY); its value field LC_ChartT says why not ("Convert again", "Recording busy").
 # Its list keeps the Matrix model and the never-written LC_Zero, so nothing the stock list would write lands
 # anywhere (the list is never focused).
-# 0.1.8test (Bei 2026-12-02): the Input range row, after Color matrix -- fp latitude / 0-1 (library4.h RNG_*); a cube
-# it does not apply to (its own range or a 1D stage; Blackmagic Design until 0.1.9test) gets the one-row list LC_RANGE_NA ("As in
-# file"), as Gamma's Blackmagic variant (LC_RangeX 1, its last row LC_RangeM 0).  English only, as the other rows.
-from fp_range import LABELS as RANGE_LABELS  # noqa: E402
-RANGE = dict(title='Input range', models=('LC_RANGE', 'LC_RANGE_NA'), rows=2, value='LC_RangeV',
-             text='LC_RangeT', variant='LC_RangeX', cap='LC_RangeM')
 CHART_KEY = 81                             # native/color_ui.c CHART_KEY
 CHART = dict(title='Color chart', models=('LC_MATRIX',), rows=2, value=S.ZERO, text='LC_ChartT',
              variant=None, cap=None)
@@ -102,9 +96,7 @@ def models():
             ('LC_GAMMA', rows_csv([GAMMAS[g].label for g in COMMON_GAMMAS])),
             ('LC_GAMMA_BMD', rows_csv([GAMMAS[g].label for g in BLACKMAGIC_GAMMAS])),
             ('LC_MATRIX', rows_csv(MATRIX_LABELS[:2])),
-            ('LC_MATRIX_C', rows_csv(MATRIX_LABELS)),
-            ('LC_RANGE', rows_csv(RANGE_LABELS[:2])),
-            ('LC_RANGE_NA', rows_csv(RANGE_LABELS[2:]))]
+            ('LC_MATRIX_C', rows_csv(MATRIX_LABELS))]
 
 
 class Y51(M.Management):
@@ -295,35 +287,6 @@ def setting_row(pg, out, m, k, spec):
     for old in SUMMARY:
         M.move_hidden(out[P.comp(out, by[m[old]], 'objectBase', pg.pool)])
     value_field(pg, out, P.by_object(out), sel, name, spec['text'])
-    if spec.get('decide'):
-        decide_notice(pg, out, item, spec['decide'])
-
-
-# 0.1.10test (EmuFP + GDB 2026-12-03): the stock list's OK / Right on a row (ListItem keyEvent) write the row into the
-# value variable, then give the focus back -- choosing the value the variable already has fires no change event
-# (GUI_ENGINE_RULES R4), so an unset field (value 0, "Setup required") could not take its row 0 (Gamma's one
-# Blackmagic row after Color space -> Blackmagic Design).  A third action after those two tells the core LC_Key =
-# DECIDE (82 + row): native/color_ui.c then takes the list's value as chosen if the field is still unset.
-DECIDE_KEYS = (82, 83, 84)                 # native/color_ui.c DECIDE_KEY0 + row (Color space, Gamma, Color matrix)
-
-
-def decide_notice(pg, out, item, key):
-    done = []
-    i = 0
-    while i < len(out):
-        r = out[i]
-        if u32(r, 0) == 0x10006 and u32(r, 24) == item and P.pool_name(pg, r) == 'keyEvent' \
-                and pg.pool.text(u32(r, 20)) in ('OK', 'Right'):
-            n = u32(r, 16)
-            acts = out[i + 1:i + 1 + n]
-            check(n == 2 and [P.pool_name(pg, a) for a in acts] == ['controlAppVariable', 'controlFocus'],
-                  'ListItem OK / Right: controlAppVariable + controlFocus')
-            out.insert(i + 1 + n, pg.write(item, u32(r, 28), max(u32(a, 28) for a in acts) + 1, 'FT_Key', key))
-            put(r, 16, n + 1)
-            done.append(pg.pool.text(u32(r, 20)))
-            i += n
-        i += 1
-    check(sorted(done) == ['OK', 'Right'], 'ListItem OK / Right')
 
 
 def chart_row(pg, out, m, k):
@@ -488,44 +451,6 @@ def enter_focus(pg):
     put(ev, 16, u32(ev, 16) + 1)
 
 
-# 0.1.11test (Bei 12-02; camera 12-04 SS__3954..3960; EmuFP + GDB 12-04, projects/emufp-lab/runs/lut0111): the stock
-# popup width.  Y5_1's rows size their list from the app variable submenu_width: two width objects per row
-# (submenu_width_01 under MenuItem_Select, _02 under ListItem; screenEvent + appVariableChangeEvent -> position X =
-# 1024 - value, size X = value), whose events name no variable and take the page's default variable-name, which is
-# submenu_width.  The firmware rewrites submenu_width at every row focus (the row's 'submenu_01' sync request ->
-# FUN_c04b6238, value = that name in the width table of the last stock page in the handler tables, per language: on
-# FT pages the table is not replaced): 891 English via MainB1, 583 Chinese via MainB1, 227 Chinese via MainY5 -- the
-# squeezed lists.  The page's default variable-name becomes our LC_PopW (583: the 11-12 look, x 441..1024), which
-# nothing else writes; the width objects' screenEvent applies it on entry.  GUI_ENGINE_RULES R33.
-POPUP_W_VAR = 'LC_PopW'
-POPUP_W = 583
-WIDTH_OBJECTS = ('submenu_width_01', 'submenu_width_02')
-
-
-def popup_width(pg):
-    """The page's default variable-name submenu_width -> POPUP_W_VAR; refuses if an event other than the width
-    objects' relies on the default (it would follow LC_PopW too)."""
-    mask_at, owner_at = 32, 24                 # an event record (0x10006): its field mask, its owner (sl_b25_page.BM)
-    pool = pg.pool
-    vn, sw = pool.find('variable-name'), pool.find('submenu_width')
-    hits = [(r, o) for r in pg.seq if u32(r, 0) == 0x11009
-            for o in range(0, len(r) - 8) if u32(r, o) == vn and u32(r, o + 4) == sw]
-    check(len(hits) == 1, 'one page default variable-name = submenu_width')
-    names = {u32(r, 20): pool.text(u32(r, 28)) for r in pg.seq if u32(r, 0) == 0x10003 and u32(r, 28) < 0x80000000}
-    users = []
-    for r in pg.seq:
-        if u32(r, 0) != 0x10006:
-            continue
-        kind = pool.text(u32(r, 8))
-        bit = {'appVariableEvent': 2, 'appVariableChangeEvent': 1}.get(kind)
-        if bit and not u32(r, mask_at) & bit:
-            users.append(names.get(u32(r, owner_at)))
-    check(users and set(users) == set(WIDTH_OBJECTS), f'default variable-name users {sorted(set(map(str, users)))}')
-    r, o = hits[0]
-    pg.private(r, o + 4, POPUP_W_VAR)
-    return len(users)
-
-
 def build(title_text='LUT settings'):
     """(page, refs, row0): row0 = Color space's MenuItem_Select (the core's first focus)."""
     img, pool = P.stock_pool()
@@ -533,9 +458,8 @@ def build(title_text='LUT settings'):
     # Gamma first, from the untouched DateFormat records
     gout, gm = pg.clone(ROW)
     xout, xm = pg.clone(ROW)
-    rout, rm = pg.clone(ROW)
     cout, cm = pg.clone(ROW)
-    pg.clones_of_select = [gm[SELECT], xm[SELECT], rm[SELECT], cm[SELECT]]
+    pg.clones_of_select = [gm[SELECT], xm[SELECT], cm[SELECT]]
     ob = pg.ob()
     a, b = ob[ROW][0], max(i for o in P.SZ.subtree(pg.objs, ROW) for i in ob[o]) + 1
     out = pg.seq[a:b]
@@ -549,12 +473,11 @@ def build(title_text='LUT settings'):
     pg.removed += [bytes(r) for r in before if id(r) not in new_ids]
     setting_row(pg, gout, gm, 1, GAMMA)
     setting_row(pg, xout, xm, 2, MATRIX)
-    setting_row(pg, rout, rm, 3, RANGE)
-    chart_row(pg, cout, cm, 4)
-    pg.seq[a + len(out):a + len(out)] = gout + xout + rout + cout
-    pg.added += gout + xout + rout + cout
-    pg.groups += [pg.group_budget[id(r)] for r in gout + xout + rout + cout if u32(r, 0) == 0x1000B]
-    put(pg.seq[pg.ob()[MENU][0]], 16, u32(pg.seq[pg.ob()[MENU][0]], 16) + 4)
+    chart_row(pg, cout, cm, 3)
+    pg.seq[a + len(out):a + len(out)] = gout + xout + cout
+    pg.added += gout + xout + cout
+    pg.groups += [pg.group_budget[id(r)] for r in gout + xout + cout if u32(r, 0) == 0x1000B]
+    put(pg.seq[pg.ob()[MENU][0]], 16, u32(pg.seq[pg.ob()[MENU][0]], 16) + 3)
     # the header's title: the cube's name
     t = pg.seq[P.comp(pg.seq, pg.ob()[HEADER_TITLE], 'drawText', pool)]
     pg.literal(t, title_text)
@@ -568,7 +491,6 @@ def build(title_text='LUT settings'):
     M.enter_write(pg, MP.GO_VAR, 0)
     back_event(pg, menu_notice(pg))
     chart_overlay(pg)
-    pg.popup_width_users = popup_width(pg)
     page, refs = pg.finish(BASE)
     return page, refs, m[SELECT]
 

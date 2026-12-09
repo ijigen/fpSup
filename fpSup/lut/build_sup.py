@@ -22,14 +22,12 @@ sys.path.insert(0,str(HERE))
 sys.path.insert(0,str(FPSUP/'loader-v4'))
 import build_v4 as B
 import names_v4 as NV                     # the card name, display name and version (Bei 2026-11-12: always versioned)
-from cinemadng import COLOR_SPACES, GAMMAS, COMMON_GAMMAS, BLACKMAGIC_GAMMAS, LEGACY_GAMMAS, Selection, catalogue
+from cinemadng import COLOR_SPACES, GAMMAS, COMMON_GAMMAS, BLACKMAGIC_GAMMAS, Selection, catalogue
 from color import from_xyz_matrix, transfer
 from cube import Cube
 
 Q=1<<20
 CURVE_N=27*256+1
-ASSET_GAMMAS=(*COMMON_GAMMAS,*BLACKMAGIC_GAMMAS)   # the asset's curves and its gamma field: the global index (native/lut4.c
-CURVES=len(ASSET_GAMMAS)                           # CURVES, supported()); 6 = Blackmagic Design Film, added 2026-11-18
 HEADER=256
 # The prepared table's capacity.  A library build borrows it from the firmware allocator for one load and
 # returns it (native/borrow.c, 2026-11-07: resident, it made MOV recording freeze); only the reference build
@@ -76,7 +74,7 @@ def asset(cube,color='rec709',gamma='gamma24',strength=100,source_identity=None)
     values.append(128.)
     grid=np.asarray(values[1:])
     assert len(grid)==CURVE_N
-    for key in ASSET_GAMMAS:
+    for key in COMMON_GAMMAS:
         curve=GAMMAS[key].curve
         for sign in (1,-1):
             result=np.zeros(CURVE_N) if curve is None else transfer(sign*grid,curve)
@@ -93,7 +91,7 @@ def asset(cube,color='rec709',gamma='gamma24',strength=100,source_identity=None)
     if total>CAPACITY: raise ValueError('prepared LUT exceeds 4 MiB resident limit')
     header=bytearray(HEADER)
     fields=[0x31554c46,1,HEADER,total,0,n1,n3,CURVE_N,matrix_off,curve_off,
-            one_off,three_off,list(COLOR_SPACES).index(color),ASSET_GAMMAS.index(gamma),strength,1]
+            one_off,three_off,list(COLOR_SPACES).index(color),list(COMMON_GAMMAS).index(gamma),strength,1]
     struct.pack_into('<16I',header,0,*fields)
     for offset,domain in ((64,cube.range1d),(100,cube.range3d)):
         quantized=quantize(domain,128).reshape(2,3)
@@ -114,8 +112,8 @@ CHECKER_FILE=HERE/'checker_q20.bin'      # checker_q20(): the data the sup carri
 
 
 def checker_q20():
-    """The score set (0.1.16test: jft.score_linear -- the ColorChecker 24 at linear exposures -5 -4 -1 0 +1 +2 +3 EV,
-    camera RGB; until 0.1.15test the -1 / 0 / +1 alone, now its [48:120]), Q20 int32, 168 x 3, then the grey axis -- data in the file: the sup has no .rodata.  Read from
+    """The ColorChecker 24 at -1 / 0 / +1 EV as camera RGB (lut_batch_eval.sample_sets()['色卡'], jft.convert's
+    score), Q20 int32, 72 x 3, then the grey axis -- data in the file: the sup has no .rodata.  Read from
     checker_q20.bin (the research tree that computes it, projects/lut-sup/probes, is not public);
     checker_q20_compute() is how it was made."""
     return CHECKER_FILE.read_bytes()
@@ -126,28 +124,12 @@ def checker_q20_compute():
     sys.path.insert(0,str(ROOT/'projects/lut-sup/probes'))
     import numpy as np
     import lut_batch_eval as E
+    chk=E.sample_sets()['色卡']
+    assert chk.shape==(72,3)
     import jft                                         # + the grey axis (conv.c CONV_GREY), the same values jft.convert fits
-    chk=jft.score_linear()
-    assert chk.shape==(168,3) and np.array_equal(chk[48:120]*(1<<20),np.round(E.sample_sets()['色卡']*(1<<20)))
     grey=jft.grey_samples()
     assert grey.shape==(168,3)
     return np.round(chk*(1<<20)).astype('<i4').tobytes()+np.round(grey*(1<<20)).astype('<i4').tobytes()
-
-
-def dark_q20():
-    """0.1.7test: jft.dark_samples (the axis-8 conversion's black point, dark greys and colours), Q20 int32 x 3 --
-    data in the file, after checker_q20 (conv.c reads them at chk_off + (168 + 168) x 12; 0.1.15test: 72 + 168)."""
-    import numpy as np
-    import jft
-    x=jft.dark_samples()
-    import re
-    assert len(x)==int(re.search(r'#define CONV_DK\s+(\d+)u',(HERE/'native/conv.c').read_text()).group(1)),'conv.c CONV_DK'
-    return np.round(x*(1<<20)).astype('<i4').tobytes()
-
-
-# 0.1.8test (Bei 2026-12-02): the settings page's Input range row -- fp latitude (0), 0-1 (1), and the one value of a
-# cube it does not apply to (its own range / a 1D stage / Blackmagic Design); settings_y51.RANGE's list rows the same
-from fp_range import LABELS as RANGE_LABELS
 
 
 def strings():
@@ -155,7 +137,6 @@ def strings():
     return ['\\fpSup\\LUTDATA\\ACTIVE.LUT', 'LUT file / status','LUT color space','LUT gamma value',
             'LUT strength value','LUT monitoring', *[c.label for c in COLOR_SPACES.values()],
             *[GAMMAS[k].label for k in COMMON_GAMMAS], *[GAMMAS[k].label for k in BLACKMAGIC_GAMMAS],
-            '',                                       # 21: was 'Blackmagic Design Extended Video' (kept: the indices stay)
             '0%','25%','50%','75%','100%','ACTIVE.LUT; LV pending','LUT file missing',
             'LUT file invalid','Selected model pending',
             'LUT color family','LUT gamma family','LUT strength range',
@@ -169,8 +150,7 @@ def strings():
             '# FPSUP_METADATA_V1\n# FPSUP_SOURCE_ID ', '\n# FPSUP_USER_INPUT_COLOR_SPACE ',
             '\n# FPSUP_USER_INPUT_GAMMA ', '\n# FPSUP_OUTPUT_COLOR_SPACE rec709\n# FPSUP_OUTPUT_GAMMA gamma24\n#',
             'unset','# FPSUP_INPUT_COLOR_SPACE ','# FPSUP_INPUT_GAMMA ','','.cube',   # 75: was SOURCES\ (11-06)
-            *COLOR_SPACES, *COMMON_GAMMAS, *BLACKMAGIC_GAMMAS, *LEGACY_GAMMAS,   # 92: the retired name, read as Film (import.c)
-            '# FPSUP_METADATA_END\n',
+            *COLOR_SPACES, *COMMON_GAMMAS, *BLACKMAGIC_GAMMAS, '# FPSUP_METADATA_END\n',
             'Color space','Gamma',                    # 94, 95: the two settings rows (user 2026-10-24)
             'TITLE','LUT_1D_SIZE','LUT_3D_SIZE','DOMAIN_MIN','DOMAIN_MAX','LUT_1D_INPUT_RANGE','LUT_3D_INPUT_RANGE',
             'User monitoring LUT',                    # 96..103: native/import.c (no .rodata in the sup)
@@ -181,9 +161,7 @@ def strings():
             'Color matrix','Standard','OFF','Custom',   # 114..117: the settings row (user 2026-11-03)
             'Converting ','% match','Convert failed','Not converted',   # 118..121: native/conv.c
             'LC_ConvEnd','LC_ConvStart',              # 122, 123: conv.c's app states (manager_page.CONV_EVENT / BUSY_EVENT)
-            'Match ',                                 # 124: conv.c conv_match (the ColorChecker chart)
-            '# FPSUP_INPUT_RANGE ','fp','unit',       # 125..127: 0.1.8test, the author's input range (import.c imp_author)
-            *RANGE_LABELS]                            # 128..130: the settings row's values (color_ui.c settings_refresh)
+            'Match ']                                 # 124: conv.c conv_match (the ColorChecker chart)
 
 
 SUP_ID='LUT4'
@@ -222,7 +200,6 @@ def build_sup(source=SOURCE,collection=None,name=SUP_NAME,version=SUP_VERSION):
     catalogue_off=clist_off=import_off=0
     body.extend(bytes(-len(body)%4));chk_off=B.SL4_HEADER_LEN+len(body)   # conv.c: the ColorChecker, camera RGB Q20
     body.extend(checker_q20())
-    body.extend(dark_q20())                                               # conv.c CONV_DK (0.1.7test): after the greys
     if collection is not None:
         import library
         import import_ui
