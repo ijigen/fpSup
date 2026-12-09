@@ -287,14 +287,30 @@ provides commands and memory access over USB.
 </div>
 
 <h3 style="margin-top:26px"><span class="en">In the press</span><span class="zh">媒體報導</span></h3>
+<div class="videos">
+  <figure class="vid">
+    <button type="button" data-yt="aktNUgwrtzs" data-start="3217" aria-label="Play: CineD Focus Check ep143">
+      <img src="assets/video/aktNUgwrtzs.webp" width="800" height="450" alt="">
+      <span class="play"><svg viewBox="0 0 68 48" aria-hidden="true"><rect width="68" height="48" rx="12"/><path d="M 27,33 27,15 44,24 z"/></svg></span>
+    </button>
+    <figcaption><b>CineD Focus Check ep143</b><span><span class="en">CineD &middot; 2026-11-19 &middot; plays from the fpSup segment at 53:37</span><span class="zh">CineD &middot; 2026-11-19 &middot; 從 53:37 fpSup 段落開始播</span></span></figcaption>
+  </figure>
+  <figure class="vid">
+    <button type="button" data-yt="lbtUnjWh1_c" data-start="533" aria-label="Play: I hacked my camera with AI (and so can you)">
+      <img src="assets/video/lbtUnjWh1_c.webp" width="800" height="450" alt="">
+      <span class="play"><svg viewBox="0 0 68 48" aria-hidden="true"><rect width="68" height="48" rx="12"/><path d="M 27,33 27,15 44,24 z"/></svg></span>
+    </button>
+    <figcaption><b>I hacked my camera with AI (and so can you)</b><span><span class="en">Tony &amp; Chelsea Northrup &middot; 2026-10-26 &middot; plays from 8:53, SIGMA fp</span><span class="zh">Tony &amp; Chelsea Northrup &middot; 2026-10-26 &middot; 從 8:53 SIGMA fp 段落開始播</span></span></figcaption>
+  </figure>
+</div>
 <div class="grid">
   <a class="row" href="https://www.cined.com/sigma-fp-fpsup-mods-add-og4k-open-gate-lossless-cinemadng-gyroflow-data-raw-monitoring/" target="_blank" rel="noopener">
     <b>SIGMA fp fpSup Mods Add OG4K Open Gate &ndash; Lossless CinemaDNG, Gyroflow Data, RAW Monitoring</b>
     <span class="m">CineD &middot; 2026-11-10</span>
   </a>
-  <a class="row" href="https://www.youtube.com/watch?v=lbtUnjWh1_c&amp;t=533s" target="_blank" rel="noopener">
-    <b>I hacked my camera with AI (and so can you)</b>
-    <span class="m">Tony &amp; Chelsea Northrup &middot; YouTube &middot; 2026-10-26 &middot; <span class="en">SIGMA fp at 8:53</span><span class="zh">SIGMA fp 在 8:53</span></span>
+  <a class="row" href="https://www.cined.com/camera-firmware-hacks-are-back-ai-assisted-mods-add-shutter-angle-open-gate-raw-and-film-looks/" target="_blank" rel="noopener">
+    <b>Camera Firmware Hacks Are Back &ndash; AI-Assisted Mods Add Shutter Angle, Open Gate RAW and Film Looks</b>
+    <span class="m">CineD &middot; 2026-11-09</span>
   </a>
   <a class="row" href="https://www.cined.com/sigma-fp-open-gate-hack-3k-32-cinemadng-12-bit-raw-full-sensor-readout/" target="_blank" rel="noopener">
     <b>SIGMA fp Open-Gate Hack &ndash; 3K 3:2 CinemaDNG, 12-Bit RAW, Full Sensor Readout</b>
@@ -394,7 +410,8 @@ document.querySelectorAll('.vid button[data-yt], .vid button[data-bili]').forEac
   b.addEventListener('click', function () {
     var f = document.createElement('iframe');
     f.src = b.dataset.yt
-      ? 'https://www.youtube-nocookie.com/embed/' + b.dataset.yt + '?autoplay=1&rel=0'
+      ? 'https://www.youtube-nocookie.com/embed/' + b.dataset.yt + '?autoplay=1&rel=0' +
+        (b.dataset.start ? '&start=' + b.dataset.start : '')
       : 'https://player.bilibili.com/player.html?bvid=' + b.dataset.bili +
         '&autoplay=1&high_quality=1';
     f.title = b.getAttribute('aria-label').replace(/^Play: /, '');
