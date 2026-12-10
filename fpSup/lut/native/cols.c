@@ -34,6 +34,7 @@ static int lc_on(struct lut4_state *s, u32 i) {         /* a COLOR row if there 
 static u32 lc_rows(void *arg, struct cols_row *out, u32 max) {
     struct lut4_state *s = arg; struct lut_cols *L = &s->cols;
     u32 n = 0, over = 0;
+    for (u32 j = 0; j < CL_MAX; j++) L->live_key[j] = COLS_NONE;   /* 0.2.4test: box() gives each row's word again */
     for (u32 i = 0; s->library && i < s->library->h.count; i++) {
         if (!lc_on(s, i)) continue;
         if (n >= CL_MAX || n >= max) { over++; continue; }   /* no room: list order decides (the last ones wait) */
@@ -90,6 +91,23 @@ static void lc_strength_set(void *arg, u32 key, int v) {
     if (!s->library || key >= s->library->h.count || v < -5 || v > 0) return;
     if ((u32)-v != s->library->entries[key].window && library_set_window(s, key, (u32)-v) == OK) lvb_window(s, key);
 }
+/* 0.2.4test (Bei 2026-12-11: the box live, not at the menu's close): row j's box, read by COL-Share's sync after rows().
+ * Its live word gets every step of the box at once (COL-Share's stub, the UI thread, the menu open, data only); the conv
+ * worker (lvb.c lvb_win_live) moves the row's tables to it.  The key is withdrawn while the word is set, so the worker
+ * never pairs a value with another row's key.  Saving stays strength_set's, at the close (as before). */
+static const struct cols_box *lc_box(void *arg, u32 key) {
+    struct lut4_state *s = arg; struct lut_cols *L = &s->cols;
+    u32 j = lc_row_of(s, key);
+    if (!j) return 0;
+    j--;
+    L->live_key[j] = COLS_NONE;
+    __asm__ volatile("dmb" ::: "memory");
+    L->live[j] = lc_strength_get(s, key);
+    __asm__ volatile("dmb" ::: "memory");
+    L->live_key[j] = key;
+    L->box[j].live = (int32_t *)&L->live[j]; L->box[j].glyphs = 0;
+    return &L->box[j];
+}
 static void lvb_preview(struct lut4_state *s, u32 key);
 static void lc_preview(void *arg, u32 key) { lvb_preview(arg, key); }
 /* COL-Share took us (our entry: add(); or its entry: we loaded first).  Our own points now, then the records. */
@@ -108,7 +126,8 @@ static void cols_join(struct lut4_state *s) {
     const struct sl_svc *svc = s->svc;
     L->magic = LC_MAGIC;
     c->magic = COLS_CLIENT_MAGIC; c->sup_id = API_ID; c->order = LUT_ORDER;
-    c->box = 0;                                           /* v2's: none, the plain -5..0 box */
+    c->box = lc_box;                                      /* v2's: the plain -5..0 box, with a live word (0.2.4test) */
+    for (u32 j = 0; j < CL_MAX; j++) L->live_key[j] = COLS_NONE;
     c->preview = lc_preview;                              /* v3: the cursor's row, built when it lands there (lvb.c) */
     c->rows = lc_rows; c->icon = lc_icon; c->picked = lc_picked; c->on_pick = lc_on_pick;
     c->strength_get = lc_strength_get; c->strength_set = lc_strength_set; c->attached = lc_attached; c->arg = s;

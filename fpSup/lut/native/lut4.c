@@ -94,6 +94,7 @@ struct lut4_state {
         u32 gain_result;               /* 0.1.5test lvb_gain_install: 0 = the two gain sites are ours; 4 not stock, 5 refused (RAW-View), 6 no cave; 0x99 bisect */
         u32 axis;                      /* 0.1.6test: lvb_render's scale (the fit / conversion of an axis-8 cube: linear = 8 z), else 1 */
         u32 wide_sets, narrow_sets;     /* 0.1.6test: sets borrowed with their ten tables / with G alone (the big area refused) */
+        u32 lives;                     /* 0.2.4test: window steps the worker took from the COLOR box's live word (lvb_win_live) */
     } lvb;
     u32 lvb_result;                    /* lvb_install: 0 = the root words and DNG sites are ours */
     struct {                           /* conv.c: one conversion at a time */

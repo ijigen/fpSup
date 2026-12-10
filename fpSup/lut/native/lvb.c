@@ -1041,6 +1041,24 @@ static void lvb_win_service(struct lut4_state *s, struct lvb_gsel *g) {
 /* The worker, every LVB_WIN_MS (conv.c conv_task): each set B may show, held while it is written -- busy = the set first,
  * then the set checked to be still B's (lvb_retire clears sel, then waits while busy is it: one of the two sees the
  * other).  Not while recording (no table moves under a take; B still picks among the tables there are). */
+/* 0.2.4test (Bei 2026-12-11: the box live): the set's row's box value, as COL-Share's stub wrote it this step (cols.c
+ * lc_box), becomes its window before the tables are made -- no refit, nothing saved (strength_set saves at the close).
+ * Only a word whose key is the set's, read twice around the value (lc_box withdraws the key while it sets the word). */
+static void lvb_win_live(struct lut4_state *s, struct lvb_gsel *g) {
+    struct lvb_set *S = (struct lvb_set *)((u8 *)g - __builtin_offsetof(struct lvb_set, gs));
+    struct lut_cols *L = &s->cols;
+    if (!S->ok || !S->keyed || !L->attached) return;
+    u32 key = S->key[0];
+    for (u32 j = 0; j < CL_MAX; j++) {
+        if (L->live_key[j] != key) continue;
+        __asm__ volatile("dmb" ::: "memory");
+        i32 v = L->live[j];
+        __asm__ volatile("dmb" ::: "memory");
+        if (L->live_key[j] != key || v < -5 || v > 0) return;
+        if (g->win != v) { g->win = v; s->lvb.lives++; }
+        return;
+    }
+}
 static void lvb_win_tick(struct lut4_state *s) {
     struct lvb_mem *M = lvb_mem(s);
     if (!M || M->gn.magic != LVB_GN_MAGIC) return;
@@ -1052,7 +1070,7 @@ static void lvb_win_tick(struct lut4_state *s) {
         if (!g) continue;
         M->gn.busy = g;
         __asm__ volatile("dmb" ::: "memory");
-        if (*sel == g) lvb_win_service(s, (struct lvb_gsel *)(uintptr_t)g);
+        if (*sel == g) { lvb_win_live(s, (struct lvb_gsel *)(uintptr_t)g); lvb_win_service(s, (struct lvb_gsel *)(uintptr_t)g); }
         __asm__ volatile("dmb" ::: "memory");
         M->gn.busy = 0;
     }

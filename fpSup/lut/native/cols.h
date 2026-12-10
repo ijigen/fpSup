@@ -17,5 +17,11 @@ struct lut_cols {
     const struct cols_api *api;
     struct cols_client client;
     char names[CL_MAX][32];      /* 大標籤:檔名去掉 .cube(COL-Share 在 rows() 之後讀) */
+    /* 0.2.4test(Bei 2026-12-11:±框要即時):每列一個 COL-Share v2 的 box();live 是 COL-Share 的 ±框 stub
+     * 每一步(選單開著)立刻寫入的值(0..-5),conv worker 每 LVB_WIN_MS 看一次、換那列的表(不重擬合、不存檔;
+     * 存檔仍在選單關閉時的 strength_set)。key 先寫 COLS_NONE 再寫 live、最後寫 key:worker 兩次讀到同一 key 才用。 */
+    struct cols_box box[CL_MAX];
+    volatile int32_t live[CL_MAX];
+    volatile u32 live_key[CL_MAX];
 };
 #endif

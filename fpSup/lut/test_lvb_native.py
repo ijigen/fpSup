@@ -112,8 +112,9 @@ class Camera(DN.Camera):
         _api, state = self.lut()
         blob = bytes(self.mu.mem_read(state, 4096))
         at = next(i for i in range(0, 4096, 4) if struct.unpack_from('<I', blob, i)[0] == MAGIC)
-        w = struct.unpack_from('<23I', blob, at)
+        w = struct.unpack_from('<77I', blob, at)
         return dict(ready=w[1], installed=w[2], keyed=w[3], result=w[4], fits=w[5], shift=w[11],
+                    previews=w[61], lives=w[76],                       # lut4.c: the struct's words 61, 76
                     calls124=w[12], calls12d=w[13], mat=[x - (1 << 32) if x >> 31 else x for x in w[14:23]])
 
     def roots(self):
@@ -1702,6 +1703,77 @@ class WindowNativeTests(unittest.TestCase):
             s = self.sel(c); m = self.meta(c, s)
             k = [j for j, t in enumerate(s['tag']) if t & 0xFFFF == 2900 and t & self.LV]
             self.assertEqual(len(k), 1); self.assertEqual(m['mq'][k[0]], 2900 << 6)
+
+    def lives(self, c):
+        return c.lvb()['lives']
+
+    def test_the_box_moves_the_tables_while_the_menu_is_open(self):
+        """0.2.4test (Bei 2026-12-11: the box live): a step of the box with the COLOR list still open reaches the set at the
+        worker's next look (COL-Share's live word, cols.c lc_box) -- its win and its tables, no new set, no fit, nothing
+        saved; the close saves the last value (strength_set, as 0.2.3test)"""
+        rows = [e['filename'] for e in self.ldoc['luts'] if e['enabled']]
+        for files, axis in ((self.jfiles, 1), (self.wide, 8)):
+            c = self.ready(files)
+            self.site_b(c, 2900)
+            at, fits, lives = self.sel(c)['at'], c.lvb()['fits'], self.lives(c)
+            written = dict(c.written)
+            c.run(c.w(0xC0D119FC), r0=0)
+            CN.ClistNativeTests.pick_row(self, c, 16 + rows.index('M.cube'))
+            c.run(c.stub_at(CN.SITES['EF']), r1=-3 & 0xFFFFFFFF)
+            self.assertEqual(c.w(at + 228), 0)                                   # the stub writes data only
+            self.tick(c)
+            s = self.sel(c)
+            self.assertEqual((s['at'], c.lvb()['fits']), (at, fits))            # the same set: no rebuild, no fit
+            self.assertEqual(c.w(at + 228), -3 & 0xFFFFFFFF, axis)              # the menu still open
+            self.assertEqual(self.lives(c), lives + 1)
+            m = self.meta(c, s)
+            k = [j for j, t in enumerate(s['tag']) if t & 0xFFFF == 2900 and t & self.LV]
+            self.assertEqual(len(k), 1); self.assertLessEqual(abs(m['mq'][k[0]] - self.jft.window_mq(2900, 2900, -3)), 1)
+            self.assertEqual(c.written, written)                                 # nothing saved while the menu is open
+            self.tick(c)
+            self.assertEqual(self.lives(c), lives + 1)                           # the same value: no step
+            c.run(c.stub_at(CN.SITES['EF']), r1=0)
+            self.tick(c)
+            self.assertEqual(c.w(at + 228), 0)
+            c.run(c.stub_at(CN.SITES['EF']), r1=-2 & 0xFFFFFFFF)
+            self.tick(c)
+            self.assertEqual(c.w(at + 228), -2 & 0xFFFFFFFF)
+            c.run(c.w(0xC0D11A00), r0=0)                                          # the close saves the last value
+            again = self.ready(dict(c.files, **c.written))
+            self.tick(again)                                                     # the live word starts at the saved value
+            self.assertEqual(again.w(self.sel(again)['at'] + 228), -2 & 0xFFFFFFFF)
+
+    def test_a_live_step_reaches_only_its_own_rows_set(self):
+        """0.2.4test: the box on another LUT row (its preview set) leaves the active row's set alone, and back on M the
+        box value is M's again (each row has its own live word)"""
+        rows = [e['filename'] for e in self.ldoc['luts'] if e['enabled']]
+        other = [r for r in rows if r != 'M.cube']
+        if not other:
+            self.skipTest('one LUT row')
+        e = next(x for x in self.ldoc['luts'] if x['filename'] == other[0])
+        sha = L.record_identity(e)
+        data, _ = self.jft.convert(self.cubes[other[0]], 6, 1, 100, sha, 1)
+        files = dict(self.jfiles); files['\\' + self.jft.path_for(sha.hex()).replace('/', '\\')] = data
+        c = self.ready(files)
+        self.site_b(c, 2900)
+        c.run(c.w(0xC0D119FC), r0=0)
+        CN.ClistNativeTests.pick_row(self, c, 16 + rows.index('M.cube'))
+        c.run(c.stub_at(CN.SITES['EF']), r1=-1 & 0xFFFFFFFF)
+        self.tick(c)
+        m_at = self.sel(c)['at']
+        self.assertEqual(c.w(m_at + 228), -1 & 0xFFFFFFFF)
+        previews = c.lvb()['previews']
+        CN.ClistNativeTests.pick_row(self, c, 16 + rows.index(other[0]))
+        self.assertEqual(c.lvb()['previews'], previews + 1)                   # the other row's set: the preview
+        held, prev = self.sel(c, 0)['at'], self.sel(c, 1)['at']
+        self.assertEqual(held, m_at)
+        self.assertEqual(c.w(prev + 228), 0)                                   # its own saved window
+        c.run(c.stub_at(CN.SITES['EF']), r1=-4 & 0xFFFFFFFF)
+        self.tick(c)
+        self.assertEqual((c.w(held + 228), c.w(prev + 228)), (-1 & 0xFFFFFFFF, -4 & 0xFFFFFFFF))
+        CN.ClistNativeTests.pick_row(self, c, 16 + rows.index('M.cube'))
+        self.tick(c)
+        self.assertEqual(c.w(held + 228), -1 & 0xFFFFFFFF)
 
     def test_the_window_sets_the_output_at_x_1_at_minus_5(self):
         """STILL, the box -5: the output's table at m = 1 (the firmware's gain left out: every highlight the sensor kept);

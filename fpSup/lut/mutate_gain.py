@@ -145,6 +145,14 @@ MUTANTS = {
     'win-box-not-applied': ('if (X[j] && X[j]->ok && X[j]->key[0] == index) X[j]->gs.win = w;', 'if (X[j] && X[j]->ok && X[j]->key[0] == index) (void)w;', WIN),
     'box-get-zero':        ('    return w <= 5u ? -(int)w : 0;', '    return (int)(w & 0u);', BOX, 'cols.c'),
     'box-sets-nothing':    ('library_set_window(s, key, (u32)-v) == OK) lvb_window(s, key);', 'library_set_window(s, key, 0u) == OK) lvb_window(s, key);', BOX, 'cols.c'),
+    # ---- 0.2.4test: the box live (cols.c lc_box's word, lvb.c lvb_win_live on the worker)
+    'live-not-looked':     ('if (*sel == g) { lvb_win_live(s, (struct lvb_gsel *)(uintptr_t)g); lvb_win_service',
+                            'if (*sel == g) { lvb_win_service', WIN),
+    'live-sign':           ('if (g->win != v) { g->win = v; s->lvb.lives++; }', 'if (g->win != -v) { g->win = -v; s->lvb.lives++; }', WIN),
+    'live-key-ignored':    ('        if (L->live_key[j] != key) continue;', '        if (L->live_key[j] == 0x12345u) continue;', WIN),
+    'live-no-box':         ('    c->box = lc_box; ', '    c->box = 0; (void)lc_box; ', WIN, 'cols.c'),
+    'live-word-zero':      ('    L->live[j] = lc_strength_get(s, key);', '    L->live[j] = 0;', WIN, 'cols.c'),
+    'live-key-withheld':   ('    L->live_key[j] = key;', '    L->live_key[j] = COLS_NONE;', WIN, 'cols.c'),
     'row-3-not-strength':  ('    if(row==3u) {', '    if(row==33u) {', ROW3, 'color_ui.c'),
     'row-3-text-fixed':    ('mv_str(s,MV_STRENGTH_T,ctext(s,T_S0+sr));', 'mv_str(s,MV_STRENGTH_T,ctext(s,T_S0));', ROW3, 'color_ui.c'),
 }
