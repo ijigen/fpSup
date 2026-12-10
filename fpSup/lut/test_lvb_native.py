@@ -68,6 +68,7 @@ class Camera(DN.Camera):
         self.put(self.CACHE_MODE, 0x24); self.put(0xC2F19D44, 0x5555)   # a past boot's caches
         self.by_addr[GETTONE] = 'LVB_GETTONE'; self.by_addr[self.CONTRAST] = 'LVB_CONTRAST'
         self.by_addr[LIVE] = 'LVB_LIVE'
+        self.by_addr[PR_ISO] = 'LVB_PR_ISO'; self.by_addr[PR_REL] = 'LVB_PR_REL'; self.by_addr[PR_DIG] = 'LVB_PR_DIG'
         if self.color_setting is not None:                 # the saved COLOR mode (bank A)
             self.put(0xC31B32BC + 0x12C, self.color_setting)
 
@@ -92,8 +93,21 @@ class Camera(DN.Camera):
             c *= 3
         return (c + base) & 0xFFFFFFFF
 
+    # 0.2.5test: the firmware's D_out prediction (lvb.c lvb_predict).  ISO -> rel is the ROM table's x 1.17 at its
+    # nodes; D % of (rel, state) as the camera gave it 2026-12-11 (WINDOW_DOUT_PREDICT_RE.md 上機), else 100.
+    pr_iso = 800
+    PR_D = {(936, 1): 125, (3744, 1): 200, (936, 3): 125, (3744, 3): 200, (936, 7): 800}
+
     def _hook(self, mu, addr, size, data):
         name = self.by_addr.get(addr)
+        if name in ('LVB_PR_ISO', 'LVB_PR_REL', 'LVB_PR_DIG'):
+            r = [self.r(getattr(U.N.T3, f'UC_ARM_REG_R{k}')) for k in range(3)]
+            self.lvb_fw.append((name, *r))
+            if name == 'LVB_PR_ISO':
+                return self._ret(self.pr_iso)
+            if name == 'LVB_PR_REL':
+                return self._ret(r[0] * 117 // 100)
+            return self._ret(self.PR_D.get((r[1], r[2]), 100))
         if name == 'LVB_LIVE':                             # FUN_c02d3a90: obj + 0x1C, or + 0x110
             r0, r1 = self.r(U.N.T3.UC_ARM_REG_R0), self.r(U.N.T3.UC_ARM_REG_R1)
             return self._ret(r0 + (0x1C if not (r1 & 0xFF) else 0x110))
@@ -987,6 +1001,8 @@ GS_SITE, GS_WORD = 0xC0313244, 0xE595200C          # ldr r2, [r5, #0xc]   (FUN_c
 DG_SITE, DG_WORD = 0xC032F728, 0xE59C6000          # ldr r6, [ip]         (the final RAW_CORR digital gain, Q10)
 GN_MAGIC = 0x314E4147
 # 0.1.18test: the camera's runtime state (research/imaging-hw/notes/GAIN_STATE_RUNTIME_VARS.md; camera 2026-12-09)
+PR_ISO, PR_REL, PR_DIG = 0xC0208370, 0xC00B8860, 0xC030C930                                 # 0.2.5test: the prediction
+PR_GUARDS, PR_OV_ON, PR_OV, PR_FREL = (0xC343B664, 0xC31CC040, 0xC343A6B8), 0xC343A920, 0xC343A790, 0xC343A6B0
 CAM_GUARD, CAM_MODE, CAM_FMT, CAM_BITS = 0xC31F8C90, 0xC31F86E0, 0xC31F86A8, 0xC31F86A4   # CameraMgr applied copy
 LVM_GUARD, LVM_MODE = 0xC375D838, 0xC375D7D4                                             # LiveViewModeMgr key
 PQ_LASTCMD = 0xC3413CF4
@@ -1790,6 +1806,112 @@ class WindowNativeTests(unittest.TestCase):
         self.assertLessEqual(abs(m['mq'][out[0]] - (1 << 16)), 1)
         self.assertLessEqual(abs(m['mq'][lv[0]] - (2 << 16)), 1)
         self.assertEqual(m['cap'][lv[0]], self.jft.window_cap(2048, 4096, m['shift']))
+
+    # ---------------------------------------------------------------- 0.2.5test: D_out predicted in standby
+    def arm(self, c, iso=800):
+        """the firmware objects built, no override, no forced rel: what lvb_predict needs to ask the firmware"""
+        for a in PR_GUARDS:
+            c.put(a, 1)
+        c.put(PR_OV_ON, 0); c.put(PR_OV, 0); c.put(PR_FREL, 0xFFFFFFFF)
+        c.pr_iso = iso
+
+    def pr(self, c):
+        w = struct.unpack('<10I', bytes(c.mu.mem_read(self.g(c) + 104, 40)))
+        return dict(pst=w[0], pd=w[1], piso=w[2], pseen=w[3], calls=w[4], adopt=w[5], mis=w[6], mis_cal=w[7], mis_pred=w[8],
+                    skip=w[9])
+
+    def pr_calls(self, c):
+        return [x for x in c.lvb_fw if x[0].startswith('LVB_PR_')]
+
+    def still(self, c):
+        self.fmt(c, mode=0, lv=0); self.site_a(c, 0)
+        self.assertEqual(c.w(self.g(c) + 4), 2)                         # eff 2: STILL
+
+    def lv_table(self, c, d):
+        s = self.sel(c); m = self.meta(c, s)
+        k = [j for j, t in enumerate(s['tag']) if t & 0xFFFF == d and t & self.LV]
+        self.assertEqual(len(k), 1, [hex(t) for t in s['tag']])
+        return m['mq'][k[0]], m['cap'][k[0]], m['shift']
+
+    def test_still_standby_takes_the_predicted_output_d(self):
+        """STILL standby, ISO 800, box -3: the firmware's calls (state 1) give 125 % -> D_out 1280, used for the standby
+        table's reference and cap before any shot; the first read alone is not taken"""
+        c = self.ready(); self.still(c); self.arm(c, 800)
+        self.box(c, -3)
+        self.site_b(c, 4096)
+        self.tick(c)
+        p = self.pr(c)
+        self.assertEqual((p['pd'], p['skip'], p['piso']), (0, 5, 800))     # one read: not yet
+        mq, cap, sh = self.lv_table(c, 4096)
+        self.assertLessEqual(abs(mq - self.jft.window_mq(4096, 4096, -3)), 1)
+        c.lvb_fw.clear()
+        self.tick(c)
+        p = self.pr(c)
+        self.assertEqual((p['pst'], p['pd'], p['skip']), (1, 1280, 0))
+        self.assertIn(('LVB_PR_DIG', 0, 936, 1), [x[:4] for x in self.pr_calls(c)])
+        mq, cap, sh = self.lv_table(c, 4096)
+        self.assertLessEqual(abs(mq - self.jft.window_mq(4096, 1280, -3)), 1)
+        self.assertEqual(cap, self.jft.window_cap(1280, 4096, sh))
+        self.assertGreaterEqual(p['adopt'], 1)
+
+    def test_iso_3200_and_a_changed_iso_waits_for_two_reads(self):
+        c = self.ready(); self.still(c); self.arm(c, 800)
+        self.site_b(c, 4096)
+        self.tick(c); self.tick(c)
+        self.assertEqual(self.pr(c)['pd'], 1280)
+        c.pr_iso = 3200
+        self.tick(c)
+        self.assertEqual((self.pr(c)['pd'], self.pr(c)['skip']), (0, 5))   # changed: dropped until it settles
+        self.tick(c)
+        self.assertEqual(self.pr(c)['pd'], 2048)                           # 200 %
+
+    def test_mov_standby_predicts_with_state_3_and_cinemadng_not_at_all(self):
+        c = self.ready()
+        self.fmt(c, mode=1, fmt=1, lv=1)                                   # CINE standby, MOV
+        self.assertEqual(self.site_a(c, 0), 0)                             # MOV: the firmware's standby state stays 0
+        self.arm(c, 800); self.site_b(c, 4096)
+        self.tick(c); self.tick(c)
+        p = self.pr(c)
+        self.assertEqual((p['pst'], p['pd']), (3, 1280))
+        self.assertTrue(all(x[3] == 3 for x in self.pr_calls(c) if x[0] == 'LVB_PR_DIG'))
+        for bits in (0, 1, 2):                                             # CinemaDNG 12 / 10 / 8-bit: no prediction
+            c = self.ready(); self.fmt(c, mode=1, fmt=0, bits=bits, lv=1); self.site_a(c, 0)
+            self.arm(c, 800); self.site_b(c, 4096); c.lvb_fw.clear()
+            self.tick(c); self.tick(c)
+            self.assertEqual((self.pr(c)['pd'], self.pr(c)['skip'], self.pr_calls(c)), (0, 1, []), bits)
+
+    def test_no_prediction_when_the_firmware_would_not_use_iso_and_state(self):
+        cases = [('guard G', PR_GUARDS[0], 0, 2), ('guard remap', PR_GUARDS[1], 0, 2), ('guard H', PR_GUARDS[2], 0, 2),
+                 ('forced rel', PR_FREL, 936, 4)]
+        for name, a, v, why in cases:
+            c = self.ready(); self.still(c); self.arm(c); c.put(a, v); self.site_b(c, 4096); c.lvb_fw.clear()
+            self.tick(c); self.tick(c)
+            self.assertEqual((self.pr(c)['pd'], self.pr(c)['skip'], self.pr_calls(c)), (0, why, []), name)
+        c = self.ready(); self.still(c); self.arm(c); c.put(PR_OV_ON, 1); c.put(PR_OV, 8); self.site_b(c, 4096)
+        c.lvb_fw.clear(); self.tick(c); self.tick(c)
+        self.assertEqual((self.pr(c)['pd'], self.pr(c)['skip'], self.pr_calls(c)), (0, 3, []))
+        c = self.ready(); self.still(c); self.arm(c); c.put(PR_OV_ON, 1); c.put(PR_OV, 0); self.site_b(c, 4096)
+        self.tick(c); self.tick(c)
+        self.assertEqual(self.pr(c)['pd'], 1280)                            # the override object built but not set: fine
+
+    def test_the_self_calibration_wins_and_a_disagreement_is_noted(self):
+        """a shot told the real D_out for this standby D: it is used; the prediction that differs is counted"""
+        c = self.ready(); self.still(c); self.arm(c, 800)
+        self.box(c, -3)
+        self.site_b(c, 4096); self.site_b(c, 2048, bank=1)                 # the shot's real D: 2.0
+        self.tick(c); self.tick(c)
+        p = self.pr(c)
+        self.assertEqual((p['pd'], p['mis'], p['mis_cal'], p['mis_pred']), (1280, p['mis'], 2048, 1280))
+        self.assertGreaterEqual(p['mis'], 1)
+        mq, cap, sh = self.lv_table(c, 4096)
+        self.assertEqual(cap, self.jft.window_cap(2048, 4096, sh))
+
+    def test_no_prediction_while_recording(self):
+        c = self.ready(); self.still(c); self.arm(c); self.site_b(c, 4096)
+        NS.recording(c); c.lvb_fw.clear()
+        self.tick(c); self.tick(c)
+        self.assertEqual(self.pr_calls(c), [])
+        NS.recording(c, False)
 
     def test_recording_is_an_output_pass_and_no_table_moves(self):
         c = self.ready()

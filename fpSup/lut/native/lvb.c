@@ -217,6 +217,14 @@ struct lvb_gain {
     u32 role;                               /* +84: B's scratch: this pass's role */
     u32 busy;                               /* +88: the gsel the worker is writing (lvb_win_tick; lvb_retire waits on it) */
     u32 nwin, nwake, nstuck;                /* +92: tables the writer made; worker looks; sets lvb_retire could not give back */
+    /* 0.2.5test (Bei 2026-12-11; WINDOW_DOUT_PREDICT_RE.md 上機): the output's D predicted in standby (lvb_predict, the worker) */
+    u32 pst;                                /* +104: the gain state the prediction is for: 1 STILL, 3 MOV; 0 none */
+    u32 pd;                                 /* +108: the predicted D_out, Q10 (0 = none) */
+    u32 piso, pseen;                        /* +112: the last ISO read and its state (two equal reads in a row adopt it) */
+    u32 pcalls, padopt, pmis;               /* +120: predictions made; tables made with one; disagreements with the calibration */
+    u32 pmis_cal, pmis_pred;                /* +132: the last disagreement: the self-calibration's D, the prediction's (Q10) */
+    u32 pskip;                              /* +140: why not now: 1 not STILL / MOV standby, 2 a guard, 3 the state override,
+                                             * 4 a forced rel, 5 the ISO not yet read twice the same, 6 D out of range; 0 predicted */
 };
 #define LVB_GN_MAGIC  0x314E4147u           /* "GAN1" */
 #define LVB_GS_SITE   0xC0313244u
@@ -742,6 +750,8 @@ __asm__(
 "   .thumb\n");
 extern const u8 lvb_ygam_stub[], lvb_ygam_words[];
 
+
+
 /* The gain rule's two stubs (struct lvb_gain above): entered by `bl` -> veneer (r0 = &M->gn), the original
  * instruction redone first.  Data only, no call, no stack (B's sp is not 8-aligned).  Constants by movw / movt:
  *   root+0x08 0xC2F1A06C; PQ_LASTCMD 0xC3413CF4.
@@ -1011,9 +1021,54 @@ static u32 lvb_win_make(struct lut4_state *s, struct lvb_gsel *g, u32 d, u32 rol
     s->svc->publish(s->svc);                             /* the table in memory before B may take it */
     __asm__ volatile("dmb" ::: "memory");
     g->tag[v] = d | roles;
-    if (stale < LVB_NTAB) { u32 t = g->tag[stale] & ~roles; g->tag[stale] = t & (LVB_ROLE_LV | LVB_ROLE_OUT) ? t : 0u; }
+    if (stale < LVB_NTAB && stale != v) { u32 t = g->tag[stale] & ~roles;   /* 0.2.5test: not the slot just made */
+        g->tag[stale] = t & (LVB_ROLE_LV | LVB_ROLE_OUT) ? t : 0u; }
     if (M) M->gn.nwin++;
     return v;
+}
+/* 0.2.5test (Bei 2026-12-11): the output's D in standby, before any shot / take told it (the self-calibration) --
+ * the firmware's own three calls (PQ request C02BB1C4: iso = C0208370(), rel = C00B8860(iso), D % = C030C930(0, rel,
+ * state); camera 2026-12-11 STILL ISO 800 -> 800 / 936 / 125, ISO 3200 -> 200, CINE MOV ISO 800 state 3 -> 125).
+ * All ARM, read-only but their own stacks, no locks (the guards' "locks" are bx lr).  Only STILL (state 1) and MOV
+ * (state 3) standby: CinemaDNG 12-bit standby is state 7 already (D_lv = D_out), CinemaDNG 10 / 8-bit stays with the
+ * self-calibration (its Sv read 1 stop high on the camera, cause unknown).  Not when the firmware itself would not use
+ * (ISO, state): an object not built (three guards), the state override, a forced rel.  G+0x18 is NOT used (standby's
+ * live AE, it moves).  The Sv settles after an ISO change: a value is taken when two reads in a row agree. */
+#define LVB_PR_ISO     0xC0208370u          /* C04D0138([0xC3202CA0]): the AE's Sv -> ISO (uses the VFP) */
+#define LVB_PR_REL     0xC00B8860u          /* ISO -> rel (ROM table 0xC0746728) */
+#define LVB_PR_DIG     0xC030C930u          /* (_, rel, gain state) -> D % (v31 on C0313130's stack) */
+#define LVB_PR_GUARD_G 0xC343B664u          /* G+0xDC */
+#define LVB_PR_GUARD_R 0xC31CC040u          /* the remap singleton */
+#define LVB_PR_GUARD_H 0xC343A6B8u          /* H */
+#define LVB_PR_OV_ON   0xC343A920u          /* the gain-state override object built ... */
+#define LVB_PR_OV      0xC343A790u          /* ... and set: the firmware uses state 8 */
+#define LVB_PR_FREL    0xC343A6B0u          /* H+0x10: a forced rel (-1 = none) */
+#define LVB_CAM_FMT    0xC31F86A8u          /* CameraMgr's applied copy +0xC: 0 = CinemaDNG (lvb_gs_stub reads it too) */
+/* A firmware routine without arguments that uses the VFP (C0208370), d0-d15 and FPSCR kept around it (the kernel
+ * saves them on a switch -- jfit.c; this is only so that nothing of ours depends on the callee keeping AAPCS). */
+static u32 lvb_vfp_call0(u32 fn) {
+    u64 d[16]; u32 fpscr, r;
+    __asm__ volatile("vstmia %1, {d0-d15}\n\tvmrs %0, fpscr" : "=r"(fpscr) : "r"(d) : "memory");
+    r = FW(fn, u32 (*)(void))();
+    __asm__ volatile("vmsr fpscr, %1\n\tvldmia %0, {d0-d15}" : : "r"(d), "r"(fpscr)
+                     : "memory", "d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9", "d10", "d11", "d12", "d13", "d14", "d15");
+    return r;
+}
+static void lvb_predict(struct lvb_gain *n) {
+    u32 eff = n->eff, why = 0;
+    u32 st = eff == 2u ? 1u : eff == 1u && lvb_rd(LVB_CAM_FMT) != 0u ? 3u : 0u;
+    if (!st) why = 1u;
+    else if (lvb_rd(LVB_PR_GUARD_G) != 1u || lvb_rd(LVB_PR_GUARD_R) != 1u || lvb_rd(LVB_PR_GUARD_H) != 1u) why = 2u;
+    else if (lvb_rd(LVB_PR_OV_ON) == 1u && lvb_rd(LVB_PR_OV) != 0u) why = 3u;
+    else if (lvb_rd(LVB_PR_FREL) != 0xFFFFFFFFu) why = 4u;
+    if (why) { n->pd = 0; n->pst = 0; n->piso = 0; n->pseen = 0; n->pskip = why; return; }
+    u32 iso = lvb_vfp_call0(LVB_PR_ISO);
+    if (iso != n->piso || st != n->pseen) { n->piso = iso; n->pseen = st; n->pd = 0; n->pst = 0; n->pskip = 5u; return; }
+    u32 rel = FW(LVB_PR_REL, u32 (*)(u32))(iso);
+    u32 d = FW(LVB_PR_DIG, u32 (*)(u32, u32, u32))(0u, rel, st);
+    n->pcalls++;
+    if (d < 100u || d > 6400u) { n->pd = 0; n->pst = 0; n->pskip = 6u; return; }
+    n->pd = (d * 1024u + 50u) / 100u; n->pst = st; n->pskip = 0;
 }
 /* The tables a set should hold now: the standby's (D_lv = the last LV D B saw; capped at the output's saturation when the
  * self-calibration knows the output's D for it: cal = {D_lv, D_out} of the last OUT pass) and the output's (that D_out).
@@ -1027,6 +1082,11 @@ static void lvb_win_service(struct lut4_state *s, struct lvb_gsel *g) {
     u32 dlv = n->sb & 0xFFFFu, cl = n->cal[eff - 1u][0], co = n->cal[eff - 1u][1] & 0xFFFFu;
     u32 dout = dlv && cl == n->sb ? co : 0u, keep = 0;
     u32 both = LVB_ROLE_LV | LVB_ROLE_OUT;
+    u32 pr = n->pd && n->pst == (eff == 2u ? 1u : 3u) ? n->pd & 0xFFFFu : 0u;   /* 0.2.5test: the prediction for this mode */
+    if (dlv && pr) {
+        if (!dout) { dout = pr; n->padopt++; }                      /* no shot / take since this standby D: the prediction */
+        else if (dout != pr) { n->pmis++; n->pmis_cal = dout; n->pmis_pred = pr; }   /* the real one wins; noted */
+    }
     if (dlv) {
         u32 cap = lvb_win_cap(dout, dlv, g->shift), mq = lvb_win_mq(g, dlv, dout ? dout : dlv);
         u32 k = lvb_win_make(s, g, dlv, cap == LVB_N - 1u && !g->win ? both : LVB_ROLE_LV, mq, cap, keep);
@@ -1064,6 +1124,7 @@ static void lvb_win_tick(struct lut4_state *s) {
     if (!M || M->gn.magic != LVB_GN_MAGIC) return;
     M->gn.nwake++;
     if (library_busy()) return;
+    if (M->gn.sel[0] || M->gn.sel[1]) lvb_predict(&M->gn);      /* 0.2.5test: standby's D_out from the firmware's own calls */
     for (u32 j = 0; j < 2u; j++) {
         volatile u32 *sel = &M->gn.sel[j];
         u32 g = *sel;
