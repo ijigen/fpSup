@@ -141,7 +141,11 @@ SUPS = {
     # LUT 0.2.0test (2026-12-10, Bei: 0.1.1test is the new starting point): 0.1.1test + the colour space / Gamma fixes
     #   (0.1.3test Color matrix in the picture, 0.1.4test Rec.709 model, 0.1.10test unset row 0 choosable) + Blackmagic
     #   Design Film (0.1.2test) + hot_update.py; none of 0.1.5..0.1.23test's gain / table / Input range / Gen 4 work
-    'LUT4': ('LUT', 'LUT', '0.2.0test'),
+    # LUT 0.2.1test (2026-12-10, Bei: highlight window step 1 of 4, WINDOW_DESIGN_20261210.md): 0.2.0test + 0.1.23test's
+    #   gain machinery (digital gain 1x + T_k: LV, MOV, stills' JPEG passes; DNG pass untouched) + axis-8 conversions
+    #   (0.1.6 / 0.1.7 / 0.1.15) + CINE standby on CinemaDNG 12-bit -> gain state 7 (0.1.18's narrow rule, Bei allowed);
+    #   = the window's setting 0.  No Input range, Gen 4, score bands
+    'LUT4': ('LUT', 'LUT', '0.2.1test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

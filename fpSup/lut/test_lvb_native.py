@@ -38,6 +38,16 @@ S124, S12D, S34, LIVE = 0xC02C5450, 0xC02C5E18, 0xC02CC1A0, 0xC02D3A90
 GETTONE, CURVES, OFF = 0xC02D2F40, 0xC0971114, 0x24
 MAGIC = 0x3142564C
 WHITE, N = 1918, 2048
+import os as _os
+if _os.environ.get('LUT_MUTANT_SOURCE'):                   # mutate_gain.py: every class here builds the mutated native/
+    LN.MUTANT_SOURCE = _os.environ['LUT_MUTANT_SOURCE']
+
+
+def is_set_size(m):
+    """an area the size of an ISP set (lvb.c struct lvb_set, ~26 KB; 0.1.6test: + its nine tables, 110 592 B, when
+    the big area was there)"""
+    extra = 9 * 3 * 2048 * 2
+    return 25984 <= m < 32768 or 25984 + extra <= m < 32768 + extra
 
 
 class Camera(DN.Camera):
@@ -343,8 +353,9 @@ class LvbNativeTests(unittest.TestCase):
 
     @staticmethod
     def sets(out):
-        """The borrowed areas outstanding that are an ISP set (lvb.c struct lvb_set, 25 984 B)."""
-        return [q for q, m in out.items() if 25984 <= m < 32768]
+        """The borrowed areas outstanding that are an ISP set (lvb.c struct lvb_set, ~26 KB; 0.1.6test: + its nine
+        tables, 110 592 B more, when the big area was there)."""
+        return [q for q, m in out.items() if is_set_size(m)]
 
     def kept(self, c):
         """What stays in the block and could point anywhere: lvb's region, and the ISP's root words."""
@@ -968,3 +979,554 @@ class KneeNativeTests(unittest.TestCase):
         CN.ClistNativeTests.pick_row(self, c, 16)
         self.assertEqual(self.words(c), a)                                     # back: the first record again
         c.run(c.w(0xC0D11A00), r0=0)
+
+
+# ---------------------------------------------------------------- 0.1.5test: RAW-View's gain rule on CinemaDNG 12-bit
+GS_SITE, GS_WORD = 0xC0313244, 0xE595200C          # ldr r2, [r5, #0xc]   (FUN_c03131e0: gain_state)
+DG_SITE, DG_WORD = 0xC032F728, 0xE59C6000          # ldr r6, [ip]         (the final RAW_CORR digital gain, Q10)
+GN_MAGIC = 0x314E4147
+# 0.1.18test: the camera's runtime state (research/imaging-hw/notes/GAIN_STATE_RUNTIME_VARS.md; camera 2026-12-09)
+CAM_GUARD, CAM_MODE, CAM_FMT, CAM_BITS = 0xC31F8C90, 0xC31F86E0, 0xC31F86A8, 0xC31F86A4   # CameraMgr applied copy
+LVM_GUARD, LVM_MODE = 0xC375D838, 0xC375D7D4                                             # LiveViewModeMgr key
+PQ_LASTCMD = 0xC3413CF4
+
+
+@unittest.skipIf(U.N.T4.Uc is None or not U.N.T3.IMAGE.exists() or not SEG1.exists(),
+                 'requires Unicorn, firmware and seg1; skipped is unverified')
+class GainNativeTests(unittest.TestCase):
+    """lvb.c lvb_gs_stub / lvb_dg_stub (RAW-View rv_resident.S stub_gs / stub_dg, COLS): run through the real veneers
+    and stub bytes, the firmware's state as memory words.  On = a LUT set shown (root+0x08) && the camera's runtime
+    state is CINE / STILL standby (0.1.18test: CameraMgr's applied copy + LiveViewModeMgr's key, not the menu settings
+    bank) && not playback; then bank 0's RAW_CORR -> 0x400 (+ stills' JPEG passes); 0.2.1test: CINE standby on
+    CinemaDNG 12-bit alone also takes gain state 7 (0 -> 7), every other state the firmware's.  What this does NOT
+    show: that the camera runs FUN_c03131e0 again soon after a change (RAW-View's camera run says it does), the
+    picture, AE, the recorded DNG."""
+
+    @classmethod
+    def setUpClass(cls):
+        import os
+        if os.environ.get('LUT_MUTANT_SOURCE'):                    # mutate_gain.py: a mutated native/ copy
+            LN.MUTANT_SOURCE = os.environ['LUT_MUTANT_SOURCE']
+        JftNativeTests.setUpClass.__func__(cls)
+
+    @classmethod
+    def tearDownClass(cls): cls.temp.cleanup()
+
+    cam_of = JftNativeTests.cam_of
+    cursor_to_m = JftNativeTests.cursor_to_m
+    unpick = LvbNativeTests.unpick
+    setter = CN.ClistNativeTests.setter
+    HELPER = U.U.F6.FAKE + 0xA800                     # r5 at site A: [r5 + 0xc] = gain_state
+    GAINW = U.U.F6.FAKE + 0xA900                      # ip at site B: the clamped gain word
+
+    def setUp(self):
+        Camera.lvb_fw = []
+
+    def cam(self, files=None, before=None):
+        class C(Camera):
+            def page_entries(cam):
+                super().page_entries()
+                if before:
+                    before(cam)
+        c = C(files or self.jfiles, self.ar)
+        self.fmt(c)
+        return c
+
+    def fmt(self, c, mode=1, fmt=0, bits=0, lv=1, guard=1, lv_guard=1, last=2):
+        """mode / lv: CameraMgr +0x44 / LiveViewModeMgr key.mode (CINE standby 1, STILL 0, recording 2)"""
+        c.put(CAM_GUARD, guard); c.put(CAM_MODE, mode); c.put(CAM_FMT, fmt); c.put(CAM_BITS, bits)
+        c.put(LVM_GUARD, lv_guard); c.put(LVM_MODE, lv)
+        c.put(PQ_LASTCMD, last)
+
+    def veneer(self, c, site):
+        w = c.w(site)
+        self.assertEqual(w >> 24, 0xEB, hex(w))
+        v = c.stub_at(site)
+        self.assertEqual((c.w(v), c.w(v + 4)), (0xE59F0000, 0xE59FF000))   # ldr r0, [pc]; ldr pc, [pc]
+        return v, c.w(v + 8)
+
+    def gn(self, c):
+        _v, g = self.veneer(c, GS_SITE)
+        w = struct.unpack('<6I', bytes(c.mu.mem_read(g, 24)))
+        return dict(magic=w[0], eff=w[1], p08=list(w[2:4]), na=w[4], nb=w[5])
+
+    def gain_result(self, c):
+        _api, state = c.lut()
+        blob = bytes(c.mu.mem_read(state, 4096))
+        at = next(i for i in range(0, 4096, 4) if struct.unpack_from('<I', blob, i)[0] == MAGIC)
+        return struct.unpack_from('<I', blob, at + 4 * 72)[0]       # lut4.c: after c2x[9] (words 63..71)
+
+    def regs(self, c, **kw):
+        from unicorn import arm_const as A
+        names = dict(r3=A.UC_ARM_REG_R3, r4=A.UC_ARM_REG_R4, r5=A.UC_ARM_REG_R5, r6=A.UC_ARM_REG_R6,
+                     r7=A.UC_ARM_REG_R7, r8=A.UC_ARM_REG_R8, r9=A.UC_ARM_REG_R9, r10=A.UC_ARM_REG_R10,
+                     r11=A.UC_ARM_REG_R11, ip=A.UC_ARM_REG_R12)
+        for k, v in kw.items():
+            c.mu.reg_write(names[k], v & 0xFFFFFFFF)
+        return {k: c.mu.reg_read(r) for k, r in names.items()}
+
+    KEEP = dict(r4=0x44444444, r7=0x77777777, r8=0x88888888, r9=0x99999999, r10=0xAAAAAAAA, r11=0xBBBBBBBB)
+
+    def watch_writes(self, c):
+        from unicorn import UC_HOOK_MEM_WRITE
+        log = []
+        h = c.mu.hook_add(UC_HOOK_MEM_WRITE, lambda mu, acc, a, sz, v, d: log.append(a))
+        return log, lambda: c.mu.hook_del(h)
+
+    def site_a(self, c, state=0, sp=None):
+        """FUN_c03131e0 at 0xC0313244 (through its bl's veneer): the r2 it goes on with"""
+        v, _g = self.veneer(c, GS_SITE)
+        c.put(self.HELPER + 0xC, state)
+        self.regs(c, r5=self.HELPER, r6=936, **self.KEEP)
+        kw = {} if sp is None else dict(sp=sp)
+        c.call(v, r0=0x0BADF00D, r2=0x12345678, **kw)
+        after = self.regs(c)
+        self.assertEqual({k: after[k] for k in self.KEEP}, self.KEEP)           # r4..r11 kept
+        self.assertEqual((after['r5'], after['r6']), (self.HELPER, 936))
+        return c.r(U.N.T3.UC_ARM_REG_R2)
+
+    JPEG1, JPEG2, DNGPASS = 0xC039AF50, 0xC02C0978, 0xC02C0A08              # [sp, #0x58] at site B: bank 1's callers
+
+    def site_b(self, c, gain=0x2000, bank=0, sp=None, caller=JPEG1):
+        """0xC032F728 (through its bl's veneer): the r6 the RAW_CORR write goes on with"""
+        v, g = self.veneer(c, DG_SITE)
+        c.put(self.GAINW, gain)
+        self.regs(c, r5=bank, ip=self.GAINW, r6=0x5A5A5A5A, **self.KEEP)
+        sp = sp if sp is not None else (U.N.T3.STACK - 0x1000) & ~7 | 4          # sp = 4 (mod 8) there
+        c.put(sp + 0x58, caller)
+        log, done = self.watch_writes(c)
+        r0, sp_after = c.call(v, r0=0x0BADF00D, sp=sp)
+        done()
+        self.assertEqual(sp_after, sp)
+        self.assertFalse([a for a in log if sp - 0x400 <= a < sp + 0x400], [hex(a) for a in log])   # leaf: no stack
+        sel = {c.w(g + 24), c.w(g + 28)} - {0}
+        ok = lambda a: g <= a < g + 76 or a in (0xC2F19D44, 0xC2F19D48) or any(s <= a < s + 4 for s in sel) or \
+            any(c.w(s + 8) <= a < c.w(s + 8) + 33 * 8 for s in sel)              # gn, the ctx0 key, a set's cur / slots
+        self.assertTrue(all(ok(a) for a in log), [hex(a) for a in log])
+        after = self.regs(c)
+        self.assertEqual({k: after[k] for k in self.KEEP}, self.KEEP)
+        self.assertEqual(after['r5'], bank)
+        return after['r6']
+
+    # ---------------------------------------------------------------- install
+    def test_both_sites_are_bl_to_veneers_with_the_gain_block(self):
+        c = self.cam()
+        self.assertEqual(self.gain_result(c), 0)
+        g = self.gn(c)
+        self.assertEqual((g['magic'], g['eff'], g['p08']), (GN_MAGIC, 0, [0, 0]))
+        (va, ga), (vb, gb) = self.veneer(c, GS_SITE), self.veneer(c, DG_SITE)
+        self.assertEqual(ga, gb)
+        self.assertEqual(vb, va + 16)
+        self.assertTrue(U.N.T3.CAVE_LOW <= va < 0xC0730000, hex(va))
+        self.assertEqual(c.lvb()['ready'], 1)
+
+    def test_stock_until_a_lut_is_shown(self):
+        c = self.cam()
+        self.assertEqual(self.site_a(c, 0), 0)
+        self.assertEqual(self.site_b(c, 0x2000), 0x2000)
+        self.assertEqual(self.gn(c)['eff'], 0)
+
+    # ---------------------------------------------------------------- on
+    def test_a_picked_lut_keeps_the_firmware_gain_state_and_1x(self):
+        c = self.cam()
+        self.cursor_to_m(c)
+        self.assertEqual(c.lvb()['installed'], 1)
+        g = self.gn(c)
+        self.assertEqual(g['p08'][0], c.w(P08))                       # the held set is what root+0x08 shows
+        self.assertEqual(self.site_a(c, 0), 7)                         # 0.2.1test: CINE standby, CinemaDNG 12-bit -> 7
+        self.assertEqual(self.gn(c)['eff'], 1)
+        self.assertEqual(self.gn(c)['na'], 1)
+        self.assertEqual(self.site_b(c, 0x2000, bank=0), 0x400)
+        self.assertEqual(self.site_b(c, 0x2000, bank=1), 0x2000)       # stills (bank 1): stock
+        self.assertEqual(self.site_b(c, 0x400 * 5, bank=2), 0x400 * 5)
+        self.assertEqual(self.site_a(c, 1), 1)                         # not standby: the firmware's own state ...
+        self.assertEqual(self.site_a(c, 7), 7)
+        for other in (2, 3, 4, 5, 6, 8, 9):                            # 0.1.23test: every state the firmware's own
+            self.assertEqual(self.site_a(c, other), other, other)
+        self.assertEqual(self.gn(c)['eff'], 1)                         # ... and eff kept (recording: B stays 1x)
+        self.assertEqual(self.site_b(c, 0x2000), 0x400)
+        self.assertEqual(self.gn(c)['na'], 1); self.assertGreaterEqual(self.gn(c)['nb'], 1)   # 0.2.1test: A rewrites standby alone
+
+    def test_recording_rules_untouched_when_the_rule_is_off(self):
+        """0.1.20test: eff 0 (no LUT shown) -> a recording's 3 / 5 / 6 stay the firmware's; 0.1.21test: STILL's eff 2
+        leaves the capture's own rule (1) and every other state alone"""
+        c = self.cam()
+        for rec in (3, 5, 6, 7):
+            self.assertEqual(self.site_a(c, rec), rec, rec)
+        self.cursor_to_m(c)
+        self.fmt(c, mode=0, lv=0)
+        self.assertEqual(self.site_a(c, 0), 0)                         # STILL standby: stock, eff 2
+        self.assertEqual(self.gn(c)['eff'], 2)
+        for rec in (1, 3, 5, 6, 7):
+            self.assertEqual(self.site_a(c, rec), rec, rec)
+
+    def test_still_mode_is_stock_whatever_the_menu_settings_say(self):
+        """0.1.18test (validation/20261209-lv-vs-jpg): in STILL the menu bank still says CinemaDNG 12-bit; the camera's
+        runtime state says STILL (0 / 0, read on the camera) -- stock, so the JPEG does not get the gain twice"""
+        c = self.cam()
+        self.cursor_to_m(c)
+        self.assertEqual(self.site_a(c, 0), 7)                         # CINE CinemaDNG 12-bit standby (0.2.1test)
+        self.fmt(c, mode=0, lv=0)                                      # STILL LV, as read on the camera
+        self.assertEqual(self.site_a(c, 0), 0)                         # 0.1.21test: STILL's standby stays stock (its
+        self.assertEqual(self.gn(c)['eff'], 2)                         # LV RAW_CORR follows the ISO), eff 2
+        self.assertEqual(self.site_a(c, 1), 1)                         # the capture's stills rule untouched
+        self.assertEqual(self.site_b(c, 0x2000, bank=0), 0x400)       # LV 1x, T_k does the gain
+        self.assertEqual(self.site_b(c, 0x500, bank=1), 0x400)        # the capture's JPEG passes 1x
+        self.assertEqual(self.site_b(c, 0x500, bank=1, caller=self.JPEG2), 0x400)
+        self.assertEqual(self.site_b(c, 0x500, bank=1, caller=self.DNGPASS), 0x500)   # not the DNG pass (0x400 there)
+        self.assertEqual(self.site_b(c, 0x500, bank=1, caller=0xC0000000), 0x500)    # other bank-1 users untouched
+        self.assertEqual(self.site_b(c, 0x500, bank=2), 0x500)        # other banks untouched
+        c.put(PQ_LASTCMD, 0xC)
+        self.assertEqual(self.site_b(c, 0x500, bank=1), 0x500)        # playback / develop: untouched
+        c.put(PQ_LASTCMD, 2)
+        for kw in (dict(mode=0), dict(lv=0), dict(guard=0), dict(lv_guard=0), dict(mode=2), dict(lv=5),
+                   dict(mode=2, lv=0), dict(mode=3, lv=0)):   # recording / other with the STILL key: not STILL
+            self.fmt(c, **kw)                                          # CINE / STILL disagree, guards off, recording
+            self.assertEqual(self.site_a(c, 0), 0, kw)
+            self.assertEqual(self.gn(c)['eff'], 0, kw)
+            self.assertEqual(self.site_b(c, 0x500, bank=1), 0x500, kw)
+        self.fmt(c)
+        self.assertEqual(self.site_a(c, 0), 7)
+        self.assertEqual(self.site_b(c, 0x500, bank=1), 0x500)        # CINE: bank 1 untouched
+
+    # ---------------------------------------------------------------- off: every other case is stock
+    def test_every_cine_format_takes_the_rule(self):
+        """0.1.19test (Bei 11-24 "切 cdng 切 mov 都不該變化"): MOV and CinemaDNG 8 / 10 / 12-bit alike take digital 1x;
+        0.2.1test: only CinemaDNG 12-bit's standby takes state 7 (fmt 0 && bits 0), every other format keeps 0"""
+        c = self.cam()
+        self.cursor_to_m(c)
+        for kw in (dict(fmt=1), dict(bits=3), dict(bits=4), dict(bits=1), dict(fmt=1, bits=3), dict()):
+            self.fmt(c, **kw)
+            self.assertEqual(self.site_a(c, 0), 7 if not kw else 0, kw)
+            self.assertEqual(self.gn(c)['eff'], 1, kw)
+            self.assertEqual(self.site_b(c, 0x2000), 0x400, kw)
+
+    def test_playback_keeps_the_clips_gain_and_live_view_takes_it_again(self):
+        c = self.cam()
+        self.cursor_to_m(c)
+        self.assertEqual(self.site_a(c, 0), 7)                         # CinemaDNG 12-bit standby (0.2.1test)
+        c.put(PQ_LASTCMD, 0xC)                                         # CinemaDNG playback, no standby run yet
+        self.assertEqual(self.site_b(c, 0x2000), 0x2000)               # B itself: the clip's ISO gain
+        for last in (0xB, 0xC, 0xD):
+            c.put(PQ_LASTCMD, last)
+            self.assertEqual(self.site_a(c, 0), 0, hex(last))
+            self.assertEqual(self.gn(c)['eff'], 0, hex(last))          # 0.1.23test: A's own playback check
+            self.assertEqual(self.site_b(c, 0x2000), 0x2000, hex(last))
+        for last in (0xA, 0xE, 2):                                     # live / anything else: on again
+            c.put(PQ_LASTCMD, last)
+            self.assertEqual(self.site_a(c, 0), 7, hex(last))   # CinemaDNG 12-bit standby (0.2.1test)
+            self.assertEqual(self.gn(c)['eff'], 1, hex(last))
+            self.assertEqual(self.site_b(c, 0x2000), 0x400, hex(last))
+
+    def test_a_stock_mode_turns_it_off(self):
+        c = self.cam()
+        self.cursor_to_m(c)
+        self.assertEqual(self.site_a(c, 0), 7)   # CinemaDNG 12-bit standby (0.2.1test)
+        self.unpick(c)
+        self.assertEqual(c.roots(), STOCK)
+        self.assertEqual(self.gn(c)['p08'], [0, 0])
+        self.assertEqual(self.site_a(c, 0), 0)
+        self.assertEqual(self.site_b(c, 0x2000), 0x2000)
+
+    def test_the_cursors_preview_is_on_while_it_shows(self):
+        """menu open, nothing picked: the cursor on M (COL-Share's preview, lvb_preview) -- the shown set; on a stock
+        mode -- off"""
+        c = self.cam()
+        self.assertEqual(self.site_a(c, 0), 0)
+        c.run(c.w(0xC0D119FC), r0=0)
+        CN.ClistNativeTests.pick_row(self, c, 16)
+        self.assertNotEqual(c.roots(), STOCK)
+        self.assertIn(c.w(P08), self.gn(c)['p08'])
+        self.assertEqual(self.site_a(c, 0), 7)   # CinemaDNG 12-bit standby (0.2.1test)
+        self.assertEqual(self.gn(c)['eff'], 1)                         # 0.1.23test: the preview set (either slot) on
+        CN.ClistNativeTests.pick_row(self, c, 6)
+        self.assertEqual(c.roots(), STOCK)
+        self.assertEqual(self.site_a(c, 0), 0)
+        c.run(c.w(0xC0D11A00), r0=0)
+        self.assertEqual(self.site_a(c, 0), 0)
+
+    # ---------------------------------------------------------------- refused / not stock: only this is off
+    def test_a_refused_claim_leaves_both_sites_stock_and_the_lut_working(self):
+        src = Path(self.temp.name) / 'gainhold.c'
+        src.write_text('#include "sloader4.h"\nint sup_entry(void *b, const struct sl_svc *svc, const char *p) {\n'
+                       '    (void)b; (void)p; uint32_t w = 0xE59C6000u;\n'
+                       '    return svc->claim(svc, 0xC032F728u, 4u, &w, SL_EXCL) == SL_OK ? SL_KEEP : SL_RELEASE; }\n')
+        files = dict(self.jfiles); files['\\fpSup\\AAHOLD.BIN'] = P.B.c_sup(src, 'HOLD', name='Holder')
+        c = self.cam(files)
+        self.assertEqual(self.gain_result(c), 5)
+        self.assertEqual((c.w(GS_SITE), c.w(DG_SITE)), (GS_WORD, DG_WORD))
+        self.assertEqual(c.lvb()['ready'], 1)
+        self.cursor_to_m(c)
+        self.assertEqual(c.lvb()['installed'], 1)                      # the LUT itself as before
+        self.assertNotEqual(c.roots(), STOCK)
+        self.assertEqual((c.w(GS_SITE), c.w(DG_SITE)), (GS_WORD, DG_WORD))
+
+    def test_a_site_that_is_not_stock_is_not_touched(self):
+        c = self.cam(before=lambda cam: cam.put(GS_SITE, 0xE1A00000))
+        self.assertEqual(self.gain_result(c), 4)
+        self.assertEqual((c.w(GS_SITE), c.w(DG_SITE)), (0xE1A00000, DG_WORD))
+        self.cursor_to_m(c)
+        self.assertEqual(c.lvb()['installed'], 1)
+
+    def test_power_off_puts_both_sites_back(self):
+        c = self.cam()
+        self.cursor_to_m(c)
+        self.assertEqual(self.site_a(c, 0), 7)   # CinemaDNG 12-bit standby (0.2.1test)
+        for o in [o for o, _ in c.registered]:                         # COL-Share's routine and the loader's journal
+            c.call(c.w(c.w(o) + 12), r0=o, r1=4)
+        self.assertEqual((c.w(GS_SITE), c.w(DG_SITE)), (GS_WORD, DG_WORD))
+
+
+# ---------------------------------------------------------------- 0.1.6test: the curve-table axis and the ten tables
+KEY_CTX0 = 0xC2F19D44
+
+
+@unittest.skipIf(U.N.T4.Uc is None or not U.N.T3.IMAGE.exists() or not SEG1.exists(),
+                 'requires Unicorn, firmware and seg1; skipped is unverified')
+class TablesNativeTests(unittest.TestCase):
+    """lvb.c lvb_tables / lvb_borrow_set / lvb_dg_stub's choice: each set's ten tables T_k[i] = G(min(i D_k / axis,
+    2047)) equal jft.range_tables; B points the 33 slots at T_k for the firmware's digital gain while the gain rule is on,
+    T_0 otherwise, clears the ctx0 tone key; a refused big area -> G alone, never switched.  NOT shown here: that the
+    firmware reloads the slots after the key (RAW-View's camera run says it does), the ISO -> gain values on a camera."""
+
+    @classmethod
+    def setUpClass(cls):
+        GainNativeTests.setUpClass.__func__(cls)
+        u = cls.jft.unpack(cls.jfiles[cls.jpath])
+        cls.G = np.asarray(u['hw']['tone'])
+        cls.wide = dict(cls.jfiles)
+        cls.wide[cls.jpath] = cls.jft.pack(u['key'], u['hw'], u['stats'], u['chart'], axis=8)
+
+    @classmethod
+    def tearDownClass(cls): cls.temp.cleanup()
+
+    cam = GainNativeTests.cam
+    fmt = GainNativeTests.fmt
+    veneer = GainNativeTests.veneer
+    regs = GainNativeTests.regs
+    watch_writes = GainNativeTests.watch_writes
+    site_a = GainNativeTests.site_a
+    site_b = GainNativeTests.site_b
+    gn = GainNativeTests.gn
+    cursor_to_m = JftNativeTests.cursor_to_m
+    unpick = LvbNativeTests.unpick
+    setter = CN.ClistNativeTests.setter
+    KEEP = GainNativeTests.KEEP
+    HELPER, GAINW = GainNativeTests.HELPER, GainNativeTests.GAINW
+
+    def setUp(self):
+        Camera.lvb_fw = []
+
+    def sel(self, c, i=0):
+        _v, g = self.veneer(c, GS_SITE)
+        p = c.w(g + 24 + 4 * i)
+        self.assertNotEqual(p, 0)
+        w = struct.unpack('<13I', bytes(c.mu.mem_read(p, 52)))
+        return dict(at=p, cur=w[0], ntab=w[1], slots=w[2], tab=list(w[3:]))
+
+    def table(self, c, a):
+        return np.frombuffer(bytes(c.mu.mem_read(a, 3 * 2048 * 2)), '<u2').reshape(3, 2048)
+
+    def slot_tables(self, c, slots):
+        return [c.w(slots + 8 * j + 4) for j in range(33)]
+
+    def shown(self, c, sel, k):
+        t = sel['tab'][k]
+        self.assertEqual(self.slot_tables(c, sel['slots']), [t + 0x1000 * (j % 3) for j in range(33)])
+
+    def test_axis_1_the_ten_tables_are_range_tables_and_t0_is_g(self):
+        c = self.cam(); self.cursor_to_m(c)
+        s = self.sel(c)
+        self.assertEqual((s['ntab'], s['cur']), (10, 0))
+        want = self.jft.range_tables(self.G, 1)
+        for k in range(10):
+            self.assertTrue((self.table(c, s['tab'][k]) == want[k]).all(), k)
+        self.assertTrue((want[0] == self.G).all())
+        self.shown(c, s, 0)
+        self.assertEqual(len(set(s['tab'])), 10)
+
+    def test_axis_8_file_the_tables_scale_down_and_t9_is_g(self):
+        c = self.cam(self.wide); self.cursor_to_m(c)
+        self.assertEqual(c.lvb()['installed'], 1)
+        s = self.sel(c)
+        want = self.jft.range_tables(self.G, 8)
+        for k in range(10):
+            self.assertTrue((self.table(c, s['tab'][k]) == want[k]).all(), k)
+        self.assertTrue((want[9] == self.G).all())
+        self.assertFalse((want[0] == self.G).all())
+        self.shown(c, s, 0)                                            # T_0 until B says otherwise (no hook: D 1)
+
+    def test_an_older_axis_8_file_is_stale(self):
+        """0.1.7test: version 2 (axis 8 without the dark samples) is not read -- the set is fitted; 0.1.15test: nor version
+        3 (0.1.7..0.1.13test's sample set); version 4 is"""
+        self.assertEqual(struct.unpack_from('<I', self.wide[self.jpath], 4)[0], 4)
+        for v in (2, 3):
+            old = bytearray(self.wide[self.jpath]); struct.pack_into('<I', old, 4, v)
+            c = self.cam(dict(self.wide, **{self.jpath: bytes(old)})); self.cursor_to_m(c)
+            self.assertEqual((c.lvb()['installed'], c.lvb()['fits']), (1, 1), v)
+            self.assertEqual(JftNativeTests.lvb_extra(self, c)['jfts'], 0, v)
+        c = self.cam(self.wide); self.cursor_to_m(c)
+        self.assertEqual((c.lvb()['fits'], JftNativeTests.lvb_extra(self, c)['jfts']), (0, 1))
+
+    def test_b_picks_the_table_of_the_firmwares_gain_and_clears_the_key(self):
+        c = self.cam(self.wide); self.cursor_to_m(c)
+        self.assertEqual(self.site_a(c, 0), 7)   # CinemaDNG 12-bit standby (0.2.1test)
+        s = self.sel(c)
+        cases = [(0x2000, 9), (5120, 7), (1024, 0), (2048, 3), (0x40000, 9), (100, 0)]
+        for j, thr in enumerate(self.jft.DTHR_Q10):                      # every threshold, both sides
+            cases += [(thr - 1, j), (thr, j + 1)]
+        for q10, k in cases:
+            c.put(KEY_CTX0, 0x1234)
+            _v, g = self.veneer(c, GS_SITE)
+            nsw = c.w(g + 36)
+            self.assertEqual(self.site_b(c, q10), 0x400)
+            s2 = self.sel(c)
+            self.assertEqual(s2['cur'], k, q10)
+            self.shown(c, s, k)
+            moved = k != s['cur']
+            self.assertEqual(c.w(KEY_CTX0), 0xFFFFFFFF if moved else 0x1234, q10)
+            self.assertEqual(c.w(g + 32), q10)                          # draw: the firmware's own value
+            self.assertEqual(c.w(g + 36), nsw + int(moved))
+            s = s2
+
+    def test_still_picks_the_table_too(self):
+        """0.1.21test: STILL (eff 2) chooses T_k from the firmware's bank-0 gain like CINE, the LV at 1x"""
+        c = self.cam(self.wide); self.cursor_to_m(c)
+        self.fmt(c, mode=0, lv=0)
+        self.assertEqual(self.site_a(c, 0), 0)
+        s = self.sel(c)
+        for q10, k in ((2048, 3), (0x2000, 9), (1024, 0)):
+            self.assertEqual(self.site_b(c, q10), 0x400)
+            self.assertEqual(self.sel(c)['cur'], k, q10)
+            self.shown(c, s, k)
+        self.site_b(c, 2048)                                           # LV T_3; the capture's JPEG pass D 1.25: T_1,
+        for key in (KEY_CTX0, KEY_CTX0 + 4):                           # both tone keys cleared (ctx1 develops the JPG)
+            c.put(key, 0x1234)
+        self.assertEqual(self.site_b(c, 0x500, bank=1), 0x400)
+        self.assertEqual(self.sel(c)['cur'], 1)
+        self.shown(c, s, 1)
+        self.assertEqual((c.w(KEY_CTX0), c.w(KEY_CTX0 + 4)), (0xFFFFFFFF, 0xFFFFFFFF))
+        c.put(KEY_CTX0 + 4, 0x1234)
+        self.assertEqual(self.site_b(c, 0x400, bank=1, caller=GainNativeTests.DNGPASS), 0x400)   # the DNG pass: no switch
+        self.assertEqual(self.sel(c)['cur'], 1)
+        self.assertEqual(c.w(KEY_CTX0 + 4), 0x1234)
+
+    def test_the_rule_off_shows_t0_and_leaves_the_gain(self):
+        c = self.cam(self.wide); self.cursor_to_m(c)
+        self.site_a(c, 0); self.site_b(c, 0x2000)
+        self.assertEqual(self.sel(c)['cur'], 9)
+        self.fmt(c, guard=0)                                           # rule off (0.1.21test: STILL is on now): the firmware's RAW_CORR does the gain
+        self.assertEqual(self.site_a(c, 0), 0)
+        self.assertEqual(self.site_b(c, 0x2000), 0x2000)
+        s = self.sel(c); self.assertEqual(s['cur'], 0); self.shown(c, s, 0)
+
+    def test_playback_switches_nothing(self):
+        c = self.cam(self.wide); self.cursor_to_m(c)
+        self.site_a(c, 0); self.site_b(c, 0x2000)
+        c.put(PQ_LASTCMD, 0xC); c.put(KEY_CTX0, 0x1234)
+        self.assertEqual(self.site_b(c, 1024), 1024)
+        self.assertEqual((self.sel(c)['cur'], c.w(KEY_CTX0)), (9, 0x1234))
+        _v, g = self.veneer(c, GS_SITE)
+        self.assertEqual(c.w(g + 32), 1024)
+
+    def test_bank_1_switches_nothing_and_is_not_recorded(self):
+        c = self.cam(self.wide); self.cursor_to_m(c)
+        self.site_a(c, 0); self.site_b(c, 0x2000)
+        _v, g = self.veneer(c, GS_SITE)
+        self.assertEqual(self.site_b(c, 1024, bank=1), 1024)
+        self.assertEqual((self.sel(c)['cur'], c.w(g + 32)), (9, 0x2000))
+
+    def test_a_stock_row_no_set_nothing_switched(self):
+        c = self.cam(self.wide); self.cursor_to_m(c)
+        self.unpick(c)
+        _v, g = self.veneer(c, GS_SITE)
+        self.assertEqual((c.w(g + 24), c.w(g + 28)), (0, 0))
+        c.put(KEY_CTX0, 0x1234)
+        self.assertEqual(self.site_b(c, 0x2000), 0x2000)
+        self.assertEqual(c.w(KEY_CTX0), 0x1234)
+
+    def test_the_preview_set_is_switched_too(self):
+        c = self.cam(self.wide)
+        c.run(c.w(0xC0D119FC), r0=0)
+        CN.ClistNativeTests.pick_row(self, c, 16)                    # the cursor's preview: sel[1]
+        self.assertEqual(self.site_a(c, 0), 7)   # CinemaDNG 12-bit standby (0.2.1test)
+        self.site_b(c, 5120)
+        s = self.sel(c, 1)
+        self.assertEqual(s['cur'], 7); self.shown(c, s, 7)
+        c.run(c.w(0xC0D11A00), r0=0)
+
+    def test_a_refused_big_area_borrows_g_alone_and_never_switches(self):
+        extra = 9 * 3 * 2048 * 2
+        c = self.cam(self.wide)
+        c.borrow_fail = lambda n: n > extra                            # only the set with the nine is too big
+        self.cursor_to_m(c)
+        self.assertEqual(c.lvb()['installed'], 1)                      # the LUT shows
+        s = self.sel(c)
+        self.assertEqual(s['ntab'], 1)
+        self.assertEqual(set(s['tab']), {s['tab'][0]})
+        self.assertTrue((self.table(c, s['tab'][0]) == self.G).all())  # axis 8: G = D 8's table
+        self.site_a(c, 0)
+        c.put(KEY_CTX0, 0x1234)
+        self.assertEqual(self.site_b(c, 0x2000), 0x400)
+        self.assertEqual((self.sel(c)['cur'], c.w(KEY_CTX0)), (0, 0x1234))
+        self.shown(c, s, 0)
+        self.assertTrue(any(k == 'fail' for k, _q, _n in c.borrow_log))
+
+
+@unittest.skipIf(U.N.T4.Uc is None or not U.N.T3.IMAGE.exists() or not SEG1.exists(),
+                 'requires Unicorn, firmware and seg1; skipped is unverified')
+class WideFitNativeTests(unittest.TestCase):
+    """0.1.6test lvb_axis + lvb_render on the fit path (no current .JFT): a cube whose LUT_3D_INPUT_RANGE reaches past the
+    Gamma's value at CMAX (0 .. 2 at Gamma 2.4 > 1.027) is fitted on the axis z = linear / 8 -- its G is lv_fit's
+    oracle on target(8 z); a 0..1 cube keeps today's axis.  NOT shown: a 1D shaper's range (the same branch on n1)."""
+
+    @classmethod
+    def setUpClass(cls):
+        LvbNativeTests.setUpClass.__func__(cls)
+        w = cls.root / 'lvb' / 'W.cube'
+        look = lambda r, g, b: (r ** 1.25, 0.1 + 0.85 * g, b ** 0.8)
+        w.write_bytes(b'# FPSUP_INPUT_COLOR_SPACE rec709\n# FPSUP_INPUT_GAMMA gamma24\nLUT_3D_INPUT_RANGE 0 2\n' +
+                      make_cube(9, fn=lambda r, g, b: look(r / 2, g / 2, b / 2)))
+        cls.ldoc = cls.ddoc = L.configure(L.import_cubes(cls.ldoc, [w]), 'W.cube', enabled=True)
+        cls.lfiles = LN.with_library(cls.files, cls.ldoc)
+        cls.cubes = dict(cls.cubes, **{'W.cube': w})
+
+    @classmethod
+    def tearDownClass(cls): cls.temp.cleanup()
+
+    cam = LvbNativeTests.cam
+    pick = LvbNativeTests.pick
+    unpick = LvbNativeTests.unpick
+    setter = CN.ClistNativeTests.setter
+    sel = TablesNativeTests.sel
+    table = TablesNativeTests.table
+    veneer = GainNativeTests.veneer
+
+    def target(self, name, axis):
+        from cube import Cube
+        t = F.make_target(Cube.read(self.cubes[name]), 'rec709', 'gamma24', matrix=1)
+        return lambda x, s: t(axis * np.asarray(x, float), s)
+
+    def test_a_wide_range_cube_is_fitted_on_the_axis_of_8(self):
+        c = self.cam()
+        self.pick(c, 'W.cube')
+        self.assertEqual(c.lvb()['installed'], 1)
+        s = self.sel(c)
+        self.assertEqual(s['ntab'], 10)
+        G = self.table(c, s['tab'][9])                                 # axis 8: G is T_9
+        want = oracle(self.target('W.cube', 8), 100)
+        for ch in range(3):
+            d = G[ch].astype(int) - want['tone'][ch].astype(int)
+            self.assertLessEqual(np.abs(d).max(), 2, ch)
+        import jft
+        self.assertTrue((self.table(c, s['tab'][0]) == jft.range_tables(G, 8)[0]).all())
+        self.assertGreater(np.abs(G[1].astype(int) - oracle(self.target('W.cube', 1), 100)['tone'][1].astype(int)).max(), 50)
+
+    def test_a_0_to_1_cube_keeps_todays_axis(self):
+        c = self.cam()
+        self.pick(c, 'M.cube')
+        s = self.sel(c)
+        G = self.table(c, s['tab'][0])
+        want = oracle(self.target('M.cube', 1), 100)
+        self.assertLessEqual(np.abs(G.astype(int) - want['tone'].astype(int)).max(), 2)
+

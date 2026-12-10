@@ -50,6 +50,24 @@ JFIT_VERSION = 8                     # bump when the conversion's fit changes: o
                                      # it was Standard's for every setting; a file made for OFF or Custom is stale)
 HEADER = 64
 NTONE = 2048
+# 0.1.6test (2026-11-30): the curve table's axis.  1 = today (z = linear, top CMAX 1.067); WIDE = z is linear / 8 (top
+# linear 8.53), chosen when the cube's own input range reaches past the gamma's value at CMAX (axis_of).  A WIDE file is
+# header version VERSION_WIDE with WIDE at +60; an axis-1 file is the same bytes as before (version 1, +60 = 0).
+AXIS_WIDE = 8
+VERSION_WIDE = 4                 # 0.1.15test: the axis-8 conversion's own sample set (training_set / dense_set axis 8: the
+                                 # mid tones, validation/20261207-axis8-fit); version 3 (0.1.7..0.1.13test: the axis-1 set +
+                                 # the dark samples) and 2 (0.1.6test's, without them) are stale on the camera -- read here
+VERSION_WIDE_OLD = (2, 3)        # for studies only
+G8_W = 3.0                       # 0.1.15test: the weight factor of the grey axis / 8 (native/conv.c CONV_G8_W)
+DARK_WB = 300.0                  # 0.1.7test: the black point's weight (validation/20261130-black: 10 / 100 / 300)
+WHITE = 1918
+CMAX = (NTONE - 1) / WHITE
+# The ten tables every set holds on the camera (native/lvb.c LVB_NTAB; Bei 2026-11-30: which tables exist, not an
+# ISO -> D table): D = 1, 1.25, 1.6, 2, 2.5, 3.2, 4, 5, 6.4, 8 in Q16; table k is the one for D_k.
+DGRID_Q16 = (65536, 81920, 104858, 131072, 163840, 209715, 262144, 327680, 419430, 524288)
+# lvb_dg_stub's choice: k = how many of these (the log midpoints round(1024 sqrt(D_k D_k+1)), Q10) are <= the
+# firmware's own digital gain (RAW_CORR's clamped Q10, before the hook makes it 1x).
+DTHR_Q10 = (1145, 1448, 1832, 2290, 2896, 3664, 4579, 5793, 7327)
 ORG_H = [0, 2731, 5461, 8192, 10923, 13653, 16384, 19115, 21845, 24576, 27307, 30037,
          32768, 35499, 38229, 40960, 43691, 46421, 49152, 51883, 54613, 57344, 60075, 62805]
 # CEQ hue order (native/jfit.c JF_HUE_*): every forward step between neighbouring destinations >= HUE_GAP deg
@@ -357,11 +375,13 @@ def payload(hw):
     return pay
 
 
-def pack(key, hw, stats, chart=None):
+def pack(key, hw, stats, chart=None, axis=1):
     pay = payload(hw)
     sha, color, gamma, amount, matrix = key
-    head = struct.pack('<4I8s5I3I2I', MAGIC, VERSION, HEADER, HEADER + PAYLOAD, sha[:8], color, gamma, amount, matrix,
-                       JFIT_VERSION, *(int(round(100 * v)) for v in stats), fnv(pay), 0)
+    if axis not in (1, AXIS_WIDE):
+        raise ValueError('axis is 1 or AXIS_WIDE')
+    head = struct.pack('<4I8s5I3I2I', MAGIC, VERSION if axis == 1 else VERSION_WIDE, HEADER, HEADER + PAYLOAD, sha[:8], color,
+                       gamma, amount, matrix, JFIT_VERSION, *(int(round(100 * v)) for v in stats), fnv(pay), 0 if axis == 1 else axis)
     assert len(head) == HEADER
     core = head + pay
     return core + chart_block(core, chart) if chart is not None else core
@@ -371,12 +391,14 @@ def unpack(data):
     """-> dict(key, jfit_version, stats, chart, hw).  A file made before JFIT v5 (no m1: m1 = m2, tied) or v6 (no CKNEE:
     knee None) is read too."""
     m, v, hl, total = struct.unpack_from('<4I', data)
-    if m != MAGIC or v != VERSION or hl != HEADER or total not in (HEADER + PAYLOAD, HEADER + PAYLOAD_V5, HEADER + PAYLOAD_V4) or \
+    if m != MAGIC or v not in (VERSION, VERSION_WIDE, *VERSION_WIDE_OLD) or hl != HEADER or total not in (HEADER + PAYLOAD, HEADER + PAYLOAD_V5, HEADER + PAYLOAD_V4) or \
             len(data) not in (total, total + CHART_BYTES):
         raise ValueError('not a JFT1 file')
     chart = read_chart(data, total)
     data = data[:total]
-    sha, color, gamma, amount, matrix, jv, e0, e1, e2, h, _ = struct.unpack_from('<8s5I3I2I', data, 16)
+    sha, color, gamma, amount, matrix, jv, e0, e1, e2, h, wide = struct.unpack_from('<8s5I3I2I', data, 16)
+    if (v == VERSION) != (wide == 0) or wide not in (0, AXIS_WIDE):
+        raise ValueError('JFT axis word')
     pay = data[HEADER:]
     if fnv(pay) != h:
         raise ValueError('JFT payload checksum')
@@ -394,6 +416,7 @@ def unpack(data):
             raise ValueError('JFT CKNEE block')
         knee = [ka, sa, kc, sc, kb, sb, kd, sd] if on else None
     return dict(key=(sha, color, gamma, amount, matrix), jfit_version=jv, stats=(e0 / 100, e1 / 100, e2 / 100), chart=chart,
+                axis=wide or 1, version=v,
                 hw=dict(shift=shift, m2=m2, tone=tone, ycmat=ycmat, ceq=[ceq[:24], ceq[24:48], ceq[48:]], ygam=ygam, m1=m1,
                         knee=knee))
 
@@ -405,6 +428,85 @@ CONV_UNTIE_ITERS = 40           # jf_fit_untied's steps (v5: the untied refine f
 NDX_HSV = 297                   # native/jfit.c JF_NDX_HSV: the dense extras' last (weight 1)
 NHSV = 144                      # native/jfit.c JF_NHSV
 GREY_LEVELS, GREY_TINT = 24, 0.03
+
+
+def dark_samples():
+    """0.1.7test (Bei 2026-11-30, validation/20261130-black 'blk'): what an axis-8 conversion adds after the grey axis --
+    the black point (z = 0, weight DARK_WB), 168 greys at linear 0.001 .. 0.1 (grey_samples x 0.0125 = / 80: 24 levels x 7) and 192
+    low-saturation colours (24 hues x s 0.1 / 0.25 x linear 0.003 / 0.01 / 0.03 / 0.1), weight 1; camera RGB at the
+    axis-8 table position (linear / 8), Q20-rounded: build_sup carries these very values after the greys (conv.c CONV_DK)."""
+    import colorsys
+    cols = [np.array(colorsys.hsv_to_rgb(h / 24, s, 1.0)) * lin / AXIS_WIDE
+            for h in range(24) for s in (.1, .25) for lin in (.003, .01, .03, .1)]
+    x = np.r_[np.zeros((1, 3)), grey_samples() / 80, np.array(cols)]
+    return np.round(x * (1 << 20)) / (1 << 20)
+
+
+def dark_weights():
+    return np.r_[DARK_WB, np.ones(len(dark_samples()) - 1)]
+
+
+def div8_q20(x):
+    """0.1.15test (native/conv.c conv_div8): Q20-exact values / 8 as Q20, rounded half up: floor((v + 4) / 8)"""
+    v = np.round(np.asarray(x, float) * (1 << 20))
+    return np.floor((v + 4) / 8) / (1 << 20)
+
+
+def lvb_samples(axis=1):
+    """lvb's 11^3 grid (native/lvb.c lvb_fit): CMAX (k/10)^2 per channel (lut_batch_eval.lvb_samples); 0.1.15test, an
+    axis-8 conversion: CMAX (k/10)^3 (lvb_fit's cube) -- under axis 8 a sample z is linear 8 z, and (k/10)^2 left 3 of the
+    11 levels in linear 0.01 .. 1 (validation/20261207-axis8-fit)"""
+    _probes()
+    import lut_batch_eval as E
+    if axis == 1:
+        return E.lvb_samples()
+    import lv_fit as F
+    k = np.stack(np.meshgrid(*[np.arange(11)] * 3, indexing='ij'), -1).reshape(-1, 3)
+    return (2047 / F.WHITE_INDEX) * (k / 10.) ** 3
+
+
+def fit_lvb(target, strength, axis=1):
+    """lut_batch_eval.fit_lvb (the camera's lvb_fit, in float) on lvb_samples(axis): axis 1 is that function itself;
+    axis 8 the same steps on the (k/10)^3 grid (test_jfit: _fit_lvb_on(E.lvb_samples()) == E.fit_lvb)"""
+    _probes()
+    import lut_batch_eval as E
+    return E.fit_lvb(target, strength) if axis == 1 else _fit_lvb_on(target, strength, lvb_samples(axis))
+
+
+def _fit_lvb_on(target, strength, xs):
+    import lv_fit as F
+    t = np.arange(F.N_TONE) / F.WHITE_INDEX
+    curves = np.maximum.accumulate(target(np.repeat(t[:, None], 3, 1), strength), axis=0)
+    w = (1 - 2.5 * F.saturation(target(xs, 0)) / 8) ** 8
+    M = F.fit_rows(xs, target(xs, strength), t, curves, w)
+    for shift in range(3):
+        q = F.quantise_rows(M / 2 ** shift, F.Q9, F.Q9 >> shift)
+        if F.in_q9_range(F.table_order(q)) or shift == 2:
+            break
+    tone = np.stack([np.round(F.TONE_MAX * np.clip(curves[np.minimum(np.arange(F.N_TONE) << shift, F.N_TONE - 1), c], 0, 1))
+                     for c in range(3)]).astype(np.uint16)
+    return dict(M=M, q=q, shift=shift, tone=tone, in_range=F.in_q9_range(F.table_order(q)))
+
+
+def training_set(target, amount, axis=1):
+    """what the conversion fits before the dense extras (native/conv.c conv_inputs): lvb's grid, the grey axis (axis 8:
+    the dark samples after it), the 144 HSV -> (xs, want, w, n): n = the v1 stage's (all but the HSV).
+    0.1.15test, axis 8 (Bei 2026-12-07, validation/20261207-axis8-fit 'remapg3'): the grid (k/10)^3; the grey axis twice,
+    first div8_q20 (weight x G8_W), then as it is; every other HSV sample (0, 2, ..) / 8.  Axis 1: as before."""
+    _probes()
+    import lv_fit as F
+    lv, g, h = lvb_samples(axis), grey_samples(), hsv_samples()
+    if axis != 1:
+        g = np.r_[div8_q20(g), g]
+        h[::2] /= AXIS_WIDE
+    base = np.r_[lv, g]
+    w = np.sqrt((1 - 2.5 * F.saturation(target(base, 0)) / 8) ** 8)
+    if axis != 1:                                       # 0.1.7test: the black point + the dark greys / colours
+        w[len(lv):len(lv) + GREY_LEVELS * 7] *= G8_W
+        base = np.r_[base, dark_samples()]; w = np.r_[w, dark_weights()]
+    xs = np.r_[base, h]; want = F.lab709(target(xs, amount))
+    w = np.r_[w, np.ones(NHSV)]
+    return xs, want, w, len(base)
 
 
 def grey_samples():
@@ -451,12 +553,15 @@ def route(xs, want, w, bt, starts, n, iters=None):
     return [P, seed, other], [cost, cs, co]
 
 
-def dense_set(xs, want, w, target, amount):
+def dense_set(xs, want, w, target, amount, axis=1):
     """JFIT v5's training set: the conversion's own samples (xs, want, w: lvb's + greys + 144 HSV) + jf_dense_samples
-    (native/conv.c conv_inputs: their target the cube's render, the camera RGB and near-grey ones the stock-look weight)."""
+    (native/conv.c conv_inputs: their target the cube's render, the camera RGB and near-grey ones the stock-look weight).
+    0.1.15test, axis 8: every other extra (0, 2, ..) div8_q20."""
     _probes()
     import lv_fit as F
     xd, nw = dense_samples()
+    if axis != 1:
+        xd[::2] = div8_q20(xd[::2])
     wd = np.r_[np.sqrt((1 - 2.5 * F.saturation(target(xd[:nw], 0)) / 8) ** 8), np.ones(len(xd) - nw)]
     return np.r_[xs, xd], np.r_[want, F.lab709(target(xd, amount))], np.r_[w, wd]
 
@@ -493,7 +598,38 @@ def untie(P, hw, xs, want, w, bt, iters=None, knee=True):
     return P, hw, info
 
 
-def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=None, untied=True, cm2=None):
+def axis_of(cube, gamma):
+    """0.1.6test: the curve table's axis for a cube read with Gamma `gamma` (cinemadng.GAMMAS key): AXIS_WIDE when the
+    cube's input range (its 1D shaper's if it has one, else the 3D's; the high end, the largest channel, at the asset's
+    Q20) is above the curve's value at CMAX -- i.e. E^-1(range top) > CMAX --, else 1.  native/lvb.c lvb_axis does the
+    same on the asset (its Q20 curve at CMAX).  Blackmagic Design Film at 0..1 is WIDE (E^-1(1) = linear 5.77)."""
+    from cinemadng import GAMMAS
+    from color import transfer
+    hi = max((cube.range1d if cube.table1d is not None else cube.range3d)[1])
+    hi = np.rint(hi * 1048576) / 1048576
+    top = float(transfer(np.array([CMAX]), GAMMAS[gamma].curve)[0])
+    return AXIS_WIDE if hi > top else 1
+
+
+def range_tables(tone, axis):
+    """0.1.6test, native/lvb.c lvb_tables exactly: the ten tables T_k[i] = G(min(i D_k / axis, 2047)) (positions in
+    entries of G, the file's 3 x 2048 table; linear between entries, rounded) -> (10, 3, 2048) u16.  T at D = axis is G."""
+    g = np.asarray(tone, np.int64)
+    if g.shape != (3, NTONE):
+        raise ValueError('tone is 3 x 2048')
+    i = np.arange(NTONE, dtype=np.int64)
+    out = np.zeros((len(DGRID_Q16), 3, NTONE), np.uint16)
+    for k, d in enumerate(DGRID_Q16):
+        pos = (i * d) >> (3 if axis == AXIS_WIDE else 0)
+        idx, f = pos >> 16, pos & 0xFFFF
+        top = idx >= NTONE - 1
+        j = np.minimum(idx, NTONE - 2)
+        v = g[:, j] + (((g[:, j + 1] - g[:, j]) * f + 0x8000) >> 16)
+        out[k] = np.where(top, g[:, NTONE - 1:NTONE], v)
+    return out
+
+
+def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=None, untied=True, cm2=None, axis=None):
     """-> (JFT bytes, stats (mean, p95, max dE76 on the ColorChecker at -1/0/+1 EV)).  JFIT v3 (Bei 2026-11-07):
     native/conv.c's route (route()) -- jf_fit from the identity and from lvb's matrix on lvb's samples + the grey
     axis, the cheaper refined by jf_fit_direct on those + the 144 HSV samples (weight 1); refined, seed, other: the
@@ -513,27 +649,30 @@ def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=
         raise ValueError('a custom color matrix needs the author\'s D65 matrix (cm2)')
     space = list(COLOR_SPACES)[color]
     gname = (BLACKMAGIC_GAMMAS if space == 'blackmagic-design' else COMMON_GAMMAS)[gamma]
-    target = F.make_target(Cube.read(cube_path), space=space, gamma=gname, matrix=matrix, cm2=cm2)
-    fit = E.fit_lvb(target, amount)
-    base = np.r_[E.lvb_samples(), grey_samples()]
-    xs = np.r_[base, hsv_samples()]; want = F.lab709(target(xs, amount))
-    w = np.r_[np.sqrt((1 - 2.5 * F.saturation(target(base, 0)) / 8) ** 8), np.ones(NHSV)]
+    cube = Cube.read(cube_path)
+    if axis is None:
+        axis = axis_of(cube, gname)
+    target0 = F.make_target(cube, space=space, gamma=gname, matrix=matrix, cm2=cm2)
+    # 0.1.6test: every sample is a curve-table position z; the cube sees linear = axis * z (native/lvb.c lvb_render)
+    target = target0 if axis == 1 else (lambda x, s: target0(axis * np.asarray(x, float), s))
+    fit = fit_lvb(target, amount, axis)                 # 0.1.15test: axis 8 on the (k/10)^3 grid
+    xs, want, w, n = training_set(target, amount, axis)
     bt = fit['tone'].astype(float) / F.TONE_MAX
     if fit['shift']:
         bt = np.stack([np.interp(np.arange(NTONE) / 2 ** fit['shift'], np.arange(NTONE), bt[k]) for k in range(3)])
     M_lvb = np.asarray(fit['q'], float) / F.Q9 * 2 ** fit['shift']
     starts = [np.r_[M0.ravel(), M0.ravel(), np.zeros(27), E.POST_ID]   # the identity (YCMAT takes the chroma), lvb's
               for M0 in (np.eye(3), M_lvb)]
-    candidates, _costs = route(xs, want, w, bt, starts, len(base), iters)
+    candidates, _costs = route(xs, want, w, bt, starts, n, iters)
     P, hw = choose(candidates, bt)
     if untied:
-        P, hw, _info = untie(P, hw, *dense_set(xs, want, w, lambda x, s: target(x, s), amount), bt, iters)
+        P, hw, _info = untie(P, hw, *dense_set(xs, want, w, lambda x, s: target(x, s), amount, axis), bt, iters)
     chk = E.sample_sets()['色卡']
     fit_rgb = chain(chk, P, (bt * F.TONE_MAX))
     dE = E.score_set(target(chk, amount), fit_rgb)
     stats = (float(dE.mean()), float(np.percentile(dE, 95)), float(dE.max()))
     chart = chart_values(target(chk[24:48], amount), fit_rgb[24:48], stats[0])   # the 0 EV set, as conv.c's chart
-    return pack((sha, color, gamma, amount, matrix), hw, stats, chart), stats
+    return pack((sha, color, gamma, amount, matrix), hw, stats, chart, axis), stats
 
 
 def chain(xs, P, bt, split=True):

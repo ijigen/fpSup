@@ -96,7 +96,8 @@ class ImportNativeTests(unittest.TestCase):
         got = [q for k, q, n in c.borrow_log[before:] if k == 'get' and n >= P.CAPACITY]
         self.assertIn(len(got), (1, 2))                             # the pick's load (+ the row's fit: 11-10, a set is made at its pick)
         out = N.borrows(c)[2]
-        self.assertTrue(all(25984 <= m < 32768 for m in out.values()), out)   # nothing kept but the shown row's ISP set
+        import test_lvb_native as V
+        self.assertTrue(all(V.is_set_size(m) for m in out.values()), out)   # nothing kept but the shown row's ISP set
         snap = next(b for q, m, b in reversed(c.borrow_freed) if q == got[0])
         a = ((got[0] + 63) & ~63) - got[0]                          # borrow.c: the first whole line
         total = struct.unpack_from('<I', snap, a + 12)[0]

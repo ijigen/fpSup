@@ -134,6 +134,17 @@ def checker_q20_compute():
     return np.round(chk*(1<<20)).astype('<i4').tobytes()+np.round(grey*(1<<20)).astype('<i4').tobytes()
 
 
+def dark_q20():
+    """0.1.7test: jft.dark_samples (the axis-8 conversion's black point, dark greys and colours), Q20 int32 x 3 --
+    data in the file, after checker_q20 (conv.c reads them at chk_off + (72 + 168) x 12)."""
+    import numpy as np
+    import jft
+    x=jft.dark_samples()
+    import re
+    assert len(x)==int(re.search(r'#define CONV_DK\s+(\d+)u',(HERE/'native/conv.c').read_text()).group(1)),'conv.c CONV_DK'
+    return np.round(x*(1<<20)).astype('<i4').tobytes()
+
+
 def strings():
     # \fpSup\LUT\ is the user's cubes alone (2026-11-06): the sup's own files are in \fpSup\LUTDATA\
     return ['\\fpSup\\LUTDATA\\ACTIVE.LUT', 'LUT file / status','LUT color space','LUT gamma value',
@@ -204,6 +215,7 @@ def build_sup(source=SOURCE,collection=None,name=SUP_NAME,version=SUP_VERSION):
     catalogue_off=clist_off=import_off=0
     body.extend(bytes(-len(body)%4));chk_off=B.SL4_HEADER_LEN+len(body)   # conv.c: the ColorChecker, camera RGB Q20
     body.extend(checker_q20())
+    body.extend(dark_q20())                                               # conv.c CONV_DK (0.1.7test): after the greys
     if collection is not None:
         import library
         import import_ui
