@@ -323,7 +323,8 @@ static void conv_ygam(const i32 *p, u32 *w) {
 static int conv_pack(struct lut4_state *s, struct conv_work *C, const float *P) {
     u8 *pay = C->jft + 64u;
     jf_build_tone(&C->J, P);                                          /* C->tone: the curves with the knots */
-    i32 q[3][3], q1[3][3]; int16_t t[9], t1[9]; u32 shift = 0;   /* M2 (set 2) and M1 (set 1, JFIT v5): one shift */
+    /* M2 (set 2) and M1 (set 1, JFIT v5): one shift; 0.2.2test: from 1 on axis 8 (jft.min_shift: the tone index reaches M x 2.13) */
+    i32 q[3][3], q1[3][3]; int16_t t[9], t1[9]; u32 shift = s->conv.axis == LVB_AXIS_WIDE ? 1u : 0u;
     for (;; shift++) {
         float k = (float)(512u >> shift);
         for (u32 r = 0; r < 3u; r++) for (u32 c = 0; c < 3u; c++) {
@@ -388,13 +389,13 @@ static int conv_pack(struct lut4_state *s, struct conv_work *C, const float *P) 
     }
     /* the header (jft.pack) */
     u8 *h = C->jft;
-    u32 wide = s->conv.axis == LVB_AXIS_WIDE;            /* version 4 + the axis at +60 (jft.pack; 0.1.15test: 3 was 0.1.7..0.1.13test's, 2 0.1.6test's) */
-    conv_w32(h, JFT_MAGIC); conv_w32(h + 4, wide ? 4u : 1u); conv_w32(h + 8, 64u); conv_w32(h + 12, JFT_BYTES);
+    u32 wide = s->conv.axis == LVB_AXIS_WIDE;            /* 0.2.2test: version 5 + the axis (1 / 8) at +60, every file (jft.pack; lvb_jft_ver) */
+    conv_w32(h, JFT_MAGIC); conv_w32(h + 4, JFT_VER); conv_w32(h + 8, 64u); conv_w32(h + 12, JFT_BYTES);
     for (u32 k = 0; k < 8u; k++) h[16 + k] = s->conv.sha[k];
     conv_w32(h + 24, s->conv.color); conv_w32(h + 28, s->conv.gamma); conv_w32(h + 32, s->conv.amount);
     conv_w32(h + 36, s->conv.matrix); conv_w32(h + 40, JFT_JFIT);
     for (u32 k = 0; k < 3u; k++) conv_w32(h + 44 + 4 * k, s->conv.stats[k]);
-    conv_w32(h + 56, lvb_fnv(pay, JFT_BYTES - 64u)); conv_w32(h + 60, wide ? LVB_AXIS_WIDE : 0u);
+    conv_w32(h + 56, lvb_fnv(pay, JFT_BYTES - 64u)); conv_w32(h + 60, wide ? LVB_AXIS_WIDE : 1u);
     return CVE_NONE;
 }
 /* the chart block's head, the targets and its fnv, after the last conv_chart (its fits and match) and conv_pack */
@@ -525,8 +526,9 @@ static void conv_task(int stacd, void *exinf) {
     (void)stacd;
     struct lut4_state *s = exinf;
     for (;;) {
-        FW(TK_SLP_TSK, int (*)(int))(-1);
+        FW(TK_SLP_TSK, int (*)(int))(LVB_WIN_MS);            /* 0.2.2test: woken (a conversion), or every LVB_WIN_MS */
         if (s->conv.state == CV_RUN) { s->conv.runs++; conv_compute(s); }
+        lvb_win_tick(s);                                      /* lvb.c: the window's exact tables (the writer) */
     }
 }
 
@@ -562,7 +564,7 @@ static int conv_inputs(struct lut4_state *s, struct conv_work *C, struct lvb_fit
     u32 wide = s->conv.axis == LVB_AXIS_WIDE;
     u32 ng = wide ? CONV_GREY + CONV_G8 : CONV_GREY, nb = LVB_S + ng;   /* 0.1.15test: the grey axis / 8 too */
     u32 dk = wide ? CONV_DK : 0u, n = C->n = nb + dk;                 /* 0.1.7test */
-    rc = lvb_fit(s, F, &C->scratch, wide);                            /* 0.1.15test: axis 8, the grid (k/10)^3 */
+    rc = lvb_fit(s, F, &C->scratch, wide, 0u);                        /* 0.1.15test: axis 8, the grid (k/10)^3 (the seed: shift as before) */
     if (rc == OK) {
         const i32 *src = (const i32 *)((const u8 *)s->block + s->cfg->chk_off);
         for (u32 j = 0; j < CONV_CHK * 3u; j++) { C->chki[j / 3u][j % 3u] = src[j]; C->chk[j] = (float)src[j] / (float)Q; }

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""0.1.5test（0.1.18test 改讀相機執行期狀態）增益規則(native/lvb.c lvb_gs_stub / lvb_dg_stub / lvb_gain_install)與 0.1.6test 曲線表軸、
+"""0.2.2test 加:版本 5 / 軸字(bug A)、Off/On 重讀(bug B)、精確表(hook 角色 / 最近 / 校正;寫表工作)。
+0.1.5test（0.1.18test 改讀相機執行期狀態）增益規則(native/lvb.c lvb_gs_stub / lvb_dg_stub / lvb_gain_install)與 0.1.6test 曲線表軸、
 十張表(lvb_tables / lvb_borrow_set / lvb_axis / lvb_render / lvb_jft_ver、conv.c 檔頭)的突變檢查:
 每個突變改一個檔一處,跑指定測試,必須有測試失敗。原檔不動。
 
@@ -17,6 +18,9 @@ GAIN = ['test_lvb_native.GainNativeTests']
 TABS = ['test_lvb_native.TablesNativeTests']
 WIDE = ['test_lvb_native.WideFitNativeTests']
 CONV = ['test_conv_native.WideConvNativeTests']
+WIN = ['test_lvb_native.WindowNativeTests']
+STALE = ['test_lvb_native.TablesNativeTests.test_an_older_file_is_stale_whatever_its_axis']
+OFFON = ['test_conv_native.ConvNativeTests.test_a_file_deleted_since_is_converted_again_at_off_on']
 
 # name: (old, new[, tests[, file]]) -- default GainNativeTests, native/lvb.c
 MUTANTS = {
@@ -68,10 +72,9 @@ MUTANTS = {
     # ---- 0.1.6test
     'tab-no-interp':       ('else v = (i32)g[idx] + (i32)((((i64)g[idx + 1] - g[idx]) * f + 0x8000) >> 16);', 'else v = (i32)g[idx] + (i32)(0 * f);', TABS),
     'tab-truncated':       ('* f + 0x8000) >> 16);', '* f) >> 16);', TABS),
-    'tab-axis-ignored':    ('u64 pos = ((u64)i * d) >> (wide ? 3 : 0);', 'u64 pos = (u64)i * d;', TABS),
+    'tab-axis-ignored':    ('u64 pos = ((u64)(i < cap ? i : cap) * mq) >> (wide ? 3 : 0);', 'u64 pos = ((u64)(i < cap ? i : cap) * mq) >> (wide & 0u);', TABS),
     'tab-top-open':        ('if (idx >= LVB_N - 1u) v = g[LVB_N - 1u];', 'if (idx >= LVB_N) v = g[LVB_N - 1u];', TABS),
-    'grid-wrong':          ('case 5: return 209715u;', 'case 5: return 210000u;', TABS),
-    'thr-wrong':           ('h[4] = 2896u;', 'h[4] = 2897u;', TABS),
+    'grid-wrong':          ('case 5: return 3277u;', 'case 5: return 3278u;', TABS),
     'tab-g-not-t9':        ('u32 wide = S->axis == LVB_AXIS_WIDE, kg = wide ? LVB_NTAB - 1u : 0u;', 'u32 wide = S->axis == LVB_AXIS_WIDE, kg = 0u;', TABS),
     'slots-start-at-g':    ('slots[2u * j + 1u] = S->gs.tab[0] + (j % 3u) * (LVB_N * 2u); }', 'slots[2u * j + 1u] = (u32)(uintptr_t)S->tone[j % 3u]; }', TABS),
     'b-no-key-clear':      ('"   str     r2, [ip]\\n"                 /* the ctx0 tone key', '"   nop\\n"                 /* the ctx0 tone key', TABS),
@@ -84,20 +87,52 @@ MUTANTS = {
                              '"   nop\\n"', TABS),
     'borrow-no-fallback':  ('    N = (struct lvb_set *)(void *)lut_borrow(s, a, sizeof(struct lvb_set));\n    if (N) { N->gs.ntab = 1u;',
                             '    N = 0;\n    if (N) { N->gs.ntab = 1u;', TABS),
-    'jft-v4-refused':      ('v == 4u && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;', '0u;', TABS),   # 0.1.15test: v4
+    'jft-v5-refused':      ('    return v == JFT_VER && (a == 1u || a == LVB_AXIS_WIDE) ? a : 0u;', '    return (v & a) & 0u;', TABS),
     'render-axis-ignored': ('i32 ax = s->lvb.axis == LVB_AXIS_WIDE ? (i32)LVB_AXIS_WIDE : 1;', 'i32 ax = 1;', WIDE),
     'axis-threshold':      ('return hi > curve(s, (i32)lvb_divq((i64)(LVB_N - 1u) << 20, LVB_WHITE, 0), a->gamma) ? LVB_AXIS_WIDE : 1u;',
                             'return hi > curve(s, (i32)lvb_divq((i64)(LVB_N - 1u) << 20, LVB_WHITE, 0), a->gamma) + (1 << 21) ? LVB_AXIS_WIDE : 1u;', WIDE),
     'fit-axis-not-set':    ('                    s->lvb.axis = lvb_axis(s);\n                    rc = lvb_fit(', '                    rc = lvb_fit(', WIDE),
-    'conv-header-v1':      ('conv_w32(h + 4, wide ? 4u : 1u);', 'conv_w32(h + 4, 1u);', CONV, 'conv.c'),
+    'conv-header-v1':      ('conv_w32(h + 4, JFT_VER);', 'conv_w32(h + 4, 1u);', CONV, 'conv.c'),
     # ---- 0.1.7test
     'dark-off':            ('u32 dk = wide ? CONV_DK : 0u,', 'u32 dk = 0u,', CONV, 'conv.c'),
     'dark-weight-1':       ('C->w[nb + j] = j ? 1.0f : CONV_DK_WB;', 'C->w[nb + j] = 1.0f;', CONV, 'conv.c'),
     'dark-no-render':      ('        if (rc == OK && dk) rc = lvb_render(s, C->dk, dk);\n', '', CONV, 'conv.c'),
     'dark-hsv-at-n0':      ('            jf_hsv_samples(C->xs + 3u * n);', '            jf_hsv_samples(C->xs + 3u * CONV_N);', CONV, 'conv.c'),
     'dark-v1-n':           ('        J->n = C->n; J->iters', '        J->n = CONV_N; J->iters', CONV, 'conv.c'),
-    'jft-v4-written-as-2': ('conv_w32(h + 4, wide ? 4u : 1u);', 'conv_w32(h + 4, wide ? 2u : 1u);', CONV, 'conv.c'),   # 0.1.15test: v4
-    'jft-v2-still-read':   ('v == 4u && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;', '(v == 4u || v == 2u) && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;', TABS),
+    # ---- 0.2.2test: version 5 with the axis (bug A), the exact tables (stub roles / nearest / calibration; the writer)
+    'jft-axis-word-0':     ('conv_w32(h + 60, wide ? LVB_AXIS_WIDE : 1u);', 'conv_w32(h + 60, wide ? LVB_AXIS_WIDE : 0u);', CONV, 'conv.c'),
+    'jft-v1-still-read':   ('    return v == JFT_VER && (a == 1u || a == LVB_AXIS_WIDE) ? a : 0u;',
+                            '    return v == 1u && !a ? 1u : v == JFT_VER && (a == 1u || a == LVB_AXIS_WIDE) ? a : 0u;', STALE),
+    'jft-v4-still-read':   ('    return v == JFT_VER && (a == 1u || a == LVB_AXIS_WIDE) ? a : 0u;',
+                            '    return v == 4u && a == LVB_AXIS_WIDE ? a : v == JFT_VER && (a == 1u || a == LVB_AXIS_WIDE) ? a : 0u;', STALE),
+    'jft-any-axis':        ('    return v == JFT_VER && (a == 1u || a == LVB_AXIS_WIDE) ? a : 0u;', '    return v == JFT_VER ? (a == LVB_AXIS_WIDE ? a : 1u) : 0u;', STALE),
+    'jft-wide-shift0-ok':  ('(S->axis == LVB_AXIS_WIDE && !shift)', '(S->axis == LVB_AXIS_WIDE && 0)', STALE),
+    'conv-wide-shift-0':   ('u32 shift = s->conv.axis == LVB_AXIS_WIDE ? 1u : 0u;', 'u32 shift = 0u;', CONV, 'conv.c'),
+    'offon-no-forget':     ('if(on && !conv_running(s) && !library_busy())conv_forget(s,(u32)f);', '', OFFON, 'color_ui.c'),
+    'b-role-always-lv':    ('"   movne   ip, #0x10000\\n"', '"   mov     ip, #0x10000\\n"', WIN),
+    'b-rec-not-out':       ('"   cmp     r3, #2\\n"', '"   cmp     r3, #3\\n"', WIN),
+    'b-sb-not-kept':       ('"   strne   r6, [r0, #40]\\n"', '"   nop\\n"', WIN),
+    'b-no-cal':            ('"   str     r6, [r3, #40]\\n"', '"   nop\\n"', WIN),
+    'b-cal-one-pair':      ('"   add     r3, r0, r3, lsl #3\\n"', '"   add     r3, r0, #8\\n"', WIN),
+    'b-exact-any-role':    ('"   beq     10f\\n"', '"   nop\\n"', WIN),
+    'b-exact-no-role':     ('"   tst     r3, ip\\n"', '"   cmp     r3, r3\\n"', WIN),
+    'b-exact-never':       ('"   lsls    r3, r3, #16\\n"', '"   orrs    r3, r3, #1\\n"', TABS),
+    'b-nearest-last':      ('"   strlo   r2, [r0, #72]\\n"', '"   strls   r2, [r0, #72]\\n"', TABS),
+    'b-no-abs':            ('"   rsbmi   r3, r3, #0\\n"', '"   nop\\n"', TABS),
+    'b-miss-not-recorded': ('"   str     r3, [r0, #60]\\n"', '"   nop\\n"', TABS),
+    'b-no-stamp':          ('"   str     ip, [r3, #92]\\n"', '"   nop\\n"', TABS),
+    'b-d-unclamped':       ('"   movhi   r6, r3\\n"', '"   nop\\n"', TABS),
+    'w-while-recording':   ('    if (library_busy()) return;', '', WIN),
+    'w-cap-ignored':       ('u32 cap = lvb_win_cap(dout, dlv, g->shift)', 'u32 cap = LVB_N - 1u', WIN),
+    'w-stale-role-kept':   ('    if (stale < LVB_NTAB) {', '    if (0) {', WIN),
+    'w-pinned-rewritten':  ('!(g->pin >> k & 1u) && ', '', WIN),
+    'w-lv-tag-both':       ('cap == LVB_N - 1u && !g->win ? both : LVB_ROLE_LV', 'both', WIN),
+    'w-no-tag':            ('g->tag[v] = d | roles;', 'g->tag[v] = 0;', WIN),
+    'w-table-uncapped':    ('    lvb_win_table((const u16 *)(uintptr_t)g->g, (u16 *)(uintptr_t)g->tab[v], mq, g->axis == LVB_AXIS_WIDE, cap);',
+                            '    lvb_win_table((const u16 *)(uintptr_t)g->g, (u16 *)(uintptr_t)g->tab[v], mq, g->axis == LVB_AXIS_WIDE, LVB_N - 1u);', WIN),
+    'retire-no-wait':      ('    for (u32 t = 0; *(volatile u32 *)&M->gn.busy == g; t++) {', '    for (u32 t = 0; 0; t++) {', WIN),
+    'retire-frees-anyway': ('if (t >= LVB_RETIRE_MS) { M->gn.nstuck++; return 0; }', 'if (t >= LVB_RETIRE_MS) { M->gn.nstuck++; return 1; }', WIN),
+    'writer-not-started':  ('    if (M && M->gn.magic == LVB_GN_MAGIC && (M->gn.sel[0] || M->gn.sel[1])) conv_worker(s);', '    if (M && M->gn.magic == LVB_GN_MAGIC && (M->gn.sel[0] || M->gn.sel[1])) (void)s;', WIN),
     'conv-axis-not-set':   ('    s->conv.axis = s->lvb.axis = lvb_axis(s);', '    s->conv.axis = s->lvb.axis = 1u;', CONV, 'conv.c'),
 }
 

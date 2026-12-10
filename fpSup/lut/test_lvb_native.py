@@ -1100,8 +1100,9 @@ class GainNativeTests(unittest.TestCase):
         self.assertEqual(sp_after, sp)
         self.assertFalse([a for a in log if sp - 0x400 <= a < sp + 0x400], [hex(a) for a in log])   # leaf: no stack
         sel = {c.w(g + 24), c.w(g + 28)} - {0}
-        ok = lambda a: g <= a < g + 76 or a in (0xC2F19D44, 0xC2F19D48) or any(s <= a < s + 4 for s in sel) or \
-            any(c.w(s + 8) <= a < c.w(s + 8) + 33 * 8 for s in sel)              # gn, the ctx0 key, a set's cur / slots
+        ok = lambda a: g <= a < g + 92 or a in (0xC2F19D44, 0xC2F19D48) or any(s <= a < s + 4 for s in sel) or \
+            any(s + 92 <= a < s + 132 for s in sel) or \
+            any(c.w(s + 8) <= a < c.w(s + 8) + 33 * 8 for s in sel)   # gn (0.2.2test: to +92), the keys, a set's cur / used / slots
         self.assertTrue(all(ok(a) for a in log), [hex(a) for a in log])
         after = self.regs(c)
         self.assertEqual({k: after[k] for k in self.KEEP}, self.KEEP)
@@ -1295,7 +1296,8 @@ class TablesNativeTests(unittest.TestCase):
         u = cls.jft.unpack(cls.jfiles[cls.jpath])
         cls.G = np.asarray(u['hw']['tone'])
         cls.wide = dict(cls.jfiles)
-        cls.wide[cls.jpath] = cls.jft.pack(u['key'], u['hw'], u['stats'], u['chart'], axis=8)
+        cls.wide[cls.jpath] = cls.jft.pack(u['key'], dict(u['hw'], shift=max(1, u['hw']['shift'])), u['stats'], u['chart'],
+                                           axis=8)                       # 0.2.2test: axis 8 has shift >= 1
 
     @classmethod
     def tearDownClass(cls): cls.temp.cleanup()
@@ -1321,8 +1323,9 @@ class TablesNativeTests(unittest.TestCase):
         _v, g = self.veneer(c, GS_SITE)
         p = c.w(g + 24 + 4 * i)
         self.assertNotEqual(p, 0)
-        w = struct.unpack('<13I', bytes(c.mu.mem_read(p, 52)))
-        return dict(at=p, cur=w[0], ntab=w[1], slots=w[2], tab=list(w[3:]))
+        w = struct.unpack('<43I', bytes(c.mu.mem_read(p, 172)))
+        return dict(at=p, cur=w[0], ntab=w[1], slots=w[2], tab=list(w[3:13]), tag=list(w[13:23]), used=list(w[23:33]),
+                    mq=list(w[33:43]))
 
     def table(self, c, a):
         return np.frombuffer(bytes(c.mu.mem_read(a, 3 * 2048 * 2)), '<u2').reshape(3, 2048)
@@ -1356,26 +1359,55 @@ class TablesNativeTests(unittest.TestCase):
         self.assertFalse((want[0] == self.G).all())
         self.shown(c, s, 0)                                            # T_0 until B says otherwise (no hook: D 1)
 
-    def test_an_older_axis_8_file_is_stale(self):
-        """0.1.7test: version 2 (axis 8 without the dark samples) is not read -- the set is fitted; 0.1.15test: nor version
-        3 (0.1.7..0.1.13test's sample set); version 4 is"""
-        self.assertEqual(struct.unpack_from('<I', self.wide[self.jpath], 4)[0], 4)
-        for v in (2, 3):
-            old = bytearray(self.wide[self.jpath]); struct.pack_into('<I', old, 4, v)
-            c = self.cam(dict(self.wide, **{self.jpath: bytes(old)})); self.cursor_to_m(c)
-            self.assertEqual((c.lvb()['installed'], c.lvb()['fits']), (1, 1), v)
-            self.assertEqual(JftNativeTests.lvb_extra(self, c)['jfts'], 0, v)
-        c = self.cam(self.wide); self.cursor_to_m(c)
-        self.assertEqual((c.lvb()['fits'], JftNativeTests.lvb_extra(self, c)['jfts']), (0, 1))
+    def test_an_older_file_is_stale_whatever_its_axis(self):
+        """0.2.2test (camera 12-10, validation/20261210-lut021-cam 4): only version 5 with its axis (1 / 8) at +60 is read;
+        version 1 / 0 (every pre-0.2.2 axis-1 file -- a wide cube's 0.2.0-line file looked the same and clipped at x D =
+        1.067), 4 / 8 (0.1.15 .. 0.2.1test), 3 / 8, 2 / 8 are not -- not converted, so no COLOR row (conv_score); a
+        version-5 axis-8 file at shift 0 (never packed) is a row but its tables are refused (why 6): the set is fitted"""
+        self.assertEqual(struct.unpack_from('<I', self.wide[self.jpath], 4)[0], 5)
+        narrow = self.jfiles[self.jpath]
+        self.assertEqual(struct.unpack_from('<I', narrow, 60)[0], 1)
+        olds = [(self.wide, 2, 8), (self.wide, 3, 8), (self.wide, 4, 8), (self.wide, 1, 0), (self.jfiles, 1, 0), (self.wide, 5, 0)]
+        for files, v, ax in olds:
+            old = bytearray(files[self.jpath]); struct.pack_into('<I', old, 4, v); struct.pack_into('<I', old, 60, ax)
+            c = self.cam(dict(files, **{self.jpath: bytes(old)})); self.cursor_to_m(c)
+            lc = c.lut_cols()                                                  # stale = not converted: M is no row
+            self.assertEqual((lc['n'], lc['map'][0], v, ax), (1, 1, v, ax))   # (T's harness header is: the row picked)
+            self.assertEqual(JftNativeTests.lvb_extra(self, c)['jfts'], 0, (v, ax))
+        u = self.jft.unpack(self.wide[self.jpath])
+        flat = self.jft.pack(u['key'], u['hw'], u['stats'], u['chart'], axis=1)
+        z = bytearray(flat); struct.pack_into('<I', z, 60, 8)                  # axis 8 at shift 0: never packed
+        hw0 = dict(u['hw'], shift=0); pay = self.jft.payload(hw0); z[64:64 + len(pay)] = pay
+        struct.pack_into('<I', z, 56, self.jft.fnv(pay))
+        c = self.cam(dict(self.wide, **{self.jpath: bytes(z)})); self.cursor_to_m(c)
+        x = JftNativeTests.lvb_extra(self, c)
+        self.assertEqual((x['jfts'], x['why'][0]), (0, 6))
+        for files in (self.wide, self.jfiles):
+            c = self.cam(files); self.cursor_to_m(c)
+            self.assertEqual((c.lvb()['fits'], JftNativeTests.lvb_extra(self, c)['jfts']), (0, 1))
+
+    @staticmethod
+    def nearest(tags, d):
+        """lvb_dg_stub's choice without an exact slot: the first slot of the smallest |tag's D - D| (D's 16 bits)"""
+        d = min(d, 0xFFFF)
+        best = min(range(len(tags)), key=lambda k: (abs((tags[k] & 0xFFFF) - d) if tags[k] else 1 << 40, k))
+        return best
 
     def test_b_picks_the_table_of_the_firmwares_gain_and_clears_the_key(self):
+        """0.2.2test: the slot tagged D (every role at the start: the ten of 0.2.1test), else the nearest D -- each midpoint
+        both sides; a miss records D | role (LV at standby) and the set for the writer"""
         c = self.cam(self.wide); self.cursor_to_m(c)
         self.assertEqual(self.site_a(c, 0), 7)   # CinemaDNG 12-bit standby (0.2.1test)
         s = self.sel(c)
+        self.assertEqual(s['tag'], [d | 0x30000 for d in self.jft.DGRID_Q10])
         cases = [(0x2000, 9), (5120, 7), (1024, 0), (2048, 3), (0x40000, 9), (100, 0)]
-        for j, thr in enumerate(self.jft.DTHR_Q10):                      # every threshold, both sides
-            cases += [(thr - 1, j), (thr, j + 1)]
+        D = self.jft.DGRID_Q10
+        for j in range(9):                                               # every midpoint, both sides
+            mid = (D[j] + D[j + 1]) // 2
+            cases += [(mid - 1, j), (mid + 1, j + 1), (mid, self.nearest(s['tag'], mid))]
+        _v, g = self.veneer(c, GS_SITE)
         for q10, k in cases:
+            nmiss = c.w(g + 68)
             c.put(KEY_CTX0, 0x1234)
             _v, g = self.veneer(c, GS_SITE)
             nsw = c.w(g + 36)
@@ -1387,6 +1419,12 @@ class TablesNativeTests(unittest.TestCase):
             self.assertEqual(c.w(KEY_CTX0), 0xFFFFFFFF if moved else 0x1234, q10)
             self.assertEqual(c.w(g + 32), q10)                          # draw: the firmware's own value
             self.assertEqual(c.w(g + 36), nsw + int(moved))
+            self.assertEqual(c.w(g + 40), q10)                          # sb: the standby's D (role LV)
+            exact = min(q10, 0xFFFF) in D
+            self.assertEqual(c.w(g + 68), nmiss + int(not exact), q10)
+            if not exact:
+                self.assertEqual((c.w(g + 60), c.w(g + 64)), (0x10000 | min(q10, 0xFFFF), s['at']), q10)
+            self.assertEqual(s2['used'][k], c.w(g + 80))                # the slot's stamp: this pick
             s = s2
 
     def test_still_picks_the_table_too(self):
@@ -1467,14 +1505,200 @@ class TablesNativeTests(unittest.TestCase):
         self.assertTrue((self.table(c, s['tab'][0]) == self.G).all())  # axis 8: G = D 8's table
         self.site_a(c, 0)
         c.put(KEY_CTX0, 0x1234)
+        g = self.veneer(c, GS_SITE)[1]
         self.assertEqual(self.site_b(c, 0x2000), 0x400)
         self.assertEqual((self.sel(c)['cur'], c.w(KEY_CTX0)), (0, 0x1234))
+        self.assertEqual((c.w(g + 68), self.sel(c)['used'][0]), (0, 0))   # G alone: B looks no further (no miss, no stamp)
         self.shown(c, s, 0)
         self.assertTrue(any(k == 'fail' for k, _q, _n in c.borrow_log))
 
 
 @unittest.skipIf(U.N.T4.Uc is None or not U.N.T3.IMAGE.exists() or not SEG1.exists(),
                  'requires Unicorn, firmware and seg1; skipped is unverified')
+class WindowNativeTests(unittest.TestCase):
+    """0.2.2test (WINDOW_STAGE2_PLAN.md): the writer (lvb_win_tick, on the worker every LVB_WIN_MS) makes the exact table of
+    the D B missed, the standby's (capped at the output's saturation once an output pass told it D_out for this D_lv) and
+    the output's; B then takes them.  Not while recording; lvb_retire holds a set the writer is in.  NOT shown here: the
+    worker's timing on the camera (the harness runs one look), two cores, the ISP reading a slot while it is rewritten."""
+
+    @classmethod
+    def setUpClass(cls):
+        TablesNativeTests.setUpClass.__func__(cls)
+        import build_sup as P
+        _blob, facts = P.build_sup(LN.MUTANT_SOURCE or P.SOURCE, collection=cls.ldoc)   # (a mutant's: its own offsets)
+        cls.tick_off = facts['entries']['lut4_win_tick']
+
+    @classmethod
+    def tearDownClass(cls): cls.temp.cleanup()
+
+    cam = GainNativeTests.cam
+    fmt = GainNativeTests.fmt
+    veneer = GainNativeTests.veneer
+    regs = GainNativeTests.regs
+    watch_writes = GainNativeTests.watch_writes
+    site_a = GainNativeTests.site_a
+    site_b = GainNativeTests.site_b
+    cursor_to_m = JftNativeTests.cursor_to_m
+    unpick = LvbNativeTests.unpick
+    setter = CN.ClistNativeTests.setter
+    sel = TablesNativeTests.sel
+    table = TablesNativeTests.table
+    shown = TablesNativeTests.shown
+    slot_tables = TablesNativeTests.slot_tables
+    KEEP = GainNativeTests.KEEP
+    HELPER, GAINW, JPEG1, JPEG2 = GainNativeTests.HELPER, GainNativeTests.GAINW, GainNativeTests.JPEG1, GainNativeTests.JPEG2
+    LV, OUT = 0x10000, 0x20000
+
+    def setUp(self):
+        Camera.lvb_fw = []
+
+    def tick(self, c):
+        _api, state = c.lut()
+        block = state - struct.unpack_from('<I', c.files[LN.BIN], 48 + 4)[0]
+        c.call((block + self.tick_off) & ~1, r0=state, thumb=bool((block + self.tick_off) & 1))
+
+    def g(self, c):
+        return self.veneer(c, GS_SITE)[1]
+
+    def meta(self, c, s):
+        w = struct.unpack('<25I', bytes(c.mu.mem_read(s['at'] + 132, 100)))
+        return dict(mq=list(w[:10]), cap=list(w[10:20]), pin=w[20], shift=w[21], axis=w[22])
+
+    def ready(self, files=None):
+        c = self.cam(files or self.jfiles); self.cursor_to_m(c)
+        self.assertEqual(self.site_a(c, 0), 7)                           # CINE CDNG-12 standby: the rule on (eff 1)
+        return c
+
+    def test_the_worker_starts_with_the_first_shown_set(self):
+        c = self.cam(self.jfiles)
+        made = getattr(c, 'tasks_made', 0)
+        self.cursor_to_m(c)
+        self.assertGreater(getattr(c, 'tasks_made', 0), made)
+
+    def test_a_missed_standby_d_gets_its_exact_table(self):
+        for files, axis in ((self.jfiles, 1), (self.wide, 8)):
+            c = self.ready(files)
+            g = self.g(c)
+            self.assertEqual(self.site_b(c, 1300), 0x400)
+            s = self.sel(c)
+            self.assertEqual(s['cur'], 1)                                # 1.25 nearest
+            self.assertEqual((c.w(g + 60), c.w(g + 64)), (self.LV | 1300, s['at']))
+            nwin = c.w(g + 92)
+            self.tick(c)
+            s = self.sel(c)
+            k = [t & 0xFFFF for t in s['tag']].index(1300)
+            self.assertEqual(s['tag'][k], 1300 | self.LV | self.OUT)     # no calibration, window 0: one table for both
+            self.assertNotEqual(k, s['cur'])                              # never the one shown
+            self.assertEqual(c.w(g + 92), nwin + 1)
+            m = self.meta(c, s)
+            pin = 0 if axis == 1 else 9                                   # G's own slot: pinned, never rewritten
+            self.assertEqual(m['pin'], 1 | (1 << 9 if axis == 8 else 0))
+            G = self.jft.unpack(files[self.jpath])['hw']['tone']
+            self.assertTrue((self.table(c, s['tab'][pin]) == np.asarray(G)).all())
+            self.assertEqual(s['tag'][pin] & 0xFFFF, 1024 if axis == 1 else 8192)
+            self.assertEqual((m['mq'][k], m['cap'][k], m['axis']), (1300 << 6, 2047, axis))
+            want = self.jft.window_table(G, axis, 1300 << 6)
+            self.assertTrue((self.table(c, s['tab'][k]) == want).all(), axis)
+            nmiss = c.w(g + 68)
+            self.site_b(c, 1300)
+            s2 = self.sel(c)
+            self.assertEqual((s2['cur'], c.w(g + 68)), (k, nmiss))         # exact now: no miss
+            self.shown(c, s2, k)
+            self.tick(c)
+            self.assertEqual(c.w(g + 92), nwin + 1, axis)                 # nothing more to make
+
+    def check_cap(self, c, cal, out, axis=1):
+        """standby D 4 seen, then an output pass at D_out 1.27 (`out`: B's call for it): the writer's standby table capped"""
+        g = self.g(c)
+        self.site_b(c, 4096)                                               # standby D 4 (a grid table: exact)
+        self.assertEqual((c.w(g + 40), c.w(g + 84)), (4096, self.LV))
+        out(1300)
+        self.assertEqual(c.w(g + 84), self.OUT)
+        self.assertEqual((c.w(g + cal), c.w(g + cal + 4)), (4096, 1300))   # cal[eff - 1] = {D_lv, D_out}
+        self.assertEqual(c.w(g + 40), 4096)                                # an output pass leaves sb
+        self.tick(c)
+        s = self.sel(c); m = self.meta(c, s)
+        cap = self.jft.window_cap(1300, 4096, m['shift'])
+        self.assertLess(cap, 2047)
+        self.assertEqual(m['axis'], axis)
+        G = self.G if axis == 1 else np.asarray(self.jft.unpack(self.wide[self.jpath])['hw']['tone'])
+        lv = [k for k, t in enumerate(s['tag']) if t & 0xFFFF == 4096 and t & self.LV]
+        outs = [k for k, t in enumerate(s['tag']) if t & 0xFFFF == 1300 and t & self.OUT]
+        self.assertEqual((len(lv), len(outs)), (1, 1), [hex(t) for t in s['tag']])
+        k = lv[0]
+        self.assertEqual(s['tag'][k], 4096 | self.LV)                     # the standby's alone
+        self.assertEqual((m['mq'][k], m['cap'][k]), (4096 << 6, cap))
+        t = self.table(c, s['tab'][k])
+        self.assertTrue((t == self.jft.window_table(G, axis, 4096 << 6, cap)).all())
+        if axis == 8:                                                      # (axis 1: G's top is reached before the cap)
+            self.assertFalse((t == self.jft.window_table(G, axis, 4096 << 6)).all())
+        grid = self.jft.DGRID_Q10.index(4096)
+        self.assertEqual(s['tag'][grid], 4096 | self.OUT)                 # the grid's 4096 keeps the output's role
+        return k, grid, outs[0]
+
+    def test_the_output_d_caps_the_standby_table_cine(self):
+        """CINE: the output pass is bank 0 while recording (CameraMgr +0x44 = 2); a wide cube (axis 8: the cap bites)"""
+        c = self.ready(self.wide)
+        def out(d):
+            self.fmt(c, mode=2); self.site_b(c, d); self.fmt(c)
+        k, grid, o = self.check_cap(c, 44, out, 8)
+        self.site_b(c, 4096)
+        self.assertEqual(self.sel(c)['cur'], k)                            # standby: the capped table
+        self.fmt(c, mode=2)
+        self.site_b(c, 4096)
+        self.assertEqual(self.sel(c)['cur'], grid)                         # a 4096 take: uncapped
+        self.site_b(c, 1300)
+        self.assertEqual(self.sel(c)['cur'], o)
+
+    def test_the_output_d_caps_the_standby_table_still(self):
+        """STILL (eff 2): the output pass is bank 1's JPEG passes; the calibration its own pair (cal[1])"""
+        c = self.ready()
+        self.fmt(c, mode=0, lv=0)
+        self.assertEqual(self.site_a(c, 0), 0)
+        k, grid, o = self.check_cap(c, 52, lambda d: self.site_b(c, d, bank=1))
+        self.assertEqual((c.w(self.g(c) + 44), c.w(self.g(c) + 48)), (0, 0))   # CINE's pair untouched
+        self.site_b(c, 4096)
+        self.assertEqual(self.sel(c)['cur'], k)
+        self.site_b(c, 4096, bank=1)
+        self.assertEqual(self.sel(c)['cur'], grid)
+        self.site_b(c, 1300, bank=1, caller=self.JPEG2)
+        self.assertEqual(self.sel(c)['cur'], o)
+
+    def test_recording_is_an_output_pass_and_no_table_moves(self):
+        c = self.ready()
+        g = self.g(c)
+        self.site_b(c, 2048)
+        self.fmt(c, mode=2)                                                # recording: bank 0 is the output
+        self.site_b(c, 1300)
+        self.assertEqual((c.w(g + 84), c.w(g + 40), c.w(g + 48)), (self.OUT, 2048, 1300))
+        NS.recording(c)
+        before = self.sel(c); nwin = c.w(g + 92)
+        self.tick(c)
+        self.assertEqual((self.sel(c)['tag'], c.w(g + 92)), (before['tag'], nwin))
+        NS.recording(c, False)
+        self.tick(c)
+        self.assertGreater(c.w(g + 92), nwin)
+
+    def test_a_set_the_writer_is_in_is_not_given_back(self):
+        c = self.ready()
+        g = self.g(c)
+        at = self.sel(c)['at']
+        before = getattr(c, 'dly', 0)
+        sets = lambda cam: len([n for n in NS.borrows(cam)[2].values() if is_set_size(n)])
+        held = sets(c)
+        c.put(g + 88, at)                                                  # busy: the writer in this set
+        self.unpick(c)
+        self.assertEqual((c.w(g + 24), c.w(g + 28)), (0, 0))               # B's pointers off it first
+        self.assertEqual(c.w(g + 100), 1)                                  # nstuck: kept, not freed
+        self.assertEqual(sets(c), held)
+        self.assertEqual(getattr(c, 'dly', 0) - before, 50)
+        c2 = self.ready()
+        before, held = getattr(c2, 'dly', 0), sets(c2)
+        self.unpick(c2)
+        self.assertEqual((c2.w(self.g(c2) + 100), getattr(c2, 'dly', 0) - before), (0, 0))
+        self.assertEqual(sets(c2), held - 1)                               # not busy: given back at once
+
+
 class WideFitNativeTests(unittest.TestCase):
     """0.1.6test lvb_axis + lvb_render on the fit path (no current .JFT): a cube whose LUT_3D_INPUT_RANGE reaches past the
     Gamma's value at CMAX (0 .. 2 at Gamma 2.4 > 1.027) is fitted on the axis z = linear / 8 -- its G is lv_fit's
@@ -1515,8 +1739,11 @@ class WideFitNativeTests(unittest.TestCase):
         self.assertEqual(s['ntab'], 10)
         G = self.table(c, s['tab'][9])                                 # axis 8: G is T_9
         want = oracle(self.target('W.cube', 8), 100)
+        shift = c.lvb()['shift']
+        self.assertGreaterEqual(shift, 1)                                # 0.2.2test: axis 8 from shift 1 (index to M x 2.13)
+        at = np.minimum(np.arange(N) << shift, N - 1)                    # G in hardware index units: the curve at i << shift
         for ch in range(3):
-            d = G[ch].astype(int) - want['tone'][ch].astype(int)
+            d = G[ch].astype(int) - want['tone'][ch][at].astype(int)
             self.assertLessEqual(np.abs(d).max(), 2, ch)
         import jft
         self.assertTrue((self.table(c, s['tab'][0]) == jft.range_tables(G, 8)[0]).all())

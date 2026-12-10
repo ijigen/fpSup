@@ -110,6 +110,14 @@ class Camera(U.Camera):
         if addr==0xC055D470:self.app_states=getattr(self,'app_states',[])+[self.cstr(r1)];return self._ret(1)
         if addr==0xC002B920:self.ms=getattr(self,'ms',0)+50;return self._ret(self.ms)
         if addr==0xC01F8ED4:return self._ret(0)   # tk_wup_tsk: the worker woken (test_conv_native runs it)
+        if addr==0xC0016A58 and self.w(r0+20)==0x4354554C:   # 0.2.2test: tk_cre_tsk of LUT's worker ("LUTC"; others' run on) --
+            self.tasks_made=getattr(self,'tasks_made',0)+1  # it starts once a set is shown (lvb_writer)
+            if isinstance(getattr(self,'cv_tasks',None),list):
+                self.cv_tasks.append(dict(exinf=self.w(r0),attr=self.w(r0+4),entry=self.w(r0+8),pri=self.w(r0+12),stksz=self.w(r0+16)))
+            return self._ret(7)
+        if addr==0xC0016BC0 and r0==7:return self._ret(0)   # tk_sta_tsk of it
+        if addr==0xC01F89C4:                      # 0.2.2test: tk_dly_tsk (lvb_retire's wait on the writer)
+            self.dly=getattr(self,'dly',0)+1;return self._ret(0)
         if addr in (self.RES_FIND,self.RES_COUNT,self.RES_LOAD,self.RES_GET,self.MODEL_IFACE,self.NOTIFY,
                     self.W_ROWS,self.W_CURRENT,self.W_STRING,self.W_INSERT,self.W_DELETE):
             return self._model_hook(addr,r0,r1,r2)
@@ -167,8 +175,8 @@ class Camera(U.Camera):
             if '\\'+jft.path_for(r[:32].hex()).replace('/','\\')==path:   # lvb_jpath's name (11-10: size + name for CAM1)
                 if r[32:96].split(b'\0')[0].decode() in self.no_jft:return
                 flags,color,gamma,amount=struct.unpack_from('<4I',r,96);matrix=struct.unpack_from('<I',r,128)[0]
-                self.files[path]=struct.pack('<4I8s5I3I2I',0x3154464A,1,64,64+jft.PAYLOAD,r[:8],color,gamma,amount,matrix,jft.JFIT_VERSION,
-                                             self.JFT_SCORE,self.JFT_SCORE,self.JFT_SCORE,0,0)
+                self.files[path]=struct.pack('<4I8s5I3I2I',0x3154464A,jft.VERSION,64,64+jft.PAYLOAD,r[:8],color,gamma,amount,matrix,
+                                             jft.JFIT_VERSION,self.JFT_SCORE,self.JFT_SCORE,self.JFT_SCORE,0,1)   # 0.2.2test: v5, axis 1
                 return
 
     # The settings page has no slots: two stock lists on their own variables

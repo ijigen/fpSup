@@ -34,7 +34,13 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 MAGIC = 0x3154464A                   # 'JFT1'
-VERSION = 1
+VERSION = 5                          # 0.2.2test: every file this build writes -- +60 holds its axis (1 or AXIS_WIDE), never 0.
+                                     # Version 1 / +60 0 (every axis-1 file before 0.2.2test, and every file the 0.2.0test line
+                                     # wrote, wide cubes included: camera 2026-12-10, validation/20261210-lut021-cam 4) and
+                                     # version 4 / 8 (0.1.15 .. 0.2.1test's wide files, tone index without the shift) are stale:
+                                     # converted again (native/lvb.c lvb_jft_ver).  An axis-8 file has shift >= 1 (quantise
+                                     # min_shift): the tone index covers M x up to 2.13 at the 1x digital gain.
+VERSION_LEGACY = 1                   # read here (studies), stale on the camera
 JFIT_VERSION = 8                     # bump when the conversion's fit changes: old files are stale (native/lvb.c JFT_JFIT;
                                      # 2 = jf_fit_direct "direct10+144"; 3 = "xlm10+144": jf_fit 2 x 20 on the ordinary
                                      # samples, then jf_fit_direct 10 from the cheaper on + the 144 HSV, Bei 2026-11-07;
@@ -54,7 +60,7 @@ NTONE = 2048
 # linear 8.53), chosen when the cube's own input range reaches past the gamma's value at CMAX (axis_of).  A WIDE file is
 # header version VERSION_WIDE with WIDE at +60; an axis-1 file is the same bytes as before (version 1, +60 = 0).
 AXIS_WIDE = 8
-VERSION_WIDE = 4                 # 0.1.15test: the axis-8 conversion's own sample set (training_set / dense_set axis 8: the
+VERSION_WIDE = 4                 # stale since 0.2.2test (VERSION); 0.1.15test: the axis-8 conversion's own sample set (training_set / dense_set axis 8: the
                                  # mid tones, validation/20261207-axis8-fit); version 3 (0.1.7..0.1.13test: the axis-1 set +
                                  # the dark samples) and 2 (0.1.6test's, without them) are stale on the camera -- read here
 VERSION_WIDE_OLD = (2, 3)        # for studies only
@@ -64,10 +70,10 @@ WHITE = 1918
 CMAX = (NTONE - 1) / WHITE
 # The ten tables every set holds on the camera (native/lvb.c LVB_NTAB; Bei 2026-11-30: which tables exist, not an
 # ISO -> D table): D = 1, 1.25, 1.6, 2, 2.5, 3.2, 4, 5, 6.4, 8 in Q16; table k is the one for D_k.
-DGRID_Q16 = (65536, 81920, 104858, 131072, 163840, 209715, 262144, 327680, 419430, 524288)
-# lvb_dg_stub's choice: k = how many of these (the log midpoints round(1024 sqrt(D_k D_k+1)), Q10) are <= the
-# firmware's own digital gain (RAW_CORR's clamped Q10, before the hook makes it 1x).
-DTHR_Q10 = (1145, 1448, 1832, 2290, 2896, 3664, 4579, 5793, 7327)
+# 0.2.2test: the ten a set starts with, tagged D (Q10), each made with m = D << 6 (native/lvb.c lvb_dq10, lvb_tables);
+# lvb_dg_stub takes the slot tagged D | role, else the nearest D, and the writer makes exact ones (window_table).
+DGRID_Q10 = (1024, 1280, 1638, 2048, 2560, 3277, 4096, 5120, 6554, 8192)
+DGRID_Q16 = tuple(d << 6 for d in DGRID_Q10)
 ORG_H = [0, 2731, 5461, 8192, 10923, 13653, 16384, 19115, 21845, 24576, 27307, 30037,
          32768, 35499, 38229, 40960, 43691, 46421, 49152, 51883, 54613, 57344, 60075, 62805]
 # CEQ hue order (native/jfit.c JF_HUE_*): every forward step between neighbouring destinations >= HUE_GAP deg
@@ -268,17 +274,23 @@ def hue_in_order(words, floor=HUE_WORDS):
     return min(st) >= floor and sum(st) == 65536
 
 
-def quantise(P, base_tone):
+def min_shift(axis):
+    """0.2.2test: the smallest shift a conversion packs with -- 1 on axis 8 (the tone index then reaches M x = 2.13, the
+    red channel's white-balanced top at the 1x digital gain; WINDOW_STAGE2_PLAN.md 2), else 0 (native/conv.c conv_pack)"""
+    return 1 if axis == AXIS_WIDE else 0
+
+
+def quantise(P, base_tone, shift0=0):
     """P (140, joint_fit_eval layout: M2 = P[:9], M1 = P[9:18]) + base tone (3 x 2048, 0..1) -> hardware values.
     Plain rounding of the matrices: the joint fit leaves row sums free (camera 2026-11-04, lut-joint-04/05); one shift,
-    the first that fits both (native/conv.c conv_pack)."""
+    the first from shift0 (min_shift) that fits both (native/conv.c conv_pack)."""
     _probes()
     import lv_fit as F
     M = P[:9].reshape(3, 3); M1 = P[9:18].reshape(3, 3)
     KX = np.linspace(0, NTONE - 1, 9); AX = np.arange(NTONE, dtype=float)
     d = P[18:45].reshape(3, 9)
     curve = np.stack([np.clip(np.maximum.accumulate(base_tone[k] + np.interp(AX, KX, d[k])), 0, 1) for k in range(3)])
-    for shift in range(3):
+    for shift in range(shift0, 3):
         q = np.round(M / 2 ** shift * F.Q9).astype(int); q1 = np.round(M1 / 2 ** shift * F.Q9).astype(int)
         if F.in_q9_range(F.table_order(q)) and F.in_q9_range(F.table_order(q1)):
             break
@@ -380,8 +392,10 @@ def pack(key, hw, stats, chart=None, axis=1):
     sha, color, gamma, amount, matrix = key
     if axis not in (1, AXIS_WIDE):
         raise ValueError('axis is 1 or AXIS_WIDE')
-    head = struct.pack('<4I8s5I3I2I', MAGIC, VERSION if axis == 1 else VERSION_WIDE, HEADER, HEADER + PAYLOAD, sha[:8], color,
-                       gamma, amount, matrix, JFIT_VERSION, *(int(round(100 * v)) for v in stats), fnv(pay), 0 if axis == 1 else axis)
+    if axis == AXIS_WIDE and hw['shift'] < min_shift(axis):
+        raise ValueError('an axis-8 file has shift >= 1 (0.2.2test)')
+    head = struct.pack('<4I8s5I3I2I', MAGIC, VERSION, HEADER, HEADER + PAYLOAD, sha[:8], color,
+                       gamma, amount, matrix, JFIT_VERSION, *(int(round(100 * v)) for v in stats), fnv(pay), axis)
     assert len(head) == HEADER
     core = head + pay
     return core + chart_block(core, chart) if chart is not None else core
@@ -391,13 +405,14 @@ def unpack(data):
     """-> dict(key, jfit_version, stats, chart, hw).  A file made before JFIT v5 (no m1: m1 = m2, tied) or v6 (no CKNEE:
     knee None) is read too."""
     m, v, hl, total = struct.unpack_from('<4I', data)
-    if m != MAGIC or v not in (VERSION, VERSION_WIDE, *VERSION_WIDE_OLD) or hl != HEADER or total not in (HEADER + PAYLOAD, HEADER + PAYLOAD_V5, HEADER + PAYLOAD_V4) or \
+    if m != MAGIC or v not in (VERSION, VERSION_LEGACY, VERSION_WIDE, *VERSION_WIDE_OLD) or hl != HEADER or total not in (HEADER + PAYLOAD, HEADER + PAYLOAD_V5, HEADER + PAYLOAD_V4) or \
             len(data) not in (total, total + CHART_BYTES):
         raise ValueError('not a JFT1 file')
     chart = read_chart(data, total)
     data = data[:total]
     sha, color, gamma, amount, matrix, jv, e0, e1, e2, h, wide = struct.unpack_from('<8s5I3I2I', data, 16)
-    if (v == VERSION) != (wide == 0) or wide not in (0, AXIS_WIDE):
+    if (v == VERSION and wide not in (1, AXIS_WIDE)) or (v == VERSION_LEGACY and wide != 0) or \
+            (v in (VERSION_WIDE, *VERSION_WIDE_OLD) and wide != AXIS_WIDE):
         raise ValueError('JFT axis word')
     pay = data[HEADER:]
     if fnv(pay) != h:
@@ -416,7 +431,7 @@ def unpack(data):
             raise ValueError('JFT CKNEE block')
         knee = [ka, sa, kc, sc, kb, sb, kd, sd] if on else None
     return dict(key=(sha, color, gamma, amount, matrix), jfit_version=jv, stats=(e0 / 100, e1 / 100, e2 / 100), chart=chart,
-                axis=wide or 1, version=v,
+                axis=wide or 1, version=v, current=v == VERSION,
                 hw=dict(shift=shift, m2=m2, tone=tone, ycmat=ycmat, ceq=[ceq[:24], ceq[24:48], ceq[48:]], ygam=ygam, m1=m1,
                         knee=knee))
 
@@ -520,7 +535,7 @@ def grey_samples():
     return np.round(g * (1 << 20)) / (1 << 20)
 
 
-def choose(candidates, bt):
+def choose(candidates, bt, shift0=0):
     """native/conv.c conv_choose: the candidates P in the order given (v3: refined, the seed, the other v1 start), the
     first that quantises -> (P, hw).  A YCMAT / matrix overflow of one does not fail the conversion
     (FITTER_OPTIMIZATION.md); none -> ValueError."""
@@ -530,7 +545,7 @@ def choose(candidates, bt):
         if not np.array_equal(dh, np.asarray(P[51:75], float)):  # a table in order: P itself, untouched
             P = np.array(P, float); P[51:75] = dh
         try:
-            return P, quantise(P, bt)
+            return P, quantise(P, bt, shift0)
         except ValueError as e:
             err = e
     raise err
@@ -566,7 +581,7 @@ def dense_set(xs, want, w, target, amount, axis=1):
     return np.r_[xs, xd], np.r_[want, F.lab709(target(xd, amount))], np.r_[w, wd]
 
 
-def untie(P, hw, xs, want, w, bt, iters=None, knee=True):
+def untie(P, hw, xs, want, w, bt, iters=None, knee=True, shift0=0):
     """JFIT v5 (native/conv.c conv_untie): jf_fit_untied from the packed v4 result P (its hue order as packed) on the dense
     set; the refined one when it packs and its packed tables cost less on that set (jf_packed_cost) -> (P, hw, info).
     JFIT v6 (knee): the refine frees the CKNEE too; its result is offered with the knee and with the CKNEE off (the same
@@ -583,7 +598,7 @@ def untie(P, hw, xs, want, w, bt, iters=None, knee=True):
         if Pc is None:
             continue
         try:
-            hwc = quantise(Pc, bt)
+            hwc = quantise(Pc, bt, shift0)
         except ValueError as e:
             info['why' if tag == 'untied' else 'why_knee'] = str(e); continue
         info[f'cost_{tag}'] = c = packed_cost(payload(hwc), xs, want, w)
@@ -611,22 +626,34 @@ def axis_of(cube, gamma):
     return AXIS_WIDE if hi > top else 1
 
 
-def range_tables(tone, axis):
-    """0.1.6test, native/lvb.c lvb_tables exactly: the ten tables T_k[i] = G(min(i D_k / axis, 2047)) (positions in
-    entries of G, the file's 3 x 2048 table; linear between entries, rounded) -> (10, 3, 2048) u16.  T at D = axis is G."""
+def window_table(tone, axis, mq, cap=NTONE - 1):
+    """0.2.2test, native/lvb.c lvb_win_table exactly: T[c][i] = G[c](min(i, cap) mq / axis) (mq Q16; positions in entries
+    of G, the file's 3 x 2048 table in hardware index units -- the shift in both, so none here; linear between entries,
+    rounded) -> (3, 2048) u16"""
     g = np.asarray(tone, np.int64)
     if g.shape != (3, NTONE):
         raise ValueError('tone is 3 x 2048')
-    i = np.arange(NTONE, dtype=np.int64)
-    out = np.zeros((len(DGRID_Q16), 3, NTONE), np.uint16)
-    for k, d in enumerate(DGRID_Q16):
-        pos = (i * d) >> (3 if axis == AXIS_WIDE else 0)
-        idx, f = pos >> 16, pos & 0xFFFF
-        top = idx >= NTONE - 1
-        j = np.minimum(idx, NTONE - 2)
-        v = g[:, j] + (((g[:, j + 1] - g[:, j]) * f + 0x8000) >> 16)
-        out[k] = np.where(top, g[:, NTONE - 1:NTONE], v)
-    return out
+    i = np.minimum(np.arange(NTONE, dtype=np.int64), cap)
+    pos = (i * int(mq)) >> (3 if axis == AXIS_WIDE else 0)
+    idx, f = pos >> 16, pos & 0xFFFF
+    top = idx >= NTONE - 1
+    j = np.minimum(idx, NTONE - 2)
+    v = g[:, j] + (((g[:, j + 1] - g[:, j]) * f + 0x8000) >> 16)
+    return np.where(top, g[:, NTONE - 1:NTONE], v).astype(np.uint16)
+
+
+def window_cap(d_out, d_lv, shift):
+    """native/lvb.c lvb_win_cap: the standby table's cap -- the hardware index of x = D_out / D_lv (Q10 both), when the
+    output's D is known and below the standby's (WINDOW_DESIGN_20261210 4), else none (2047)"""
+    if not d_out or not d_lv or d_out >= d_lv:
+        return NTONE - 1
+    return min((WHITE * d_out // d_lv) >> shift, NTONE - 1)
+
+
+def range_tables(tone, axis):
+    """0.1.6test / 0.2.2test, native/lvb.c lvb_tables: the ten tables a set starts with, T_k = window_table(G, axis,
+    D_k << 6) -> (10, 3, 2048) u16.  T at D = axis is G."""
+    return np.stack([window_table(tone, axis, d) for d in DGRID_Q16])
 
 
 def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=None, untied=True, cm2=None, axis=None):
@@ -664,9 +691,10 @@ def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=
     starts = [np.r_[M0.ravel(), M0.ravel(), np.zeros(27), E.POST_ID]   # the identity (YCMAT takes the chroma), lvb's
               for M0 in (np.eye(3), M_lvb)]
     candidates, _costs = route(xs, want, w, bt, starts, n, iters)
-    P, hw = choose(candidates, bt)
+    P, hw = choose(candidates, bt, min_shift(axis))
     if untied:
-        P, hw, _info = untie(P, hw, *dense_set(xs, want, w, lambda x, s: target(x, s), amount, axis), bt, iters)
+        P, hw, _info = untie(P, hw, *dense_set(xs, want, w, lambda x, s: target(x, s), amount, axis), bt, iters,
+                             shift0=min_shift(axis))
     chk = E.sample_sets()['色卡']
     fit_rgb = chain(chk, P, (bt * F.TONE_MAX))
     dE = E.score_set(target(chk, amount), fit_rgb)

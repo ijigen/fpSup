@@ -73,6 +73,7 @@ enum { R_NONE, R_FULL, R_WRITE, R_BUSY, R_SETUP, R_CONV, R_CONVERTED, R_CONVFAIL
 /* conv.c (included after this file) */
 #define CONV_DONE_KEY 90u                  /* LC_Key from the conversion worker: its job is done */
 static int conv_ok(struct lut4_state *s,u32 i);
+static void conv_forget(struct lut4_state *s,u32 i);
 static int conv_start(struct lut4_state *s,u32 i);
 static int conv_finish(struct lut4_state *s);
 static u32 conv_row(struct lut4_state *s,u32 i,u32 slot);
@@ -403,6 +404,10 @@ static u32 color_choice(uintptr_t desc,u32 k) {
     conv_finish(s);
     if(s->ui_view==VIEW_MANAGER && f>=0 && v<=1u) {
         struct lib_entry *e=&s->library->entries[f];u32 on=v==0u;
+        /* 0.2.2test (camera 2026-12-10, validation/20261210-lut021-cam 7): conv_score keeps each entry's answer in RAM; a
+         * .JFT deleted (or made stale) since was still "converted" until a restart, so On turned the cube on without
+         * converting.  On asks the card again (not while recording: no card reads then). */
+        if(on && !conv_running(s) && !library_busy())conv_forget(s,(u32)f);
         if(conv_running(s))s->ui_result=R_CONV;                      /* one at a time; nothing moves meanwhile */
         else if(on && !mv_ready(e))s->ui_result=R_SETUP;
         else if(on && !mv_on(s,(u32)f) && mv_used(s)>=lut_room(s))s->ui_result=R_FULL;   /* no COLOR row free */

@@ -143,11 +143,29 @@
 #define LVB_AXIS_WIDE 8u
 #define LVB_TABB      (3u * LVB_N * 2u)     /* one table: 3 channels x 2048 u16 */
 #define LVB_EXTRA     ((LVB_NTAB - 1u) * LVB_TABB)
-struct lvb_gsel {                           /* what lvb_dg_stub reads in a set (offsets in its asm) */
-    u32 cur;                                /* +0: the table k the slots point at */
+/* 0.2.2test (WINDOW_STAGE2_PLAN.md 1, step 2): the ten tables are slots, each tagged with the firmware digital gain D (Q10)
+ * it is exact for and the roles it serves -- LV (bank 0, standby) and / or OUT (bank 0 while recording, the stills' two
+ * JPEG passes).  lvb_dg_stub takes the slot whose tag is D | role, else the nearest D (and records the miss); the writer
+ * (the UI thread while a set is made, the worker -- conv.c conv_task, woken every LVB_WIN_MS -- after) puts the exact
+ * table of a missed / wanted D into a slot the stub does not show, then tags it.  A set starts with 0.2.1test's ten
+ * (D 1, 1.25 .. 8): nothing is less exact than before.  Slot 0 is the m = 1 table (the gain rule off: the firmware's
+ * RAW_CORR did the gain), never rewritten; on axis 8 slot 9 is G itself (D 8), never rewritten either. */
+#define LVB_ROLE_LV   0x10000u
+#define LVB_ROLE_OUT  0x20000u
+#define LVB_WIN_MS    100                   /* the worker's sleep between two looks (conv.c conv_task) */
+struct lvb_gsel {                           /* what lvb_dg_stub reads in a set (offsets in its asm): +0 .. +131 */
+    u32 cur;                                /* +0: the slot k the 33 slots point at */
     u32 ntab;                               /* +4: 10, or 1 (G alone) */
     u32 slots;                              /* +8: lvb_slots(S): 33 {0, table} */
-    u32 tab[LVB_NTAB];                      /* +12: T_k (channel 0; 1, 2 at +0x1000, +0x2000) */
+    u32 tab[LVB_NTAB];                      /* +12: slot k's table (channel 0; 1, 2 at +0x1000, +0x2000) */
+    u32 tag[LVB_NTAB];                      /* +52: D (Q10, 16 bits) | LVB_ROLE_*; 0 = not to be taken (being written) */
+    u32 used[LVB_NTAB];                     /* +92: gn.tick at the stub's last pick of the slot (the writer's LRU) */
+    /* the writer's alone (the stub never reads them) */
+    u32 mq[LVB_NTAB];                       /* slot k's multiplier, Q16: T[i] = G(min(i, cap) m / axis) */
+    u32 cap[LVB_NTAB];                      /* its index cap (LVB_N - 1: none) */
+    u32 pin;                                /* bit k: slot k is never rewritten */
+    u32 shift, axis, g;                     /* the set's hardware shift, axis (1 / 8) and G (S->tone: the source) */
+    i32 win;                                /* 0.2.3test: the window setting 0 .. -5 (0.2.2test: always 0) */
 };
 struct lvb_set {
     u16 tone[3][LVB_N];                     /* read by the ISP: written, then publish() */
@@ -166,7 +184,7 @@ struct lvb_set {
     u8 ceq[LVB_N50 * LVB_R50];              /* CEQ copy, OFF TGT ours */
     u32 axis;                               /* 0.1.6test: 1, or LVB_AXIS_WIDE (the .JFT's, or the fit's lvb_axis) */
     struct lvb_gsel gs;
-    u32 pad2[2];
+    u32 pad2[13];
 };
 _Static_assert(sizeof(struct lvb_set) % 32u == 0, "lvb_set keeps the tone tables aligned");
 
@@ -190,7 +208,15 @@ struct lvb_gain {
     u32 sel[2];                             /* +24 / +28: &set->gs of p08[0] / p08[1]'s set (0.1.6test) */
     u32 draw;                               /* +32: the last bank-0 digital gain the firmware made (Q10, before B) */
     u32 nsw;                                /* +36: table switches */
-    u32 thr[LVB_NTAB - 1u];                 /* +40: jft.DTHR_Q10 -- table k = how many are <= draw */
+    /* 0.2.2test (B writes them; the writer reads) */
+    u32 sb;                                 /* +40: the last standby (role LV) D -- the worker's D_lv */
+    u32 cal[2][2];                          /* +44: self-calibration, per eff (CINE, STILL): {sb, D} at the last OUT pass */
+    u32 miss, miss_sel, nmiss;              /* +60: the last key no slot had (D | role), the set's gsel; count */
+    u32 best, bestd;                        /* +72: B's scratch (the nearest slot so far, its |D - tag|) */
+    u32 tick;                               /* +80: B's picks (the slots' used[] stamps) */
+    u32 role;                               /* +84: B's scratch: this pass's role */
+    u32 busy;                               /* +88: the gsel the worker is writing (lvb_win_tick; lvb_retire waits on it) */
+    u32 nwin, nwake, nstuck;                /* +92: tables the writer made; worker looks; sets lvb_retire could not give back */
 };
 #define LVB_GN_MAGIC  0x314E4147u           /* "GAN1" */
 #define LVB_GS_SITE   0xC0313244u
@@ -464,7 +490,7 @@ static i32 lvb_weight(const i32 *y) {
 
 /* the fit for the loaded entry at its strength: tables and M into the row's set (M: the borrowed samples).  cube
  * (0.1.15test, conv.c: an axis-8 conversion's) -- the grid's levels (k/10)^3, not ^2 (jft.lvb_samples(8)). */
-static int lvb_fit(struct lut4_state *s, struct lvb_fitmem *M, struct lvb_set *S, u32 cube) {
+static int lvb_fit(struct lut4_state *s, struct lvb_fitmem *M, struct lvb_set *S, u32 cube, u32 shift0) {
     /* the neutral axis, two batches of 1024 (x holds LVB_S * 3 >= 3072 words) */
     for (u32 half = 0; half < 2u; half++) {
         for (u32 i = 0; i < 1024u; i++) {
@@ -500,7 +526,7 @@ static int lvb_fit(struct lut4_state *s, struct lvb_fitmem *M, struct lvb_set *S
         i32 m[2]; lvb_row(M, c, m);
         F[c][0] = m[0]; F[c][1] = m[1]; F[c][2] = Q - m[0] - m[1];
     }
-    i32 q[3][3]; int16_t t[9]; u32 shift = 0;
+    i32 q[3][3]; int16_t t[9]; u32 shift = shift0;     /* 0.2.2test: 1 for an axis-8 set the ISP shows (jft.min_shift) */
     for (;; shift++) {
         lvb_quantise((const i32 (*)[3])F, shift, q); lvb_order((const i32 (*)[3])q, t);
         if (lvb_in_range(t) || shift == 2u) break;
@@ -515,34 +541,53 @@ static int lvb_fit(struct lut4_state *s, struct lvb_fitmem *M, struct lvb_set *S
     return OK;
 }
 
-/* jft.DGRID_Q16[k] (no constant tables in this file) */
-static u32 lvb_dq16(u32 k) {
+/* jft.DGRID_Q10[k] (no constant tables in this file): the ten a set starts with */
+static u32 lvb_dq10(u32 k) {
     switch (k) {
-    case 0: return 65536u;  case 1: return 81920u;  case 2: return 104858u; case 3: return 131072u; case 4: return 163840u;
-    case 5: return 209715u; case 6: return 262144u; case 7: return 327680u; case 8: return 419430u; default: return 524288u;
+    case 0: return 1024u; case 1: return 1280u; case 2: return 1638u; case 3: return 2048u; case 4: return 2560u;
+    case 5: return 3277u; case 6: return 4096u; case 7: return 5120u; case 8: return 6554u; default: return 8192u;
     }
 }
-/* 0.1.6test: the set's ten tables from G (S->tone), jft.range_tables exactly; gs.tab, cur 0, slots (the caller points them) */
+/* 0.2.2test: one table T[c][i] = G[c](min(i, cap) mq / axis), G's entries apart linearly, rounded (jft.window_table).
+ * G and T are in hardware index units, the set's shift in both: no shift here.  cap = LVB_N - 1: none. */
+static void lvb_win_table(const u16 *G, u16 *T, u32 mq, u32 wide, u32 cap) {
+    for (u32 c = 0; c < 3u; c++) {
+        const u16 *g = G + c * LVB_N;
+        for (u32 i = 0; i < LVB_N; i++) {
+            u64 pos = ((u64)(i < cap ? i : cap) * mq) >> (wide ? 3 : 0);
+            u32 idx = (u32)(pos >> 16), f = (u32)(pos & 0xFFFFu);
+            i32 v;
+            if (idx >= LVB_N - 1u) v = g[LVB_N - 1u];
+            else v = (i32)g[idx] + (i32)((((i64)g[idx + 1] - g[idx]) * f + 0x8000) >> 16);
+            T[c * LVB_N + i] = (u16)v;
+        }
+    }
+}
+/* the standby table's cap (WINDOW_DESIGN_20261210 4: D_lv > D_out -> the standby shows no more than the output can hold):
+ * the hardware index of x = D_out / D_lv, i.e. (1918 D_out / D_lv) >> shift; none when D_out is unknown (0) or >= D_lv.
+ * Each channel on its own index, after the white balance and the matrix: an approximation (WINDOW_STAGE1_DOUT.md). */
+static u32 lvb_win_cap(u32 dout, u32 dlv, u32 shift) {
+    if (!dout || !dlv || dout >= dlv) return LVB_N - 1u;
+    u32 c = (u32)lvb_udivq((u64)LVB_WHITE * dout, dlv, 0) >> shift;
+    return c < LVB_N - 1u ? c : LVB_N - 1u;
+}
+/* the multiplier (Q16) of a pass with digital gain d (Q10): d itself at window 0 (0.2.2test) */
+static u32 lvb_win_mq(const struct lvb_gsel *g, u32 d, u32 dref) { (void)g; (void)dref; return d << 6; }
+/* 0.2.2test: the set's slots, its first ten tables (0.2.1test's: D 1, 1.25 .. 8, every role) -- the UI thread, before the
+ * set is anyone's; gs.tab, cur 0, slots (the caller points them).  ntab 1: G alone, slot 0, never switched. */
 static void lvb_tables(struct lvb_set *S) {
     u16 *dt = (u16 *)(void *)(S + 1);                    /* the nine after the struct (borrowed with it: gs.ntab 10) */
+    struct lvb_gsel *g = &S->gs;
     u32 wide = S->axis == LVB_AXIS_WIDE, kg = wide ? LVB_NTAB - 1u : 0u;
-    S->gs.cur = 0; S->gs.slots = (u32)(uintptr_t)lvb_slots(S);
+    g->cur = 0; g->slots = (u32)(uintptr_t)lvb_slots(S);
+    g->shift = S->shift; g->axis = wide ? LVB_AXIS_WIDE : 1u; g->g = (u32)(uintptr_t)&S->tone[0][0]; g->win = 0;
+    g->pin = 1u | (wide ? 1u << kg : 0u);
     for (u32 k = 0; k < LVB_NTAB; k++) {
-        u16 *T = S->gs.ntab < LVB_NTAB || k == kg ? &S->tone[0][0] : dt + (k < kg ? k : k - 1u) * 3u * LVB_N;
-        S->gs.tab[k] = (u32)(uintptr_t)T;
-        if (T == &S->tone[0][0]) continue;
-        u32 d = lvb_dq16(k);
-        for (u32 c = 0; c < 3u; c++) {
-            const u16 *g = S->tone[c];
-            for (u32 i = 0; i < LVB_N; i++) {
-                u64 pos = ((u64)i * d) >> (wide ? 3 : 0);
-                u32 idx = (u32)(pos >> 16), f = (u32)(pos & 0xFFFFu);
-                i32 v;
-                if (idx >= LVB_N - 1u) v = g[LVB_N - 1u];
-                else v = (i32)g[idx] + (i32)((((i64)g[idx + 1] - g[idx]) * f + 0x8000) >> 16);
-                T[c * LVB_N + i] = (u16)v;
-            }
-        }
+        u16 *T = g->ntab < LVB_NTAB || k == kg ? &S->tone[0][0] : dt + (k < kg ? k : k - 1u) * 3u * LVB_N;
+        u32 d = lvb_dq10(k);
+        g->tab[k] = (u32)(uintptr_t)T; g->used[k] = 0; g->cap[k] = LVB_N - 1u; g->mq[k] = d << 6;
+        g->tag[k] = g->ntab < LVB_NTAB ? 0u : d | LVB_ROLE_LV | LVB_ROLE_OUT;
+        if (T != &S->tone[0][0]) lvb_win_table(&S->tone[0][0], T, d << 6, wide, LVB_N - 1u);
     }
 }
 /* a set's area: with the nine tables, else G alone (Bei 2026-11-30: never no LUT for want of the big one) */
@@ -812,23 +857,76 @@ __asm__(
 "   ldr     r2, [r1, #4]\n"
 "   cmp     r2, #1\n"
 "   bls     8f\n"                       /* G alone (the big area refused): never switched */
-"   mov     r2, #0\n"                   /* k: the gain rule off -> T_0 (the firmware's RAW_CORR did the gain) */
+"   mov     r2, #0\n"                   /* k: the gain rule off -> slot 0, m 1 (the firmware's RAW_CORR did the gain) */
 "   ldr     r3, [r0, #4]\n"
 "   cmp     r3, #0\n"
 "   beq     5f\n"
-"   add     r3, r0, #40\n"              /* on: how many thresholds are <= the firmware's gain */
-"4: ldr     ip, [r3], #4\n"
-"   cmp     r6, ip\n"
-"   blo     5f\n"
-"   add     r2, r2, #1\n"
-"   cmp     r2, #9\n"
+"   mov     ip, #0x20000\n"             /* 0.2.2test: the pass's role -- OUT: bank 1 (the capture's JPEG passes) ... */
+"   cmp     r5, #0\n"
+"   bne     3f\n"
+"   movw    r3, #0x86E0\n"
+"   movt    r3, #0xC31F\n"
+"   ldr     r3, [r3]\n"                 /* ... or bank 0 while recording (CameraMgr's applied copy +0x44: 2) */
+"   cmp     r3, #2\n"
+"   movne   ip, #0x10000\n"             /* LV: bank 0 at standby -- its D is the writer's D_lv */
+"   strne   r6, [r0, #40]\n"
+"3: str     ip, [r0, #84]\n"            /* role */
+"   cmp     ip, #0x20000\n"
+"   bne     1f\n"
+"   ldr     r3, [r0, #4]\n"             /* OUT: self-calibration -- cal[eff - 1] = {the last standby D, this D} */
+"   add     r3, r0, r3, lsl #3\n"
+"   ldr     r2, [r0, #40]\n"
+"   str     r2, [r3, #36]\n"
+"   str     r6, [r3, #40]\n"
+"1: movw    r3, #0xFFFF\n"
+"   cmp     r6, r3\n"
+"   movhi   r6, r3\n"                   /* D's 16 bits (r6 is 1x below whatever it holds) */
+"   mov     r2, #0\n"
+"   str     r2, [r0, #72]\n"            /* best: slot 0 ... */
+"   mvn     r3, #0\n"
+"   str     r3, [r0, #76]\n"            /* ... at no distance yet */
+"4: add     r3, r1, r2, lsl #2\n"
+"   ldr     r3, [r3, #52]\n"            /* tag[k]: D | roles, 0 = being written */
+"   cmp     r3, #0\n"
+"   beq     9f\n"
+"   tst     r3, ip\n"
+"   beq     10f\n"                      /* not this role: only the nearest */
+"   eor     r3, r3, r6\n"
+"   lsls    r3, r3, #16\n"
+"   beq     5f\n"                       /* D | role: this slot */
+"   add     r3, r1, r2, lsl #2\n"
+"   ldr     r3, [r3, #52]\n"
+"10: lsl    r3, r3, #16\n"
+"   lsr     r3, r3, #16\n"
+"   subs    r3, r3, r6\n"
+"   rsbmi   r3, r3, #0\n"               /* |tag's D - D| */
+"   ldr     ip, [r0, #76]\n"
+"   cmp     r3, ip\n"
+"   strlo   r3, [r0, #76]\n"
+"   strlo   r2, [r0, #72]\n"
+"   ldr     ip, [r0, #84]\n"
+"9: add     r2, r2, #1\n"
+"   ldr     r3, [r1, #4]\n"
+"   cmp     r2, r3\n"
 "   blo     4b\n"
-"5: ldr     r3, [r1]\n"
+"   orr     r3, ip, r6\n"               /* no slot for D | role: the nearest D, and the miss for the writer */
+"   str     r3, [r0, #60]\n"
+"   str     r1, [r0, #64]\n"
+"   ldr     r3, [r0, #68]\n"
+"   add     r3, r3, #1\n"
+"   str     r3, [r0, #68]\n"
+"   ldr     r2, [r0, #72]\n"
+"5: add     r3, r1, r2, lsl #2\n"
+"   ldr     ip, [r0, #80]\n"
+"   add     ip, ip, #1\n"
+"   str     ip, [r0, #80]\n"
+"   str     ip, [r3, #92]\n"            /* used[k]: the writer's LRU */
+"   ldr     r3, [r1]\n"
 "   cmp     r3, r2\n"
-"   beq     8f\n"                       /* the slots show T_k already */
+"   beq     8f\n"                       /* the slots show slot k already */
 "   str     r2, [r1]\n"
 "   add     r3, r1, #12\n"
-"   ldr     r3, [r3, r2, lsl #2]\n"     /* T_k, channel 0 */
+"   ldr     r3, [r3, r2, lsl #2]\n"     /* slot k's table, channel 0 */
 "   ldr     r1, [r1, #8]\n"             /* the 33 slots {0, table}: 11 contrasts x 3 channels */
 "   mov     r2, #11\n"
 "6: str     r3, [r1, #4]\n"
@@ -873,6 +971,97 @@ static void lvb_gain_sync(struct lut4_state *s) {
     g[1] = V && V->ok ? (u32)(uintptr_t)V->mat08 : 0;
 }
 
+/* 0.2.2test, the writer (WINDOW_STAGE2_PLAN.md 1): the slot of D for `roles`, its table (mq, cap) exact -- found, or made in
+ * the slot B has not shown for longest (never a pinned one, the one the slots show, or one in `keep`), then tagged.
+ * Untagged first, and checked again that B did not take it meanwhile (B runs at a higher priority than the worker: it
+ * either finished before the untag or sees 0); its table published (the ISP reads memory) before the tag.  A slot that
+ * had D for these roles with other values loses them after.  -> the slot, or LVB_NTAB (none free). */
+static u32 lvb_win_make(struct lut4_state *s, struct lvb_gsel *g, u32 d, u32 roles, u32 mq, u32 cap, u32 keep) {
+    struct lvb_mem *M = lvb_mem(s);
+    u32 stale = LVB_NTAB, v = LVB_NTAB;
+    for (u32 k = 0; k < g->ntab; k++) {
+        u32 t = g->tag[k];
+        if (!t || (t & 0xFFFFu) != d || !(t & roles)) continue;
+        if (g->mq[k] == mq && g->cap[k] == cap) return k;
+        stale = k;
+    }
+    for (u32 k = 0; k < g->ntab; k++)
+        if (!(g->pin >> k & 1u) && k != g->cur && !(keep >> k & 1u) && (v == LVB_NTAB || g->used[k] < g->used[v])) v = k;
+    if (v == LVB_NTAB) return v;
+    u32 old = g->tag[v];
+    g->tag[v] = 0;
+    __asm__ volatile("dmb" ::: "memory");
+    if (g->cur == v) { g->tag[v] = old; return LVB_NTAB; }
+    lvb_win_table((const u16 *)(uintptr_t)g->g, (u16 *)(uintptr_t)g->tab[v], mq, g->axis == LVB_AXIS_WIDE, cap);
+    g->mq[v] = mq; g->cap[v] = cap;
+    s->svc->publish(s->svc);                             /* the table in memory before B may take it */
+    __asm__ volatile("dmb" ::: "memory");
+    g->tag[v] = d | roles;
+    if (stale < LVB_NTAB) { u32 t = g->tag[stale] & ~roles; g->tag[stale] = t & (LVB_ROLE_LV | LVB_ROLE_OUT) ? t : 0u; }
+    if (M) M->gn.nwin++;
+    return v;
+}
+/* The tables a set should hold now: the standby's (D_lv = the last LV D B saw; capped at the output's saturation when the
+ * self-calibration knows the output's D for it: cal = {D_lv, D_out} of the last OUT pass) and the output's (that D_out).
+ * At window 0 a table without a cap serves both roles. */
+static void lvb_win_service(struct lut4_state *s, struct lvb_gsel *g) {
+    struct lvb_mem *M = lvb_mem(s);
+    if (!M || g->ntab < LVB_NTAB) return;
+    struct lvb_gain *n = &M->gn;
+    u32 eff = n->eff;
+    if (eff < 1u || eff > 2u) return;
+    u32 dlv = n->sb & 0xFFFFu, cl = n->cal[eff - 1u][0], co = n->cal[eff - 1u][1] & 0xFFFFu;
+    u32 dout = dlv && cl == n->sb ? co : 0u, keep = 0;
+    u32 both = LVB_ROLE_LV | LVB_ROLE_OUT;
+    if (dlv) {
+        u32 cap = lvb_win_cap(dout, dlv, g->shift), mq = lvb_win_mq(g, dlv, dout ? dout : dlv);
+        u32 k = lvb_win_make(s, g, dlv, cap == LVB_N - 1u && !g->win ? both : LVB_ROLE_LV, mq, cap, keep);
+        if (k < LVB_NTAB) keep |= 1u << k;
+    }
+    if (dout) {
+        u32 k = lvb_win_make(s, g, dout, !g->win ? both : LVB_ROLE_OUT, lvb_win_mq(g, dout, dout), LVB_N - 1u, keep);
+        if (k < LVB_NTAB) keep |= 1u << k;
+    }
+    /* (B's miss is always one of these two: an LV miss is sb, an OUT miss sets cal to {sb, its D}; it stays for the host) */
+}
+/* The worker, every LVB_WIN_MS (conv.c conv_task): each set B may show, held while it is written -- busy = the set first,
+ * then the set checked to be still B's (lvb_retire clears sel, then waits while busy is it: one of the two sees the
+ * other).  Not while recording (no table moves under a take; B still picks among the tables there are). */
+static void lvb_win_tick(struct lut4_state *s) {
+    struct lvb_mem *M = lvb_mem(s);
+    if (!M || M->gn.magic != LVB_GN_MAGIC) return;
+    M->gn.nwake++;
+    if (library_busy()) return;
+    for (u32 j = 0; j < 2u; j++) {
+        volatile u32 *sel = &M->gn.sel[j];
+        u32 g = *sel;
+        if (!g) continue;
+        M->gn.busy = g;
+        __asm__ volatile("dmb" ::: "memory");
+        if (*sel == g) lvb_win_service(s, (struct lvb_gsel *)(uintptr_t)g);
+        __asm__ volatile("dmb" ::: "memory");
+        M->gn.busy = 0;
+    }
+}
+/* tests (test_lvb_native WindowNativeTests): one look of the worker's */
+USED void lut4_win_tick(struct lut4_state *s) { lvb_win_tick(s); }
+/* Before a set B may show goes back to the allocator (the UI thread): B's and the worker's pointers to it cleared, then
+ * no worker in it.  0 = still being written after LVB_RETIRE_MS (never seen: the set is kept, counted in nstuck). */
+#define LVB_SLEEP_MS  0xC01F89C4u           /* tk_dly_tsk(ms) (fpsup_ui.c FPUI_SLEEP_MS) */
+#define LVB_RETIRE_MS 50u
+static int lvb_retire(struct lut4_state *s, const struct lvb_set *X) {
+    struct lvb_mem *M = lvb_mem(s);
+    if (!M || !X || M->gn.magic != LVB_GN_MAGIC) return 1;
+    u32 g = (u32)(uintptr_t)&X->gs;
+    for (u32 j = 0; j < 2u; j++) if (M->gn.sel[j] == g) { M->gn.p08[j] = 0; M->gn.sel[j] = 0; }
+    __asm__ volatile("dmb" ::: "memory");
+    for (u32 t = 0; *(volatile u32 *)&M->gn.busy == g; t++) {
+        if (t >= LVB_RETIRE_MS) { M->gn.nstuck++; return 0; }
+        FW(LVB_SLEEP_MS, int (*)(int))(1);
+    }
+    return 1;
+}
+
 /* From lvb_install, after its own sites: the gain rule's two (0 = ours; 4 a site not stock, 5 refused -- RAW-View
  * holds them --, 6 no cave).  Nothing is written unless both are claimed. */
 static u32 lvb_gain_install(struct lut4_state *s, struct lvb_mem *M) {
@@ -880,9 +1069,9 @@ static u32 lvb_gain_install(struct lut4_state *s, struct lvb_mem *M) {
     u32 stock[1];
     M->gn.magic = 0; M->gn.eff = 0; M->gn.p08[0] = M->gn.p08[1] = 0; M->gn.na = M->gn.nb = 0;
     M->gn.sel[0] = M->gn.sel[1] = 0; M->gn.draw = M->gn.nsw = 0;
-    {   /* jft.DTHR_Q10 (code, not a table: the block has no data relocations) */
-        u32 *h = M->gn.thr;
-        h[0] = 1145u; h[1] = 1448u; h[2] = 1832u; h[3] = 2290u; h[4] = 2896u; h[5] = 3664u; h[6] = 4579u; h[7] = 5793u; h[8] = 7327u;
+    {   /* 0.2.2test: B's and the writer's words */
+        u32 *w = &M->gn.sb, *end = &M->gn.nstuck + 1;
+        while (w < end) *w++ = 0;
     }
     if (lvb_rd(LVB_GS_SITE) != LVB_GS_W || lvb_rd(LVB_DG_SITE) != LVB_DG_W) return 4;
     stock[0] = LVB_GS_W; if (svc->claim(svc, LVB_GS_SITE, 4u, stock, SL_EXCL) != SL_OK) return 5;
@@ -924,12 +1113,17 @@ static u32 lvb_fnv(const u8 *p, u32 n) { u32 h = 2166136261u; for (u32 i = 0; i 
 static int16_t lvb_s16(const u8 *p) { return (int16_t)(p[0] | p[1] << 8); }
 static u32 lvb_u16(const u8 *p) { return (u32)(p[0] | p[1] << 8); }
 static u32 lvb_u32(const u8 *p) { return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24; }
-/* a .JFT header's version (+4) and axis (+60): 1 / 0 (every axis-1 file) -> 1; 4 / 8 -> 8 (0.1.15test: the axis-8
- * samples of conv.c CONV_G8 ..); else 0 -- 3 / 8 (0.1.7..0.1.13test's, with the dark samples, conv.c CONV_DK) and 2 / 8
- * (0.1.6test's, without them) are stale: converted again (jft.pack) */
+/* a .JFT header's version (+4) and axis (+60): 5 / 1 -> 1, 5 / 8 -> 8; anything else 0 = stale, converted again.
+ * 0.2.2test (camera 2026-12-10, validation/20261210-lut021-cam 4): a file never said which axis it was made on when it
+ * was axis 1 (version 1, +60 0) -- also every file the 0.2.0test line wrote for a wide cube (BMD Film): read as axis 1,
+ * its tables clip at x D = 1.067 like stock.  Which cube is wide is known only with the cube parsed (lvb_axis), not
+ * from the header or the catalogue, so every file older than version 5 is stale: each cube converts once more (the
+ * Manager's On), then its file names its axis.  Version 4 / 8 (0.1.15 .. 0.2.1test) too: made without the axis-8
+ * shift (jft.min_shift).  jft.py VERSION / unpack: the same rule. */
+#define JFT_VER       5u
 static u32 lvb_jft_ver(const u8 *b) {
     u32 v = lvb_u32(b + 4), a = lvb_u32(b + 60);
-    return v == 1u && !a ? 1u : v == 4u && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;
+    return v == JFT_VER && (a == 1u || a == LVB_AXIS_WIDE) ? a : 0u;
 }
 
 /* \fpSup\LUTDATA\<sha[:8] hex>.JFT into p (>= 36 bytes); dir_only: just the folder.  The sup's own
@@ -973,7 +1167,7 @@ static int lvb_jft_in(struct lut4_state *s, struct lvb_mem *M, struct lvb_set *S
         lvb_u32(b + 36) != e->matrix || lvb_u32(b + 40) != JFT_JFIT) return *why = 4, 0;
     if (lvb_fnv(y, JFT_BYTES - 64u) != lvb_u32(b + 56)) return *why = 5, 0;
     u32 shift = lvb_u32(y);
-    if (shift > 2u) return *why = 6, 0;
+    if (shift > 2u || (S->axis == LVB_AXIS_WIDE && !shift)) return *why = 6, 0;   /* 0.2.2test: axis 8 has shift >= 1 */
     S->shift = shift;
     for (u32 k = 0; k < 9u; k++) { S->mat[k] = lvb_s16(y + 4 + 2 * k); S->mat1[k] = lvb_s16(y + JFT_PAY_M1 + 2 * k); }
     for (u32 c = 0; c < 3u; c++) for (u32 i = 0; i < LVB_N; i++) S->tone[c][i] = (u16)lvb_u16(y + 24 + 2 * (c * LVB_N + i));
@@ -1119,7 +1313,13 @@ static int lvb_borrow_fit(struct lut4_state *s) {               /* the largest f
 }
 static void lvb_refresh_sets(struct lut4_state *s);
 static void lvb_gain_sync(struct lut4_state *s);
-static void lvb_refresh(struct lut4_state *s) { lvb_refresh_sets(s); lvb_knee(s); lvb_gain_sync(s); }   /* the CKNEE, the gain rule's sets after the records */
+static int conv_worker(struct lut4_state *s);
+/* 0.2.2test: the worker (conv.c) is the window's writer too -- started once a set is shown with the gain rule ours */
+static void lvb_writer(struct lut4_state *s) {
+    struct lvb_mem *M = lvb_mem(s);
+    if (M && M->gn.magic == LVB_GN_MAGIC && (M->gn.sel[0] || M->gn.sel[1])) conv_worker(s);
+}
+static void lvb_refresh(struct lut4_state *s) { lvb_refresh_sets(s); lvb_knee(s); lvb_gain_sync(s); lvb_writer(s); }   /* the CKNEE, the gain rule's sets after the records */
 static void lvb_refresh_sets(struct lut4_state *s) {
     struct lvb_mem *M = lvb_mem(s);
     struct lut_cols *L = &s->cols;
@@ -1146,7 +1346,7 @@ static void lvb_refresh_sets(struct lut4_state *s) {
             copy(N->key, key, sizeof key); N->keyed = 1; N->ok = 0; N->jft = 0; N->knee = 0;
             if (lvb_jft(s, M, N, e)) {                     /* converted: the file's tables, no fit */
                 int rc = lvb_build(M, N);
-                if (rc) { err = (u32)(0x400 | rc); N->jft = 0; } else { N->ok = 1; s->lvb.jfts++; }
+                if (rc) { err = (u32)(0x400 | rc); N->jft = 0; } else { N->ok = 1; s->lvb.jfts++; lvb_win_service(s, &N->gs); }
             } else if (!lvb_borrow_fit(s)) err = 0x500u;    /* no area: again at the next refresh */
             else {
                 int rc = library_load_index(s, active);
@@ -1156,11 +1356,12 @@ static void lvb_refresh_sets(struct lut4_state *s) {
                     lvb_c2x(s, e);
                     s->lvb.fits++;
                     s->lvb.axis = lvb_axis(s);
-                    rc = lvb_fit(s, (struct lvb_fitmem *)(void *)s->b_fit.p, N, 0u);   /* the grid as before (0.1.15test) */
+                    rc = lvb_fit(s, (struct lvb_fitmem *)(void *)s->b_fit.p, N, 0u,   /* the grid as before (0.1.15test); */
+                                 s->lvb.axis == LVB_AXIS_WIDE ? 1u : 0u);              /* 0.2.2test: axis 8 shift >= 1 */
                     s->lvb.axis = 1u;
                     if (rc != OK) err = (u32)(0x100 | (rc & 0xFF));
                     else if ((rc = lvb_build(M, N)) != 0) err = (u32)(0x200 | rc);
-                    else N->ok = 1;
+                    else { N->ok = 1; lvb_win_service(s, &N->gs); }
                 }
             }
             if (N->ok) keep = N;
@@ -1186,9 +1387,10 @@ static void lvb_refresh_sets(struct lut4_state *s) {
     }
     L->nrecd = n;
     /* nothing of COL-Share's points into a set we do not keep now: give it back */
-    if (S && S != keep) { lut_return(s, &s->b_set); s->lvb.set_returns++; }
+    /* 0.2.2test: lvb_retire first -- B's and the worker's pointers off it, no worker in it (never seen: kept, not freed) */
+    if (S && S != keep) { if (lvb_retire(s, S)) { lut_return(s, &s->b_set); s->lvb.set_returns++; } else s->b_set.raw = 0; }
     if (V && V == keep) { s->b_set = s->b_prev; s->b_prev.raw = 0; s->b_prev.p = 0; s->b_prev.n = 0; }   /* promoted */
-    else if (V) { lut_return(s, &s->b_prev); s->lvb.set_returns++; }
+    else if (V) { if (lvb_retire(s, V)) { lut_return(s, &s->b_prev); s->lvb.set_returns++; } else s->b_prev.raw = 0; }
     if (N && N != keep) { lut_return(s, &nb); s->lvb.set_returns++; }
     if (N && N == keep) s->b_set = nb;
     s->lvb.keyed = 1;
@@ -1209,7 +1411,7 @@ static void lvb_refresh_sets(struct lut4_state *s) {
  * most: the active row's set + this one (+ the new one while it is made).  Cost a step: one .JFT read (12.8 KB)
  * and ~26 KB of table copies (test_capacity counts the instructions). */
 static void lvb_preview_set(struct lut4_state *s, u32 key);
-static void lvb_preview(struct lut4_state *s, u32 key) { lvb_preview_set(s, key); lvb_knee(s); lvb_gain_sync(s); }
+static void lvb_preview(struct lut4_state *s, u32 key) { lvb_preview_set(s, key); lvb_knee(s); lvb_gain_sync(s); lvb_writer(s); }
 static void lvb_preview_set(struct lut4_state *s, u32 key) {
     struct lvb_mem *M = lvb_mem(s);
     struct lut_cols *L = &s->cols;
@@ -1230,6 +1432,7 @@ static void lvb_preview_set(struct lut4_state *s, u32 key) {
             copy(N->key, k, sizeof k); N->keyed = 1; N->ok = 0; N->jft = 0; N->knee = 0;
             if (lvb_jft(s, M, N, e) && !lvb_build(M, N)) {
                 N->ok = 1; s->lvb.previews++; s->lvb.jfts++;
+                lvb_win_service(s, &N->gs);               /* 0.2.2test: the exact tables B saw last (nobody's yet) */
                 s->svc->publish(s->svc);                  /* the tables reach memory before the ISP is told */
                 api->set_record(api, API_ID, key, &N->crec);   /* the cursor's row (active in COL-Share): shown now */
             } else { s->lvb.preview_fail++; lut_return(s, &nb); N = 0; }
@@ -1238,7 +1441,7 @@ static void lvb_preview_set(struct lut4_state *s, u32 key) {
     if (V) {                                              /* the old preview: stock record first, then back */
         u32 vk = V->key[0];
         if (lc_row_of(s, vk)) api->set_record(api, API_ID, vk, &M->stock);
-        lut_return(s, &s->b_prev); s->lvb.set_returns++;
+        if (lvb_retire(s, V)) { lut_return(s, &s->b_prev); s->lvb.set_returns++; } else s->b_prev.raw = 0;
     }
     if (N) s->b_prev = nb;
 }

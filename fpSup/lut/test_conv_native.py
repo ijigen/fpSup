@@ -736,6 +736,18 @@ class ConvNativeTests(unittest.TestCase):
         self.assertEqual(c.cv_tasks, [])
         self.assertEqual(c.conv()['state'], 0)
 
+    def test_a_file_deleted_since_is_converted_again_at_off_on(self):
+        """0.2.2test (camera 12-10, validation/20261210-lut021-cam 7): conv_score keeps its answer in RAM; the manager's
+        Off / On asks the card again -- a .JFT deleted after the boot converts at On (0.2.1test turned it on as converted)"""
+        c = Converted(self.lfiles, self.ar); c.stubs_on = True
+        c.manager(); c.choose(self.other(), 0); c.choose(self.other(), 1)
+        self.assertEqual(c.conv()['state'], 0)
+        path = self.jft_path(self.other())
+        c.auto_jft = False
+        c.files.pop(path, None); c.written.pop(path, None)
+        c.choose(self.other(), 0); c.choose(self.other(), 1)
+        self.assertEqual(c.conv()['state'], 1)
+
 
     # ---- the settings page's "Color chart" row (Bei 2026-11-07): the chart kept in the .JFT, shown again
     CVV = dict(shown=0, busy=1, read=2, head=3, block=4)            # conv.c CVV_*
@@ -848,7 +860,8 @@ class ConvNativeTests(unittest.TestCase):
         self.assertEqual(self.view(old)[0], self.CVV['block'])
         self.assertEqual((old.vars['LC_Chart'][1], old.vars['LC_ChartT'][1]), (0, 'Convert again'))
         self.assertEqual(NS.borrows(old), (g0[0] + 1, g0[1] + 1, g0[2]))   # the .JFT buffer only, back at once (11-10)
-        self.assertEqual(old.cv_tasks, [])
+        self.assertEqual(old.conv()['state'], 0)                         # no conversion (0.2.2test: the worker may run:
+        self.assertTrue(all(t['pri'] == 29 for t in old.cv_tasks))       # it writes the shown set's tables)
         # no file at all (or a stranger's): the same words
         old.files.pop(path); old.written.pop(path, None); old.press(81)
         self.assertEqual((self.view(old)[0], old.vars['LC_ChartT'][1]), (self.CVV['read'], 'Convert again'))
@@ -947,24 +960,29 @@ class WideConvNativeTests(unittest.TestCase):
         self.assertEqual(len(got), 1)
         return xs, want, got[0]
 
-    def test_a_wide_cube_converts_on_the_axis_of_8_into_a_version_4_file(self):
+    def test_a_wide_cube_converts_on_the_axis_of_8_into_a_version_5_file(self):
+        """0.2.2test: version 5, axis 8 at +60, the matrix's shift from 1 (jft.min_shift: the tone index reaches M x 2.13)"""
         from cube import Cube
         xs, want, data = self.converted('W.cube')
-        self.assertEqual(struct.unpack_from('<I', data, 4)[0], 4)                 # 0.1.15test (0.1.7test: 3)
-        self.assertEqual(self.jft.VERSION_WIDE, 4)
+        self.assertEqual(struct.unpack_from('<I', data, 4)[0], 5)                 # 0.2.2test (0.1.15test: 4, 0.1.7test: 3)
+        self.assertEqual(self.jft.VERSION, 5)
         self.assertEqual(struct.unpack_from('<I', data, 60)[0], 8)
         self.assertEqual(self.jft.unpack(data)['axis'], 8)
+        self.assertTrue(self.jft.unpack(data)['current'])
+        self.assertGreaterEqual(self.jft.unpack(data)['hw']['shift'], 1)
         t = F.make_target(Cube.read(self.cubes['W.cube']), space='rec709', gamma='gamma24', matrix=1)
         d = np.linalg.norm(want - F.lab709(t(8 * xs, 100)), axis=1)
         self.assertLess(d.mean(), 0.1); self.assertLess(np.percentile(d, 99), 1.0)
         d1 = np.linalg.norm(want - F.lab709(t(xs, 100)), axis=1)
         self.assertGreater(d1.mean(), 5)                               # not today's axis
 
-    def test_an_ordinary_cube_stays_version_1(self):
+    def test_an_ordinary_cube_is_version_5_axis_1(self):
+        """0.2.2test: version 5 with axis 1 at +60 (0.2.1test: version 1 / 0, which a wide cube's 0.2.0 file also was)"""
         _xs, _want, data = self.converted('H.cube')
         self.assertEqual(self.v1_n, N)                                   # no dark samples: the v1 stage as before
-        self.assertEqual(struct.unpack_from('<2I', data, 4)[0], 1)
-        self.assertEqual(struct.unpack_from('<I', data, 60)[0], 0)
+        self.assertEqual(struct.unpack_from('<I', data, 4)[0], 5)
+        self.assertEqual(struct.unpack_from('<I', data, 60)[0], 1)
+        self.assertEqual(self.jft.unpack(data)['hw']['shift'], 0)
 
     def test_a_wide_cube_fits_the_dark_samples_too(self):
         """0.1.7test: after the grey axis, jft.dark_samples (the black point at weight 300, then weight 1) with the cube's

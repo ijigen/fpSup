@@ -14,14 +14,14 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SET = ['test_conv_native.WideConvNativeTests.test_a_wide_cube_takes_the_axis_8_sample_set_as_jft_convert']
-HDR = ['test_conv_native.WideConvNativeTests.test_a_wide_cube_converts_on_the_axis_of_8_into_a_version_4_file']
-STALE = ['test_lvb_native.TablesNativeTests.test_an_older_axis_8_file_is_stale']
+HDR = ['test_conv_native.WideConvNativeTests.test_a_wide_cube_converts_on_the_axis_of_8_into_a_version_5_file']
+STALE = ['test_lvb_native.TablesNativeTests.test_an_older_file_is_stale_whatever_its_axis']
 HOST = ['test_jfit.RangeAxisHostTests']
 
 # name: (old, new, tests, file) -- file under native/ (.c) or fpSup/lut (.py)
 MUTANTS = {
     # native
-    'c-1-grid-squares':   ('    rc = lvb_fit(s, F, &C->scratch, wide);', '    rc = lvb_fit(s, F, &C->scratch, 0u);', SET, 'conv.c'),
+    'c-1-grid-squares':   ('    rc = lvb_fit(s, F, &C->scratch, wide, 0u);', '    rc = lvb_fit(s, F, &C->scratch, 0u, 0u);', SET, 'conv.c'),
     'c-1-cube-ignored':   ('M->x[j][c] = M->y[j][c] = cube ?', 'M->x[j][c] = M->y[j][c] = (cube & 0u) ?', SET, 'lvb.c'),
     'c-2-no-grey8':       ('u32 ng = wide ? CONV_GREY + CONV_G8 : CONV_GREY,', 'u32 ng = CONV_GREY,', SET, 'conv.c'),
     'c-2-grey8-not-div':  ('C->gy[j / 3u][c] = conv_div8(v);', 'C->gy[j / 3u][c] = v;', SET, 'conv.c'),
@@ -30,8 +30,8 @@ MUTANTS = {
     'c-3-hsv-not-div':    ('if (!(j / 3u & 1u)) C->xs[3u * n + j] *= 0.125f;', 'if (!(j / 3u & 1u)) C->xs[3u * n + j] *= 1.0f;', SET, 'conv.c'),
     'c-3-hsv-odd-div':    ('if (!(j / 3u & 1u)) C->xs[3u * n + j] *= 0.125f;', 'if (j / 3u & 1u) C->xs[3u * n + j] *= 0.125f;', SET, 'conv.c'),
     'c-4-dense-not-div':  ('if (!(j / 3u & 1u)) xd[j] = (float)conv_div8(', 'if (0) xd[j] = (float)conv_div8(', SET, 'conv.c'),
-    'c-version-3':        ('conv_w32(h + 4, wide ? 4u : 1u);', 'conv_w32(h + 4, wide ? 3u : 1u);', HDR, 'conv.c'),
-    'c-v3-still-read':    ('v == 4u && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;', '(v == 4u || v == 3u) && a == LVB_AXIS_WIDE ? LVB_AXIS_WIDE : 0u;', STALE, 'lvb.c'),
+    'c-version-3':        ('conv_w32(h + 4, JFT_VER);', 'conv_w32(h + 4, 3u);', HDR, 'conv.c'),
+    'c-v3-still-read':    ('    return v == JFT_VER && (a == 1u', '    return (v == JFT_VER || v == 3u) && (a == 1u', STALE, 'lvb.c'),
     # host twin
     'py-1-grid-squares':  ('    return (2047 / F.WHITE_INDEX) * (k / 10.) ** 3', '    return (2047 / F.WHITE_INDEX) * (k / 10.) ** 2', HOST, 'jft.py'),
     'py-1-fit-squares':   ('_fit_lvb_on(target, strength, lvb_samples(axis))', '_fit_lvb_on(target, strength, lvb_samples(1))', HOST, 'jft.py'),
@@ -40,7 +40,9 @@ MUTANTS = {
     'py-2-div8-truncates': ('    return np.floor((v + 4) / 8) / (1 << 20)', '    return np.floor(v / 8) / (1 << 20)', HOST, 'jft.py'),
     'py-3-hsv-not-div':   ('        h[::2] /= AXIS_WIDE', '        h[::2] /= 1', HOST, 'jft.py'),
     'py-4-dense-not-div': ('        xd[::2] = div8_q20(xd[::2])', '        xd[::2] = xd[::2]', HOST, 'jft.py'),
-    'py-version-3':       ('VERSION_WIDE = 4 ', 'VERSION_WIDE = 3 ', HOST, 'jft.py'),
+    'py-version-4':       ('VERSION = 5 ', 'VERSION = 4 ', HOST, 'jft.py'),
+    'py-min-shift-0':     ('    return 1 if axis == AXIS_WIDE else 0', '    return 0', HOST, 'jft.py'),
+    'py-window-cap-unshifted': ('    return min((WHITE * d_out // d_lv) >> shift, NTONE - 1)', '    return min(WHITE * d_out // d_lv, NTONE - 1)', HOST, 'jft.py'),
 }
 
 

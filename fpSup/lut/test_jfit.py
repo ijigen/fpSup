@@ -854,23 +854,56 @@ class RangeAxisHostTests(unittest.TestCase):
         self.assertTrue((t8[0][:, ::8][:, :256] == G[:, :256]).all())                 # D 1 on axis 8: every 8th entry is G(i/8)
         for t in (t1, t8):
             self.assertTrue((np.diff(t.astype(int), axis=2) >= 0).all())              # a monotone G stays monotone
-        self.assertEqual(len(jft.DGRID_Q16), 10); self.assertEqual(len(jft.DTHR_Q10), 9)
-        d = np.array(jft.DGRID_Q16) / 65536
-        self.assertEqual(list(jft.DTHR_Q10), [round(1024 * np.sqrt(d[k] * d[k + 1])) for k in range(9)])
+        self.assertEqual(len(jft.DGRID_Q16), 10)
+        self.assertEqual(list(jft.DGRID_Q16), [round(1024 * d) << 6 for d in (1, 1.25, 1.6, 2, 2.5, 3.2, 4, 5, 6.4, 8)])
 
-    def test_pack_axis_1_is_todays_header_and_8_is_version_4(self):
+    def test_window_table_is_g_at_m_over_axis_and_the_cap_holds_its_value(self):
+        """0.2.2test (native/lvb.c lvb_win_table / lvb_win_cap): T[i] = G(min(i, cap) m / axis), any m (not only the ten);
+        the cap is the hardware index of D_out / D_lv, none when the output's D is unknown or not below the standby's"""
+        import jft
+        rng = np.random.default_rng(5)
+        G = np.sort(rng.integers(0, 8191, (3, 2048)), axis=1).astype(np.uint16)
+        for axis in (1, 8):
+            for d in (1024, 1300, 2048, 2900, 8192):
+                t = jft.window_table(G, axis, d << 6)
+                x = np.minimum(np.arange(2048) * d / 1024 / axis, 2047)
+                ref = np.stack([np.interp(x, np.arange(2048), G[c].astype(float)) for c in range(3)])
+                self.assertLessEqual(np.abs(t - ref).max(), 1.0, (axis, d))
+        self.assertTrue((jft.window_table(G, 8, 8192 << 6) == G).all())
+        self.assertTrue((jft.window_table(G, 1, 1024 << 6) == G).all())
+        cap = jft.window_cap(1280, 4096, 0)                                       # D_out 1.25 under D_lv 4
+        self.assertEqual(cap, 1918 * 1280 // 4096)
+        self.assertEqual(jft.window_cap(1280, 4096, 1), (1918 * 1280 // 4096) >> 1)
+        t = jft.window_table(G, 1, 4096 << 6, cap)
+        self.assertTrue((t[:, cap:] == t[:, cap:cap + 1]).all())
+        self.assertTrue((t[:, :cap + 1] == jft.window_table(G, 1, 4096 << 6)[:, :cap + 1]).all())
+        for dout, dlv in ((0, 4096), (4096, 4096), (8192, 4096), (1280, 0)):
+            self.assertEqual(jft.window_cap(dout, dlv, 0), 2047, (dout, dlv))
+
+    def test_pack_writes_version_5_with_the_axis_and_older_files_say_so(self):
+        """0.2.2test: every file is version 5 with its axis (1 / 8) at +60; an axis-8 file has shift >= 1.  unpack still
+        reads version 1 / 0 and 4 / 8 (studies) and says they are not current (the camera converts them again)."""
         import jft
         hw = dict(shift=0, m2=[512, 0, 0, 512, 0, 0, 512, 0, 0], tone=np.zeros((3, 2048), np.uint16), ycmat=[0] * 7,
                   ceq=[[0] * 24] * 3, ygam=[0] * 18, m1=[512, 0, 0, 512, 0, 0, 512, 0, 0], knee=None)
         key = (b'12345678', 1, 2, 100, 1)
-        a, b = jft.pack(key, hw, (1, 2, 3)), jft.pack(key, hw, (1, 2, 3), axis=8)
-        self.assertEqual(struct.unpack_from('<I', a, 4)[0], 1); self.assertEqual(struct.unpack_from('<I', a, 60)[0], 0)
-        self.assertEqual(struct.unpack_from('<I', b, 4)[0], 4); self.assertEqual(struct.unpack_from('<I', b, 60)[0], 8)   # 0.1.15test (0.1.7test: 3)
-        self.assertEqual(a[64:], b[64:])
-        self.assertEqual((jft.unpack(a)['axis'], jft.unpack(b)['axis']), (1, 8))
-        bad = bytearray(b); struct.pack_into('<I', bad, 60, 4)
+        a = jft.pack(key, hw, (1, 2, 3))
         with self.assertRaises(ValueError):
-            jft.unpack(bytes(bad))
+            jft.pack(key, hw, (1, 2, 3), axis=8)                                  # axis 8 at shift 0: not written
+        b = jft.pack(key, dict(hw, shift=1), (1, 2, 3), axis=8)
+        self.assertEqual(struct.unpack_from('<2I', a, 4)[0], 5); self.assertEqual(struct.unpack_from('<I', a, 60)[0], 1)
+        self.assertEqual(struct.unpack_from('<I', b, 4)[0], 5); self.assertEqual(struct.unpack_from('<I', b, 60)[0], 8)
+        self.assertEqual(a[68:], b[68:])
+        self.assertEqual((jft.unpack(a)['axis'], jft.unpack(b)['axis']), (1, 8))
+        self.assertTrue(jft.unpack(a)['current'] and jft.unpack(b)['current'])
+        for v, ax, want in ((1, 0, 1), (4, 8, 8)):                                # the older forms: read, not current
+            old = bytearray(b if ax else a); struct.pack_into('<I', old, 4, v); struct.pack_into('<I', old, 60, ax)
+            u = jft.unpack(bytes(old))
+            self.assertEqual((u['axis'], u['current']), (want, False))
+        for v, ax in ((5, 0), (5, 4), (1, 1), (4, 1)):
+            bad = bytearray(a); struct.pack_into('<I', bad, 4, v); struct.pack_into('<I', bad, 60, ax)
+            with self.assertRaises(ValueError):
+                jft.unpack(bytes(bad))
 
     # ---- 0.1.15test (Bei 2026-12-07, projects/lut-sup/validation/20261207-axis8-fit/IMPLEMENTATION.md)
     PIN = [   # jft.convert(iters=1) sha256: axis 1 as 0.1.13test's jft.py made them (checked 12-07 against that file)
@@ -894,10 +927,14 @@ class RangeAxisHostTests(unittest.TestCase):
         import jft, tempfile
         with tempfile.TemporaryDirectory() as td:
             for space, gamma, look, matrix, wide, sha in self.PIN:
-                data, got = self._convert(td, space, gamma, look, matrix, wide)
-                self.assertEqual((jft.unpack(data)['axis'], got), (1, sha), (space, gamma, matrix))
+                data, _got = self._convert(td, space, gamma, look, matrix, wide)
+                old = bytearray(data); struct.pack_into('<I', old, 4, 1); struct.pack_into('<I', old, 60, 0)   # 0.2.2test:
+                import hashlib                                                    # the header's version / axis alone differ
+                self.assertEqual((jft.unpack(data)['axis'], hashlib.sha256(bytes(old)).hexdigest()), (1, sha), (space, gamma, matrix))
+                self.assertEqual(struct.unpack_from('<I', data, 60)[0], 1)
             data, got = self._convert(td, 'rec709', 'gamma24', 'A', 1, True)
-            self.assertEqual((jft.unpack(data)['axis'], jft.unpack(data)['version']), (8, 4))
+            self.assertEqual((jft.unpack(data)['axis'], jft.unpack(data)['version']), (8, 5))
+            self.assertGreaterEqual(jft.unpack(data)['hw']['shift'], 1)                # 0.2.2test: axis 8 packs from shift 1
             self.assertNotEqual(got, self.WIDE_0113)
 
     def test_fit_lvb_axis_1_is_lut_batch_eval_s_and_the_copy_follows_it(self):
