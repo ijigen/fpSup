@@ -642,6 +642,24 @@ def window_table(tone, axis, mq, cap=NTONE - 1):
     return np.where(top, g[:, NTONE - 1:NTONE], v).astype(np.uint16)
 
 
+def window_mq(d, dref, win):
+    """0.2.3test, native/lvb.c lvb_win_mq (float32, the same steps; the camera within a unit): the multiplier Q16 of a pass
+    with digital gain d (Q10) at window win (0 .. -5): d f, f = (dref / 1024)^(win / 5) -- dref the output's D (the
+    standby's when the output's is not known); win 0, or dref <= 1x: d itself (WINDOW_DESIGN_20261210 3)"""
+    f32 = np.float32
+    if win >= 0 or win < -5 or dref <= 1024:
+        return d << 6
+    x = f32(dref) * f32(1.0 / 1024.0)
+    r = f32(1.0) + (x - f32(1.0)) * f32(0.2)
+    for _ in range(24):
+        r4 = (r * r) * (r * r)
+        r = r - (r4 * r - x) / (f32(5.0) * r4)
+    p = f32(1.0)
+    for _ in range(-win):
+        p = p * r
+    return int(f32(d << 6) / p + f32(0.5))
+
+
 def window_cap(d_out, d_lv, shift):
     """native/lvb.c lvb_win_cap: the standby table's cap -- the hardware index of x = D_out / D_lv (Q10 both), when the
     output's D is known and below the standby's (WINDOW_DESIGN_20261210 4), else none (2047)"""

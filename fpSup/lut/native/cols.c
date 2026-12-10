@@ -75,19 +75,20 @@ static void lc_on_pick(void *arg, u32 key) {
     u32 want = key == COLS_NONE ? LIB_NONE : key;
     if (s->library && want != s->library->h.active) library_pick(s, want);
 }
+/* 0.2.3test (Bei 2026-12-10, WINDOW_DESIGN_20261210.md 3): the box beside a LUT row is its brightness window 0 .. -5
+ * (0: the firmware's brightness, the cube's 0..1 clips; -5: the gain x 1, every highlight the sensor kept) -- live, the
+ * tables move (lvb_window), no refit.  The strength (amount) moved to the settings page (color_ui.c, its own row). */
+static void lvb_window(struct lut4_state *s, u32 index);
 static int lc_strength_get(void *arg, u32 key) {
     struct lut4_state *s = arg;
     if (!s->library || key >= s->library->h.count) return 0;
-    u32 a = s->library->entries[key].amount;
-    return a >= 100u ? 0 : -(int)((100u - a + 19u) / 20u);
+    u32 w = s->library->entries[key].window;
+    return w <= 5u ? -(int)w : 0;
 }
 static void lc_strength_set(void *arg, u32 key, int v) {
     struct lut4_state *s = arg;
     if (!s->library || key >= s->library->h.count || v < -5 || v > 0) return;
-    struct lib_entry *e = &s->library->entries[key];
-    u32 amount = (u32)(100 + 20 * v);
-    if (amount != e->amount && library_update(s, key, e->color, e->gamma, amount, e->flags) == OK && s->library->h.active == key)
-        s->amount = amount;
+    if ((u32)-v != s->library->entries[key].window && library_set_window(s, key, (u32)-v) == OK) lvb_window(s, key);
 }
 static void lvb_preview(struct lut4_state *s, u32 key);
 static void lc_preview(void *arg, u32 key) { lvb_preview(arg, key); }

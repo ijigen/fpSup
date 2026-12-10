@@ -193,6 +193,14 @@ static int library_set_matrix(struct lut4_state *s,u32 index,u32 m) {
     lib_choose(&want,LIB_MATRIX,m,want.author_matrix,&want.user_matrix);
     return library_apply(s,index,&want);
 }
+/* 0.2.3test: the COLOR list's box -- the cube's window 0 .. -5 (kept as 0 .. 5); the set is not rebuilt (its key has no
+ * window): lvb_window moves the tables */
+static int library_set_window(struct lut4_state *s,u32 index,u32 w) {
+    if(!s->library || index>=s->library->h.count || w>5u)return SL_BADARG;
+    struct lib_entry want;copy(&want,&s->library->entries[index],sizeof want);
+    want.window=w;
+    return library_apply(s,index,&want);
+}
 static int library_enabled(struct lut4_state *s,u32 index,u32 on) {
     if(!s->library || index>=s->library->h.count || on>1u)return SL_BADARG;
     if(library_busy())return s->last_error=RECORD_BUSY;
@@ -262,7 +270,7 @@ static void library_init(struct lut4_state *s) {
            e->amount>100u || (e->amount%25u && e->amount%20u) || e->flags>LIB_ALL)return;
         if(e->author_flags&~(LIB_READY|AUTH_CUSTOM) || e->user_flags&~LIB_READY || e->author_color>=8u ||
            e->author_gamma>=7u || e->author_matrix>=MAT_N || e->user_color>=8u || e->user_gamma>=7u ||
-           e->user_matrix>=MAT_N || e->reserved0[0] || e->reserved0[1] || e->reserved0[2] ||
+           e->user_matrix>=MAT_N || e->window>5u || e->reserved0[0] || e->reserved0[1] ||
            e->reserved1[0] || e->reserved1[1])return;
         {const i32 *c=&e->cm[0][0];for(u32 j=0;j<18u;j++)if(c[j]<-16*(1<<20) || c[j]>16*(1<<20))return;}
         /* the effective values are the layers': resolved again here, not compared -- a rule change (11-05: no

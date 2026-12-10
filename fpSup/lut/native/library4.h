@@ -26,7 +26,7 @@ struct lib_entry {
     u32 flags, color, gamma, amount;
     u32 source_len, source_hash, source_options, origin;   /* import.c ORIGIN_*: 0 = prepared on a computer */
     u32 matrix, author_flags, author_color, author_gamma, author_matrix, user_flags, user_color, user_gamma;
-    u32 user_matrix, reserved0[3];
+    u32 user_matrix, window, reserved0[2];   /* 0.2.3test: window, the COLOR box's 0 .. -5 stored as 0 .. 5 (lvb.c) */
     i32 cm[2][9];
     u32 reserved1[2];
 };

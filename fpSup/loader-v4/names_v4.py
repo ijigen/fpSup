@@ -145,7 +145,7 @@ SUPS = {
     #   gain machinery (digital gain 1x + T_k: LV, MOV, stills' JPEG passes; DNG pass untouched) + axis-8 conversions
     #   (0.1.6 / 0.1.7 / 0.1.15) + CINE standby on CinemaDNG 12-bit -> gain state 7 (0.1.18's narrow rule, Bei allowed);
     #   = the window's setting 0.  No Input range, Gen 4, score bands
-    'LUT4': ('LUT', 'LUT', '0.2.2test'),
+    'LUT4': ('LUT', 'LUT', '0.2.3test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

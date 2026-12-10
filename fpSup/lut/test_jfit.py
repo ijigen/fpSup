@@ -880,6 +880,18 @@ class RangeAxisHostTests(unittest.TestCase):
         for dout, dlv in ((0, 4096), (4096, 4096), (8192, 4096), (1280, 0)):
             self.assertEqual(jft.window_cap(dout, dlv, 0), 2047, (dout, dlv))
 
+    def test_window_mq_is_d_times_dref_to_the_win_fifth(self):
+        """0.2.3test (WINDOW_DESIGN_20261210 3): m = D (D_ref)^(w/5); w 0 or D_ref <= 1x: D; w -5: D / D_ref (the output at x 1)"""
+        import jft
+        for d, dref in ((1024, 1024), (4096, 1300), (1300, 1300), (8192, 4096), (2900, 6554), (65535, 65535)):
+            self.assertEqual(jft.window_mq(d, dref, 0), d << 6)
+            for w in range(-5, 0):
+                want = (d << 6) * (max(dref, 1024) / 1024) ** (w / 5)
+                self.assertLessEqual(abs(jft.window_mq(d, dref, w) - want), max(1, want * 2e-6), (d, dref, w))
+        self.assertEqual(jft.window_mq(4096, 900, -3), 4096 << 6)               # D_ref below 1x: none
+        self.assertEqual(jft.window_mq(4096, 4096, -5), 1 << 16)                # standby = output, w -5: x 1
+        self.assertEqual(jft.window_mq(4096, 4096, 1), 4096 << 6)               # out of range: none
+
     def test_pack_writes_version_5_with_the_axis_and_older_files_say_so(self):
         """0.2.2test: every file is version 5 with its axis (1 / 8) at +60; an axis-8 file has shift >= 1.  unpack still
         reads version 1 / 0 and 4 / 8 (studies) and says they are not current (the camera converts them again)."""

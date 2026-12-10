@@ -21,6 +21,8 @@ CONV = ['test_conv_native.WideConvNativeTests']
 WIN = ['test_lvb_native.WindowNativeTests']
 STALE = ['test_lvb_native.TablesNativeTests.test_an_older_file_is_stale_whatever_its_axis']
 OFFON = ['test_conv_native.ConvNativeTests.test_a_file_deleted_since_is_converted_again_at_off_on']
+BOX = ['test_clist_native.ClistNativeTests.test_the_box_is_the_active_rows_window_and_close_saves_it']
+ROW3 = ['test_library_native.LibraryNativeTests.test_the_strength_row_writes_the_amount']
 
 # name: (old, new[, tests[, file]]) -- default GainNativeTests, native/lvb.c
 MUTANTS = {
@@ -134,6 +136,17 @@ MUTANTS = {
     'retire-frees-anyway': ('if (t >= LVB_RETIRE_MS) { M->gn.nstuck++; return 0; }', 'if (t >= LVB_RETIRE_MS) { M->gn.nstuck++; return 1; }', WIN),
     'writer-not-started':  ('    if (M && M->gn.magic == LVB_GN_MAGIC && (M->gn.sel[0] || M->gn.sel[1])) conv_worker(s);', '    if (M && M->gn.magic == LVB_GN_MAGIC && (M->gn.sel[0] || M->gn.sel[1])) (void)s;', WIN),
     'conv-axis-not-set':   ('    s->conv.axis = s->lvb.axis = lvb_axis(s);', '    s->conv.axis = s->lvb.axis = 1u;', CONV, 'conv.c'),
+    # ---- 0.2.3test: the box is the window; the strength row
+    'win-ignored':         ('    if (w >= 0 || w < -5 || dref <= 1024u) return d << 6;', '    if (1) return d << 6;', WIN),
+    'win-power-short':     ('for (i32 k = 0; k < -w; k++) p *= r;', 'for (i32 k = 0; k < -w - 1; k++) p *= r;', WIN),
+    'win-ref-scale':       ('lvb_root5((float)dref * (1.0f / 1024.0f))', 'lvb_root5((float)dref * (1.0f / 1000.0f))', WIN),
+    'win-not-at-build':    ('else { N->ok = 1; s->lvb.jfts++; N->gs.win = lvb_win_of(e); lvb_win_service(s, &N->gs); }',
+                            'else { N->ok = 1; s->lvb.jfts++; lvb_win_service(s, &N->gs); }', WIN),
+    'win-box-not-applied': ('if (X[j] && X[j]->ok && X[j]->key[0] == index) X[j]->gs.win = w;', 'if (X[j] && X[j]->ok && X[j]->key[0] == index) (void)w;', WIN),
+    'box-get-zero':        ('    return w <= 5u ? -(int)w : 0;', '    return (int)(w & 0u);', BOX, 'cols.c'),
+    'box-sets-nothing':    ('library_set_window(s, key, (u32)-v) == OK) lvb_window(s, key);', 'library_set_window(s, key, 0u) == OK) lvb_window(s, key);', BOX, 'cols.c'),
+    'row-3-not-strength':  ('    if(row==3u) {', '    if(row==33u) {', ROW3, 'color_ui.c'),
+    'row-3-text-fixed':    ('mv_str(s,MV_STRENGTH_T,ctext(s,T_S0+sr));', 'mv_str(s,MV_STRENGTH_T,ctext(s,T_S0));', ROW3, 'color_ui.c'),
 }
 
 

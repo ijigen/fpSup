@@ -112,13 +112,16 @@ BUSY_VARS=[(F.VAR_INT,MP.BUSY_VAR,0)]+[(F.VAR_INT,f'{MP.CLOCK_VAR}{k}',0) for k 
 CHART_VARS=MP.chart_vars()
 # the settings page's "Color chart" row (settings_y51.CHART): its value text (color_ui.c MV_CHART_T)
 CHART_ROW_VARS=[(F.VAR_TEXT,'LC_ChartT',' ')]
+# 0.2.3test: the "Strength" row (settings_y51.STRENGTH; color_ui.c MV_STRENGTH_V / _T)
+STRENGTH_VARS=[(F.VAR_INT,'LC_StrengthV',0),(F.VAR_TEXT,'LC_StrengthT',' ')]
 # native/color_ui.c T_*: the manager's footer texts are SupManager's (fixed, as RES-Custom's)
 TEXTS=(' ',F.SUPMGR_TEXTS[5],F.SUPMGR_TEXTS[6],F.SUPMGR_TEXTS[7],'List full: disable one','Write failed',
        'Recording busy','No LUT files',MP.PAGE,AEL_HINT,'Set up first: AEL',MP.GO_TEXT,'LUT (',Y.BACK_TEXT,
        'Convert again',                 # T_AGAIN: the chart row, a .JFT without its chart block (or none)
        'COLOR list needs COL-Share',    # T_NOCOLS: no COL-Share on the card -> no COLOR rows (Bei 2026-11-07 #2)
        'No COLOR row: list full',       # T_NOROW: on, but the COLOR list has no row left for it (Bei 2026-11-10)
-       'submenu_width')                 # T_SUBW: the stock popup-width variable's name (color_ui.c SETTINGS_POPUP_W)
+       'submenu_width',                 # T_SUBW: the stock popup-width variable's name (color_ui.c SETTINGS_POPUP_W)
+       *Y.STRENGTH_LABELS)              # T_S0..: the Strength row's value (0.2.3test)
 TRANSITIONS=((MP.PAGE,F.HOME_PAGE,'Return'),(SETTINGS_PAGE,MP.PAGE,'Return'),
              (MP.PAGE,SETTINGS_PAGE,SETTINGS_PAGE))+F.open_transitions(MP.PAGE)
 
@@ -126,7 +129,7 @@ TRANSITIONS=((MP.PAGE,F.HOME_PAGE,'Return'),(SETTINGS_PAGE,MP.PAGE,'Return'),
 def variables(row0=0,srow0=0,slots=()):
     """color_ui.c MV_*: the manager's (supmgr.c order, LC_), then the settings page's."""
     return MP.manager_vars(row0)+[(F.VAR_TEXT,'LC_PageTitle',' '),(F.VAR_INT,'LC_SRow0',srow0)]+SETTINGS_VARS+[
-        (F.VAR_INT,f'LC_RowId{k}',slots[k] if k<len(slots) else 0) for k in range(6)]+[(F.VAR_INT,MP.GO_VAR,0)]+MATRIX_VARS+BUSY_VARS+CHART_VARS+CHART_ROW_VARS
+        (F.VAR_INT,f'LC_RowId{k}',slots[k] if k<len(slots) else 0) for k in range(6)]+[(F.VAR_INT,MP.GO_VAR,0)]+MATRIX_VARS+BUSY_VARS+CHART_VARS+CHART_ROW_VARS+STRENGTH_VARS
 
 
 def data_file():

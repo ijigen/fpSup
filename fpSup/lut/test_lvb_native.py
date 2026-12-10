@@ -1664,6 +1664,61 @@ class WindowNativeTests(unittest.TestCase):
         self.site_b(c, 1300, bank=1, caller=self.JPEG2)
         self.assertEqual(self.sel(c)['cur'], o)
 
+    def box(self, c, v):
+        """the COLOR list open on M, its box to v, closed (COL-Share: strength_set at the close)"""
+        rows = [e['filename'] for e in self.ldoc['luts'] if e['enabled']]
+        c.run(c.w(0xC0D119FC), r0=0)
+        CN.ClistNativeTests.pick_row(self, c, 16 + rows.index('M.cube'))
+        c.run(c.stub_at(CN.SITES['EF']), r1=v & 0xFFFFFFFF)
+        c.run(c.w(0xC0D11A00), r0=0)
+
+    def test_the_box_is_the_window_and_moves_only_the_tables(self):
+        """0.2.3test: the box -3 -> the set's win -3 (no new set, no fit); the writer's standby table m = D D_ref^(-3/5)
+        (D_ref the standby's while no output D is known), then the output's own once known; the box 0 -> m = D again"""
+        for files, axis in ((self.jfiles, 1), (self.wide, 8)):
+            c = self.ready(files)
+            G = np.asarray(self.jft.unpack(files[self.jpath])['hw']['tone'])
+            self.site_b(c, 2900)
+            at, fits = self.sel(c)['at'], c.lvb()['fits']
+            self.box(c, -3)
+            s = self.sel(c)
+            self.assertEqual((s['at'], c.lvb()['fits']), (at, fits))            # the same set: no rebuild, no fit
+            self.assertEqual(c.w(at + 228), -3 & 0xFFFFFFFF)
+            self.tick(c)
+            s = self.sel(c); m = self.meta(c, s)
+            k = [j for j, t in enumerate(s['tag']) if t & 0xFFFF == 2900 and t & self.LV]
+            self.assertEqual(len(k), 1, [hex(t) for t in s['tag']]); k = k[0]
+            self.assertEqual(s['tag'][k], 2900 | self.LV)                    # window: the roles apart
+            mq = self.jft.window_mq(2900, 2900, -3)
+            self.assertLessEqual(abs(m['mq'][k] - mq), 1, axis)
+            self.assertTrue((self.table(c, s['tab'][k]) == self.jft.window_table(G, axis, m['mq'][k])).all())
+            self.site_b(c, 2900)
+            self.assertEqual(self.sel(c)['cur'], k)
+            again = self.ready(dict(c.files, **c.written))                 # saved: the next boot's set has it from the start
+            self.assertEqual(again.w(self.sel(again)['at'] + 228), -3 & 0xFFFFFFFF)
+            self.box(c, 0)
+            self.assertEqual(c.w(at + 228), 0)
+            self.tick(c)
+            s = self.sel(c); m = self.meta(c, s)
+            k = [j for j, t in enumerate(s['tag']) if t & 0xFFFF == 2900 and t & self.LV]
+            self.assertEqual(len(k), 1); self.assertEqual(m['mq'][k[0]], 2900 << 6)
+
+    def test_the_window_sets_the_output_at_x_1_at_minus_5(self):
+        """STILL, the box -5: the output's table at m = 1 (the firmware's gain left out: every highlight the sensor kept);
+        the standby's D_lv / D_out, capped"""
+        c = self.ready()
+        self.fmt(c, mode=0, lv=0); self.site_a(c, 0)
+        self.box(c, -5)
+        self.site_b(c, 4096); self.site_b(c, 2048, bank=1)
+        self.tick(c)
+        s = self.sel(c); m = self.meta(c, s)
+        out = [j for j, t in enumerate(s['tag']) if t & 0xFFFF == 2048 and t & self.OUT]
+        lv = [j for j, t in enumerate(s['tag']) if t & 0xFFFF == 4096 and t & self.LV]
+        self.assertEqual((len(out), len(lv)), (1, 1))
+        self.assertLessEqual(abs(m['mq'][out[0]] - (1 << 16)), 1)
+        self.assertLessEqual(abs(m['mq'][lv[0]] - (2 << 16)), 1)
+        self.assertEqual(m['cap'][lv[0]], self.jft.window_cap(2048, 4096, m['shift']))
+
     def test_recording_is_an_output_pass_and_no_table_moves(self):
         c = self.ready()
         g = self.g(c)

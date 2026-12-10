@@ -234,7 +234,7 @@ class ClistNativeTests(unittest.TestCase):
         c.run(c.stub_at(SITES['MA2']), r1=18)          # only two rows exist
         self.assertEqual(c.clist()['pend'], 0)
 
-    def test_the_box_is_the_active_rows_strength_and_close_saves_it(self):
+    def test_the_box_is_the_active_rows_window_and_close_saves_it(self):
         c = self.cam()
         self.pick_row(c, 16)                           # A.cube
         c.models.clear()
@@ -247,11 +247,16 @@ class ClistNativeTests(unittest.TestCase):
         self.assertEqual(c.run(c.stub_at(SITES['ENF']), r7=0xC), -3 & 0xFFFFFFFF)
         self.assertEqual(c.run(c.stub_at(SITES['EN']), r7=3), 0x77)     # a stock mode: stock conversion
         mx = c.w(0xC0D11A00)
-        c.run(mx, r0=0)                                # the menu closes: pick A, save 40 %
-        self.assertEqual(c.status()['strength'], 40)
+        s0 = c.status()['strength']
+        c.run(mx, r0=0)                                # the menu closes: pick A, save its window 3 (0.2.3test: was 40 %)
+        self.assertEqual(c.status()['strength'], s0)   # the strength is the settings page's now
         saved = LN.L.recover(self.doc, c.written[LN.BIN])
         self.assertEqual(saved['active'], self.doc['luts'][0]['id'])
-        self.assertEqual(LN.L.resolved(saved['luts'][0])['strength_percent'], 40)
+        self.assertEqual(LN.L.resolved(saved['luts'][0])['strength_percent'], LN.L.resolved(self.doc['luts'][0])['strength_percent'])
+        data = c.written[LN.BIN]; p = struct.unpack_from('<I', data, 76)[0] + 64
+        self.assertEqual(struct.unpack_from('<I', data, p + 164)[0], 3)              # lib_entry.window: -3 kept as 3
+        again = self.cam(dict(c.files, **c.written))
+        self.assertEqual(again.clist()['eff'][1], -3)                                 # read back at the next boot
 
     @staticmethod
     def old_rawview_header(version=1):

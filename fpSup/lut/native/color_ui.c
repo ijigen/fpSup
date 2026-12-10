@@ -46,12 +46,14 @@ enum { MV_PAGE_TITLE = MV_HEADER + 1u, MV_SROW0, MV_SPACE_V, MV_SPACE_SUB, MV_BA
        MV_BUSY, MV_CLOCK0, MV_CHART = MV_CLOCK0 + 3u,      /* conv.c: the converting overlay, its hourglass */
        MV_BAR, MV_MATCH, MV_PATCH0,                        /* conv.c conv_chart: the ColorChecker (manager_page.checker_chart) */
        MV_CHART_T = MV_PATCH0 + 48u,                       /* the settings page's "Color chart" row: its text (conv_view) */
+       MV_STRENGTH_V, MV_STRENGTH_T,                       /* 0.2.3test: the "Strength" row (settings_y51.STRENGTH) */
        MV_COUNT };
 _Static_assert(MV_COUNT <= sizeof(((struct lut4_state *)0)->ui_cache) / sizeof(u32),
                "ui_cache too small for MV_COUNT: mv_int/mv_str/mv_forget would write past it into struct lut_cols");
 /* color_ui.TEXTS */
 enum { T_BLANK, T_FOOTER, T_POPUP, T_PAGE_HINT, T_FULL, T_WRITE, T_BUSY, T_NONE, T_PAGE, T_AEL,
-       T_SETUP, T_GO, T_TITLE, T_BACK, T_AGAIN, T_NOCOLS, T_NOROW, T_SUBW, T_COUNT };
+       T_SETUP, T_GO, T_TITLE, T_BACK, T_AGAIN, T_NOCOLS, T_NOROW, T_SUBW,
+       T_S0, T_COUNT = T_S0 + 6u };                       /* 0.2.3test: "100%" .. "0%", the Strength row's value */
 #define MV_HEADER_FOCUS 3451u
 #define MV_TAB_FOCUS    55u
 #define AEL_KEY         80u
@@ -239,6 +241,10 @@ static void settings_refresh(struct lut4_state *s) {
     mv_int(s,MV_MATRIX_V,e->matrix<MAT_N?e->matrix:MAT_STANDARD);
     mv_int(s,MV_MATRIX_X,custom);mv_int(s,MV_MATRIX_M,custom?2u:1u);
     mv_str(s,MV_MATRIX_T,e->flags&LIB_MATRIX?string(s,115u+(e->matrix<MAT_N?e->matrix:0u)):string(s,53));
+    /* 0.2.3test: the strength (was the COLOR box's, now the window's): row r = 100 - 20 r %; an old 25 % step shows
+     * the 20 % row at or above it */
+    u32 a=e->amount,sr=a>=100u?0u:(100u-a+19u)/20u;if(sr>5u)sr=5u;
+    mv_int(s,MV_STRENGTH_V,sr);mv_str(s,MV_STRENGTH_T,ctext(s,T_S0+sr));
 }
 
 /* The author's choice in each list gets a mark (user 2026-11-03: a star, else *), written into
@@ -427,6 +433,12 @@ static u32 settings_choice(uintptr_t desc,u32 row) {
     struct lut4_state *s=color_ctx();if(!s || !s->ui || s->ui_view!=VIEW_SETTINGS)return 0;
     struct lib_entry *e=edited(s);u32 v=fpui_value(desc);
     if(conv_running(s)){settings_refresh(s);return 0;}
+    if(row==3u) {                      /* 0.2.3test: the strength, 100 - 20 v %: as the COLOR box set it before */
+        if(e && v<=5u && 100u-20u*v!=e->amount && library_update(s,s->edit_index,e->color,e->gamma,100u-20u*v,e->flags)==OK)
+            cols_sync(s);
+        s->ui_cache[MV_STRENGTH_V]=0;
+        settings_refresh(s);return 0;
+    }
     if(row==2u) {                      /* the matrix: the library refuses Custom without the author's */
         if(e && (v!=e->matrix || !(e->flags&LIB_MATRIX)) && !library_set_matrix(s,s->edit_index,v))cols_sync(s);
         s->ui_cache[MV_MATRIX_V]=0;
@@ -450,6 +462,8 @@ static u32 settings_space(uintptr_t d){return aligned_call(settings_space_body,d
 static u32 settings_gamma(uintptr_t d){return aligned_call(settings_gamma_body,d);}
 static u32 settings_matrix_body(uintptr_t d){return settings_choice(d,2);}
 static u32 settings_matrix(uintptr_t d){return aligned_call(settings_matrix_body,d);}
+static u32 settings_strength_body(uintptr_t d){return settings_choice(d,3);}
+static u32 settings_strength(uintptr_t d){return aligned_call(settings_strength_body,d);}
 static u32 color_key(uintptr_t d){return aligned_call(color_key_body,d);}
 static u32 color_focus(uintptr_t d){return aligned_call(color_focus_body,d);}
 static u32 color_go_back(uintptr_t d){return aligned_call(color_go_back_body,d);}
@@ -495,6 +509,7 @@ static void color_ui_init(struct lut4_state *s) {
     fpui_watch(ui,mv_vslot(MV_CHOICE,4),color_choice4);fpui_watch(ui,mv_vslot(MV_CHOICE,5),color_choice5);
     fpui_watch(ui,MV_SPACE_V,settings_space);fpui_watch(ui,MV_GAMMA_V,settings_gamma);
     fpui_watch(ui,MV_MATRIX_V,settings_matrix);
+    fpui_watch(ui,MV_STRENGTH_V,settings_strength);
     fpui_watch(ui,MV_GO,color_go_back);
     {char *go=(char *)fpui_text(ui,T_GO);if(go)*go=0;}   /* no request until AEL names one */
     {char *b=(char *)fpui_text(ui,T_BACK);if(b)*b=0;}   /* nor a Return until MENU */

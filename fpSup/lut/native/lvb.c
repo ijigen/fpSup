@@ -571,8 +571,22 @@ static u32 lvb_win_cap(u32 dout, u32 dlv, u32 shift) {
     u32 c = (u32)lvb_udivq((u64)LVB_WHITE * dout, dlv, 0) >> shift;
     return c < LVB_N - 1u ? c : LVB_N - 1u;
 }
-/* the multiplier (Q16) of a pass with digital gain d (Q10): d itself at window 0 (0.2.2test) */
-static u32 lvb_win_mq(const struct lvb_gsel *g, u32 d, u32 dref) { (void)g; (void)dref; return d << 6; }
+/* the multiplier (Q16) of a pass with digital gain d (Q10): m = d f, f = dref^(win / 5) (0.2.3test, WINDOW_DESIGN_20261210
+ * 3: dref the output's D -- the standby's when the output's is not known yet; win 0 .. -5: -5 = the output at x 1).
+ * Float; the fifth root by Newton from above (jft.window_mq the host twin, within a unit). */
+static i32 lvb_win_of(const struct lib_entry *e) { return e->window <= 5u ? -(i32)e->window : 0; }   /* 0.2.3test */
+static float lvb_root5(float x) {
+    float r = 1.0f + (x - 1.0f) * 0.2f;                  /* >= x^(1/5) for x >= 1 (Bernoulli): Newton comes down */
+    for (u32 k = 0; k < 24u; k++) { float r2 = r * r, r4 = r2 * r2; r -= (r4 * r - x) / (5.0f * r4); }
+    return r;
+}
+static u32 lvb_win_mq(const struct lvb_gsel *g, u32 d, u32 dref) {
+    i32 w = g->win;
+    if (w >= 0 || w < -5 || dref <= 1024u) return d << 6;
+    float r = lvb_root5((float)dref * (1.0f / 1024.0f)), p = 1.0f;
+    for (i32 k = 0; k < -w; k++) p *= r;
+    return (u32)((float)(d << 6) / p + 0.5f);
+}
 /* 0.2.2test: the set's slots, its first ten tables (0.2.1test's: D 1, 1.25 .. 8, every role) -- the UI thread, before the
  * set is anyone's; gs.tab, cur 0, slots (the caller points them).  ntab 1: G alone, slot 0, never switched. */
 static void lvb_tables(struct lvb_set *S) {
@@ -1313,6 +1327,16 @@ static int lvb_borrow_fit(struct lut4_state *s) {               /* the largest f
 }
 static void lvb_refresh_sets(struct lut4_state *s);
 static void lvb_gain_sync(struct lut4_state *s);
+/* 0.2.3test: the COLOR box moved entry `index`'s window (cols.c lc_strength_set, saved): its sets B may show take it, the
+ * writer (woken) makes their tables again -- a set the writer is in only changes win (an i32 it reads once per table) */
+#define LVB_WUP_TSK 0xC01F8ED4u             /* tk_wup_tsk (conv.c TK_WUP_TSK) */
+static void lvb_window(struct lut4_state *s, u32 index) {
+    struct lvb_set *X[2] = {lvb_held(s), lvb_prevset(s)};
+    if (!s->library || index >= s->library->h.count) return;
+    i32 w = lvb_win_of(&s->library->entries[index]);
+    for (u32 j = 0; j < 2u; j++) if (X[j] && X[j]->ok && X[j]->key[0] == index) X[j]->gs.win = w;
+    if (s->conv.tid > 0) FW(LVB_WUP_TSK, int (*)(int))(s->conv.tid);
+}
 static int conv_worker(struct lut4_state *s);
 /* 0.2.2test: the worker (conv.c) is the window's writer too -- started once a set is shown with the gain rule ours */
 static void lvb_writer(struct lut4_state *s) {
@@ -1346,7 +1370,8 @@ static void lvb_refresh_sets(struct lut4_state *s) {
             copy(N->key, key, sizeof key); N->keyed = 1; N->ok = 0; N->jft = 0; N->knee = 0;
             if (lvb_jft(s, M, N, e)) {                     /* converted: the file's tables, no fit */
                 int rc = lvb_build(M, N);
-                if (rc) { err = (u32)(0x400 | rc); N->jft = 0; } else { N->ok = 1; s->lvb.jfts++; lvb_win_service(s, &N->gs); }
+                if (rc) { err = (u32)(0x400 | rc); N->jft = 0; }
+                else { N->ok = 1; s->lvb.jfts++; N->gs.win = lvb_win_of(e); lvb_win_service(s, &N->gs); }
             } else if (!lvb_borrow_fit(s)) err = 0x500u;    /* no area: again at the next refresh */
             else {
                 int rc = library_load_index(s, active);
@@ -1361,7 +1386,7 @@ static void lvb_refresh_sets(struct lut4_state *s) {
                     s->lvb.axis = 1u;
                     if (rc != OK) err = (u32)(0x100 | (rc & 0xFF));
                     else if ((rc = lvb_build(M, N)) != 0) err = (u32)(0x200 | rc);
-                    else { N->ok = 1; lvb_win_service(s, &N->gs); }
+                    else { N->ok = 1; N->gs.win = lvb_win_of(e); lvb_win_service(s, &N->gs); }
                 }
             }
             if (N->ok) keep = N;
@@ -1432,6 +1457,7 @@ static void lvb_preview_set(struct lut4_state *s, u32 key) {
             copy(N->key, k, sizeof k); N->keyed = 1; N->ok = 0; N->jft = 0; N->knee = 0;
             if (lvb_jft(s, M, N, e) && !lvb_build(M, N)) {
                 N->ok = 1; s->lvb.previews++; s->lvb.jfts++;
+                N->gs.win = lvb_win_of(e);                /* 0.2.3test: the cube's window */
                 lvb_win_service(s, &N->gs);               /* 0.2.2test: the exact tables B saw last (nobody's yet) */
                 s->svc->publish(s->svc);                  /* the tables reach memory before the ISP is told */
                 api->set_record(api, API_ID, key, &N->crec);   /* the cursor's row (active in COL-Share): shown now */

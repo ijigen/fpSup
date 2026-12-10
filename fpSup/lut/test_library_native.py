@@ -24,7 +24,7 @@ import numpy as np
 
 BIN='\\fpSup\\'+P.SUP_FILE
 SEEK=0xC03661E0
-MUTANT_SOURCE=None
+MUTANT_SOURCE=__import__('os').environ.get('LUT_MUTANT_SOURCE')   # mutate_gain.py: the mutated native/ (0.2.3test: here too)
 
 
 JFIT='\\fpSup\\LUTDATA\\'                       # the sup's .JFT files (2026-11-06: not in the user's LUT folder)
@@ -182,7 +182,8 @@ class Camera(U.Camera):
     # The settings page has no slots: two stock lists on their own variables
     # (color_ui.SETTINGS_VARS).  These read them the way the slot helpers do.
     SETTINGS={'Color space':('LC_SpaceV','LC_SpaceT',None),'Gamma':('LC_GammaV','LC_GammaT','LC_GammaM'),
-              'Color matrix':('LC_MatrixV','LC_MatrixT','LC_MatrixM')}
+              'Color matrix':('LC_MatrixV','LC_MatrixT','LC_MatrixM'),
+              'Strength':('LC_StrengthV','LC_StrengthT',None)}    # 0.2.3test
     DECIDE={'Color space':82,'Gamma':83,'Color matrix':84}                 # settings_y51.DECIDE_KEYS
 
     def in_settings(self):return bool(self.shown) and self.shown[-1][1]=='FT_LUTSET'
@@ -436,6 +437,21 @@ class LibraryNativeTests(unittest.TestCase):
         self.assertEqual((self.user_matrix(c,o),c.vars['LC_MatrixT'][1]),(None,'OFF'))
         self.assertEqual(self.starred(c,'LC_MATRIX'),[1])
 
+    def test_the_strength_row_writes_the_amount(self):
+        """0.2.3test: the strength moved from the COLOR box to the settings page: row v = 100 - 20 v %, saved in the record;
+        the window (the box's now) untouched"""
+        c=self.cam();c.edit('B.cube');i=[e['filename'] for e in self.doc['luts']].index('B.cube')
+        a0=c.record(i)["amount"]
+        self.assertEqual(c.vars['LC_StrengthT'][1],f'{a0}%' if a0%20==0 else c.vars['LC_StrengthT'][1])
+        c.choose('Strength',2)
+        self.assertEqual((c.record(i)["amount"],c.vars["LC_StrengthV"][1],c.vars['LC_StrengthT'][1]),(60,2,'60%'))
+        c.choose('Strength',5)
+        self.assertEqual((c.record(i)["amount"],c.vars["LC_StrengthT"][1]),(0,'0%'))
+        data=c.written[BIN];p=struct.unpack_from('<I',data,76)[0]+64+i*L.RECORD
+        self.assertEqual(struct.unpack_from('<I',data,p+164)[0],0)             # the window
+        again=self.cam(c.saved_files());again.edit('B.cube')
+        self.assertEqual(again.vars['LC_StrengthT'][1],'0%')
+
     def test_manager_lists_every_cube_with_stock_on_off(self):
         c=self.cam()
         self.assertEqual(set(c.current_rows(False)),{'LUT manager','SupManager'})
@@ -517,7 +533,7 @@ class LibraryNativeTests(unittest.TestCase):
     def test_ael_opens_two_settings_rows_and_menu_returns_to_the_manager(self):
         c=self.cam();c.edit('B.cube')
         self.assertRegex(c.vars['LC_PageTitle'][1],r'^B\.cube(  \d+% match)?$')   # + the match when its .JFT is there
-        self.assertEqual(set(c.current_rows()),{'Color space','Gamma','Color matrix'})
+        self.assertEqual(set(c.current_rows()),{'Color space','Gamma','Color matrix','Strength'})   # 0.2.3test: + Strength
         self.assertEqual(c.vars['LC_RightFooter'][1],' ')
         space=c.find_row('Color space')[1];gamma=c.find_row('Gamma')[1]
         self.assertEqual((space['A'],space['Max'],gamma['A'],gamma['Max']),('P3 D65',7,'Gamma 2.6',5))
@@ -541,7 +557,7 @@ class LibraryNativeTests(unittest.TestCase):
 
     def test_lists_are_own_csv_models_and_gamma_follows_blackmagic(self):
         c=self.cam()
-        self.assertEqual(set(c.csv_models),{'LC_SPACE','LC_GAMMA','LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C'})
+        self.assertEqual(set(c.csv_models),{'LC_SPACE','LC_GAMMA','LC_GAMMA_BMD','LC_MATRIX','LC_MATRIX_C','LC_STRENGTH'})
         rows=lambda n:c.csv_models[n].decode('utf-8-sig').split('\r\n')[1:-1]
         self.assertEqual([r.split(',')[1] for r in rows('LC_SPACE')],[v.label for v in P.COLOR_SPACES.values()])
         self.assertEqual(len(rows('LC_GAMMA')),6);self.assertEqual(len(rows('LC_GAMMA_BMD')),1)
