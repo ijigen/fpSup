@@ -1,0 +1,2 @@
+en: Pre-capture for Still Continuous shooting: silent configurable ring buffer (4-10 frames, 4-18 fps, S1 or AEL trigger, High or All Continuous), dedicated single-page settings UI, and persistent config.
+zh: 靜態連拍預錄：全程靜音可調環形緩衝（4–10 張、4–18 fps、支援半按或 AEL 觸發、高速或全連拍模式），內建單頁設定選單與斷電保存。
