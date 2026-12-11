@@ -567,7 +567,10 @@ static int conv_inputs(struct lut4_state *s, struct conv_work *C, struct lvb_fit
     rc = lvb_fit(s, F, &C->scratch, wide, 0u);                        /* 0.1.15test: axis 8, the grid (k/10)^3 (the seed: shift as before) */
     if (rc == OK) {
         const i32 *src = (const i32 *)((const u8 *)s->block + s->cfg->chk_off);
-        for (u32 j = 0; j < CONV_CHK * 3u; j++) { C->chki[j / 3u][j % 3u] = src[j]; C->chk[j] = (float)src[j] / (float)Q; }
+        for (u32 j = 0; j < CONV_CHK * 3u; j++) {                     /* 0.2.6test: axis 8, the checker / 8 -- at its */
+            i32 v = wide ? conv_div8(src[j]) : src[j];                    /* exposure, not linear 8x (+3 EV, all white) */
+            C->chki[j / 3u][j % 3u] = v; C->chk[j] = (float)v / (float)Q;
+        }
         rc = lvb_render(s, C->chki, CONV_CHK);
         for (u32 j = 0; rc == OK && j < CONV_GREY * 3u; j++) {        /* axis 8: [0, CONV_G8) / 8, then as it is */
             i32 v = src[CONV_CHK * 3u + j]; u32 g = j / 3u + ng - CONV_GREY, c = j % 3u;

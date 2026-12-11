@@ -949,6 +949,21 @@ class RangeAxisHostTests(unittest.TestCase):
             self.assertGreaterEqual(jft.unpack(data)['hw']['shift'], 1)                # 0.2.2test: axis 8 packs from shift 1
             self.assertNotEqual(got, self.WIDE_0113)
 
+    def test_axis_8_scores_the_checker_at_its_exposure(self):
+        """0.2.6test: an axis-8 file's chart (and match) is the ColorChecker at table position x / 8 -- the cube at x,
+        not at linear 8x (+3 EV: kodak_BMD's 51 %, nearly every patch white); conv.c does the same (conv_div8)"""
+        import jft, tempfile, lut_batch_eval as E
+        from test_lut import make_cube
+        with tempfile.TemporaryDirectory() as td:
+            data, _ = self._convert(td, 'rec709', 'gamma24', 'A', 1, True)
+            fn = self.LOOKS['A']
+            t = F.make_target(Cube.parse(b'LUT_3D_INPUT_RANGE 0 2\n' + make_cube(9, fn=lambda r, g, b: fn(r / 2, g / 2, b / 2))),
+                              space='rec709', gamma='gamma24', matrix=1)
+        c0 = E.sample_sets()['色卡'][24:48]
+        tops = jft.read_chart(data)['patches'][0::2]
+        self.assertEqual(tops, jft.rgba(t(8 * jft.div8_q20(c0), 100)))
+        self.assertNotEqual(tops, jft.rgba(t(8 * c0, 100)))
+
     def test_fit_lvb_axis_1_is_lut_batch_eval_s_and_the_copy_follows_it(self):
         import jft, lut_batch_eval as E
         target = F.make_target(Cube.parse(b'LUT_3D_INPUT_RANGE 0 2\n' + __import__('test_lut').make_cube(5)), space='rec709',

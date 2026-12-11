@@ -950,6 +950,7 @@ class WideConvNativeTests(unittest.TestCase):
         used = max(k for k in range(len(raw) // 4) if raw[4 * k:4 * k + 4] != fill) + 1
         self.v1_n = (used - 123) // 3
         xs = c.floats('xs', 3 * N).reshape(-1, 3); want = c.floats('want', 3 * N).reshape(-1, 3)
+        self.chk = c.floats('chk', 3 * NCHK).reshape(-1, 3); self.chkw = c.floats('chkw', 3 * NCHK).reshape(-1, 3)
         if keep is not None:                                             # 0.1.15test: the whole set (axis 8: NB8 + DK + ...)
             nd = NB8 + DK + NHSV + NDX
             keep['xs'] = c.floats('xs', 3 * nd).reshape(-1, 3); keep['w'] = c.floats('w', nd)
@@ -975,6 +976,23 @@ class WideConvNativeTests(unittest.TestCase):
         self.assertLess(d.mean(), 0.1); self.assertLess(np.percentile(d, 99), 1.0)
         d1 = np.linalg.norm(want - F.lab709(t(xs, 100)), axis=1)
         self.assertGreater(d1.mean(), 5)                               # not today's axis
+
+    def test_a_wide_cube_scores_the_checker_at_its_exposure(self):
+        """0.2.6test: axis 8 scores the ColorChecker at table position x / 8 (conv_div8; jft.convert's div8_q20) --
+        the cube sees it at x, not at linear 8x (+3 EV: kodak_BMD's 51 %, nearly every patch white)"""
+        from cube import Cube
+        _xs, _want, data = self.converted('W.cube')
+        self.assertEqual(self.jft.unpack(data)['axis'], 8)
+        self.assertLess(np.abs(self.chk - self.jft.div8_q20(E.sample_sets()['色卡'])).max(), 1e-6)
+        t = F.make_target(Cube.read(self.cubes['W.cube']), space='rec709', gamma='gamma24', matrix=1)
+        d = np.linalg.norm(self.chkw - F.lab709(np.clip(t(8 * self.chk, 100), 0, 1)), axis=1)
+        self.assertLess(d.max(), 0.5)                                  # the targets: the cube at x
+
+    def test_an_ordinary_cube_scores_the_checker_as_it_is(self):
+        """0.2.6test: axis 1 keeps the checker as it is"""
+        _xs, _want, data = self.converted('H.cube')
+        self.assertEqual(self.jft.unpack(data)['axis'], 1)
+        self.assertLess(np.abs(self.chk - E.sample_sets()['色卡']).max(), 1e-5)
 
     def test_an_ordinary_cube_is_version_5_axis_1(self):
         """0.2.2test: version 5 with axis 1 at +60 (0.2.1test: version 1 / 0, which a wide cube's 0.2.0 file also was)"""

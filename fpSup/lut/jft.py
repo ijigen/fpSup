@@ -714,6 +714,8 @@ def convert(cube_path, color, gamma, amount=100, sha=b'\0' * 8, matrix=0, iters=
         P, hw, _info = untie(P, hw, *dense_set(xs, want, w, lambda x, s: target(x, s), amount, axis), bt, iters,
                              shift0=min_shift(axis))
     chk = E.sample_sets()['色卡']
+    if axis != 1:                                       # 0.2.6test: the checker at its exposure -- table position x / axis
+        chk = div8_q20(chk)                             # (conv.c conv_div8), not linear 8x (+3 EV, nearly all white)
     fit_rgb = chain(chk, P, (bt * F.TONE_MAX))
     dE = E.score_set(target(chk, amount), fit_rgb)
     stats = (float(dE.mean()), float(np.percentile(dE, 95)), float(dE.max()))

@@ -32,7 +32,9 @@ MUTANTS = {
     'c-4-dense-not-div':  ('if (!(j / 3u & 1u)) xd[j] = (float)conv_div8(', 'if (0) xd[j] = (float)conv_div8(', SET, 'conv.c'),
     'c-version-3':        ('conv_w32(h + 4, JFT_VER);', 'conv_w32(h + 4, 3u);', HDR, 'conv.c'),
     'c-v3-still-read':    ('    return v == JFT_VER && (a == 1u', '    return (v == JFT_VER || v == 3u) && (a == 1u', STALE, 'lvb.c'),
+    'c-chk-not-div':      ('i32 v = wide ? conv_div8(src[j]) : src[j];', 'i32 v = src[j];', ['test_conv_native.WideConvNativeTests.test_a_wide_cube_scores_the_checker_at_its_exposure'], 'conv.c'),
     # host twin
+    'py-chk-not-div':     ('        chk = div8_q20(chk)', '        chk = chk', ['test_jfit.RangeAxisHostTests.test_axis_8_scores_the_checker_at_its_exposure'], 'jft.py'),
     'py-1-grid-squares':  ('    return (2047 / F.WHITE_INDEX) * (k / 10.) ** 3', '    return (2047 / F.WHITE_INDEX) * (k / 10.) ** 2', HOST, 'jft.py'),
     'py-1-fit-squares':   ('_fit_lvb_on(target, strength, lvb_samples(axis))', '_fit_lvb_on(target, strength, lvb_samples(1))', HOST, 'jft.py'),
     'py-2-no-grey8':      ('        g = np.r_[div8_q20(g), g]', '        g = np.r_[g, g]', HOST, 'jft.py'),
