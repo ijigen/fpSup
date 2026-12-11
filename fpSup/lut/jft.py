@@ -65,6 +65,8 @@ VERSION_WIDE = 4                 # stale since 0.2.2test (VERSION); 0.1.15test: 
                                  # the dark samples) and 2 (0.1.6test's, without them) are stale on the camera -- read here
 VERSION_WIDE_OLD = (2, 3)        # for studies only
 G8_W = 3.0                       # 0.1.15test: the weight factor of the grey axis / 8 (native/conv.c CONV_G8_W)
+HI_Z = 1.0 / 8                   # 0.2.7test (Bei 12-11): axis 8, a sample with a channel above z 1/8 (linear 1) ...
+HI_W = 0.1                       # ... weighs x HI_W (native/conv.c CONV_HI_Z / CONV_HI_W; validation/20261211-score-fix)
 DARK_WB = 300.0                  # 0.1.7test: the black point's weight (validation/20261130-black: 10 / 100 / 300)
 WHITE = 1918
 CMAX = (NTONE - 1) / WHITE
@@ -521,7 +523,18 @@ def training_set(target, amount, axis=1):
         base = np.r_[base, dark_samples()]; w = np.r_[w, dark_weights()]
     xs = np.r_[base, h]; want = F.lab709(target(xs, amount))
     w = np.r_[w, np.ones(NHSV)]
+    if axis != 1:
+        w = hi_weights(xs, w)
     return xs, want, w, len(base)
+
+
+def hi_weights(xs, w):
+    """0.2.7test (native/conv.c conv_inputs' last pass): axis 8, w x HI_W where any channel of the sample is above HI_Z.
+    The comparison is in float32, as the camera's."""
+    x = np.asarray(xs, np.float32)
+    w = np.array(w, float)
+    w[(x > np.float32(HI_Z)).any(1)] *= np.float32(HI_W)
+    return w
 
 
 def grey_samples():
@@ -578,6 +591,8 @@ def dense_set(xs, want, w, target, amount, axis=1):
     if axis != 1:
         xd[::2] = div8_q20(xd[::2])
     wd = np.r_[np.sqrt((1 - 2.5 * F.saturation(target(xd[:nw], 0)) / 8) ** 8), np.ones(len(xd) - nw)]
+    if axis != 1:
+        wd = hi_weights(xd, wd)
     return np.r_[xs, xd], np.r_[want, F.lab709(target(xd, amount))], np.r_[w, wd]
 
 

@@ -43,6 +43,10 @@
  * or dense extra / 8 is its Q20 value (v + 4) >> 3 (conv_div8; jft.div8_q20); an HSV one x 0.125 (exact).  Axis 1: as before. */
 #define CONV_G8       CONV_GREY
 #define CONV_G8_W     3.0f                 /* jft.G8_W */
+/* 0.2.7test (Bei 12-11, validation/20261211-score-fix): axis 8, every sample with a channel above z 1/8 (linear 1, the
+ * highlights) weighs x CONV_HI_W -- at 1 the fit sat in poor solutions for the BMD Film cubes, mid tones and highlights both */
+#define CONV_HI_Z     0.125f               /* jft.HI_Z */
+#define CONV_HI_W     0.1f                 /* jft.HI_W */
 #define CONV_NMAX     (CONV_N + CONV_G8 + CONV_DK)
 #define CONV_NF       JF2_NFK              /* A: the untied refine's 148 x 148 + 148 (JFIT v6: + the CKNEE; the earlier stages use
                                             * 131 x 131 + 131 of it) */
@@ -628,6 +632,10 @@ static int conv_inputs(struct lut4_state *s, struct conv_work *C, struct lvb_fit
     for (u32 j = 0; j < JF_NHSV; j++) {
         jf_rgb_lab((float)C->hx[j][0] / (float)Q, (float)C->hx[j][1] / (float)Q, (float)C->hx[j][2] / (float)Q, C->want + 3 * (n + j));
         C->w[n + j] = 1.0f;
+    }
+    for (u32 j = 0; wide && j < n + JF_NHSV + JF_NDX; j++) {         /* 0.2.7test: the highlights x CONV_HI_W (jft.hi_weights) */
+        const float *x = C->xs + 3u * j;
+        if (x[0] > CONV_HI_Z || x[1] > CONV_HI_Z || x[2] > CONV_HI_Z) C->w[j] *= CONV_HI_W;
     }
     for (u32 j = 0; j < CONV_CHK; j++)
         jf_rgb_lab((float)C->chki[j][0] / (float)Q, (float)C->chki[j][1] / (float)Q, (float)C->chki[j][2] / (float)Q, C->chkw + 3 * j);

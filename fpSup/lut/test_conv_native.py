@@ -1043,6 +1043,11 @@ class WideConvNativeTests(unittest.TestCase):
         self.assertLess(got[n + NHSV:][::2].max(), 1.0673 / 8 + 1e-6)
         self.assertGreater(got[n + NHSV:][1::2].max(), 0.5)                         # ... the odd ones not
         self.assertLess(np.abs(k['w'] - Wd).max(), 0.06)                             # weights (the greys / 8: x 3, so 3 x 0.02)
+        hi = (got > np.float32(1 / 8)).any(1)                                        # 0.2.7test: above z 1/8 x 0.1
+        hs = np.arange(len(got)); hsv = (hs >= n) & (hs < n + NHSV)
+        self.assertTrue(np.allclose(k['w'][hsv & hi], 0.1, atol=1e-6))              # the HSV ones (weight 1 before)
+        self.assertTrue(np.allclose(k['w'][hsv & ~hi], 1.0, atol=1e-6))
+        self.assertTrue((hsv & hi).any() and (hsv & ~hi).any())
         self.assertGreater(k['w'][1331:N].min(), 2.0)                                     # (2) x 3 (each sqrt-weight >= ~0.7)
         d = np.linalg.norm(k['want'] - WANT, axis=1)
         self.assertLess(d.mean(), 0.1); self.assertLess(np.percentile(d, 99), 1.0)

@@ -33,7 +33,12 @@ MUTANTS = {
     'c-version-3':        ('conv_w32(h + 4, JFT_VER);', 'conv_w32(h + 4, 3u);', HDR, 'conv.c'),
     'c-v3-still-read':    ('    return v == JFT_VER && (a == 1u', '    return (v == JFT_VER || v == 3u) && (a == 1u', STALE, 'lvb.c'),
     'c-chk-not-div':      ('i32 v = wide ? conv_div8(src[j]) : src[j];', 'i32 v = src[j];', ['test_conv_native.WideConvNativeTests.test_a_wide_cube_scores_the_checker_at_its_exposure'], 'conv.c'),
+    'c-hi-weight-1':      ('#define CONV_HI_W     0.1f', '#define CONV_HI_W     1.0f', SET, 'conv.c'),
+    'c-hi-no-pass':       ('for (u32 j = 0; wide && j < n + JF_NHSV + JF_NDX; j++) {', 'for (u32 j = 0; 0 && j < n + JF_NHSV + JF_NDX; j++) {', SET, 'conv.c'),
+    'c-hi-one-channel':   ('if (x[0] > CONV_HI_Z || x[1] > CONV_HI_Z || x[2] > CONV_HI_Z)', 'if (x[1] > CONV_HI_Z)', SET, 'conv.c'),
     # host twin
+    'py-hi-weight-1':     ('HI_W = 0.1  ', 'HI_W = 1.0  ', HOST, 'jft.py'),
+    'py-hi-not-dense':    ('        wd = hi_weights(xd, wd)', '        wd = wd', HOST, 'jft.py'),
     'py-chk-not-div':     ('        chk = div8_q20(chk)', '        chk = chk', ['test_jfit.RangeAxisHostTests.test_axis_8_scores_the_checker_at_its_exposure'], 'jft.py'),
     'py-1-grid-squares':  ('    return (2047 / F.WHITE_INDEX) * (k / 10.) ** 3', '    return (2047 / F.WHITE_INDEX) * (k / 10.) ** 2', HOST, 'jft.py'),
     'py-1-fit-squares':   ('_fit_lvb_on(target, strength, lvb_samples(axis))', '_fit_lvb_on(target, strength, lvb_samples(1))', HOST, 'jft.py'),

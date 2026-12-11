@@ -999,12 +999,26 @@ class RangeAxisHostTests(unittest.TestCase):
         hs = h.copy(); hs[::2] /= 8
         self.assertTrue(np.array_equal(xs[n:], hs))                                                        # (3)
         ws = np.sqrt((1 - 2.5 * F.saturation(t8(xs[:1331 + 336], 0)) / 8) ** 8)
-        self.assertTrue(np.allclose(w[1331:1331 + 168], 3 * ws[1331:1331 + 168]))                          # (2) x 3
-        self.assertTrue(np.allclose(w[:1331], ws[:1331])); self.assertTrue(np.allclose(w[1331 + 168:1331 + 336], ws[1331 + 168:]))
-        self.assertEqual(list(w[1331 + 336:1331 + 338]), [300.0, 1.0]); self.assertTrue((w[n:] == 1).all())
+        hi = (xs.astype(np.float32) > np.float32(1 / 8)).any(1)                                           # 0.2.7test:
+        lam = np.where(hi, np.float32(0.1), 1.0)                                                           # x 0.1 above z 1/8
+        self.assertEqual((jft.HI_Z, jft.HI_W), (1 / 8, 0.1))
+        self.assertTrue(500 < hi.sum() < len(xs) - 500)
+        self.assertTrue(np.allclose(w[1331:1331 + 168], 3 * ws[1331:1331 + 168] * lam[1331:1331 + 168]))  # (2) x 3
+        self.assertTrue(np.allclose(w[:1331], ws[:1331] * lam[:1331]))
+        self.assertTrue(np.allclose(w[1331 + 168:1331 + 336], ws[1331 + 168:] * lam[1331 + 168:1331 + 336]))
+        self.assertEqual(list(w[1331 + 336:1331 + 338]), [300.0, 1.0]); self.assertTrue(np.allclose(w[n:], lam[n:]))
+        self.assertFalse(hi[1331 + 336:n].any())                                                           # the dark ones: never
         xd, nw = jft.dense_samples()
-        X, _W, _ = jft.dense_set(xs, want, w, t8, 100, 8)
+        X, _W, Wd = jft.dense_set(xs, want, w, t8, 100, 8)
         e = X[len(xs):]
+        try:                                                                                               # 0.2.7test: the
+            jft.HI_W = 1.0                                                                                 # extras above
+            _X, _W2, Wd1 = jft.dense_set(xs, want, w, t8, 100, 8)                                          # z 1/8 x 0.1
+        finally:
+            jft.HI_W = 0.1
+        he = (e.astype(np.float32) > np.float32(1 / 8)).any(1)
+        self.assertTrue(he.any() and not he.all())
+        self.assertTrue(np.allclose(Wd[len(xs):], Wd1[len(xs):] * np.where(he, np.float32(0.1), 1.0)))
         self.assertTrue(np.array_equal(e[1::2], xd[1::2]))                                                 # (4)
         self.assertTrue(np.array_equal(e[::2] * (1 << 20), np.floor((np.round(xd[::2] * (1 << 20)) + 4) / 8)))
         X1, _W1, _ = jft.dense_set(xs1, _w1, w1, t8, 100)
