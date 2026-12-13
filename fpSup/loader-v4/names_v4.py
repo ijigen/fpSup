@@ -28,7 +28,7 @@ SUPS = {
     'ULWR': ('Unlock Writer', 'UnlockWriter', '0.1.0test'),
     'STFX': ('Stop-FX', 'Stop-FX', '0.1.0'),
     'GYR2': ('Gyro2', 'Gyro2', '0.2.1'),   # last release v0.2.0 (build 6, on main's releases/)
-    'RAWV': ('RAW-View', 'RAW-View', '0.4.0test'),   # 2026-11-12: a COL-Share client (build_v4_rawview.py --cols)
+    'RAWV': ('RAW-View', 'RAW-View', '0.4.1test'),   # 2026-11-12: a COL-Share client (build_v4_rawview.py --cols); 0.4.1test (12-11): gain A / B via COL-Share api v4
     'FLIP': ('Screen Flip', 'ScreenFlip', '0.1.2'),   # 2026-11-10: the v4 task's stack 0x2000 (froze while saving on 0x1000)
     'DSQZ': ('Desqueeze', 'Desqueeze', '0.1.5'),
     'TAPZ': ('Tap To Zoom', 'TapToZoom', '0.1.1'),
@@ -91,7 +91,7 @@ SUPS = {
     # evaluation into a ring, pushed over EP83 by its own task.  Boots at level count; 0.0.2test reconnects USB once after boot (dev shell only).
     'AFTP': ('AFTAP', 'AFTAP', '0.0.4test'),
     # 2026-11-07 (Bei): the native COLOR list's added rows, shared by LUT / RAW-View (fpSup/colshare/DESIGN.md)
-    'COLS': ('COL-Share', 'COL-Share', '0.0.1test'),
+    'COLS': ('COL-Share', 'COL-Share', '0.0.2test'),   # 0.0.2test (12-11): api v4, the gain sites A / B
     # 2026-11-12 (Bei): LUT on the merge page (fpSup/lut/build_v4_lut.py)
     # LUT 0.1.2test (2026-11-18): the Blackmagic Design input converts -- sensor RGB with no matrix, Blackmagic Design Film
     # (what Resolve does with a camera that is not Blackmagic's); Extended Video is gone from the list
@@ -145,7 +145,7 @@ SUPS = {
     #   gain machinery (digital gain 1x + T_k: LV, MOV, stills' JPEG passes; DNG pass untouched) + axis-8 conversions
     #   (0.1.6 / 0.1.7 / 0.1.15) + CINE standby on CinemaDNG 12-bit -> gain state 7 (0.1.18's narrow rule, Bei allowed);
     #   = the window's setting 0.  No Input range, Gen 4, score bands
-    'LUT4': ('LUT', 'LUT', '0.2.7test'),
+    'LUT4': ('LUT', 'LUT', '0.2.8test'),
 }
 
 DISPLAY_MAX = 23      # sloader4.c struct sup disp[24]

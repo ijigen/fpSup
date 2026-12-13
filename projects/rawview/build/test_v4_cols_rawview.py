@@ -24,6 +24,7 @@ sys.path[:0] = [str(HERE), str(ROOT_DIR / 'fpSup/colshare'), str(ROOT_DIR / 'fpS
                 str(ROOT_DIR / 'fpSup/loader-v4')]
 import build_v3_rawview as V            # noqa: E402
 import test_colshare as TC              # noqa: E402
+CS, CU = TC.CS, TC.CU
 
 CN, LN, U = TC.CN, TC.LN, TC.U
 RAWV_ID, LUT_ID = 0x56574152, 0x3454554C
@@ -48,7 +49,7 @@ STOCK_POOL = 0xC18C0474
 K06, K07, LB5, ID_S, ID_G, ID_A = 0xC18E6BA0, 0xC18E6BB8, 0xC18E67B0, 0xC18E6A80, 0xC18E6990, 0xC18E6918
 
 
-OWN_SITES = {SITE_A, SITE_B, 0xC056D5F8, 0xC056D498, 0xC059588C, 0xC05959E4,       # gain, saturation
+OWN_SITES = {0xC056D5F8, 0xC056D498, 0xC059588C, 0xC05959E4,                        # saturation (gain A / B: COL-Share's, 0.4.1test)
              0xC056D548, 0xC056D3E8, 0xC056D5A0, 0xC056D440, 0xC059581C, 0xC0595974, 0xC0595854, 0xC05959AC,
              *DNG_MOVWT, SV, PQ}
 
@@ -78,12 +79,19 @@ class Camera(TC.Camera):
             return r
         return super()._hook(mu, addr, size, data)
 
+    def gain_entry(self):
+        """0.4.1test: RAW-View's {ctx, gs, dg, sup} in COL-Share's gain table (api v4 gain()), None = not handed in."""
+        L = self.stub_ctx()
+        lay = CS.layout(CU.ROWS_PRODUCT)
+        ents = [struct.unpack('<4I', bytes(self.mu.mem_read(L + lay['gent'] + 16 * i, 16)))
+                for i in range(self.w(L + lay['ngent']))]
+        return next((e for e in ents if e[3] == 0x56574152), None)
+
     def res(self):
-        """RAW-View's resident params: site A -> veneer (ldr pc, [pc, #-4]) -> stub_gs."""
-        w = self.w(SITE_A)
-        off = (w & 0xFFFFFF) << 2
-        ven = (SITE_A + 8 + (off - (1 << 26) if off & (1 << 25) else off)) & 0xFFFFFFFF
-        return self.w(ven + 4) - self.facts['res_syms']['stub_gs']
+        """RAW-View's resident params: its stub_gs as handed to COL-Share (0.4.0: site A's own veneer)."""
+        e = self.gain_entry()
+        assert e is not None, 'RAW-View handed no gain stubs in'
+        return e[1] - self.facts['res_syms']['stub_gs']
 
     def cb(self):
         return self.w(self.res() + P_BLOCK) + self.cb_off
@@ -140,12 +148,15 @@ class RawViewColsTests(unittest.TestCase):
     # ------------------------------------------------------------------ install
     def test_loads_after_col_share_with_its_own_sites_and_the_first_row(self):
         c = self.cam()
-        self.assertEqual(self.claims(c, V.COLS_FILE), 20)
-        self.assertEqual(self.claims(c, 'COL-Share'), 24)                  # 16 + FV + 6 root pairs + the glyph site
-        self.assertEqual(self.claims(c, 'LUT_v'), 19)   # 13 + the CKNEE's 6 (JFIT v6)
+        self.assertEqual(self.claims(c, V.COLS_FILE), 18)                  # 0.4.1test: no gain A / B (COL-Share's)
+        self.assertEqual(self.claims(c, 'COL-Share'), 26)                  # 16 + FV + 6 root pairs + the glyph site + gain A / B
+        self.assertEqual(self.claims(c, 'LUT_v'), 19)   # 13 + the CKNEE's 6 (JFIT v6); no gain (0.2.8test)
+        e = c.gain_entry()                                                  # both stubs handed in, after LUT's
+        self.assertEqual(e[1:3], (c.res() + self.facts['res_syms']['stub_gs'], c.res() + self.facts['res_syms']['stub_dg']))
+        self.assertEqual(c.w(c.cb() + 296), 0)                              # CB_GAINRC: gain() took them
         h = struct.unpack_from('<12I', self.sup)
-        self.assertEqual((h[5], h[6]), (RAWV_ID, 0x000400))                # COL-Share: >= 0x000400 is a client
-        self.assertEqual(sorted(self.sites), sorted(OWN_SITES))           # the twenty, written out here
+        self.assertEqual((h[5], h[6]), (RAWV_ID, 0x000401))                # COL-Share: >= 0x000400 a client, >= 0x000401 gain()
+        self.assertEqual(sorted(self.sites), sorted(OWN_SITES))           # the eighteen, written out here
         self.assertEqual({a: k for a, _s, k in self.rows}[SV], V.CHAIN)
         self.assertEqual({a: k for a, _s, k in self.rows}[PQ], V.CHAIN)
         for a in self.sites:
@@ -166,7 +177,8 @@ class RawViewColsTests(unittest.TestCase):
         self.assertEqual((c.cs(TC.O_EFFMIN + 4), c.cs(TC.O_EFFMAX + 4)), (0xFFFFFFFB, 5))   # SA -5 / GA +5 (Bei 11-08)
         self.assertEqual((c.cs(SNAP + 4), c.cs(LIVE + 4)), (1, c.cb() + CB_BOX))   # snap, live word
         self.assertNotEqual(c.cs(GLYPH + 4), 0)
-        self.assertEqual((c.cs(SNAP + 8), c.cs(LIVE + 8), c.cs(GLYPH + 8)), (0, 0, 0))   # LUT (no box): the plain box
+        self.assertEqual((c.cs(SNAP + 8), c.cs(GLYPH + 8)), (0, 0))          # LUT: no snap, no glyphs
+        self.assertNotEqual(c.cs(LIVE + 8), 0)                              # LUT 0.2.4test: a live word (the window box)
         self.assertNotEqual(c.cs(TC.O_REC + 8), 0)                          # LUT A, B: rows 2, 3
         # the copies equal stock until RAW is in effect
         mode, mat = self.raw_rec(c)[0x70], self.raw_rec(c)[0x08]
@@ -352,6 +364,50 @@ class RawViewColsTests(unittest.TestCase):
         self.assertEqual((c.w(res + P_EFF), c.w(mode + 0x11C)), (0, 82))
         self.assertEqual(struct.unpack('<6I', bytes(c.mu.mem_read(mat + 34 * 24, 24))), sat[0])
 
+    def through_site_a(self, c, rel=800):
+        """FUN_c03131e0 at 0xC0313244: COL-Share's veneer -> cs_gain_a -> every client's gs (0.4.1test)."""
+        from unicorn import arm_const
+        helper = c.SCRATCH + 0x200
+        c.put(helper + 0xC, 0)
+        c.mu.reg_write(arm_const.UC_ARM_REG_R5, helper)
+        c.mu.reg_write(arm_const.UC_ARM_REG_R6, rel)
+        c.call(c.stub_at(SITE_A), r0=0x0BADF00D, sp=(TC.U.N.T3.STACK - 0x1000) & ~7)
+        return c.r(arm_const.UC_ARM_REG_R2)
+
+    def through_site_b(self, c, gain=0x2000):
+        from unicorn import arm_const
+        w = c.SCRATCH + 0x300
+        c.put(w, gain)
+        c.mu.reg_write(arm_const.UC_ARM_REG_R12, w); c.mu.reg_write(arm_const.UC_ARM_REG_R5, 0)
+        c.call(c.stub_at(SITE_B), r0=0x0BADF00D, sp=(TC.U.N.T3.STACK - 0x1000) & ~7 | 4)
+        return c.mu.reg_read(arm_const.UC_ARM_REG_R6)
+
+    def test_with_lut_on_the_card_each_row_gets_its_own_gain_rule(self):
+        """0.4.1test + LUT 0.2.8test + COL-Share 0.0.2test (Bei 12-11): both hand their stubs in.  RAW shown: A gives
+        RAW-View's 7, LUT's gs tidies (eff 0); B goes to RAW-View's dg (1x).  LUT shown: RAW-View's gs puts its copies
+        back (eff 0), B goes to LUT's dg.  Stock: A the firmware's, B the original."""
+        c = self.cam(residue=OFF_COLOR)
+        res = c.res()
+        L = c.stub_ctx(); lay = CS.layout(CU.ROWS_PRODUCT)
+        ents = [struct.unpack('<4I', bytes(c.mu.mem_read(L + lay['gent'] + 16 * i, 16))) for i in range(c.w(L + lay['ngent']))]
+        self.assertEqual([e[3] for e in ents], [LUT_ID, RAWV_ID])           # gain() order = load order
+        lut_gn = ents[0][0]
+        self.pick(c, 16)                                                   # RAW
+        self.assertEqual(self.through_site_a(c), 7)
+        self.assertEqual((c.w(res + P_EFF), c.w(lut_gn + 4)), (1, 0))      # RAW-View on, LUT's eff 0
+        self.assertEqual(self.through_site_b(c), 0x400)                    # RAW-View's dg: 1x
+        self.pick(c, 17)                                                   # LUT A
+        self.through_site_a(c)
+        self.assertEqual(c.w(res + P_EFF), 0)                              # RAW-View tidied through A
+        self.assertEqual(c.w(lut_gn + 32), 0)
+        self.through_site_b(c, 0x1234)
+        self.assertEqual(c.w(lut_gn + 32), 0x1234)                         # LUT's dg ran (draw: the firmware's own gain)
+        c.put(BANK_A + 0x12C, 0)                                           # a stock colour mode
+        c.run(c.stub_at(TC.CN.SITES['MC']), r4=0xC31ACDC4, r6=0, sl=0xC)   # the setter: the root back to stock
+        self.assertEqual(c.cs(TC.O_SHOWN_REC), 0)
+        self.assertEqual(self.through_site_b(c, 0x777), 0x777)             # nobody's: the original
+        self.assertEqual(self.through_site_a(c), 0)
+
     def test_playback_command_puts_stock_contents_back(self):
         c = self.cam(residue=OFF_COLOR)
         res = c.res()
@@ -472,9 +528,9 @@ class RawViewColsTests(unittest.TestCase):
     def test_a_warm_boots_residue_is_repaired_then_armed(self):
         res = {SITE_A: 0xEB0DEAD0, SV: 0xEB0DEAD0, DNG_MOVWT[0]: 0xE3012345, ROOT + 0x70: 0x40404040}
         c = self.cam(residue={**res, **OFF_COLOR})
-        self.assertEqual(self.claims(c, V.COLS_FILE), 20)
+        self.assertEqual(self.claims(c, V.COLS_FILE), 18)
         rep = [l for l in c.log_lines() if l.startswith('0C')]
-        for a in (SITE_A, SV, DNG_MOVWT[0]):
+        for a in (SITE_A, SV, DNG_MOVWT[0]):                               # SITE_A: COL-Share's claim since 0.4.1test
             self.assertTrue(any('%08X' % a in l for l in rep), (hex(a), rep))
         self.assertEqual(self.state(c), self.state(self.cam(residue=OFF_COLOR)))
         self.assertEqual(c.w(c.res() + self.facts['res_syms']['sv_next']), SV_ORIG)

@@ -1006,6 +1006,7 @@ PR_GUARDS, PR_OV_ON, PR_OV, PR_FREL = (0xC343B664, 0xC31CC040, 0xC343A6B8), 0xC3
 CAM_GUARD, CAM_MODE, CAM_FMT, CAM_BITS = 0xC31F8C90, 0xC31F86E0, 0xC31F86A8, 0xC31F86A4   # CameraMgr applied copy
 LVM_GUARD, LVM_MODE = 0xC375D838, 0xC375D7D4                                             # LiveViewModeMgr key
 PQ_LASTCMD = 0xC3413CF4
+CS_LAY = CN.CS.layout(CN.CU.ROWS_PRODUCT)                  # colshare.c struct cols (build_colshare.layout; 0.2.8test)
 
 
 @unittest.skipIf(U.N.T4.Uc is None or not U.N.T3.IMAGE.exists() or not SEG1.exists(),
@@ -1056,11 +1057,19 @@ class GainNativeTests(unittest.TestCase):
         c.put(PQ_LASTCMD, last)
 
     def veneer(self, c, site):
+        """0.2.8test: the site is COL-Share's (api v4) -- a bl to its veneer (r0 = its struct cols); returns the veneer
+        and LUT's gain block (&M->gn: the ctx LUT handed in with gain(), COL-Share's gent table)."""
         w = c.w(site)
         self.assertEqual(w >> 24, 0xEB, hex(w))
         v = c.stub_at(site)
         self.assertEqual((c.w(v), c.w(v + 4)), (0xE59F0000, 0xE59FF000))   # ldr r0, [pc]; ldr pc, [pc]
-        return v, c.w(v + 8)
+        L = c.w(v + 8)
+        self.assertEqual(L, c.stub_ctx())                                  # COL-Share's, as every list site's
+        n = c.w(L + CS_LAY['ngent'])
+        ents = [struct.unpack('<4I', bytes(c.mu.mem_read(L + CS_LAY['gent'] + 16 * i, 16))) for i in range(n)]
+        lut = [e for e in ents if e[3] == 0x3454554C]
+        self.assertEqual(len(lut), 1, ents)
+        return v, lut[0][0]
 
     def gn(self, c):
         _v, g = self.veneer(c, GS_SITE)
@@ -1203,6 +1212,8 @@ class GainNativeTests(unittest.TestCase):
             self.assertEqual(self.site_a(c, 0), 0, kw)
             self.assertEqual(self.gn(c)['eff'], 0, kw)
             self.assertEqual(self.site_b(c, 0x500, bank=1), 0x500, kw)
+            self.assertEqual(self.site_b(c, 0x500, bank=0), 0x500, kw)   # 0.2.8test: B reaches dg only while the
+            # LUT's row is shown (COL-Share), so eff 0 with the row shown is where the stock gain must survive
         self.fmt(c)
         self.assertEqual(self.site_a(c, 0), 7)
         self.assertEqual(self.site_b(c, 0x500, bank=1), 0x500)        # CINE: bank 1 untouched
@@ -1279,12 +1290,15 @@ class GainNativeTests(unittest.TestCase):
         self.assertNotEqual(c.roots(), STOCK)
         self.assertEqual((c.w(GS_SITE), c.w(DG_SITE)), (GS_WORD, DG_WORD))
 
-    def test_a_site_that_is_not_stock_is_not_touched(self):
+    def test_a_site_that_is_not_stock_is_repaired_by_col_shares_claim_and_armed(self):
+        """0.2.8test: COL-Share claims A / B (the loader writes a past boot's residue back, L_REPAIRED) before it arms
+        them -- LUT 0.2.7's own check-then-claim turned the gain rule off after a warm restart (4)."""
         c = self.cam(before=lambda cam: cam.put(GS_SITE, 0xE1A00000))
-        self.assertEqual(self.gain_result(c), 4)
-        self.assertEqual((c.w(GS_SITE), c.w(DG_SITE)), (0xE1A00000, DG_WORD))
+        self.assertEqual(self.gain_result(c), 0)
+        self.assertEqual(c.w(GS_SITE) >> 24, 0xEB)
         self.cursor_to_m(c)
         self.assertEqual(c.lvb()['installed'], 1)
+        self.assertEqual(self.site_a(c, 0), 7)                         # the rule runs (CinemaDNG 12-bit standby)
 
     def test_power_off_puts_both_sites_back(self):
         c = self.cam()

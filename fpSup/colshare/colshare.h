@@ -1,4 +1,4 @@
-/* COL-Share 客戶 API(版本 3;版本 1、2 的客戶照舊可用)。設計:fpSup/colshare/DESIGN.md(Bei 2026-11-07 §9.1)。
+/* COL-Share 客戶 API(版本 4;版本 1、2、3 的客戶照舊可用)。設計:fpSup/colshare/DESIGN.md(Bei 2026-11-07 §9.1)。
  *
  * COL-Share(sup_id 'COLS')擁有原生 COLOR 清單的「多出來的列」:16 個清單點、共用檔案重導
  * C05E5BEC、CSV／圖示／ColorButtonMenu 複本、GUI 對照表、setter 點、±框,以及 ISP root 的共用指標字
@@ -32,9 +32,10 @@
 #define COLS_TAG(id)     ((uint32_t)(id) ^ 0xC0C0C0C0u)   /* 早到客戶的 provide 鍵(QSC_TAG 不同) */
 #define COLS_API_MAGIC   0x31414C43u                 /* "CLA1" */
 #define COLS_CLIENT_MAGIC 0x31434C43u                /* "CLC1" */
-#define COLS_API_VERSION 3u                         /* the api's version; a client says 1, 2 or 3 */
+#define COLS_API_VERSION 4u                         /* the api's version; a client says 1 .. 4 */
 #define COLS_API_V1      1u                          /* a version-1 client: no box() (plain clamped box) */
 #define COLS_API_V3      3u                          /* rows_max / room(); a v3 client gets icon(COLS_NONE) after a sync */
+#define COLS_API_V4      4u                          /* gain() / gain_held: the two gain sites */
 #define COLS_NONE        0xFFFFFFFFu                 /* on_pick:離開這個客戶的列 */
 #define COLS_REC_MAX     12u
 #define COLS_ROOT        0xC2F1A064u                 /* ISP root;stock_root[] = 它的前 36 字 */
@@ -67,6 +68,20 @@ struct cols_rec {                /* 選到這列時 root 要寫的字,依序寫;
     uint32_t n;                  /* 1..COLS_REC_MAX */
     struct { uint16_t off; uint16_t _r; uint32_t val; } w[COLS_REC_MAX];   /* off:COLS_OFF_OK */
 };
+
+/* 版本 4:一個客戶的兩個增益葉函式(ARM 或 Thumb,位址 bit 0 照慣例)。COL-Share 呼叫時 r0 = ctx。
+ * gs(點 A):進來時 r1 r3 ip 可用、r2 未定(客戶自己做原指令 `ldr r2, [r5, #0xc]`)、r5 = helper、r6 = 這次的相對增益、
+ *     sp 8-byte 對齊、lr = 回 COL-Share;回傳 r2。r4..r11、sp 必須保持(可 push/pop)。
+ * dg(點 B):尾跳進來,lr = 韌體的;r1..r3 可用、ip = 輸入字、r5 = bank、sp **不**對齊且 [sp, #0x58] 是韌體的
+ *     (LUT 讀 caller):不可用堆疊;客戶自己做原指令 `ldr r6, [ip]`,回傳 r6。r4、r5、r7..r11 必須保持。
+ * 0 = 這一點不要。結構與兩個函式常駐在客戶塊內,交出後不能改。 */
+#define COLS_GAIN_MAGIC  0x314E4743u                 /* "CGN1" */
+struct cols_gain {
+    uint32_t magic;
+    void *ctx;
+    const void *gs, *dg;
+};
+enum { COLS_GAIN_HELD = 0, COLS_GAIN_OLD_RAWVIEW = 1, COLS_GAIN_NOT_STOCK = 4, COLS_GAIN_REFUSED = 5, COLS_GAIN_NO_CAVE = 6 };
 
 struct cols_api;
 struct cols_client {
@@ -102,6 +117,9 @@ struct cols_api {
     /* ---- 版本 3(version >= 3 才有) ---- */
     uint32_t rows_max;           /* 多出來的列最多幾列(12) */
     uint32_t (*room)(const struct cols_api *, uint32_t sup_id);   /* 這個客戶現在最多能有幾列 */
+    /* ---- 版本 4(version >= 4 才有) ---- */
+    int  (*gain)(const struct cols_api *, uint32_t sup_id, const struct cols_gain *);   /* 0 = 收下 */
+    uint32_t gain_held;          /* COLS_GAIN_HELD = COL-Share 拿著 A、B;其他 = 為什麼沒有 */
 };
 
 #endif

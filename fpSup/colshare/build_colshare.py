@@ -60,7 +60,7 @@ def layout(rows):
     effmax = effmin + 4 * (rows + 1)
     stock = effmax + 4 * (rows + 1)
     api = stock + 4 * 36
-    clients = api + 40 + 16
+    clients = api + 48 + 16                  # cols_api v4: 48 B
     ncl = clients + 4 * (8 + 8 * rows)
     page = ncl + 4 + 8 * (rows + 1)
     pend_pick = page + 20
@@ -72,7 +72,9 @@ def layout(rows):
                 snap=snap, file=file, n_csv=file + 20 * (3 + rows), heap=file + 20 * (3 + rows) + 4,
                 allocs=file + 20 * (3 + rows) + 8, frees=file + 20 * (3 + rows) + 12,
                 alloc_failed=file + 20 * (3 + rows) + 16, sync_late=file + 20 * (3 + rows) + 20,
-                on_cursor=file + 20 * (3 + rows) + 24, previews=file + 20 * (3 + rows) + 28)
+                on_cursor=file + 20 * (3 + rows) + 24, previews=file + 20 * (3 + rows) + 28,
+                gent=file + 20 * (3 + rows) + 32, ngent=file + 20 * (3 + rows) + 32 + 16 * 4,
+                row_g=file + 20 * (3 + rows) + 36 + 16 * 4, gain_veneer=file + 20 * (3 + rows) + 36 + 16 * 4 + 4 * (rows + 1))
 
 
 def build(source=SOURCE, rows=None):

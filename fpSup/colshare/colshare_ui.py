@@ -279,6 +279,7 @@ def block():
 MAGIC = 0x31535343                        # "CSS1": colshare.c struct cs_section
 RAWVIEW_FILES = ('RAWV.BIN',)             # + names_v4's, and its last few versions (rawview_files)
 RAWVIEW_CLIENT = 0x00000400               # RAW-View 的檔頭 version >= 0.4.0(maj<<16|min<<8|patch):COL-Share 的客戶(P3)
+RAWVIEW_GAIN = 0x00000401                 # >= 0.4.1:增益點交給 COL-Share(api v4 gain());0.4.0 自己 claim → COL-Share 不 claim(12-11)
 LOG_OLD_RAWVIEW = 'COL-Share: old RAW-View on the card, leaving it the COLOR list'
 LOG_FAILED = 'COL-Share: install failed, released'
 
@@ -309,7 +310,7 @@ def n_tiles():
 
 
 def _words():
-    return (4 + 3 + 3 + 3 + 4 + 2 * MAX_ROWS + 2 * n_tiles() + 7 + 4 + (MAX_ROWS + 1) + 4 + MAX_ROWS + 2 + 2)
+    return (4 + 3 + 3 + 3 + 4 + 2 * MAX_ROWS + 2 * n_tiles() + 7 + 4 + (MAX_ROWS + 1) + 4 + MAX_ROWS + 2 + 2 + 1)
 
 
 WORDS = _words()
@@ -354,5 +355,6 @@ def section(base):
     _clip, ins, _budget = label_clip()
     out += struct.pack('<2I', ins, LABEL_INSERT)
     out += struct.pack('<2I', log_old, log_fail)
+    out += struct.pack('<I', RAWVIEW_GAIN)
     assert len(out) == head
     return out + bytes(data)

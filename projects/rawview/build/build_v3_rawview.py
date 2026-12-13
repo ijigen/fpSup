@@ -63,12 +63,12 @@ STEP2_CARD = ROOT / 'projects/usb-shell-sup/cards/20261006-v3-step4-og3k'   # LO
 
 # RAW-View 0.4 (cols=True): a COL-Share client (fpSup/colshare/DESIGN.md P3).  The header version is
 # what COL-Share's old-RAW-View check reads (colshare_ui.RAWVIEW_CLIENT = 0x000400: maj<<16|min<<8|patch).
-COLS_VERSION = 0x000400
-COLS_VERSION_TEXT = '0.4.0test'
+COLS_VERSION = 0x000401                # 0.4.1test (12-11): the gain sites A / B handed to COL-Share (api v4 gain())
+COLS_VERSION_TEXT = '0.4.1test'
 COLS_FILE = f'RAW-View_v{COLS_VERSION_TEXT}.BIN'      # names_v4 still says 0.3.1: the coordinator bumps it
 # its own sites only: gain A/B (RAW_CORR 0xC032F728 too -- EXCL for now, LUT may want it later), saturation x4,
 # contrast / sharpness x8, the DNG writer's OFF constants x4, CHAIN power-off save and picture-quality command
-COLS_KEEP = {0xC0313244, 0xC032F728, 0xC056D5F8, 0xC056D498, 0xC059588C, 0xC05959E4,
+COLS_KEEP = {0xC056D5F8, 0xC056D498, 0xC059588C, 0xC05959E4,
              0xC056D548, 0xC056D3E8, 0xC056D5A0, 0xC056D440, 0xC059581C, 0xC0595974, 0xC0595854, 0xC05959AC,
              0xC02C4BE4, 0xC02C4BE8, 0xC02C4C98, 0xC02C4C9C, 0xC0088C60, 0xC02B8E64}
 COLS_STUBS = ('stub_gs', 'stub_dg', 'stub_sa', 'stub_sn', 'stub_zc', 'stub_zs', 'stub_znc', 'stub_zns',

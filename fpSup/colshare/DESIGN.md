@@ -211,3 +211,32 @@ LUT 對 COL-Share 只剩:`rows()`(開著且 ready 的 cube,≤ 分配到的列�
 4. 換舊 RAW-View v0.3.1 卡:LOAD.LOG 看到 COL-Share 退出、RAW 列照舊。
 5. 只放 LUT:Manager 顯示原因、COLOR 清單是原廠 16 列。
 6. P3 後:COL-Share + LUT + RAW-View v0.4,兩邊的列同時存在、互相切換、暖重開。
+
+## 13. 增益點 A/B 歸 COL-Share（api v4，Bei 2026-12-11「直接開始 COL-Share 做吧」；11-10 定方向）
+
+**為什麼**：原廠兩個增益點 A `0xC0313244`（FUN_c03131e0 `ldr r2, [r5, #0xc]`，gain_state）、B `0xC032F728`（`ldr r6, [ip]`，
+RAW_CORR 最後的數位增益 Q10），LUT 0.1.5–0.2.7 與 RAW-View 0.4.0 都 SL_EXCL 自己 claim：同卡時只有先載入的拿得到
+（LUT 檔名在前 → RAW-View 被拒就整個 RELEASE）。
+
+**做法**：COL-Share 0.0.2test claim A/B，客戶不再 claim，改用 `api->gain(api, my_id, &cols_gain{ctx, gs, dg})` 交兩個葉函式
+（只在 entry / attached 裡、一個客戶一次；表 `gent[]` 只增不搬）。
+- **A（cs_gain_a）**：依 gain() 順序呼叫**每一個**客戶的 gs（r0 = ctx）。各客戶本來就只在「自己的列在顯示」時生效、
+  否則做自己的收尾（LUT eff 0；RAW-View 把副本的 OFF 筆、cm_buf 換回原廠）——所以要每個都叫，不能只叫顯示中的。
+  r2 = 第一個改掉原值的回答；都沒改 = 原值。push {r4, r7, r8, lr}：sp 保持 8 對齊。
+- **B（cs_gain_b）**：尾跳到 root 正在顯示那一列（shown_rec ≠ 0、row_g[shown]）的客戶 dg，r0 = ctx；沒有 = 原指令。
+  不用堆疊（sp 不對齊、LUT 讀 [sp, #0x58] 的 caller）。row_g[] 在每次 sync 與 gain() 後重算。
+- veneer 用 `ldr r0, [pc]`（B 的 ip 是韌體的輸入，其他點的 ip veneer 會蓋掉它）。
+- **先 claim 再檢查**：loader 的 claim 會把暖開機殘留修回原廠（L_REPAIRED）。LUT 0.2.7 先檢查再 claim，暖開機後增益規則會關。
+- **舊 RAW-View 0.4.0**（檔頭 0x000400 ≤ v < 0x000401，SupManager 沒停用）：COL-Share 不 claim A/B（否則它被整個 RELEASE），
+  `gain_held = 1`；LUT 的增益規則關，其他照舊。
+- 失敗不 RELEASE COL-Share：`gain_held` 記原因（1 舊 RAW-View、5 被拒、6 沒 cave），客戶的增益規則關、清單照常。
+
+**版本**：COL-Share 0.0.2test、LUT 0.2.8test（gain_result：0 交出、7 COL-Share 太舊、8 gain() 被拒、其他 = gain_held）、
+RAW-View 0.4.1test（18 個 claim；cb_attached 交 stub_gs / stub_dg，CB_GAINRC 記回傳）。三支要一起換：
+新 LUT / RAW-View 配舊 COL-Share 0.0.1 = 沒有增益規則（不會互相踢掉）。
+
+**測試**（unicorn，真韌體映像）：test_colshare 的 gain / site_a / site_b / warm_restarts / site_held / raw_view_0_4_0；
+test_lvb_native GainNativeTests 全部經 COL-Share 的 veneer 跑；test_v4_cols_rawview `each_row_gets_its_own_gain_rule`
+（LUT + RAW-View 同卡經真的 A/B：RAW 列 → RAW-View 的 7 與 1×、LUT 收尾；LUT 列 → LUT 的 dg；原廠 → 原指令）。
+突變 mutate_colshare.py `gain-*` 9 個。**沒測**：相機上的畫面、FUN_c03131e0 實際多久跑一次、兩個客戶同卡的實機載入與暖開機、
+MOV 錄影、三支以外的組合（例如只換 LUT）。

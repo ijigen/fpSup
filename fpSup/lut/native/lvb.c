@@ -250,6 +250,7 @@ struct lvb_mem {
         u32 enables, switches, offs, restores;   /* counts (tests) */
     } kn;
     struct lvb_gain gn;                     /* 0.1.5test: the RAW-View gain rule (lvb_gs_stub / lvb_dg_stub read it) */
+    struct cols_gain gx;                    /* 0.2.8test: the two stubs, handed to COL-Share (api v4 gain()) */
 };
 _Static_assert(sizeof(struct lvb_mem) <= LVB_CAP, "lvb region");
 /* lvb_fit's samples: borrowed for a fit (borrow.c, s->b_fit), never resident (2026-11-07) */
@@ -1155,30 +1156,27 @@ static int lvb_retire(struct lut4_state *s, const struct lvb_set *X) {
     return 1;
 }
 
-/* From lvb_install, after its own sites: the gain rule's two (0 = ours; 4 a site not stock, 5 refused -- RAW-View
- * holds them --, 6 no cave).  Nothing is written unless both are claimed. */
+/* From lvb_install, after its own sites: the gain rule's two.  0.2.8test (Bei 12-11, COL-Share api v4): COL-Share
+ * holds both sites and calls lvb_gs_stub (every FUN_c03131e0 run, with the other clients') and lvb_dg_stub (while a
+ * LUT row is shown) with r0 = &M->gn, as the veneers did; LUT claims nothing there any more.  0 = handed in;
+ * COL-Share's gain_held when it has no sites (1 an old RAW-View 0.4.0 holds them, 4 a site not stock, 5 refused,
+ * 6 no cave), 7 a COL-Share before api v4, 8 gain() refused.  Anything but 0: only the gain rule is off. */
 static u32 lvb_gain_install(struct lut4_state *s, struct lvb_mem *M) {
     const struct sl_svc *svc = s->svc;
-    u32 stock[1];
+    const struct cols_api *api = s->cols.api;
     M->gn.magic = 0; M->gn.eff = 0; M->gn.p08[0] = M->gn.p08[1] = 0; M->gn.na = M->gn.nb = 0;
     M->gn.sel[0] = M->gn.sel[1] = 0; M->gn.draw = M->gn.nsw = 0;
     {   /* 0.2.2test: B's and the writer's words */
         u32 *w = &M->gn.sb, *end = &M->gn.nstuck + 1;
         while (w < end) *w++ = 0;
     }
-    if (lvb_rd(LVB_GS_SITE) != LVB_GS_W || lvb_rd(LVB_DG_SITE) != LVB_DG_W) return 4;
-    stock[0] = LVB_GS_W; if (svc->claim(svc, LVB_GS_SITE, 4u, stock, SL_EXCL) != SL_OK) return 5;
-    stock[0] = LVB_DG_W; if (svc->claim(svc, LVB_DG_SITE, 4u, stock, SL_EXCL) != SL_OK) return 5;
-    u32 v = svc->cave_alloc(svc, 32u);
-    if (!v || (v & 7u)) return 6;
-    u32 g = (u32)(uintptr_t)&M->gn;
-    lvb_wr(v, VENEER_R0); lvb_wr(v + 4u, VENEER_PC); lvb_wr(v + 8u, g); lvb_wr(v + 12u, (u32)(uintptr_t)lvb_gs_stub & ~1u);
-    lvb_wr(v + 16u, VENEER_R0); lvb_wr(v + 20u, VENEER_PC); lvb_wr(v + 24u, g); lvb_wr(v + 28u, (u32)(uintptr_t)lvb_dg_stub & ~1u);
+    if (!api || api->version < COLS_API_V4 || !api->gain) return 7;
+    if (api->gain_held != COLS_GAIN_HELD) return api->gain_held;
     M->gn.magic = LVB_GN_MAGIC;
     lvb_gain_sync(s);
+    M->gx.magic = COLS_GAIN_MAGIC; M->gx.ctx = &M->gn; M->gx.gs = lvb_gs_stub; M->gx.dg = lvb_dg_stub;
     svc->publish(svc);
-    lvb_wr(LVB_GS_SITE, cl_bl(LVB_GS_SITE, v)); lvb_wr(LVB_DG_SITE, cl_bl(LVB_DG_SITE, v + 16u));
-    svc->publish(svc);
+    if (api->gain(api, API_ID, &M->gx) != SL_OK) { M->gn.magic = 0; return 8; }
     return 0;
 }
 

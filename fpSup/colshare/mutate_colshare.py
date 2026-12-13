@@ -110,6 +110,25 @@ MUTANTS = {
                            ['test_colshare.ColShareTests.test_both_load_orders_give_the_same_rows_table_and_active']),
     'no-write-on-late-record': ('        if (r) show(L, j);', '        if (0) show(L, j);',
                                 ['test_colshare.ColShareTests.test_a_row_without_a_record_leaves_the_root_and_a_later_record_shows_at_once']),
+    # ---- v4 (Bei 12-11): the gain sites A / B
+    'gain-a-only-first': ('"   b       1b\\n"\n"2: mov     r2, r8\\n"', '"   b       2f\\n"\n"2: mov     r2, r8\\n"',
+                          ['test_colshare.ColShareTests.test_site_a_runs_every_clients_gs_in_order_and_the_first_change_wins']),
+    'gain-a-last-change-wins': ('"   cmp     r8, r3\\n"\n"   moveq   r8, r2\\n"', '"   cmp     r8, r8\\n"\n"   moveq   r8, r2\\n"',
+                                ['test_colshare.ColShareTests.test_site_a_runs_every_clients_gs_in_order_and_the_first_change_wins']),
+    'gain-a-gs0-called': ('"   cmp     ip, #0\\n"\n"   beq     1b\\n"\n"   blx     ip\\n"', '"   blx     ip\\n"',
+                          ['test_colshare.ColShareTests.test_site_a_runs_every_clients_gs_in_order_and_the_first_change_wins']),
+    'gain-b-ignores-stock-root': ('"   beq     9f\\n"                          /* the root is stock */', '"   nop\\n"',
+                                  ['test_colshare.ColShareTests.test_site_b_goes_only_to_the_shown_rows_client']),
+    'gain-b-no-row-map': ('        L->row_g[j] = g;', '        L->row_g[j] = 0; (void)g;',
+                          ['test_colshare.ColShareTests.test_the_gain_sites_are_col_shares_and_lut_hands_its_two_stubs_in']),
+    'gain-veneer-ip': ('    wr(v, VENEER_R0); wr(v + 4u, VENEER_PC);', '    wr(v, VENEER_IP); wr(v + 4u, VENEER_PC);',
+                       ['test_colshare.ColShareTests.test_the_gain_sites_are_col_shares_and_lut_hands_its_two_stubs_in']),
+    'gain-claims-over-old-rawview': ('    if (rv_gain_old) return COLS_GAIN_OLD_RAWVIEW;', '    (void)rv_gain_old;',
+                                     ['test_colshare.ColShareTests.test_raw_view_0_4_0_keeps_the_gain_sites_and_col_share_still_loads']),
+    'gain-check-before-claim': ('    /* claim first: the loader puts', '    if (rd(GS_SITE) != GS_STOCK) return COLS_GAIN_NOT_STOCK;\n    /* claim first: the loader puts',
+                                ['test_colshare.ColShareTests.test_a_warm_restarts_residue_on_the_gain_sites_is_repaired_then_armed']),
+    'gain-never-armed': ('    if (L->gain_veneer) { wr(GS_SITE,', '    if (0) { wr(GS_SITE,',
+                         ['test_colshare.ColShareTests.test_the_gain_sites_are_col_shares_and_lut_hands_its_two_stubs_in']),
 }
 
 

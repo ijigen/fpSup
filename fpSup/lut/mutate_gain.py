@@ -58,9 +58,10 @@ MUTANTS = {
     'b-still-no-1x':       ('"8: ldr     r1, [r0, #4]\\n"\n"   cmp     r1, #0\\n"\n"   bxeq    lr\\n"', '"8: ldr     r1, [r0, #4]\\n"\n"   cmp     r1, #1\\n"\n"   bxne    lr\\n"'),
     'sync-preview-dropped': ('    g[1] = V && V->ok ? (u32)(uintptr_t)V->mat08 : 0;', '    g[1] = 0;'),
     'sync-sel-dropped':    ('    M->gn.sel[0] = S && S->ok ? (u32)(uintptr_t)&S->gs : 0;', '    M->gn.sel[0] = 0;', TABS),
-    'install-no-stock-check': ('    if (lvb_rd(LVB_GS_SITE) != LVB_GS_W || lvb_rd(LVB_DG_SITE) != LVB_DG_W) return 4;', ''),
-    'install-claim-ignored': ('    stock[0] = LVB_DG_W; if (svc->claim(svc, LVB_DG_SITE, 4u, stock, SL_EXCL) != SL_OK) return 5;',
-                              '    stock[0] = LVB_DG_W; (void)svc->claim(svc, LVB_DG_SITE, 4u, stock, SL_EXCL);'),
+    # 0.2.8test: the sites are COL-Share's (api v4); LUT hands its stubs in
+    'install-held-ignored': ('    if (api->gain_held != COLS_GAIN_HELD) return api->gain_held;', ''),
+    'install-not-handed':   ('    if (api->gain(api, API_ID, &M->gx) != SL_OK) { M->gn.magic = 0; return 8; }', ''),
+    'install-dg-for-gs':    ('M->gx.gs = lvb_gs_stub; M->gx.dg = lvb_dg_stub;', 'M->gx.gs = lvb_gs_stub; M->gx.dg = lvb_gs_stub;'),
     'install-lvb-fails-too': ('    s->lvb.gain_result = LUT_BISECT == 4 ? 0x99u : lvb_gain_install(s, M);   /* a refusal: only the gain rule is off */\n    return 0;',
                               '    s->lvb.gain_result = LUT_BISECT == 4 ? 0x99u : lvb_gain_install(s, M);   /* a refusal: only the gain rule is off */\n'
                               '    if (s->lvb.gain_result) s->lvb.ready = 0;\n    return 0;'),

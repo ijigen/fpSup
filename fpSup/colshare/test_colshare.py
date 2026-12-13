@@ -49,6 +49,8 @@ OTHER_SITES = {**CN.SITES, 'GMOVW': 0xC06C07CC, 'GMOVT': 0xC06C07D0, 'GCNT': 0xC
 DNG_SITES = (0xC02C6920, 0xC02C6940, 0xC02C6950, 0xC02C7620, 0xC02C7640, 0xC02C7650,
              0xC02C5450, 0xC02C5E18, 0xC02CC1A0, 0xC02C55B4)
 IMAGE = U.N.T3.IMAGE
+GS_SITE, GS_WORD = 0xC0313244, 0xE595200C           # v4 gain site A (FUN_c03131e0 ldr r2, [r5, #0xc])
+DG_SITE, DG_WORD = 0xC032F728, 0xE59C6000           #            B (ldr r6, [ip], RAW_CORR's digital gain)
 
 
 def stock(a):
@@ -107,6 +109,12 @@ class Camera(CN.Camera):
         for o, _ in list(self.registered):
             self.call(self.w(self.w(o) + 12), r0=o, r1=4)
 
+    def lut_gain_result(self):
+        _api, state = self.lut()
+        blob = bytes(self.mu.mem_read(state, 4096))
+        at = next(i for i in range(0, 4096, 4) if struct.unpack_from('<I', blob, i)[0] == 0x3142564C)   # LVB1 (lvb.c LVB_MAGIC)
+        return struct.unpack_from('<I', blob, at + 4 * 72)[0]           # test_lvb_native.gain_result's offset
+
     def log_lines(self):
         return self.written.get('\\fpSup\\LOAD.LOG', b'').decode('latin-1').splitlines()
 
@@ -155,11 +163,11 @@ class ColShareTests(unittest.TestCase):
         lines = c.log_lines()
         mine = [l for l in lines if CS.NV.file_name('COLS') in l]
         self.assertTrue(mine and mine[-1].split()[0] == '%02X' % 10, lines)         # L_LOADED
-        self.assertEqual(int(mine[-1].split()[2], 16), 16 + 1 + 6 + 1)             # sites, C05E5BEC, root pairs, the v2 glyph site
+        self.assertEqual(int(mine[-1].split()[2], 16), 16 + 1 + 6 + 1 + 2)         # sites, C05E5BEC, root pairs, the v2 glyph site, v4 gain A / B
         lut = [l for l in lines if 'LUT_v' in l and '.BIN' in l]
-        self.assertEqual(int(lut[-1].split()[2], 16), 6 + 2 + 5 + 6)               # DNG 6 + 2 tables, lvb 5, CKNEE 3 desc + 3 tables (JFIT v6): no root
+        self.assertEqual(int(lut[-1].split()[2], 16), 6 + 2 + 5 + 6)               # DNG 6 + 2 tables, lvb 5, CKNEE 3 desc + 3 tables (JFIT v6): no root, no gain (0.2.8test)
         api = c.api()
-        self.assertEqual((c.w(api), c.w(api + 4)), (0x31414C43, 3))
+        self.assertEqual((c.w(api), c.w(api + 4)), (0x31414C43, 4))
         self.assertEqual(c.w(c.w(api + 28) + 8), ROOT_STOCK[0x08][0])               # stock_root
 
     def test_a_refused_claim_releases_and_writes_nothing(self):
@@ -273,8 +281,11 @@ class ColShareTests(unittest.TestCase):
         c.put(ctx + O_EFFMIN + 4, (-5) & 0xFFFFFFFF); c.put(ctx + O_EFFMAX + 4, 0)
         c.run(c.stub_at(CN.SITES['EF']), r1=-1 & 0xFFFFFFFF)
         before = c.bin_writes
+        s0 = c.status()['strength']
         c.run(c.w(V26), r0=0)
-        self.assertEqual(c.status()['strength'], 80)
+        self.assertEqual(c.status()['strength'], s0)                  # LUT 0.2.3test: the box is the window, not the strength
+        data = c.written[LN.BIN]; p = struct.unpack_from('<I', data, 76)[0] + 64
+        self.assertEqual(struct.unpack_from('<I', data, p + 164)[0], 1)   # lib_entry.window: -1 kept as 1
         self.assertEqual(c.bin_writes - before, 1)                    # one save: strength_set once (pick: same cube)
         c.run(c.w(V25), r0=0); c.run(c.w(V26), r0=0)                  # nothing changed: nothing saved
         self.assertEqual(c.bin_writes - before, 1)
@@ -407,13 +418,174 @@ class ColShareTests(unittest.TestCase):
         _api, state = c.lut()
         self.assertFalse(any(state <= o < state + 4096 for o, _ in c.registered))
 
+    # ------------------------------------------------------------------ v4: the gain sites (Bei 12-11)
+    def gain_state(self, c):
+        ctx = c.stub_ctx()
+        n = c.w(ctx + _LAY['ngent'])
+        ents = [struct.unpack('<4I', bytes(c.mu.mem_read(ctx + _LAY['gent'] + 16 * i, 16))) for i in range(n)]
+        return dict(held=c.w(c.api() + 44), ents=ents, veneer=c.w(ctx + _LAY['gain_veneer']),
+                    row_g=[c.w(ctx + _LAY['row_g'] + 4 * j) for j in range(CU.ROWS_PRODUCT + 1)])
+
+    def test_the_gain_sites_are_col_shares_and_lut_hands_its_two_stubs_in(self):
+        c = self.cam()
+        g = self.gain_state(c)
+        self.assertEqual(g['held'], 0)
+        for site, off in ((GS_SITE, 0), (DG_SITE, 16)):
+            v = c.stub_at(site)
+            self.assertEqual(v, g['veneer'] + off)
+            self.assertEqual((c.w(v), c.w(v + 4), c.w(v + 8)), (0xE59F0000, 0xE59FF000, c.stub_ctx()))   # r0 = struct cols
+        self.assertEqual(len(g['ents']), 1)
+        ctx, gs, dg, sup = g['ents'][0]
+        self.assertEqual(sup, LUT_ID)
+        self.assertEqual(c.w(ctx), 0x314E4147)                          # LUT's gain block (lvb.c LVB_GN_MAGIC)
+        self.assertEqual((c.w(gs), c.w(dg)), (GS_WORD, DG_WORD))         # lvb_gs_stub / lvb_dg_stub start with the original
+        self.assertEqual(c.lut_gain_result(), 0)
+        rows = c.clist()['n']
+        self.assertEqual(g['row_g'][1:rows + 1], [c.stub_ctx() + _LAY['gent']] * rows)   # every LUT row -> LUT's entry
+        self.assertEqual(set(g['row_g'][rows + 1:]) | {g['row_g'][0]}, {0})
+
+    def test_raw_view_0_4_0_keeps_the_gain_sites_and_col_share_still_loads(self):
+        """RAW-View 0.4.0test claims A / B itself (SL_EXCL; a refusal RELEASEs it whole): COL-Share leaves them, LUT's
+        gain rule is off (1), the list works.  0.4.1 (RAWVIEW_GAIN) hands its stubs in: COL-Share claims."""
+        files = dict(self.files); files['\\fpSup\\RAWV.BIN'] = CN.ClistNativeTests.old_rawview_header(CU.RAWVIEW_CLIENT)
+        c = self.cam(files)
+        self.assertNotEqual(c.api(), 0)
+        g = self.gain_state(c)
+        self.assertEqual((g['held'], g['ents'], g['veneer']), (1, [], 0))
+        self.assertEqual((c.w(GS_SITE), c.w(DG_SITE)), (GS_WORD, DG_WORD))
+        self.assertEqual(c.lut_gain_result(), 1)
+        self.assertEqual(c.clist()['n'], 2)
+        files['\\fpSup\\RAW-View_v0.4.1test.BIN'] = CN.ClistNativeTests.old_rawview_header(CU.RAWVIEW_GAIN)
+        c = self.cam(files)
+        self.assertEqual(self.gain_state(c)['held'], 0)                    # the newest loads: a gain() client
+        self.assertEqual(c.w(GS_SITE) >> 24, 0xEB)
+        off = dict(self.files); off['\\fpSup\\RAWV.BIN'] = CN.ClistNativeTests.old_rawview_header(CU.RAWVIEW_CLIENT)
+        off['\\fpSup\\LOADER.BIN'] = CS.B.with_disabled(off['\\fpSup\\LOADER.BIN'], ['RAWV'])
+        self.assertEqual(self.gain_state(self.cam(off))['held'], 0)        # off in SupManager: ours
+
+    def test_a_site_held_by_another_sup_leaves_col_share_and_the_list_working(self):
+        src = Path(self.temp.name) / 'gainhold.c'
+        src.write_text('#include "sloader4.h"\nint sup_entry(void *b, const struct sl_svc *svc, const char *p) {\n'
+                       '    (void)b; (void)p; uint32_t w = 0xE59C6000u;\n'
+                       '    return svc->claim(svc, 0xC032F728u, 4u, &w, SL_EXCL) == SL_OK ? SL_KEEP : SL_RELEASE; }\n')
+        files = dict(self.files); files['\\fpSup\\AAHOLD.BIN'] = LN.P.B.c_sup(src, 'HOLD', name='Holder')
+        c = self.cam(files)
+        g = self.gain_state(c)
+        self.assertEqual((g['held'], g['ents'], g['veneer']), (5, [], 0))
+        self.assertEqual((c.w(GS_SITE), c.w(DG_SITE)), (GS_WORD, DG_WORD))   # A claimed, never armed
+        self.assertEqual(c.lut_gain_result(), 5)
+        self.assertEqual(c.clist()['n'], 2)
+
+    def test_a_warm_restarts_residue_on_the_gain_sites_is_repaired_then_armed(self):
+        c = self.cam(residue={GS_SITE: 0xEB0DEAD0, DG_SITE: 0xE1A00000})  # a past boot's bl / anything
+        rep = [l for l in c.log_lines() if l.startswith('0C')]
+        for a in (GS_SITE, DG_SITE):
+            self.assertTrue(any('%08X' % a in l and 'COL-Share' in l for l in rep), (hex(a), rep))
+        g = self.gain_state(c)
+        self.assertEqual((g['held'], len(g['ents'])), (0, 1))
+        self.assertEqual((c.stub_at(GS_SITE), c.stub_at(DG_SITE)), (g['veneer'], g['veneer'] + 16))
+        self.assertEqual(c.lut_gain_result(), 0)
+
+    # fake clients' code: outside the firmware's range (the harness refuses unmodelled 0xC... code), below the stack
+    FAKE_CODE = 0x45FF0100
+    SEQ = 0x45FF0F00
+
+    def fake_gs(self, c, at, k, r2=None):
+        """gs k: SEQ = SEQ << 4 | k; the original ldr r2, [r5, #0xc]; r2 = r2 if given; r3 / ip trashed."""
+        words = [0xE5901000, 0xE5913000, 0xE1A03203, 0xE3833000 | k, 0xE5813000, 0xE595200C]
+        words += [0xE3A02000 | r2] if r2 is not None else []
+        words += [0xE3A03000, 0xE3A0C000, 0xE12FFF1E]
+        c.mu.mem_write(at, struct.pack(f'<{len(words)}I', *words))
+        return at
+
+    def fake_dg(self, c, at, val):
+        """dg: the original ldr r6, [ip]; r6 = val."""
+        c.mu.mem_write(at, struct.pack('<3I', 0xE59C6000, 0xE3A06000 | val, 0xE12FFF1E))
+        return at
+
+    def add_fakes(self, c, ents):
+        """Append gent entries [(ctx, gs, dg, sup)] after LUT's (as gain() would)."""
+        ctx = c.stub_ctx()
+        n = c.w(ctx + _LAY['ngent'])
+        for i, e in enumerate(ents):
+            c.mu.mem_write(ctx + _LAY['gent'] + 16 * (n + i), struct.pack('<4I', *e))
+        c.put(ctx + _LAY['ngent'], n + len(ents))
+
+    def site_a(self, c, state=0):
+        from unicorn import arm_const as A
+        keep = {A.UC_ARM_REG_R4: 0x44444444, A.UC_ARM_REG_R7: 0x77777777, A.UC_ARM_REG_R8: 0x88888888,
+                A.UC_ARM_REG_R9: 0x99999999, A.UC_ARM_REG_R10: 0xAAAAAAAA, A.UC_ARM_REG_R11: 0xBBBBBBBB}
+        helper = U.U.F6.FAKE + 0xA800
+        c.put(helper + 0xC, state)
+        for r, v in {**keep, A.UC_ARM_REG_R5: helper, A.UC_ARM_REG_R6: 936}.items():
+            c.mu.reg_write(r, v)
+        c.put(self.SEQ, 0)
+        sp = (U.N.T3.STACK - 0x1000) & ~7
+        _r0, sp_after = c.call(c.stub_at(GS_SITE), r0=0x0BADF00D, r2=0x12345678, sp=sp)
+        self.assertEqual(sp_after, sp)
+        self.assertEqual({r: c.mu.reg_read(r) for r in keep}, keep)
+        self.assertEqual((c.mu.reg_read(A.UC_ARM_REG_R5), c.mu.reg_read(A.UC_ARM_REG_R6)), (helper, 936))
+        return c.r(U.N.T3.UC_ARM_REG_R2), c.w(self.SEQ)
+
+    def test_site_a_runs_every_clients_gs_in_order_and_the_first_change_wins(self):
+        c = self.cam()
+        F = self.FAKE_CODE
+        seqp = self.SEQ + 0x10; c.put(seqp, self.SEQ)                    # the fakes' ctx: a pointer to SEQ
+        self.add_fakes(c, [(seqp, 0, self.fake_dg(c, F + 0x40, 0x55), 0x32414B46),   # dg only: A skips it
+                           (seqp, self.fake_gs(c, F + 0x80, 2, r2=9), 0, 0x33414B46),
+                           (seqp, self.fake_gs(c, F + 0xC0, 3, r2=5), 0, 0x34414B46)])   # CS_CLIENTS (4) with LUT's
+        r2, seq = self.site_a(c, 0)
+        self.assertEqual(seq, 0x23)                                        # 2 then 3, in gain() order, after LUT's
+        self.assertEqual(r2, 9)                                            # LUT kept the firmware's 0, 2's 9 is the first change
+        r2, seq = self.site_a(c, 3)                                        # recording: every gs runs, LUT keeps 3
+        self.assertEqual((r2, seq), (9, 0x23))
+        self.add_fakes(c, [])
+        ctx = c.stub_ctx()
+        c.put(ctx + _LAY['ngent'], 3)                                      # without 3: 2's alone
+        self.assertEqual(self.site_a(c, 1), (9, 0x2))
+        c.put(c.stub_ctx() + _LAY['ngent'], 1)
+        self.assertEqual(self.site_a(c, 0), (0, 0))                        # LUT alone: the firmware's
+
+    def site_b(self, c, gain=0x2000):
+        from unicorn import arm_const as A
+        w = U.U.F6.FAKE + 0xA900
+        c.put(w, gain)
+        c.mu.reg_write(A.UC_ARM_REG_R12, w); c.mu.reg_write(A.UC_ARM_REG_R5, 0); c.mu.reg_write(A.UC_ARM_REG_R6, 0x5A5A5A5A)
+        sp = (U.N.T3.STACK - 0x1000) & ~7 | 4
+        _r0, sp_after = c.call(c.stub_at(DG_SITE), r0=0x0BADF00D, sp=sp)
+        self.assertEqual(sp_after, sp)
+        return c.mu.reg_read(A.UC_ARM_REG_R6)
+
+    def test_site_b_goes_only_to_the_shown_rows_client(self):
+        c = self.cam()
+        ctx = c.stub_ctx()
+        self.add_fakes(c, [(0, 0, self.fake_dg(c, self.FAKE_CODE + 0x40, 0x55), 0x31414B46)])
+        fake = ctx + _LAY['gent'] + 16
+        self.assertEqual(self.site_b(c), 0x2000)                           # stock root or LUT's row: never the fake's
+        shown, rec = c.w(ctx + O_SHOWN), c.w(ctx + O_SHOWN_REC)
+        row = shown or 1
+        c.put(ctx + O_SHOWN, row); c.put(ctx + O_SHOWN_REC, rec or 0x45FF0E00)
+        c.put(ctx + _LAY['row_g'] + 4 * row, fake)
+        self.assertEqual(self.site_b(c), 0x55)                             # the shown row's client's dg
+        c.put(ctx + O_SHOWN_REC, 0)
+        self.assertEqual(self.site_b(c), 0x2000)                           # the root stock: the original
+        c.put(ctx + O_SHOWN_REC, rec or 0x45FF0E00); c.put(ctx + _LAY['row_g'] + 4 * row, 0)
+        self.assertEqual(self.site_b(c), 0x2000)                           # a row whose client has no gain()
+
+    def test_power_off_puts_the_gain_sites_back(self):
+        c = self.cam()
+        self.assertEqual(c.w(GS_SITE) >> 24, 0xEB)
+        c.power_off()
+        self.assertEqual((c.w(GS_SITE), c.w(DG_SITE)), (GS_WORD, DG_WORD))
+
     # ------------------------------------------------------------------ size
     def test_resident_sizes(self):
         _blob, facts = CS.build()
         self.assertLessEqual(facts['block_bytes'], CS.RESIDENT_MAX)
         _lut, lf = LN.P.build_sup(collection=self.doc)
         self.assertLessEqual(lf['block_bytes'], LUT_BLOCK_BEFORE)        # LUT's resident must not grow
-        self.assertLessEqual(lf['file_bytes'], LUT_FILE_BEFORE)
+        # file_bytes vs LUT_FILE_BEFORE dropped (2026-12-12, 0.2.8test): the file grew with LUT 0.2.x's own window tables
+        # (666400 B), not with COL-Share; the resident block (what the camera holds) is still checked above
 
 
 # LUT.BIN for this class's library before COL-Share (the clist.c build, 2026-11-07 backup), measured

@@ -118,6 +118,10 @@
 .equ API_ADD,      8
 .equ API_CHANGED,  12
 .equ API_SET_RECORD, 16
+.equ API_VERSION,  4
+.equ API_GAIN,     40               /* api v4(colshare.h):gain(api, sup_id, &cols_gain) */
+.equ API_GAIN_HELD, 44              /* 0 = COL-Share 拿著增益點 A/B */
+.equ CGN1,         0x314E4743       /* COLS_GAIN_MAGIC */
 .equ SET_SEL,      0xC31B954C
 .equ SET_BANK_A,   0xC31B32BC
 .equ SET_BANK_B,   0xC31B8B84
@@ -144,6 +148,8 @@
 .equ CB_BOX, 240                    /* ±框的值:SA −5、GA +5(COL-Share 每一步寫;stub_gs 由它得 lat) */
 .equ CB_BOXD, 244                   /* struct cols_box {live, glyphs} */
 .equ CB_GLYPHS, 252                 /* {3, (原圖名, 新圖名) × 3}:字串池位移 */
+.equ CB_GAIN, 280                   /* struct cols_gain {CGN1, ctx 0, stub_gs, stub_dg}(0.4.1test,常駐位址 cb_attached 填) */
+.equ CB_GAINRC, 296                 /* gain() 的回傳;未呼叫 = 0x99 */
 .equ P_VAR_R,      0x1A4
 .equ P_BOXP,       0x128            /* 常駐 params:&CB_BOX */
 .equ STOCK_POOL,   0xC18C0474
@@ -479,8 +485,10 @@ claims_rel: .word blob + CLAIMS_OFF - (24b + 8)
 #endif
 
     /* 1. 原廠值檢查 */
+#if !COLS                           /* 0.4.1test(Bei 12-11):增益點 A/B 歸 COL-Share(api v4 gain()) */
     GUARD   SITE_A, ORIG_A
     GUARD   SITE_B, ORIG_B
+#endif
 #if !COLS                           /* COL-Share 的點 */
     GUARD   GET_MOVW, 0xE30122BC
     GUARD   GET_MOVT, 0xE34C22E4
@@ -985,8 +993,7 @@ claims_rel: .word blob + CLAIMS_OFF - (24b + 8)
     MOVWT_R2 DNG_CM1_MOVW, DNG_CM1_MOVT
     add     r3, r3, #72
     MOVWT_R2 DNG_CM2_MOVW, DNG_CM2_MOVT
-    ARM     SITE_A, V_GS
-    ARM     SITE_B, V_DG
+    /* 增益點 A/B:0.4.1test 起歸 COL-Share,cb_attached 交 stub_gs / stub_dg(api v4 gain()) */
     ARM     SITE_SA_AJ, V_SA
     ARM     SITE_SA_FIX, V_SA
     ARM     SITE_SN_FIX, V_SN
@@ -1287,7 +1294,27 @@ cb_attached:                        /* (arg, api):寫韌體(早到:全部),再�
     bl      rv_install
     cmp     r0, #0
     bne     38f
+    /* 0.4.1test:增益的兩個 stub 交給 COL-Share(api v4;舊 COL-Share 或它沒拿到點 = 沒有增益規則,其他照舊) */
+    ldr     r0, [r5, #API_VERSION]
+    cmp     r0, #4
+    blo     36f
+    ldr     r0, [r5, #API_GAIN_HELD]
+    cmp     r0, #0
+    bne     36f
+    ldr     r1, [r4, #CB_RES]
+    LDA     r2, STUB_GS
+    add     r2, r1, r2
+    str     r2, [r4, #CB_GAIN + 8]
+    LDA     r2, STUB_DG
+    add     r2, r1, r2
+    str     r2, [r4, #CB_GAIN + 12]
     mov     r0, r5
+    LDA     r1, RAWV_ID
+    add     r2, r4, #CB_GAIN
+    ldr     ip, [r5, #API_GAIN]
+    blx     ip
+    str     r0, [r4, #CB_GAINRC]
+36: mov     r0, r5
     LDA     r1, RAWV_ID
     mov     r2, #0
     add     r3, r4, #CB_REC
@@ -1338,6 +1365,11 @@ cb_state:
     .word   0xC18E6BA0 - STOCK_POOL, 0xC18E6A80 - STOCK_POOL   /* font_menu_LB_kigou_06(−)→ id_S */
     .word   0xC18E6BB8 - STOCK_POOL, 0xC18E6990 - STOCK_POOL   /* kigou_07(+)→ id_G */
     .word   0xC18E67B0 - STOCK_POOL, 0xC18E6918 - STOCK_POOL   /* LB_5 → id_A */
+.if (. - cb_state) != CB_GAIN
+.error "cb_state: CB_GAIN moved"
+.endif
+    .word   CGN1, 0, 0, 0           /* CB_GAIN */
+    .word   0x99                    /* CB_GAINRC */
 cb_name:    .asciz "RAW"
 cb_title:   .asciz "RAW-View"
 cb_reason:  .asciz "needs COL-Share"

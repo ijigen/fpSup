@@ -78,6 +78,10 @@ typedef uint8_t u8;
 #define FV_STOCK 0x60681840u
 #define AI_SITE  0xC05E2200u    /* Thumb: bl FUN_c05d6bb8 (keyframe image name) F7F4FCDA, CHAIN (v2 glyphs) */
 #define AI_STOCK 0xFCDAF7F4u
+#define GS_SITE  0xC0313244u    /* v4: FUN_c03131e0 ldr r2, [r5, #0xc] (gain_state)       E595200C */
+#define GS_STOCK 0xE595200Cu
+#define DG_SITE  0xC032F728u    /*     ldr r6, [ip] (RAW_CORR's final digital gain, Q10)  E59C6000 */
+#define DG_STOCK 0xE59C6000u
 #define T_VENEER_IP 0xC004F8DFu /* Thumb: ldr.w ip, [pc, #4]; ldr.w pc, [pc, #4]; .word context; .word stub (ARM) */
 #define T_VENEER_PC 0xF004F8DFu
 #define GUITAB_STOCK 0xC2E412BCu
@@ -92,6 +96,7 @@ typedef uint8_t u8;
 #define POFF_MGR     0xC0023A98u
 #define POFF_ADD     0xC0024118u
 #define VENEER_IP    0xE59FC000u        /* ldr ip, [pc]; ldr pc, [pc]; .word context; .word stub */
+#define VENEER_R0    0xE59F0000u        /* ldr r0, [pc]; (v4 gain sites) */
 #define MEM_HEAP     0xC001CF78u        /* the firmware allocator (sloader4.c mem_*, lut borrow.c): class 0 */
 #define MEM_GET      0xC001D038u
 #define MEM_FREE     0xC001D2B8u
@@ -113,6 +118,7 @@ struct cs_section {
     u32 label_at[CS_MAX];        /* row j's big label: a placeholder string of the block, CS_LABEL bytes */
     u32 ins_pos, ins_len;        /* the label keys' insert (stock position, bytes): our copy's one delta */
     u32 log_old_rawview, log_failed;  /* LOAD.LOG lines (no .rodata) */
+    u32 rawview_gain;            /* v4: header version >= this: RAW-View hands its gain stubs in (gain()) */
 };
 /* One redirected file: our entry in the shared table (kept for reuse once made; stock word 0 = unused),
  * the allocator's pointer, the copy (cached alias), its capacity and length.  0 = none. */
@@ -165,6 +171,11 @@ struct cols {
     u32 heap, allocs, frees, alloc_failed, sync_late;   /* bytes held now; counts */
     u32 on_cursor;               /* cs_cursor (Thumb), called by cs_stub_mc after the root write: the preview */
     u32 previews;                /* cursor steps handed to a client's preview() */
+    /* v4 (Bei 12-11): the two gain sites A / B, read by cs_gain_a / cs_gain_b (offsets below) */
+    struct cs_gent { u32 ctx, gs, dg, sup; } gent[CS_CLIENTS];   /* in gain() order; never moved */
+    u32 ngent;                   /* entries cs_gain_a walks (written after the entry) */
+    u32 row_g[CS_MAX + 1];       /* row j's client's entry (&gent[i]), 0 = none: cs_gain_b's */
+    u32 gain_veneer;             /* the two veneers (cave), 0 = the sites not ours */
 #if CS_TEST_ROWS
     struct cols_client tc;       /* rows-test: the built-in dummy client (no record: the root never moves) */
     u32 tpick;
@@ -184,7 +195,7 @@ struct cols {
 #define O_EFFMAX    (O_EFFMIN + 4 * (CS_MAX + 1))
 #define O_ROOT_STK  (O_EFFMAX + 4 * (CS_MAX + 1))
 #define O_API       (O_ROOT_STK + 4 * COLS_ROOT_WORDS)
-#define O_PEND_PICK (O_API + 40 + 16 + CS_CLIENTS * (8 + 8 * CS_RECS) + 4 + 8 * (CS_MAX + 1) + 20)   /* build_colshare.layout */
+#define O_PEND_PICK (O_API + 48 + 16 + CS_CLIENTS * (8 + 8 * CS_RECS) + 4 + 8 * (CS_MAX + 1) + 20)   /* build_colshare.layout */
 #define O_SNAP      (O_PEND_PICK + 56)
 #define O_LIVE      (O_SNAP + 4 * (CS_MAX + 1))
 #define O_GLYPH     (O_LIVE + 4 * (CS_MAX + 1))
@@ -193,8 +204,8 @@ struct cols {
 #define S(x) S_(x)
 #if CS_MAX == 4
 _Static_assert(O_EFF_DIRTY == 48 && O_GUITAB == 56 && O_REC == 216 && O_SHOWN == 236 && O_SHOWN_REC == 240 &&
-               O_DOWN == 244 && O_EFFMIN == 248 && O_EFFMAX == 268 && O_ROOT_STK == 288 && O_SNAP == 888 &&
-               O_LIVE == 908 && O_GLYPH == 928 && O_AI_NEXT == 948, "the product's offsets");
+               O_DOWN == 244 && O_EFFMIN == 248 && O_EFFMAX == 268 && O_ROOT_STK == 288 && O_SNAP == 896 &&
+               O_LIVE == 916 && O_GLYPH == 936 && O_AI_NEXT == 956, "the product's offsets (api v4: +8 after O_API)");
 #endif
 _Static_assert(__builtin_offsetof(struct cols, eff) == O_EFF, "cols.eff");
 _Static_assert(__builtin_offsetof(struct cols, eff_dirty) == O_EFF_DIRTY, "cols.eff_dirty");
@@ -208,12 +219,19 @@ _Static_assert(__builtin_offsetof(struct cols, effmin) == O_EFFMIN, "cols.effmin
 _Static_assert(__builtin_offsetof(struct cols, effmax) == O_EFFMAX, "cols.effmax");
 _Static_assert(__builtin_offsetof(struct cols, root_stock) == O_ROOT_STK, "cols.root_stock");
 _Static_assert(__builtin_offsetof(struct cols, api) == O_API, "cols.api");
-_Static_assert(sizeof(struct cols_api) == 40, "cols_api v3");
+_Static_assert(sizeof(struct cols_api) == 48, "cols_api v4");
 _Static_assert(__builtin_offsetof(struct cols, pend_pick) == O_PEND_PICK, "cols.pend_pick");
 _Static_assert(__builtin_offsetof(struct cols, snap) == O_SNAP, "cols.snap");
 _Static_assert(__builtin_offsetof(struct cols, file) == O_SNAP + 12 * (CS_MAX + 1) + 4, "cols.file (build_colshare.layout)");
 #define O_ON_CURSOR (O_SNAP + 12 * (CS_MAX + 1) + 4 + 20 * CS_FILES + 24)
 _Static_assert(__builtin_offsetof(struct cols, on_cursor) == O_ON_CURSOR, "cols.on_cursor (build_colshare.layout)");
+#define O_GENT      (O_ON_CURSOR + 8)
+#define O_NGENT     (O_GENT + 16 * CS_CLIENTS)
+#define O_ROWG      (O_NGENT + 4)
+_Static_assert(__builtin_offsetof(struct cols, gent) == O_GENT, "cols.gent (build_colshare.layout)");
+_Static_assert(__builtin_offsetof(struct cols, ngent) == O_NGENT, "cols.ngent");
+_Static_assert(__builtin_offsetof(struct cols, row_g) == O_ROWG, "cols.row_g");
+_Static_assert(O_ROWG + 4 * (CS_MAX + 1) <= 4095, "ldr rX, [r0, #imm12]");
 _Static_assert(__builtin_offsetof(struct cols, live) == O_LIVE, "cols.live");
 _Static_assert(__builtin_offsetof(struct cols, glyph) == O_GLYPH, "cols.glyph");
 _Static_assert(__builtin_offsetof(struct cols, ai_next) == O_AI_NEXT, "cols.ai_next");
@@ -521,6 +539,50 @@ __asm__(
 "   bne     1b\n"
 "8: pop     {r4-r7}\n"
 "   ldr     pc, [r3, #" S(O_AI_NEXT) "]\n"
+/* v4 (Bei 12-11): gain site A 0xC0313244 `ldr r2, [r5, #0xc]` (FUN_c03131e0; r0 = this, r1 r3 ip free, sp 8-aligned).
+ * Every client's gs in gain() order, r0 = its ctx: each answers for its own rows and tidies up when they are not
+ * shown (lvb_gs_stub eff 0; RAW-View stub_gs its copies' OFF entries).  r2 = the first answer that is not the
+ * firmware's word, else the firmware's.  r4 r7 r8 are kept on the stack (8 bytes x 2: sp stays 8-aligned). */
+"cs_gain_a:\n"
+"   push    {r4, r7, r8, lr}\n"
+"   ldr     r8, [r5, #0xc]\n"              /* the original: gain_state */
+"   ldr     r4, [r0, #" S(O_NGENT) "]\n"
+"   ldr     r7, =" S(O_GENT) "\n"
+"   add     r7, r0, r7\n"
+"1: subs    r4, r4, #1\n"
+"   bmi     2f\n"
+"   ldr     ip, [r7, #4]\n"                /* gs */
+"   ldr     r0, [r7], #16\n"               /* ctx */
+"   cmp     ip, #0\n"
+"   beq     1b\n"
+"   blx     ip\n"
+"   ldr     r3, [r5, #0xc]\n"
+"   cmp     r2, r3\n"
+"   beq     1b\n"                          /* this one kept the firmware's */
+"   cmp     r8, r3\n"
+"   moveq   r8, r2\n"                      /* the first change wins */
+"   b       1b\n"
+"2: mov     r2, r8\n"
+"   pop     {r4, r7, r8, pc}\n"
+/* gain site B 0xC032F728 `ldr r6, [ip]` (RAW_CORR's digital gain; r0 = this, r1..r3 free, sp NOT 8-aligned, [sp, #0x58]
+ * the firmware's): a tail jump to the shown row's client's dg, r0 = its ctx; no row of ours shown: the original. */
+"cs_gain_b:\n"
+"   ldr     r1, [r0, #" S(O_SHOWN_REC) "]\n"
+"   cmp     r1, #0\n"
+"   beq     9f\n"                          /* the root is stock */
+"   ldr     r1, [r0, #" S(O_SHOWN) "]\n"
+"   cmp     r1, #" S(CS_MAX) "\n"
+"   bhi     9f\n"
+"   add     r1, r0, r1, lsl #2\n"
+"   ldr     r1, [r1, #" S(O_ROWG) "]\n"
+"   cmp     r1, #0\n"
+"   ldrne   r2, [r1, #8]\n"                /* dg */
+"   cmpne   r2, #0\n"
+"   beq     9f\n"
+"   ldr     r0, [r1]\n"                    /* ctx */
+"   bx      r2\n"
+"9: ldr     r6, [ip]\n"
+"   bx      lr\n"
 /* power-off: vtbl[+0xC](obj, reason), obj = {obj - 8, this stub, state, cs_poweroff}; sp may be = 4 (mod 8) */
 "cs_poff_stub:\n"
 "   push    {r4, lr}\n"
@@ -534,7 +596,7 @@ __asm__(
 "   .ltorg\n"
 "   .thumb\n");
 extern const u8 cs_stub_ma[], cs_stub_mj[], cs_stub_mb[], cs_stub_ml[], cs_stub_mc[],
-    cs_stub_ef[], cs_stub_en[], cs_stub_mo[], cs_stub_mx[], cs_poff_stub[], cs_stub_ai[];
+    cs_stub_ef[], cs_stub_en[], cs_stub_mo[], cs_stub_mx[], cs_poff_stub[], cs_stub_ai[], cs_gain_a[], cs_gain_b[];
 
 static u32 rd(u32 a) { return *(volatile const u32 *)(uintptr_t)a; }
 static void wr(u32 a, u32 v) { *(volatile u32 *)(uintptr_t)a = v; }
@@ -784,6 +846,7 @@ static void deliver(struct cols *L) {
 }
 
 /* The rows to what the clients offer now: CSVs, row limits, icons, labels, GUI table, active, the root. */
+static void gain_rows(struct cols *L);
 static void sync(struct cols *L) {
     const struct cs_section *c = L->sec;
     if (!L->installed) return;
@@ -835,6 +898,7 @@ static void sync(struct cols *L) {
     L->rec[0] = 0;
     for (u32 j = 1; j <= n; j++) { struct cs_client *k = client_of(L, L->row_sup[j]); L->rec[j] = (u32)(uintptr_t)(k ? rec_of(k, L->row_key[j]) : 0); }
     L->shown = sh_sup ? row_of(L, sh_sup, sh_key) : 0;
+    gain_rows(L);
     /* the active row: kept while a pick waits for its delivery or its client still names it; else the first
      * client (in list order) whose remembered choice is a row.  None unless COLOR is OFF. */
     u32 active = 0, win = 0;
@@ -868,6 +932,30 @@ static void sync(struct cols *L) {
     L->svc->publish(L->svc);
     post(L);
     show(L, active);
+}
+
+/* ---- v4: the gain sites ---- */
+/* row_g[j] = row j's client's gain entry (cs_gain_b); after every row move and every gain(). */
+static void gain_rows(struct cols *L) {
+    for (u32 j = 0; j <= CS_MAX; j++) {
+        u32 g = 0;
+        for (u32 i = 0; j && j <= L->n && i < L->ngent; i++) if (L->gent[i].sup == L->row_sup[j]) g = (u32)(uintptr_t)&L->gent[i];
+        L->row_g[j] = g;
+    }
+    L->svc->publish(L->svc);
+}
+static int api_gain(const struct cols_api *a, u32 sup, const struct cols_gain *g) {
+    struct cols *L = of_api(a);
+    if (!L->svc->self(L->svc) || !g || g->magic != COLS_GAIN_MAGIC || !client_of(L, sup) || (!g->gs && !g->dg)) return SL_BADARG;
+    if (L->gain_veneer == 0) return SL_CONFLICT;           /* gain_held says why */
+    for (u32 i = 0; i < L->ngent; i++) if (L->gent[i].sup == sup) return SL_CONFLICT;
+    if (L->ngent >= CS_CLIENTS) return SL_FULL;
+    struct cs_gent *e = &L->gent[L->ngent];
+    e->ctx = (u32)(uintptr_t)g->ctx; e->gs = (u32)(uintptr_t)g->gs; e->dg = (u32)(uintptr_t)g->dg; e->sup = sup;
+    L->svc->publish(L->svc);                              /* the entry before the count cs_gain_a reads */
+    L->ngent++;
+    gain_rows(L);
+    return SL_OK;
 }
 
 /* ---- the API ---- */
@@ -980,20 +1068,23 @@ static USED void cs_poweroff(struct cols *L, u32 reason) {
 }
 
 /* Old RAW-View (<= 0.3.x: its own COLOR points) on the card and not disabled: it keeps them, we leave. */
-static int old_rawview(struct cols *L) {
+static int old_rawview(struct cols *L, u32 *gain_old) {
     const struct cs_section *c = L->sec;
     const struct sl_svc *svc = L->svc;
     const char *p = (const char *)L->block + c->probe_off;
-    u32 old = 0, client = 0, h[12];
+    u32 old = 0, client = 0, gain = 0, h[12];
+    *gain_old = 0;
     if (svc->disabled_get && svc->disabled_get(svc, c->rawview_id) == 1) return 0;   /* off in SupManager */
     for (u32 k = 0; k < c->n_probe; k++) {
         for (u32 i = 0; i < 12u; i++) h[i] = 0;
         if (svc->file_read(svc, p, h, 48u) == 48 && h[0] == SL4_MAGIC && h[5] == c->rawview_id) {
             if (h[6] >= c->rawview_client) client = 1; else old = 1;
+            if (h[6] >= c->rawview_gain) gain = 1;      /* v4: a gain() client (the loader takes the newest) */
         }
         while (*p) p++;
         p++;
     }
+    *gain_old = client && !gain;                          /* a 0.4.0 client: it claims A / B itself (SL_EXCL) */
     return old && !client;
 }
 
@@ -1026,6 +1117,26 @@ static u32 root_pair(u32 i, u32 *table, u32 *count) {
     default: o = 0x70u; *table = 0xC0B3D670u; *count = 36u; break;
     }
     return o;
+}
+
+/* v4: the gain sites (RAW-View 0.4.0 / LUT 0.2.7 claimed them each, SL_EXCL; only one could have them).  Claimed
+ * here, armed with the other sites; the dispatchers run the firmware's word until a client's gain() arrives. */
+static u32 gain_claim(struct cols *L, u32 rv_gain_old) {
+    const struct sl_svc *svc = L->svc;
+    u32 w;
+    L->gain_veneer = 0; L->ngent = 0;
+    if (rv_gain_old) return COLS_GAIN_OLD_RAWVIEW;        /* RAW-View 0.4.0 would be RELEASEd whole by our claim */
+    /* claim first: the loader puts a warm restart's residue back to stock (L_REPAIRED), as for every other site */
+    w = GS_STOCK; if (svc->claim(svc, GS_SITE, 4u, &w, SL_EXCL) != SL_OK) return COLS_GAIN_REFUSED;
+    w = DG_STOCK; if (svc->claim(svc, DG_SITE, 4u, &w, SL_EXCL) != SL_OK) return COLS_GAIN_REFUSED;   /* A stays claimed, stock */
+    if (rd(GS_SITE) != GS_STOCK || rd(DG_SITE) != DG_STOCK) return COLS_GAIN_NOT_STOCK;   /* never after a claim */
+    u32 v = svc->cave_alloc(svc, 32u);
+    if (!v || (v & 7u)) return COLS_GAIN_NO_CAVE;
+    /* r0 = this (B's ip is the firmware's input: the other sites' ip veneer would clobber it) */
+    wr(v, VENEER_R0); wr(v + 4u, VENEER_PC); wr(v + 8u, (u32)(uintptr_t)L); wr(v + 12u, (u32)(uintptr_t)cs_gain_a & ~1u);
+    wr(v + 16u, VENEER_R0); wr(v + 20u, VENEER_PC); wr(v + 24u, (u32)(uintptr_t)L); wr(v + 28u, (u32)(uintptr_t)cs_gain_b & ~1u);
+    L->gain_veneer = v;
+    return COLS_GAIN_HELD;
 }
 
 static int fail(struct cols *L, u32 why) {
@@ -1076,7 +1187,8 @@ USED int sup_entry(void *block, const struct sl_svc *svc, const char *path) {
     const struct cs_section *c = (const struct cs_section *)((const u8 *)block + cfg->section_off);
     if (c->magic != SEC_MAGIC) return SL_RELEASE;
     L->svc = svc; L->cfg = cfg; L->block = block; L->sec = c;
-    if (old_rawview(L)) { svc->log(svc, (const char *)block + c->log_old_rawview); return SL_RELEASE; }   /* nothing claimed */
+    u32 rv_gain_old;
+    if (old_rawview(L, &rv_gain_old)) { svc->log(svc, (const char *)block + c->log_old_rawview); return SL_RELEASE; }   /* nothing claimed */
     /* claims: one refusal -> RELEASE, the core undoes the rest (and nothing was written) */
     for (u32 i = 0; i < CS_NSITES; i++) {
         u32 stock, a = site(i, &stock);
@@ -1100,6 +1212,8 @@ USED int sup_entry(void *block, const struct sl_svc *svc, const char *path) {
     L->api.add = api_add; L->api.changed = api_changed; L->api.set_record = api_set_record;
     L->api.shown = api_shown; L->api.reapply = api_reapply; L->api.stock_root = L->root_stock;
     L->api.rows_max = CS_MAX; L->api.room = api_room;
+    L->api.gain = api_gain;
+    L->api.gain_held = gain_claim(L, rv_gain_old);        /* not fatal: only the clients' gain rules go */
     if (svc->provide(svc, COLS_ID, &L->api) != SL_OK) return fail(L, 4);
     keys();                                               /* a warm restart's PQ caches may name a past boot's tables */
     for (u32 k = 0; k < COLS_ROOT_WORDS; k++) L->root_stock[k] = rd(ROOT + 4u * k);   /* after the claims' repair */
@@ -1147,6 +1261,7 @@ USED int sup_entry(void *block, const struct sl_svc *svc, const char *path) {
     wr(S_V25, v + 112u); wr(S_V26, v + 128u);            /* the vtable through veneers too: ip = context */
     wr(S_ADV, ADV_NEW);
     wr(AI_SITE, thumb_bl(AI_SITE, v + 144u));
+    if (L->gain_veneer) { wr(GS_SITE, bl_to(GS_SITE, L->gain_veneer)); wr(DG_SITE, bl_to(DG_SITE, L->gain_veneer + 16u)); }
     svc->publish(svc);
     L->installed = 1;
     sync(L);                                              /* no client yet: the stock sixteen */
