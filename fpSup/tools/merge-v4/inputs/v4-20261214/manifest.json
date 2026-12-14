@@ -1,0 +1,124 @@
+{
+ "date": "2026-12-14",
+ "source_sha256": {
+  "fpSup/loader-v4/ports.py": "a66114a188c327cf4b06b1c825694d5f8238f2420f05f20a7043d9529dd4135b",
+  "fpSup/loader-v4/ports_jose.py": "d6584705d8f285e1f5b70dd98b555db58cf34d50e7c1401ec858b6cf7b1de0c2",
+  "fpSup/loader-v4/build_v4.py": "b6f2cbc8e17f3fefb1d376e07cc5bcf9b9eb9e8c1cc0f137dcfdb01c9d98e1d8",
+  "fpSup/loader-v4/names_v4.py": "b32e90b6199f5439563ad558f535c087a37f618d7df672a4fa6f6d432c46c324",
+  "fpSup/fpsup-ui/fpui_stock.c": "2f53ac1f206d87dfa0a95e027ec981b6e6ba570296e6ae7b952b2a2333d5a1c4",
+  "fpSup/fpsup-ui/fpsup_ui.c": "d0fd35f094d31f7b2649ef3eda03350766ddd8206e55cdaa05e829c02793a050",
+  "fpSup/fpsup-ui/build_stock_section.py": "95e2440da119e751d9778d953eb4857f8eb309d3fbe08212dfeedfdcb11c55b9",
+  "fpSup/lossless/build_v4_lossless.py": "66f73a1709fc49a312a71bdcaa58b3aa85534644c81827758e6ad48072fca970",
+  "fpSup/lossless/native/menu_row4.c": "47f672c486bb3ea4dd1266f936f6ba34386373f299914d85c3073cf44d1e4d9e",
+  "fpSup/screenflip/build_v4_flip.py": "313f291409937ea5b7517a4cad97c1a8a528ed57ff8ec9fbb8101b696e9f629b",
+  "fpSup/screenflip/native/flip.c": "532aa89f9b353ae0a3af7b6750bc2d9991e3799baaa10133e2853ff738d9f349",
+  "projects/rawview/build/build_v4_rawview.py": "091957c38bd856ced2667637c731e576581d0dc026cdc4241dff158018ee9d50",
+  "projects/rawview/build/build_v3_rawview.py": "7bf6945f99e7aa81abb159ccf948af1a0fde764d8a213e98491eedafcb74269f",
+  "projects/open-gate/build/res-custom-v4/build_v4_rescustom.py": "265c7c129b99cc2db151a355d7e9140d577633d1d2aa2f640be55ec74c8cc8df",
+  "projects/open-gate/build/res-custom-v4/build_v3_rescustom.py": "8acce36a16cda48dc45701973bdad2dce87139327cbbe630cf79daf0e0470deb",
+  "projects/open-gate/build/res-custom-v4/ogc.c": "454c49f48acc5a450a3f77aa34ada09f29415a583a84f2ab2306da38e975577c",
+  "projects/open-gate/build/res-custom-v4/ogc_files.c": "e541fdb0429c567ae2c48b9d6fffc25966844d631e7422238055856e032f85d4",
+  "projects/sensorlab-imx410/qs/build_slqs.py": "ac840d5da35d032de4aa66e3b693a27bfb6a602550022074a1edb82d5016439d",
+  "projects/sensorlab-imx410/qs/slqs.c": "b87308257289c69886cc7a995e2095ad8518e6392ca82fcc8602b3784c572509",
+  "projects/sensorlab-imx410/qs/qrdec.c": "0a3dd5dd7835341ce657c5ce72959468210f431148981fda51817c21462991a3",
+  "projects/sensorlab-imx410/core/core.c": "d9bf03e25894d6a766083e652d2a61ca442d2a1fe94bba145200426fdf279df1",
+  "projects/sensorlab-imx410/apply/ap.c": "62f12bdaf35622b40498f4394c55f02a084abe1f625e2f067fb005b6f97c8083",
+  "projects/sensorlab-imx410/apply/ap_calc.c": "87f9eaa5ebf2126ec5202827acec3ec50f4024fcae2ede2a784e6f73bb548c8e",
+  "projects/qs-container/build_qsct.py": "aa74b1ea4ea19211c0246f658fab7792eac74f2a7e55bc151d58e58cbc81c1bc",
+  "projects/qs-container/qsct.c": "a73db4ab600f3c41347729c1ce62ede254fd5ef046c3651007dd0b93f5a52298",
+  "projects/qs-container/qsc.h": "6c236241921125bcb9606a4938774259238683cc27ef823be33d007cba61719a",
+  "projects/qs-container/editor_data.py": "b6cfadd91a1e1ca90f01fd45fa74d28fcceeb0a89fb84e56c7b45fc09d481729",
+  "projects/qs-container/editor_title.py": "9d30dc977f62077db2a0e09ac9c4df8a24103d172d5272cb6fcf7685d9d20da8",
+  "projects/qs-container/qs_page_data.py": "1601a23482dc0b4bd51cebd946a986e267bdb49223823c8762dc9c51ab674931",
+  "fpSup/dialfix/build_dialfix.py": "6622b7c4a31576bc0ac887f1e0e095ef070590913626e1a0f79c8c881cc0eae4",
+  "fpSup/dialfix/dialfix.c": "ac0b6ec7fedbc885d0ecb06711c113b7ecfd90ff9079975d0489e7440603cdca",
+  "fpSup/dialfix/reference/v6/dial2_fast.S": "b8cf2cb6f8b23e5b675b82f49dd27307904f95f1fa2ed8ba8a243cb89f62e447",
+  "fpSup/dialfix/reference/v6/AutoRun.txt": "8f89d1f0e97f1e4debe83e12397f73cda07b34fea45cdd0c70eb12011c576d86",
+  "fpSup/lut/build_v4_lut.py": "db24529c30004d07be44b576f0995e6b574f06801d39db5d045d094ead9cc162",
+  "fpSup/lut/build_sup.py": "2d6c8ba5a298bf859b25b4a3c4ebf6c790ff22250d4110cdc74946c340f01a91",
+  "fpSup/lut/checker_q20.bin": "18f666aaf96b969669f3072572673fc1863895fcfe9448dd1d6d02a3573b283b",
+  "fpSup/lut/looks/make_looks.py": "76ae35282515de6147063af8a0d20e8b0c376d5351d655e07ad94799924fefc9",
+  "fpSup/lut/native/lut4.c": "c78aa49e34684bd705e5e3805daf2869ab3c11aa02781aa8f8dd4c0f646d6c2a",
+  "fpSup/lut/native/lvb.c": "0a69942d47e68863525f1f9001ea1116e2741e95e3c93c645cb39a7f94b9729a",
+  "fpSup/lut/native/jfit.c": "28ee895fb736c430267db40dec3c1a8459f0049427a33e84366d3d857af11a07",
+  "fpSup/lut/native/conv.c": "c0e4980ca698ebd2c46d7ec89f49569ace63e08f90f47f3d3e1d6aee266473ea",
+  "fpSup/lut/native/import.c": "361ce54780540b1fd44c7f29d831fe004b7671bb008dae9a01295dfeb58d2377",
+  "fpSup/lut/native/cols.c": "0cf95906fff2e8333c1c30c25fd57a73b2627b1994ee4059429bd020daac4131",
+  "fpSup/lut/color_ui.py": "7e40a9b05ed0086ae686807d7844b1d4aed69556e84214f32a08a132078e66cd",
+  "fpSup/colshare/build_colshare.py": "fd03d52d3ab48c68f495eddefeb0ab97db5753686568b8ea089464f9c858244d",
+  "fpSup/colshare/colshare.c": "9a25ae58fcbe36a7dad3665eeb34c5cf75647d5bd48114a86500cb22cdb66502",
+  "fpSup/colshare/colshare_ui.py": "a1786478a85c02bee2d20171f20d61f9dd67b453a341005a2dbd000adc518974"
+ },
+ "files": {
+  "RAW-View_v0.4.1test.BIN": {
+   "size": 21972,
+   "sha256": "2069fc827ef5d14f37a5df994e319e149e4426ceb2a4bcd68b511489fefb31e7"
+  },
+  "LUT_v0.2.8test.BIN": {
+   "size": 666400,
+   "sha256": "373df23be53d2a2abc2f14d532db4d64f4b08e03ac61dbb0a22ec1535db80cfd"
+  },
+  "LUT/aColor.cube": {
+   "size": 6337439,
+   "sha256": "227bf56c83708681f1033cfefab2aa3fef439aaf39ca2ae99880dcbcd491ea50"
+  },
+  "LUT/fColor.cube": {
+   "size": 5815323,
+   "sha256": "526eed03c4a211ac980bc857f2a99adfee9ded10486d45197a1a055207fde06d"
+  },
+  "LUT/kColor.cube": {
+   "size": 5786285,
+   "sha256": "bf37f11b656c22b2232064fc0ca5b86a55b4015766fbc1cc2bc80adcf2152323"
+  },
+  "UI/COLOR.BIN": {
+   "size": 264113,
+   "sha256": "c4162ab01b3461c6683781d8a3f7c4284416a3834528ea50289ad52fe6140cea"
+  },
+  "COL-Share_v0.0.2test.BIN": {
+   "size": 22608,
+   "sha256": "c61b6bc0d2e68b54c6596795b0340c7d13e5c0773d6f1e3acd3b93b329b1794b"
+  }
+ },
+ "products": {
+  "raw-view": {
+   "file": "RAW-View_v0.4.1test.BIN",
+   "version": "0.4.1test",
+   "name": "RAW-View",
+   "release": "fpsup-raw-view-v0.4.1test",
+   "build_label": {
+    "en": "Loader v4 test build",
+    "zh": "Loader v4 測試版"
+   }
+  },
+  "lut": {
+   "file": "LUT_v0.2.8test.BIN",
+   "version": "0.2.8test",
+   "name": "LUT",
+   "release": "fpsup-lut-v0.2.8test",
+   "build_label": {
+    "en": "Loader v4 test build",
+    "zh": "Loader v4 測試版"
+   },
+   "data_files": [
+    "LUT/aColor.cube",
+    "LUT/fColor.cube",
+    "LUT/kColor.cube"
+   ],
+   "support_files": [
+    "UI/COLOR.BIN"
+   ]
+  },
+  "col-share": {
+   "file": "COL-Share_v0.0.2test.BIN",
+   "version": "0.0.2test",
+   "name": "COL-Share",
+   "release": "fpsup-col-share-v0.0.2test",
+   "build_label": {
+    "en": "Loader v4 test build",
+    "zh": "Loader v4 測試版"
+   }
+  }
+ },
+ "loader": "v4",
+ "validation": "projects/rawview/build test_v4_cols_rawview 19 OK (incl. LUT + RAW-View on one card, each row its own gain rule); mutate_cols_rawview 25/25 caught (2026-12-12). 0.4.1test = 0.4.0test without its own A/B claims (18 left), stub_gs / stub_dg handed in through COL-Share api->gain. On Bei's camera 2026-12-13/14: loaded (18 claims), registered with COL-Share. Not checked: the picture measured on the LCD with these bytes. fpSup/lut: 21 of 22 modules OK, each in its own process with nothing loaded from the root fpSup (2026-12-12, projects/lut-sup/validation/20261212-colshare-gain); test_jfit_two first_steps fails as in earlier runs (host fit, loads the root modules). mutate_gain.py: every mutant caught. 0.2.8test = 0.1.1test + colour space / Gamma / matrix applied, Blackmagic Design Film, curve-table axis 8 with exact window tables, the COLOR box as the brightness window 0..-5 (live while the list is open), Strength on the settings page, axis-8 match % scored at its exposure, axis-8 highlight samples x 0.1, the gain stubs handed to COL-Share. On Bei's camera: 0.2.0..0.2.7test 2026-12-10/11 (settings lists, conversions, match % within 1 % of the host); these bytes 2026-12-13/14 with COL-Share 0.0.2test and RAW-View 0.4.1test: loaded (19 claims), its gain stubs registered with COL-Share. Not checked: the gain counters in live view with these bytes, the window measured on the LCD / in MOV / JPG, SSD, HDMI. fpSup/colshare test_colshare 27 OK (2026-12-12; two stale tests updated: the box is the window since LUT 0.2.3test, LUT file-size bound dropped); mutate_colshare gain-* 9/9 caught. 0.0.2test = api v4: COL-Share claims gain sites A 0xC0313244 / B 0xC032F728 (claim, then check), r0 veneers; A runs every client's gs in order, B goes to the shown row's client. On Bei's camera 2026-12-13/14 with LUT 0.2.8test and RAW-View 0.4.1test: 26 claims, both sites bl to its veneers, gain_held 0, LUT and RAW-View registered, row map rows 2..12 LUT / 1 RAW-View. Not checked: each row's picture measured on the LCD, recordings, the old RAW-View 0.4.0test case on the camera."
+}

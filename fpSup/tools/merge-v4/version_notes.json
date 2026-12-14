@@ -1,4 +1,48 @@
 {
+ "fpsup-lut-v0.2.8test": {
+  "en": [
+   "Highlight window: the ± box next to each LUT in the COLOR list now sets that LUT's brightness window, 0 to −5. 0 looks like the camera's own exposure; each step down keeps more highlight detail, up to −5 where nothing above the cube's own range is clipped by the camera first. It changes the picture while the list is open and is saved when the list closes.",
+   "Strength moved from the COLOR box to a Strength row on LUT's settings page.",
+   "The Color space, Gamma and Color matrix settings now really change the conversion (before, every cube was rendered as Standard). New input: Blackmagic Design with Gamma Blackmagic Design Film. Gamma Rec.709 is accepted.",
+   "Cubes made for log or wide input (that reach past 1.0) use a wider curve table, and their match % is now scored at the right exposure.",
+   "Three looks by Bei can be put on the card from this page: aColor, fColor, kColor (input ACES linear).",
+   "Needs COL-Share 0.0.2test (the page adds it). Every LUT converts once more after the update; a card coming from 0.1.1test starts with an empty LUT list (the list lives in the versioned file).",
+   "On the camera 2026-12-10..14: loading with COL-Share 0.0.2test and RAW-View 0.4.1test, the settings lists, conversions and match % (0.2.7test, within 1 % of the computer's). Not tested: the brightness window measured on the screen and in recordings, MOV and JPG output with these bytes, SSD, HDMI."
+  ],
+  "zh": [
+   "高光視窗：COLOR 清單每支 LUT 旁的 ± 框，現在設定的是這支 LUT 的亮度視窗，0 到 −5。0 接近相機原本的曝光；每往下一格保留更多高光層次，到 −5 時，超出 cube 自身範圍以外的部分不會先被相機裁掉。清單開著時畫面就會跟著變，關閉清單時存下。",
+   "強度從 COLOR 框移到 LUT 設定頁的「強度」一列。",
+   "色彩空間、Gamma、色彩矩陣這三項設定現在真的會影響轉檔（之前每支 cube 都當成 Standard）。新增輸入：Blackmagic Design，Gamma 為 Blackmagic Design Film。Gamma Rec.709 可以選了。",
+   "給 log 或寬範圍輸入（超過 1.0）的 cube 改用較寬的曲線表，還原度也改在正確的曝光下計分。",
+   "這頁可以順便放 Bei 做的三支 look 到卡上：aColor、fColor、kColor（輸入 ACES linear）。",
+   "需要 COL-Share 0.0.2test（頁面會一起加）。更新後每支 LUT 會再轉檔一次；從 0.1.1test 升上來的卡，LUT 清單會是空的（清單存在帶版本號的檔案裡）。",
+   "2026-12-10～14 上機：與 COL-Share 0.0.2test、RAW-View 0.4.1test 一起載入、設定清單、轉檔與還原度（0.2.7test，和電腦端相差 1% 內）。沒測：亮度視窗在螢幕與錄影裡的實測、這版位元組的 MOV 與 JPG 輸出、SSD、HDMI。"
+  ]
+ },
+ "fpsup-col-share-v0.0.2test": {
+  "en": [
+   "COL-Share now holds the two camera gain points itself and lets LUT and RAW-View each hand in their own gain rule, so both can be on the same card; each row of the COLOR list uses its own sup's rule.",
+   "Update LUT (0.2.8test) and RAW-View (0.4.1test) together with it. With RAW-View 0.4.0test on the card, COL-Share leaves the gain points to RAW-View as before.",
+   "On the camera 2026-12-13/14 with LUT 0.2.8test and RAW-View 0.4.1test: all three load, both gain points are COL-Share's and both sups' rules are registered. Not tested: the picture of each row measured on the screen, recordings."
+  ],
+  "zh": [
+   "COL-Share 現在自己佔住相機的兩個增益點，讓 LUT 和 RAW-View 各自交出自己的增益規則，所以兩支可以放在同一張卡；COLOR 清單每一列用它所屬 sup 的規則。",
+   "請和 LUT 0.2.8test、RAW-View 0.4.1test 一起更新。卡上若是 RAW-View 0.4.0test，COL-Share 會照舊把增益點留給 RAW-View。",
+   "2026-12-13/14 上機（搭配 LUT 0.2.8test、RAW-View 0.4.1test）：三支都載入，兩個增益點在 COL-Share 手上，兩支 sup 的規則都有登記。沒測：每一列在螢幕上的畫面實測、錄影。"
+  ]
+ },
+ "fpsup-raw-view-v0.4.1test": {
+  "en": [
+   "RAW-View hands its gain rule to COL-Share 0.0.2test instead of holding the two gain points itself, so it can share a card with LUT 0.2.8test. What it shows is unchanged.",
+   "Needs COL-Share 0.0.2test; with an older COL-Share it loads without its gain rule.",
+   "On the camera 2026-12-13/14 with COL-Share 0.0.2test and LUT 0.2.8test: loads, its rule is registered. Not tested: the picture measured on the screen with these bytes."
+  ],
+  "zh": [
+   "RAW-View 把增益規則交給 COL-Share 0.0.2test，不再自己佔住兩個增益點，所以可以和 LUT 0.2.8test 放在同一張卡。顯示內容不變。",
+   "需要 COL-Share 0.0.2test；搭配較舊的 COL-Share 會載入，但沒有增益規則。",
+   "2026-12-13/14 上機（搭配 COL-Share 0.0.2test、LUT 0.2.8test）：有載入，規則有登記。沒測：這版位元組在螢幕上的畫面實測。"
+  ]
+ },
  "fpsup-res-custom-v0.1.7": {
   "en": [
    "Fixes the white screen some cameras showed when switching formats with 0.1.6. 0.1.7 goes back to 0.1.5's code and keeps only the files-page paging fix; 0.1.6's reload-and-return step is gone.",

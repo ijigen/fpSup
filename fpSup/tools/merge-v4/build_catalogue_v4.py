@@ -43,7 +43,8 @@ INPUTS = [HERE / 'inputs' / 'v4-20261027', HERE / 'inputs' / 'v4-20261107', HERE
           HERE / 'inputs' / 'v4-20261118b',   # 20261118b: Lossless 0.3.11test (playback: one engine job a frame)
           HERE / 'inputs' / 'v4-20261118c',   # 20261118c: Sensor Lab 0.0.11test (OG 4K plays in the camera) + Lossless 0.3.15test (slow clips start with the pool full)
           HERE / 'inputs' / 'v4-20261119',   # 20261119: Sensor Lab 0.0.12test (standby AF right in OG 3.5K..6K: the LV box of a near-3:2 record)
-          HERE / 'inputs' / 'v4-20261203']   # 20261203: Sensor Lab 0.1.5test (ASPECT, AF in formats narrower than 3:2) + QS-Share 0.1.9test (tiles the stock way)
+          HERE / 'inputs' / 'v4-20261203',   # 20261203: Sensor Lab 0.1.5test (ASPECT, AF in formats narrower than 3:2) + QS-Share 0.1.9test (tiles the stock way)
+          HERE / 'inputs' / 'v4-20261214']   # 20261214: LUT 0.2.8test (brightness window, Bei's three looks) + COL-Share 0.0.2test (owns the gain points) + RAW-View 0.4.1test
 sys.path.insert(0, str(FPSUP / 'fp_usb_shell'))
 from v3 import build_v3 as V3
 sys.path.insert(0, str(FPSUP / 'loader-v4'))
@@ -212,8 +213,8 @@ PRODUCTS = {
                        summary=dict(en='Better in-camera continuous autofocus while recording in CINE.',
                                     zh='改善 CINE 錄影時的機內連續自動對焦。'),
                        author=AUTHOR, credits=[]),
-    # 2026-11-12 (Bei): released.  The looks are optional data files (fpSup/lut/looks): our two log
-    # conversions until the licences are settled (Bei 2026-11-12); no cube at all is fine -- any .cube copied to fpSup\LUT works.
+    # 2026-11-12 (Bei): released.  The looks are optional data files (fpSup/lut/looks); no cube at all is fine -- any
+    # .cube copied to fpSup\LUT works.  2026-12-14 (Bei): Bei's own aColor / fColor / kColor (ACES linear in; not the _BMD ones).
     'lut':        dict(name=N.display('LUT4'), sup_id='LUT4', file=N.file_name('LUT4'), category='monitor', excl=[],
                        requires=['col-share'],
                        summary=dict(en='Converts a .cube LUT for the camera\'s own colour hardware: the look shows on the screen and '
@@ -222,7 +223,8 @@ PRODUCTS = {
                                        '在原生 COLOR 清單裡選用。'),
                        data=dict(dir='LUT', ext='.cube', optional=True,
                                  title=dict(en='LUTs to put on the card', zh='要放進卡的 LUT'),
-                                 order=['LogC3', 'L-Log']),
+                                 order=['aColor', 'fColor', 'kColor'],
+                                 authors={'aColor': 'Bei', 'fColor': 'Bei', 'kColor': 'Bei'}),
                        # the two log cubes (calibration Luka's, checked against Ole Berek's fp ADJ.cube) are hidden
                        # until both agree (Bei 2026-11-12); put their credits back with them
                        author=AUTHOR, credits=[]),

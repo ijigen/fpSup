@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The .cube files the merge page offers with LUT (Bei 2026-11-12: only our two log
-conversions until the licences are sorted out; the Spectral Film LUT copies are not offered).
+"""The .cube files the merge page offers with LUT (Bei 2026-12-14: Bei's own aColor / fColor / kColor,
+ACES linear in; the two log conversions stay hidden and the Spectral Film LUT copies are not offered).
 
     python3 -B fpSup/lut/looks/make_looks.py            # writes fpSup/lut/looks/*.cube
     python3 -B fpSup/lut/looks/make_looks.py --check    # the files here = a fresh build
@@ -47,8 +47,13 @@ MIT = b"""# Spectral Film LUT
 # https://github.com/JanLohse/spectral_film_lut
 # Modified for the SIGMA fp by fpSup: input P3-D60 linear, output Rec.709 gamma 2.4, 65^3.
 """
-# card name -> (source, notice)
+# Bei's own looks (2026-12-14, Bei: the three ACES-linear ones from the card, not the _BMD ones): the committed
+# looks/<name>.cube is the source -- Bei's Resolve export byte for byte with BEI added after its two FPSUP lines
+# (`make_looks.py --import NAME FILE` writes it once); build() checks it rather than copying a second 6 MB.
+BEI = b'# fpSup LUT look by Bei (https://github.com/ijigen/fpSup), made in DaVinci Resolve; input ACES (AP0) linear.\n'
+# card name -> (source, notice); source None = the committed file itself (see BEI)
 LOOKS = {
+    'aColor': (None, BEI), 'fColor': (None, BEI), 'kColor': (None, BEI),
     # Bei 2026-11-12: hidden until Luka (Midnite) and Ole Berek agree -- the calibration step is Luka's
     # 'LogC3': ('fp_p3d60_ARRI LogC3.cube', OURS % b'ARRI Wide Gamut 3 / LogC3'),
     # 'L-Log': ('fp_p3d60_Leica L-Log.cube', OURS % b'Leica L-Gamut / L-Log'),
@@ -58,8 +63,24 @@ LOOKS = {
 }
 
 
+def imported(raw, notice):
+    """Bei's export with the notice after its FPSUP lines (they stay first: imp_author reads the first 4 KiB)."""
+    lines = raw.split(b'\n')
+    n = 0
+    while n < len(lines) and lines[n].startswith(b'# FPSUP_'):
+        n += 1
+    assert n >= 2, 'the export must carry its FPSUP_INPUT_COLOR_SPACE / FPSUP_INPUT_GAMMA lines'
+    return b'\n'.join(lines[:n]) + b'\n' + notice + b'\n'.join(lines[n:])
+
+
 def build(name):
     src, notice = LOOKS[name]
+    if src is None:                            # the committed file is the source: check it, do not rebuild it
+        out = (HERE / f'{name}.cube').read_bytes()
+        head = out[:4096]
+        assert notice in head and b'FPSUP_INPUT_COLOR_SPACE' in head and b'FPSUP_INPUT_GAMMA' in head, name
+        assert len(out) < 0x1000000
+        return out
     raw = (ROOT / src).read_bytes()
     lines = raw.split(b'\n')
     title = [l for l in lines[:1] if l.startswith(b'TITLE')]
@@ -75,13 +96,24 @@ def build(name):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true')
+    ap.add_argument('--import', dest='imp', nargs=2, metavar=('NAME', 'FILE'), help="write looks/NAME.cube from Bei's export")
     a = ap.parse_args()
+    if a.imp:
+        name, src = a.imp
+        assert LOOKS[name][0] is None, f'{name} is built from a source, not imported'
+        raw = pathlib.Path(src).read_bytes()
+        out = imported(raw, LOOKS[name][1])
+        assert raw.split(b'LUT_3D_SIZE', 1)[1] == out.split(b'LUT_3D_SIZE', 1)[1]     # the table is untouched
+        (HERE / f'{name}.cube').write_bytes(out); print(f'{name}.cube {len(out):,d} B')
+        return 0
     bad = 0
     for name in LOOKS:
         b, p = build(name), HERE / f'{name}.cube'
         if a.check:
             ok = p.exists() and p.read_bytes() == b; bad += not ok
             print(f'{name:9s} {"ok" if ok else "DIFFERS"}')
+        elif LOOKS[name][0] is None:
+            print(f'{p.name:14s} {len(b):9,d} B (imported; checked)')
         else:
             p.write_bytes(b); print(f'{p.name:14s} {len(b):9,d} B')
     return bad
