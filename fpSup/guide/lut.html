@@ -161,6 +161,10 @@ COLOR 清單只顯示檔名的<b>前 8 個字</b>，名字取短一點（<code>A
       <li><span class="en"><b>Color matrix</b>: <b>OFF</b> if the LUT was made from a clip shot in COLOR <b>OFF</b>,
       <b>Standard</b> if it was shot in one of the colour modes.</span><span class="zh"><b>Color matrix</b>：
       做 LUT 用的片段是 COLOR <b>OFF</b> 拍的就選 <b>OFF</b>；用色彩模式拍的就選 <b>Standard</b>。</span></li>
+      <li><span class="en">A LUT made from Blackmagic RAW-style input: <b>Blackmagic Design</b> with Gamma <b>Blackmagic Design Film</b>.</span>
+      <span class="zh">用 Blackmagic 輸入做的 LUT：選 <b>Blackmagic Design</b>，Gamma 選 <b>Blackmagic Design Film</b>。</span></li>
+      <li><span class="en"><b>Strength</b> (100% to 0%) is here too; it does not need a new conversion.</span>
+      <span class="zh"><b>強度</b>（100% 到 0%）也在這裡；改它不用重新轉檔。</span></li>
     </ul>
     <div class="pair">
       <figure class="shot"><img src="../assets/guide/11-lut-colorspace.webp" width="1024" height="682"
@@ -204,6 +208,11 @@ grade them in Resolve with the same LUT.</p>
   <figcaption class="en">The LUT tiles come right after <b>OFF</b>. A tile shows the first 8 characters; the full name appears above while it is selected.</figcaption>
   <figcaption class="zh">LUT 的圖磚接在 <b>OFF</b> 後面。圖磚只顯示前 8 個字，選到的時候上方會顯示完整名稱。</figcaption>
 </figure>
+<p class="en"><b>The ± box sets the brightness window</b> of the selected LUT, from <b>0</b> to <b>&minus;5</b>. 0 looks like the camera's
+own exposure. Each step down darkens the picture and brings brighter highlights inside the LUT's range; &minus;5 adds no
+digital gain at all. The picture changes while the list is open, and the value is kept for that LUT when the list closes.</p>
+<p class="zh"><b>± 框設定的是亮度視窗</b>，範圍 <b>0</b> 到 <b>&minus;5</b>，作用在選到的那支 LUT。0 接近相機原本的曝光。
+每往下一格畫面暗一些，更亮的高光會落進 LUT 的範圍；&minus;5 完全不加數位增益。清單開著時畫面就會跟著變，關閉清單後這支 LUT 會記住這個值。</p>
 
 <!-- 6. BUNDLED - HIDDEN (Bei 2026-11-12): the two log LUTs and their credits come back once Luka (Midnite)
      and Ole Berek agree.  Remove this wrapper, and put LOOKS / credits back in make_looks.py and the merge catalogue.
@@ -233,6 +242,14 @@ image for grading later: flat on purpose. They already carry the author lines, s
 
 -->
 
+<!-- 6b. BEI'S LOOKS (Bei 2026-12-14) -->
+<h2 id="looks"><span class="en">Three looks on the Merge page</span><span class="zh">Merge 頁附的三支 look</span></h2>
+<p class="en">When you tick LUT on <a href="../tools/card-composer/">fpSup-Merge</a> you can also put <b>aColor</b>, <b>fColor</b> and
+<b>kColor</b> on the card: looks made by Bei in DaVinci Resolve. They carry their input (ACES linear), so turning them on converts
+them with nothing to set.</p>
+<p class="zh">在 <a href="../tools/card-composer/">fpSup-Merge</a> 勾選 LUT 時，可以順便把 <b>aColor</b>、<b>fColor</b>、<b>kColor</b>
+放進卡：Bei 在 DaVinci Resolve 做的 look。檔案裡已經寫好輸入（ACES linear），開啟就會轉檔，不用另外設定。</p>
+
 <!-- 7. GOOD TO KNOW -->
 <h2 id="notes"><span class="en">Good to know</span><span class="zh">注意事項</span></h2>
 <ul>
@@ -240,6 +257,8 @@ image for grading later: flat on purpose. They already carry the author lines, s
   Anything brighter takes the LUT's brightest value; the camera adds no clipping of its own. This is the LUT's own
   behaviour, the same as in Resolve.</span><span class="zh"><b>高光停在 LUT 的上限。</b>Linear 輸入的 LUT 只涵蓋到 1.0，
   更亮的地方就是 LUT 最亮的那個值；相機自己不另外裁切。這是 LUT 本身的行為，和在 Resolve 裡一樣。</span></li>
+  <li><span class="en"><b>More highlight detail:</b> lower the ± box in the COLOR list (down to &minus;5), or use a LUT made for log input.</span>
+  <span class="zh"><b>想保留更多高光：</b>把 COLOR 清單的 ± 框往下調（最低 &minus;5），或用給 log 輸入做的 LUT。</span></li>
   <li><span class="en"><b>Changed the .cube?</b> A file whose size changed is treated as new and converted again when you turn it on.</span>
   <span class="zh"><b>改過 .cube？</b>檔案大小變了就當成新的，開啟時會重新轉檔。</span></li>
   <li><span class="en"><b>Deleted <code>\fpSup\LUTDATA\</code>?</b> The camera notices after the next restart; then turn the LUT on to convert again.</span>

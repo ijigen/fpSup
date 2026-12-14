@@ -1,7 +1,7 @@
 {
  "fpsup-lut-v0.2.8test": {
   "en": [
-   "Highlight window: the ± box next to each LUT in the COLOR list now sets that LUT's brightness window, 0 to −5. 0 looks like the camera's own exposure; each step down keeps more highlight detail, up to −5 where nothing above the cube's own range is clipped by the camera first. It changes the picture while the list is open and is saved when the list closes.",
+   "Highlight window: the ± box next to each LUT in the COLOR list now sets that LUT's brightness window, 0 to −5. 0 looks like the camera's own exposure; each step down darkens the picture and brings brighter highlights inside the LUT's range; −5 adds no digital gain at all. It changes the picture while the list is open and is saved when the list closes.",
    "Strength moved from the COLOR box to a Strength row on LUT's settings page.",
    "The Color space, Gamma and Color matrix settings now really change the conversion (before, every cube was rendered as Standard). New input: Blackmagic Design with Gamma Blackmagic Design Film. Gamma Rec.709 is accepted.",
    "Cubes made for log or wide input (that reach past 1.0) use a wider curve table, and their match % is now scored at the right exposure.",
@@ -10,7 +10,7 @@
    "On the camera 2026-12-10..14: loading with COL-Share 0.0.2test and RAW-View 0.4.1test, the settings lists, conversions and match % (0.2.7test, within 1 % of the computer's). Not tested: the brightness window measured on the screen and in recordings, MOV and JPG output with these bytes, SSD, HDMI."
   ],
   "zh": [
-   "高光視窗：COLOR 清單每支 LUT 旁的 ± 框，現在設定的是這支 LUT 的亮度視窗，0 到 −5。0 接近相機原本的曝光；每往下一格保留更多高光層次，到 −5 時，超出 cube 自身範圍以外的部分不會先被相機裁掉。清單開著時畫面就會跟著變，關閉清單時存下。",
+   "高光視窗：COLOR 清單每支 LUT 旁的 ± 框，現在設定的是這支 LUT 的亮度視窗，0 到 −5。0 接近相機原本的曝光；每往下一格畫面暗一些，更亮的高光會落進 LUT 的範圍；−5 完全不加數位增益。清單開著時畫面就會跟著變，關閉清單時存下。",
    "強度從 COLOR 框移到 LUT 設定頁的「強度」一列。",
    "色彩空間、Gamma、色彩矩陣這三項設定現在真的會影響轉檔（之前每支 cube 都當成 Standard）。新增輸入：Blackmagic Design，Gamma 為 Blackmagic Design Film。Gamma Rec.709 可以選了。",
    "給 log 或寬範圍輸入（超過 1.0）的 cube 改用較寬的曲線表，還原度也改在正確的曝光下計分。",
