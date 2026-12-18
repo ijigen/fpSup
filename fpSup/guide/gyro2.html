@@ -129,6 +129,27 @@ sudo unzip -q /tmp/fpSupGyroflow.zip -d /Library/OFX/Plugins</code></pre><button
 <!-- 3. USE -->
 <h2 id="use"><span class="en">Use</span><span class="zh">使用</span></h2>
 <ol class="steps">
+  <li id="switch">
+    <h3><span class="en">Check the Gyro2 switch is On</span><span class="zh">確認 Gyro2 開關是 On</span></h3>
+    <p class="en">Press <b>MENU</b>, go to <b>SYSTEM</b>, and keep going right <b>past the last SYSTEM page</b>:
+    the next page is <b>fpSup</b>. (Shortcut: right after pressing MENU, on the first SHOOT page, press
+    <b>left once</b>.) The <b>Gyro2</b> row there is the switch: OK, then <b>On</b> or <b>Off</b>.</p>
+    <p class="zh">按 <b>MENU</b>，到 <b>SYSTEM</b>，一直往右<b>翻過 SYSTEM 最後一頁</b>，下一頁就是 <b>fpSup</b>。
+    （捷徑：剛按下 MENU、在 SHOOT 第一頁時，<b>往左按一下</b>。）頁上的 <b>Gyro2</b> 列就是開關：按 OK，選 <b>On</b> 或 <b>Off</b>。</p>
+    <figure class="shot">
+      <img src="../assets/guide/10-gyro2-fpsup.webp" width="1024" height="682"
+           alt="The fpSup page: SupManager, Gyro2 and Lossless rows, the Gyro2 Off / On choice open">
+      <figcaption class="en">The <b>fpSup</b> page, after the last SYSTEM page. The <b>Gyro2</b> row with its Off / On choice open.</figcaption>
+      <figcaption class="zh"><b>fpSup</b> 頁，在 SYSTEM 最後一頁之後。<b>Gyro2</b> 列，Off / On 選項打開的樣子。</figcaption>
+    </figure>
+    <p class="note en">It is <b>On</b> after a fresh install, so normally there is nothing to do. <b>Off</b>
+    records with no gyro data in the frames (the plugin then finds nothing). The switch is read when a take
+    starts, and your choice is kept in Gyro2's own file on the card. It is not in the SHOOT menu or on
+    the Quick Set. No Gyro2 row? Open <b>SupManager</b> on the same page, turn Gyro2 on, restart the camera.</p>
+    <p class="note zh">全新安裝後預設是 <b>On</b>，平常不用動。<b>Off</b> 時錄的畫格裡沒有陀螺資料（外掛就找不到）。
+    開關在每段開始錄的時候讀取，你的選擇存在卡上 Gyro2 自己的檔案裡。它不在 SHOOT 選單，也不在快速設定。
+    沒有 Gyro2 列？打開同一頁的 <b>SupManager</b>，把 Gyro2 打開，重開相機。</p>
+  </li>
   <li>
     <h3><span class="en">Record CinemaDNG</span><span class="zh">錄 CinemaDNG</span></h3>
     <p class="en">Record as usual. Nothing new appears on the card: the data is inside the frames.</p>
@@ -227,6 +248,11 @@ afterwards; the <b>Update status</b> line then shows the result.</p>
 
 <!-- 5. TESTED -->
 <h2 id="tested"><span class="en">What is tested and what is not</span><span class="zh">哪些測過、哪些沒有</span></h2>
+<p class="en">The current card version is <b>v0.2.1</b> (Loader v4). It records the same way as v0.2.0 and adds
+the On / Off switch; on the camera with Loader v4 its menu row has been checked, recording has not been
+re-tested. The table is from the earlier builds.</p>
+<p class="zh">目前卡上的版本是 <b>v0.2.1</b>（Loader v4）。錄影方式與 v0.2.0 相同，多了 On / Off 開關；
+Loader v4 上機看過選單列，錄影還沒重測。下表是較早版本的紀錄。</p>
 <div class="scroll">
 <table>
   <thead><tr><th><span class="en">tested</span><span class="zh">測過</span></th><th><span class="en">not tested yet</span><span class="zh">還沒測</span></th></tr></thead>
@@ -260,11 +286,12 @@ afterwards; the <b>Update status</b> line then shows the result.</p>
 
 <!-- 7. REMOVE -->
 <h2 id="remove"><span class="en">Remove</span><span class="zh">移除</span></h2>
-<p class="en">Camera: delete <code>fpSup/40GYR2.BIN</code> from the card (or the whole fpSup card),
-then switch the camera off. There is no menu setting to set back. Plugin: delete
+<p class="en">To record without gyro data, set the <b>Gyro2</b> row on the fpSup page to <b>Off</b>;
+nothing has to be removed. To remove it from the camera: delete <code>fpSup/Gyro2_v0.2.1.BIN</code> from the
+card (or the whole fpSup card), then switch the camera off. Nothing is stored in the camera. Plugin: delete
 <code>fpSupGyroflow.ofx.bundle</code> from the plugin folder and restart Resolve.</p>
-<p class="zh">相機:刪除卡上的 <code>fpSup/40GYR2.BIN</code>(或整張 fpSup 卡的內容),再關機。
-<strong>沒有選單設定要改回。</strong>外掛:從外掛資料夾刪掉 <code>fpSupGyroflow.ofx.bundle</code>,重開 Resolve。</p>
+<p class="zh">只是想錄不帶陀螺資料的片段：把 fpSup 頁的 <b>Gyro2</b> 列設成 <b>Off</b>，不用移除。
+要從相機移除：刪除卡上的 <code>fpSup/Gyro2_v0.2.1.BIN</code>（或整張 fpSup 卡的內容），再關機。相機裡不存任何東西。外掛:從外掛資料夾刪掉 <code>fpSupGyroflow.ofx.bundle</code>,重開 Resolve。</p>
 
 <!-- 8. TROUBLE -->
 <h2 id="trouble"><span class="en">If something does not work</span><span class="zh">如果有東西不能用</span></h2>
@@ -277,9 +304,17 @@ then switch the camera off. There is no menu setting to set back. Plugin: delete
         On a Mac, reinstall with the <b>Terminal</b> tab above.</span><span class="zh">確認外掛放的資料夾、在偏好設定 &rarr; Video Plugins 打勾、重開 Resolve。
         Mac 可以改用上面的<b>終端機安裝</b>重裝一次。</span></td></tr>
     <tr><td><span class="en">Status says the take has no Vd frame sync</span><span class="zh">Status 說這段沒有 Vd 幀同步</span></td>
-        <td><span class="en">The clip was not recorded with Gyro2 loaded (or with an early test build). Check the
-        card has <code>fpSup/40GYR2.BIN</code> and record again.</span><span class="zh">這段錄的時候沒有載入 Gyro2(或是早期測試版錄的)。
-        確認卡上有 <code>fpSup/40GYR2.BIN</code>,重錄。</span></td></tr>
+        <td><span class="en">The clip was recorded with Gyro2 not loaded or switched Off (or with an early test build).
+        Check the <b>Gyro2</b> row on the fpSup page says <b>On</b> &mdash; <a href="#switch">where it is</a> &mdash;
+        and record again.</span><span class="zh">這段錄的時候 Gyro2 沒有載入或開關是 Off（或是早期測試版錄的）。
+        確認 fpSup 頁的 <b>Gyro2</b> 列是 <b>On</b>（<a href="#switch">在哪裡</a>），重錄。</span></td></tr>
+    <tr><td><span class="en">Cannot find the Gyro2 switch in the camera</span><span class="zh">相機上找不到 Gyro2 開關</span></td>
+        <td><span class="en">It is the <b>Gyro2</b> row on the <b>fpSup</b> page, after the last SYSTEM page. No fpSup
+        page: the card did not load (<a href="../guide.html#trouble">general problems</a>). No Gyro2 row: turn
+        Gyro2 on in <b>SupManager</b> and restart; if it is not listed there, delete the whole <code>fpSup</code>
+        folder and copy a fresh download.</span><span class="zh">是 <b>fpSup</b> 頁上的 <b>Gyro2</b> 列，在 SYSTEM 最後一頁之後。
+        沒有 fpSup 頁：卡沒有載入（<a href="../guide.html#trouble">一般問題</a>）。沒有 Gyro2 列：到 <b>SupManager</b>
+        把 Gyro2 打開、重開；清單裡也沒有的話，刪掉整個 <code>fpSup</code> 資料夾，重新下載放進去。</span></td></tr>
     <tr><td><span class="en">Status says <i>unsupported block version 2</i></span><span class="zh">Status 說 <i>unsupported block version 2</i></span></td>
         <td><span class="en">The clip was recorded with Gyro2 v0.2.0 or later, which needs plugin v0.1.10 or later.
         <a href="#update">Update the plugin</a>, then quit and reopen Resolve.</span><span class="zh">這段是用 Gyro2 v0.2.0 以後的版本錄的，需要 v0.1.10 以上的外掛。

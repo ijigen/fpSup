@@ -47,10 +47,12 @@
   <p class="lede en">Records CinemaDNG <b>losslessly compressed</b> by the camera's own hardware
   codec, which the stock firmware never uses for video. A 3K 12-bit frame of 9.1&nbsp;MB
   typically becomes about 3.2&nbsp;MB. Not a single pixel value changes. Version
-  <b>v0.2.0test</b> &mdash; a <b>test build</b>.</p>
+  <b>v0.3.15test</b> &mdash; a <b>test build</b>. The switch is the <b>Lossless</b> row on the
+  <a href="#use">fpSup page</a>; it is no longer in the SHOOT menu.</p>
   <p class="lede zh">用相機自己的硬體編碼器錄<b>無損壓縮</b>的 CinemaDNG(原廠韌體從不拿它錄影)。
   一張 9.1&nbsp;MB 的 3K 12-bit 畫格通常變成約 3.2&nbsp;MB,像素值一個都不變。
-  版本 <b>v0.2.0test</b> —— 這是<b>測試版</b>。</p>
+  版本 <b>v0.3.15test</b> —— 這是<b>測試版</b>。開關是 <a href="#use">fpSup 頁</a>上的
+  <b>Lossless</b> 列，已經不在 SHOOT 選單裡。</p>
 </header>
 
 <section class="credit" id="credits" aria-labelledby="credits-h">
@@ -66,84 +68,103 @@
 
 <!-- 1. INSTALL -->
 <h2 id="install"><span class="en">Install</span><span class="zh">安裝</span></h2>
-<p class="en">Tick <b>fpSup-Lossless</b> in fpSup-Merge, download, and put it on the card as the
-<a href="../tools/card-composer/#install">install instructions on that page</a> say.</p>
-<p class="zh">在 fpSup-Merge 勾選 <b>fpSup-Lossless</b> 下載，照
-<a href="../tools/card-composer/#install">頁上的安裝說明</a>放進卡。</p>
+<p class="en">Tick <b>Lossless</b> in fpSup-Merge (FCAP is ticked with it), download, and put it on the card as the
+<a href="../tools/card-composer/#install">install instructions on that page</a> say.
+Updating from an older card: <b>delete the whole old <code>fpSup</code> folder first</b>. Old-format
+files do not load, and then there is no switch anywhere.</p>
+<p class="zh">在 fpSup-Merge 勾選 <b>Lossless</b>（FCAP 會一起勾上）下載，照
+<a href="../tools/card-composer/#install">頁上的安裝說明</a>放進卡。
+從舊卡更新：<b>先刪掉整個舊的 <code>fpSup</code> 資料夾</b>。舊格式的檔案不會載入，那樣就哪裡都找不到開關。</p>
 
 <!-- 2. Use -->
-<h2 id="use"><span class="en">Use</span><span class="zh">使用</span></h2>
-<p class="en">Open <b>MENU &rarr; SHOOT</b>, page 2 (CINE). Below Audio Record there is a new row,
-<b>Lossless RAW</b>: set it to <b>On</b>, then record CinemaDNG as usual.</p>
-<p class="zh">打開 <b>MENU &rarr; SHOOT</b> 第 2 頁(CINE)。在「錄音」下面多了一列
-<b>Lossless RAW</b>:設成 <b>On</b>,然後照平常錄 CinemaDNG。</p>
-<figure class="shot">
-  <img src="../assets/guide/09-lossless-menu.webp" width="1146" height="749"
-       alt="SHOOT menu with the Lossless RAW row below Audio Record, its Off / On choice open">
-  <figcaption class="en">The <b>Lossless RAW</b> row in the SHOOT menu, choosing <b>On</b>.</figcaption>
-  <figcaption class="zh">SHOOT 選單裡的 <b>Lossless RAW</b> 列,選 <b>On</b>。</figcaption>
-</figure>
+<h2 id="use"><span class="en">Where the switch is</span><span class="zh">開關在哪裡</span></h2>
+<ol class="steps">
+  <li><span class="en">Press <b>MENU</b>, go to <b>SYSTEM</b>, and keep going right <b>past the last SYSTEM page</b>:
+  the next page is <b>fpSup</b>. Shortcut: right after pressing MENU (first SHOOT page), press
+  <b>left once</b>.</span>
+  <span class="zh">按 <b>MENU</b>，到 <b>SYSTEM</b>，一直往右<b>翻過 SYSTEM 最後一頁</b>，下一頁就是 <b>fpSup</b>。
+  捷徑：剛按下 MENU（SHOOT 第一頁）時，<b>往左按一下</b>就到。</span></li>
+  <li><span class="en">Go down to the <b>Lossless</b> row, press OK, choose <b>On</b> or <b>Off</b>.</span>
+  <span class="zh">往下到 <b>Lossless</b> 列，按 OK，選 <b>On</b> 或 <b>Off</b>。</span>
+    <figure class="shot">
+      <img src="../assets/guide/09-lossless-fpsup.webp" width="1024" height="682"
+           alt="The fpSup page: SupManager, Gyro2 and Lossless rows, the Lossless Off / On choice open">
+      <figcaption class="en">The <b>fpSup</b> page, after the last SYSTEM page. The <b>Lossless</b> row with its Off / On choice open.</figcaption>
+      <figcaption class="zh"><b>fpSup</b> 頁，在 SYSTEM 最後一頁之後。<b>Lossless</b> 列，Off / On 選項打開的樣子。</figcaption>
+    </figure></li>
+  <li><span class="en">Record CinemaDNG as usual.</span><span class="zh">照平常錄 CinemaDNG。</span></li>
+</ol>
+<p class="note en">The row used to be <b>Lossless RAW</b> on SHOOT page 2 (v0.2.0test and earlier), then
+<b>Lossless-CDNG</b>. It is not in the SHOOT menu or on the Quick Set any more.</p>
+<p class="note zh">這一列以前叫 <b>Lossless RAW</b>、在 SHOOT 第 2 頁（v0.2.0test 以前），後來叫
+<b>Lossless-CDNG</b>。現在 SHOOT 選單和快速設定裡都沒有它。</p>
 <ul>
-  <li><span class="en">It starts <b>Off</b>. Your choice is kept across power-off in fpSup-Lossless's
-  own file on the card (<code>\fpSup\10LOSS.BIN</code>), never in the camera's settings.</span><span class="zh">預設是 <b>Off</b>。
-  你的選擇會存在卡上 fpSup-Lossless 自己的檔案裡(<code>\fpSup\10LOSS.BIN</code>),關機後保留;
+  <li><span class="en">It is <b>On</b> after a fresh install. Your choice is kept across power-off in
+  Lossless's own file on the card (<code>fpSup\Lossless_v0.3.15test.BIN</code>), never in the camera's settings.</span><span class="zh">全新安裝後預設是 <b>On</b>。
+  你的選擇存在卡上 Lossless 自己的檔案裡（<code>fpSup\Lossless_v0.3.15test.BIN</code>），關機後保留；
   相機設定裡不存任何東西。</span></li>
+  <li><span class="en">No Lossless row on the page? Open <b>SupManager</b> (first row of the same page):
+  Lossless may be switched off there. Turn it on and restart the camera.</span><span class="zh">頁上沒有 Lossless 列？打開同一頁第一列的
+  <b>SupManager</b>：Lossless 可能在那裡被關掉了。打開後重開相機。</span></li>
   <li><span class="en">When the codec cannot finish a frame in time, that frame is written
   uncompressed, exactly as the camera writes it today. A clip can therefore mix compressed and
-  uncompressed frames; no frame is dropped to make room.</span><span class="zh">編碼器來不及壓完的畫格,
-  照相機原本的方式寫成未壓縮。所以一段片子可能混著壓縮與未壓縮的畫格;不會為了趕上而丟格。</span></li>
+  uncompressed frames.</span><span class="zh">編碼器來不及壓完的畫格，
+  照相機原本的方式寫成未壓縮。所以一段片子可能混著壓縮與未壓縮的畫格。</span></li>
   <li><span class="en">The first frame of every take is always uncompressed, so DaVinci Resolve plays
-  mixed clips (<a href="#credits">thanks to CorNy</a>).</span><span class="zh">每段拍攝的第一格一定是未壓縮,
-  DaVinci Resolve 才能播放混合片段(<a href="#credits">感謝 CorNy</a>)。</span></li>
+  mixed clips (<a href="#credits">thanks to CorNy</a>).</span><span class="zh">每段拍攝的第一格一定是未壓縮，
+  DaVinci Resolve 才能播放混合片段（<a href="#credits">感謝 CorNy</a>）。</span></li>
   <li><span class="en">Compressed clips play back in the camera: the player decodes them with the
-  same hardware.</span><span class="zh">壓縮過的片段可以在機內回放:播放器用同一顆硬體解碼。</span></li>
+  same hardware. Playing OG 4K in the camera needs Sensor Lab 0.0.11test or later.</span><span class="zh">壓縮過的片段可以在機內回放：播放器用同一顆硬體解碼。
+  機內回放 OG 4K 需要 Sensor Lab 0.0.11test 以上。</span></li>
+</ul>
+
+<h2 id="formats"><span class="en">What gets compressed</span><span class="zh">哪些會壓縮</span></h2>
+<ul>
+  <li><span class="en">10-bit, 12-bit and true 14-bit (Sensor Lab 1:1) CinemaDNG.</span><span class="zh">10-bit、12-bit，以及真 14-bit（Sensor Lab 1:1）的 CinemaDNG。</span></li>
+  <li><span class="en">Small formats too (for example 1024&times;678, 1024&times;1024, 1312&times;874).</span><span class="zh">小格式也會壓（例如 1024&times;678、1024&times;1024、1312&times;874）。</span></li>
+  <li><span class="en"><b>Recorded uncompressed on purpose:</b> Sensor Lab fast-readout formats with a 3-row
+  vertical merge (12-bit fast V3, 3x3 fast, 3x6 fast and similar). Their files stay full size with Lossless On.</span><span class="zh"><b>刻意不壓縮：</b>Sensor Lab 高速讀出、垂直三合一的格式（12-bit fast V3、3x3 fast、3x6 fast 等）。
+  開著 Lossless，這些格式的檔案仍是原本大小。</span></li>
+  <li><span class="en"><b>Known issue:</b> on an SD card the largest formats (6048 wide) are only partly
+  compressed, and 6048-wide 12-bit fast keeps only 1&ndash;2 frames.</span><span class="zh"><b>已知問題：</b>SD 卡上最大的格式（6048 寬）只有部分畫面壓縮；6048 寬 12-bit fast 只留得下 1–2 幀。</span></li>
 </ul>
 
 <!-- 3. Tested / not tested -->
 <h2 id="tested"><span class="en">What is tested and what is not</span><span class="zh">測過什麼、沒測過什麼</span></h2>
 <div class="warn en"><b>This is a test build.</b> Record something you do not need and check it
 before you shoot something that matters.</div>
-<div class="warn zh"><b>這是測試版。</b>拍重要的東西之前,先錄一段不需要的東西並檢查它。</div>
-<p class="en">v0.1.3test reduces the memory used when loading the Lossless menu. The reported
-100p + 10-bit + Lossless freeze is still being investigated; this build has not been tested
-on a camera at that setting.</p>
-<p class="zh">v0.1.3test 減少載入 Lossless 選單時的記憶體使用量。100p + 10-bit + Lossless
-凍結的回報仍在調查中;這個版本尚未在相機上以該設定實測。</p>
+<div class="warn zh"><b>這是測試版。</b>拍重要的東西之前，先錄一段不需要的東西並檢查它。</div>
 <div class="scroll">
 <table>
   <thead><tr><th><span class="en">tested on the camera</span><span class="zh">已在相機上測過</span></th><th><span class="en">not tested</span><span class="zh">沒測過</span></th></tr></thead>
   <tbody>
-    <tr><td><span class="en">3K (OG3K) 12-bit 29.97p to SD, several 10&ndash;15 s takes: 512&times;512 tiles,
-        about 92% of frames compressed, no stall.</span><span class="zh">3K(OG3K)12-bit 29.97p 寫 SD,
-        多段 10~15 秒:512&times;512 tile,約 92% 的畫格被壓縮,沒有卡住。</span></td>
-        <td><span class="en">In-camera playback and DaVinci Resolve with the new 512&times;512 tiles.</span><span class="zh">新的 512&times;512 tile 在機內回放與 DaVinci Resolve 中的表現。</span></td></tr>
-    <tr><td><span class="en">FHD 29.97p to SD with several tile sizes: every frame after the first
-        compressed, no stall.</span><span class="zh">FHD 29.97p 寫 SD、試過多種 tile 大小:第一格之後每一格都被壓縮,
-        沒有卡住。</span></td>
-        <td><span class="en">UHD, 10-bit, and frame rates not listed here.</span><span class="zh">UHD、10-bit,以及這裡沒列的格率。</span></td></tr>
-    <tr><td><span class="en">The 94-frame stop is fixed: FHD 24p and 59.94p takes of 771 and 1954 frames,
-        all compressed.</span><span class="zh">94 格就停的問題已修正:FHD 24p 與 59.94p 錄了 771 與 1954 格,全部壓縮。</span></td>
-        <td><span class="en">Long SD takes past the camera's own auto-stop.</span><span class="zh">超過相機自動停止時間的長時間 SD 錄影。</span></td></tr>
-    <tr><td><span class="en">Loading, the menu row, ON/OFF remembered across restart, Lossless together
-        with OG3K on one card; a 512&times;512-tile 3K frame decodes on a computer to the full
-        3024&times;2010 picture.</span><span class="zh">載入、選單列、開關重開後仍保留、與 OG3K 同卡;
-        512&times;512 tile 的 3K 畫格在電腦上解出完整的 3024&times;2010 畫面。</span></td>
-        <td><span class="en">Saving the setting right before switching the camera off; the 100p + 10-bit
-        + Lossless freeze report; this release folder copied onto a fresh card as-is.</span><span class="zh">改完設定馬上關機時是否存得到;
-        100p + 10-bit + Lossless 的凍結回報;把這個發行資料夾原樣複製到新卡。</span></td></tr>
-    <tr><td><span class="en">Older card layout (v0.1.2test): 3K 12-bit 48p to an SSD for 15 minutes, and
-        compressed clips playing back in the camera.</span><span class="zh">舊卡片格式(v0.1.2test):3K 12-bit 48p 寫 SSD 15 分鐘,
-        以及壓縮片段在機內回放。</span></td>
-        <td></td></tr>
+    <tr><td><span class="en">Recording (2026-11-18, SD card): 40 Sensor Lab recipes at ISO 100 and 3200, lens
+        capped and with a lit scene; every clip decodes, no repeated frames.</span><span class="zh">錄影（2026-11-18，SD 卡）：40 個 Sensor Lab 配方、ISO 100 與 3200，
+        蓋鏡頭蓋與亮場景各一輪；每段都能解碼、沒有重複畫面。</span></td>
+        <td><span class="en">Bit-for-bit comparison with uncompressed frames for these recipes; SSD; long takes.</span><span class="zh">這些配方與未壓縮幀的逐位元比對；SSD；長時間錄影。</span></td></tr>
+    <tr><td><span class="en">14-bit (2026-11-10, SD card): 1936&times;1090, 63 of 63 frames compressed, and
+        6048&times;4040, 41 of 41; decoded frames match the uncompressed first frame.</span><span class="zh">14-bit（2026-11-10，SD 卡）：1936&times;1090 63/63 幀壓縮、
+        6048&times;4040 41/41 幀；解碼後與未壓縮首幀相同。</span></td>
+        <td><span class="en">14-bit to an SSD.</span><span class="zh">14-bit 寫 SSD。</span></td></tr>
+    <tr><td><span class="en">In-camera playback (2026-11-18, SD card): small and 2016-wide compressed clips, an
+        uncompressed clip, and an OG 4K 12-bit clip that starts without freezing; checked by eye.</span><span class="zh">機內回放（2026-11-18，SD 卡）：小格式與 2016 寬的壓縮片段、不壓縮的片段，
+        以及 OG 4K 12-bit 片段開播不凍結；肉眼確認。</span></td>
+        <td><span class="en">Pause, seek and resume; SSD; HDMI connected; 14-bit OG 4K; long clips. An OG 4K clip
+        longer than the playback buffer still falls behind on an SD card (the card's read speed).</span><span class="zh">暫停、快轉與續播；SSD；接 HDMI；14-bit OG 4K；長片段。
+        比回放緩衝長的 OG 4K 片段在 SD 卡上仍會跟不上（讀卡速度的限制）。</span></td></tr>
+    <tr><td><span class="en">The fpSup page and the Lossless row: on the camera with Loader v4.</span><span class="zh">fpSup 頁與 Lossless 列：Loader v4 上機看過。</span></td>
+        <td><span class="en">Changing the switch right before switching the camera off.</span><span class="zh">改完開關馬上關機時是否存得到。</span></td></tr>
   </tbody>
 </table>
 </div>
 
 <!-- 4. Remove -->
 <h2 id="remove"><span class="en">Remove</span><span class="zh">移除</span></h2>
-<p class="en">Nothing to undo first: Lossless saves no setting. Delete the files (or take the card
-out) and switch the camera off. <a href="../guide.html#remove">More on removing</a>.</p>
-<p class="zh">不用先改回什麼:Lossless 不存任何設定。刪掉檔案(或拔卡),然後關機。
+<p class="en">To stop compressing without removing anything, set the <b>Lossless</b> row to <b>Off</b>.
+To remove it: delete <code>fpSup\Lossless_v0.3.15test.BIN</code> (or the whole fpSup card contents) and
+switch the camera off. Nothing is stored in the camera. <a href="../guide.html#remove">More on removing</a>.</p>
+<p class="zh">只是不想壓縮：把 <b>Lossless</b> 列設成 <b>Off</b> 就好，不用移除。
+要移除：刪掉 <code>fpSup\Lossless_v0.3.15test.BIN</code>（或整張卡的 fpSup 內容），然後關機。相機裡不存任何東西。
 <a href="../guide.html#remove">移除的詳細說明</a>。</p>
 
 <!-- 5. Trouble -->
@@ -153,24 +174,35 @@ out) and switch the camera off. <a href="../guide.html#remove">More on removing<
   <thead><tr><th><span class="en">what happens</span><span class="zh">發生什麼</span></th><th><span class="en">what to do</span><span class="zh">怎麼辦</span></th></tr></thead>
   <tbody>
     <tr><td><span class="en">No Lossless RAW row in the SHOOT menu</span><span class="zh">SHOOT 選單沒有 Lossless RAW</span></td>
+        <td><span class="en">It moved. The switch is the <b>Lossless</b> row on the <b>fpSup</b> page, after the
+        last SYSTEM page &mdash; <a href="#use">where the switch is</a>.</span><span class="zh">搬家了。開關是 <b>fpSup</b> 頁上的 <b>Lossless</b> 列，
+        在 SYSTEM 最後一頁之後 —— 見<a href="#use">開關在哪裡</a>。</span></td></tr>
+    <tr><td><span class="en">No fpSup page after the last SYSTEM page</span><span class="zh">SYSTEM 最後一頁之後沒有 fpSup 頁</span></td>
         <td><span class="en">The card did not load. Check that all four boxes turned white at start-up;
         see <a href="../guide.html#trouble">general problems</a>.</span><span class="zh">卡沒有載入。
-        確認開機時四格都變白;見<a href="../guide.html#trouble">一般問題</a>。</span></td></tr>
+        確認開機時四格都變白；見<a href="../guide.html#trouble">一般問題</a>。</span></td></tr>
+    <tr><td><span class="en">The fpSup page is there, but has no Lossless row</span><span class="zh">有 fpSup 頁，但沒有 Lossless 列</span></td>
+        <td><span class="en">Open <b>SupManager</b> on that page and check Lossless is on, then restart. If it
+        is not listed, an old-format file is on the card: delete the whole <code>fpSup</code> folder and
+        copy a fresh download.</span><span class="zh">打開那一頁的 <b>SupManager</b>，確認 Lossless 是開的，然後重開。
+        清單裡沒有的話，卡上是舊格式的檔案：刪掉整個 <code>fpSup</code> 資料夾，重新下載放進去。</span></td></tr>
     <tr><td><span class="en">Files are as big as before</span><span class="zh">檔案跟以前一樣大</span></td>
-        <td><span class="en">Lossless RAW is Off again after every power-on. Set it to On.</span><span class="zh">每次開機 Lossless RAW 都回到 Off。把它設成 On。</span></td></tr>
+        <td><span class="en">Check the Lossless row says <b>On</b>. Some formats are recorded uncompressed on
+        purpose &mdash; <a href="#formats">what gets compressed</a>.</span><span class="zh">確認 Lossless 列是 <b>On</b>。有些格式刻意不壓縮 ——
+        見<a href="#formats">哪些會壓縮</a>。</span></td></tr>
     <tr><td><span class="en">Some frames are big, some small</span><span class="zh">有些畫格大、有些小</span></td>
-        <td><span class="en">Expected: frames the codec could not finish in time are written
-        uncompressed.</span><span class="zh">正常:編碼器來不及壓的畫格會寫成未壓縮。</span></td></tr>
+        <td><span class="en">Expected: the first frame, and frames the codec could not finish in time, are written
+        uncompressed.</span><span class="zh">正常：第一格、以及編碼器來不及壓的畫格會寫成未壓縮。</span></td></tr>
     <tr><td><span class="en">The camera does not respond</span><span class="zh">相機沒反應</span></td>
         <td><span class="en">Take the battery out (USB unplugged). Bring what you saw to the
-        <a href="https://discord.gg/XeFK5zNZpT">Discord</a>.</span><span class="zh">把電池拿出來(不插 USB 線)。
+        <a href="https://discord.gg/XeFK5zNZpT">Discord</a>.</span><span class="zh">把電池拿出來（不插 USB 線）。
         把你看到的情況帶到 <a href="https://discord.gg/XeFK5zNZpT">Discord</a>。</span></td></tr>
   </tbody>
 </table>
 </div>
 
 <footer>
-  <p><a href="../">fpSup</a> &middot; <a href="../guide.html"><span class="en">How to use fpSup</span><span class="zh">fpSup 怎麼用</span></a> &middot; <a href="../releases/fpsup-lossless-v0.2.0test/README.txt">README.txt</a> &middot; <a href="https://discord.gg/XeFK5zNZpT">Discord</a></p>
+  <p><a href="../">fpSup</a> &middot; <a href="../guide.html"><span class="en">How to use fpSup</span><span class="zh">fpSup 怎麼用</span></a> &middot; <a href="https://discord.gg/XeFK5zNZpT">Discord</a></p>
 </footer>
 
 <script src="../assets/lang.js?v=264d81bd" defer></script>
