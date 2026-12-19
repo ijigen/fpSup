@@ -111,6 +111,150 @@ class LosslessV4Tests(unittest.TestCase):
         self.assertEqual(self.fn(cam, set_, arg, 0), 0)
         self.assertEqual(self.fn(cam, get, arg), 0)
 
+    # ---- room on the card (card.c struct fpl_card room, 2026-12-19) -------
+    SITE_DIR, SITE_ROOM = 0xC0378B1C, 0xC0374A38
+    SPACE, MEDIA = 0xC359BE2C, 0xC359BD34
+    CTX, REQ, SEEN = 0xC3F00100, 0xC3F00400, 0xC3F00800
+
+    def room_cam(self, live=1, limit=216000, cluster=0x20000):
+        """A booted camera with the firmware's ceiling and folder maker replaced by
+        stubs (C03A48E8 -> limit, seen arguments kept; C03A4D00 keeps r0/r1),
+        its free-space count on slot 1, and the card state's hold_live set."""
+        cam = self.boot()
+        lay = self.facts['layout']
+        st = T.blocks(cam)['LOSS.BIN'] + 48 + self.facts['state_off']
+        self.assertEqual(cam.w(st + lay['magic']), 0x44524143)
+        put = lambda a, *w: cam.mu.mem_write(a, struct.pack(f'<{len(w)}I', *w))
+        # C03A48E8: [SEEN+8] = r1, [SEEN+12] = [r0], [SEEN+16] = [r0+4]; r0 = limit
+        put(0xC03A48E8, 0xE59F3018, 0xE5831008, 0xE5902000, 0xE583200C,    # ldr r3,=SEEN; str r1; ldr r2,[r0]; str r2
+            0xE5902004, 0xE5832010, 0xE59F0004, 0xE12FFF1E,                # ldr r2,[r0,4]; str r2; ldr r0,=limit; bx lr
+            self.SEEN, limit)
+        # C03A4D00: [SEEN] = r0, [SEEN+4] = r1; r0 = 1
+        put(0xC03A4D00, 0xE59F200C, 0xE5820000, 0xE5821004, 0xE3A00001, 0xE12FFF1E, self.SEEN)
+        put(self.SEEN, 0, 0, 0, 0, 0)
+        put(self.SPACE, 0, 0, 0, 0, 1, 0)
+        put(self.MEDIA + 0x28 + 0x10, cluster)
+        put(st + lay['hold_live'], live)
+        return cam, st, lay, put
+
+    def run_site(self, cam, site, r0, r1, sp=None):
+        """Execute the patched site word itself and stop at the next instruction."""
+        from unicorn.arm_const import (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R4, UC_ARM_REG_R5,
+                                       UC_ARM_REG_R6, UC_ARM_REG_SP, UC_ARM_REG_LR)
+        mu = cam.mu
+        sp = sp or T.T3.STACK - 0x1004
+        for reg, v in ((UC_ARM_REG_R0, r0), (UC_ARM_REG_R1, r1), (UC_ARM_REG_R4, self.REQ),
+                       (UC_ARM_REG_R5, 0x55555555), (UC_ARM_REG_R6, self.CTX), (UC_ARM_REG_SP, sp),
+                       (UC_ARM_REG_LR, 0xDEAD0000)):
+            mu.reg_write(reg, v)
+        mu.emu_start(site, site + 4, count=2_000_000)
+        if cam.error:
+            raise cam.error
+        self.assertEqual(mu.reg_read(UC_ARM_REG_SP), sp)
+        self.assertEqual(mu.reg_read(UC_ARM_REG_R4), self.REQ)
+        self.assertEqual(mu.reg_read(UC_ARM_REG_R5), 0x55555555)
+        self.assertEqual(mu.reg_read(UC_ARM_REG_R6), self.CTX)
+        return mu.reg_read(UC_ARM_REG_R0)
+
+    def test_an_admitted_takes_folder_is_made_for_eight_times_the_frames(self):
+        for sp in (T.T3.STACK - 0x1004, T.T3.STACK - 0x1008):              # both stack alignments
+            cam, st, lay, put = self.room_cam()
+            put(self.CTX + 0x9C, 1000)
+            self.assertEqual(self.run_site(cam, self.SITE_DIR, 0x1234, 1000, sp), 1)
+            self.assertEqual((cam.w(self.SEEN), cam.w(self.SEEN + 4)), (0x1234, 8000))
+            self.assertEqual(cam.w(self.SEEN + 8), self.REQ + 0x10)        # the format asked about
+            self.assertEqual((cam.w(self.SEEN + 12), cam.w(self.SEEN + 16)), (0xFFFFFFFF, 0x7FFFFFFF))
+            self.assertEqual(cam.w(self.CTX + 0x9C), 1000)                 # frame_cap itself: stock
+            self.assertEqual(cam.w(self.SPACE), 0)                         # the real count: untouched
+            for k, v in (('armed', 1), ('stock_cap', 1000), ('limit', 216000), ('dir_cap', 8000),
+                         ('cluster', 0x20000), ('last_cap', 1000), ('pending', 0)):
+                self.assertEqual(cam.w(st + lay['room.' + k]), v, k)
+
+    def test_the_folder_never_passes_the_firmwares_own_ceiling(self):
+        cam, st, lay, put = self.room_cam()
+        put(self.CTX + 0x9C, 100000)
+        self.run_site(cam, self.SITE_DIR, 0x1234, 100000)
+        self.assertEqual(cam.w(self.SEEN + 4), 216000)
+        self.assertEqual(cam.w(st + lay['room.dir_cap']), 216000)
+
+    def test_a_take_not_admitted_or_at_the_ceiling_or_odd_is_stock(self):
+        for live, cap, ctxcap, limit, cluster in ((0, 1000, 1000, 216000, 0x20000),   # Lossless not holding
+                                                  (1, 216000, 216000, 216000, 0x20000),  # already the ceiling
+                                                  (1, 1000, 999, 216000, 0x20000),    # not the context we think
+                                                  (1, 1000, 1000, 216000, 0x30000),   # cluster not a power of two
+                                                  (1, 1000, 1000, 216000, 0)):
+            cam, st, lay, put = self.room_cam(live, limit, cluster)
+            put(self.CTX + 0x9C, ctxcap)
+            put(st + lay['room.armed'], 1)                                 # a previous take's
+            self.run_site(cam, self.SITE_DIR, 0x1234, cap)
+            self.assertEqual((cam.w(self.SEEN), cam.w(self.SEEN + 4)), (0x1234, cap))
+            self.assertEqual(cam.w(st + lay['room.armed']), 0)
+            self.assertEqual(cam.w(self.CTX + 0x9C), ctxcap)
+
+    def armed(self, cam, st, lay, put, cap=1000, dir_cap=8000):
+        put(self.CTX + 0x9C, cap)
+        self.run_site(cam, self.SITE_DIR, 0x1234, cap)
+        self.assertEqual(cam.w(st + lay['room.dir_cap']), dir_cap)
+
+    def space(self, cam):
+        return cam.w(self.SPACE) | cam.w(self.SPACE + 4) << 32
+
+    def test_saved_clusters_go_back_before_the_frame_is_taken_off(self):
+        PF = 0x400000
+        cam, st, lay, put = self.room_cam()
+        self.armed(cam, st, lay, put)
+        put(self.SPACE, 0xFFFFF000, 0)                                     # the give-back carries
+        put(st + lay['room.pending'], 2 * PF + 0x1000)
+        self.assertEqual(self.run_site(cam, self.SITE_ROOM, self.SPACE, PF), 1)   # the firmware's own answer
+        self.assertEqual(self.space(cam), 0xFFFFF000 + 2 * PF + 0x1000 - PF)
+        self.assertEqual(cam.w(self.CTX + 0x9C), 1002)
+        for k, v in (('pending', 0), ('rem', 0x1000), ('extra', 2), ('last_cap', 1002), ('per_frame', PF)):
+            self.assertEqual(cam.w(st + lay['room.' + k]), v, k)
+        # nothing new saved: only the firmware's own subtraction
+        self.assertEqual(self.run_site(cam, self.SITE_ROOM, self.SPACE, PF), 1)
+        self.assertEqual(self.space(cam), 0xFFFFF000 + 2 * PF + 0x1000 - 2 * PF)
+        self.assertEqual(cam.w(self.CTX + 0x9C), 1002)
+        # the remainder is kept: 0x1000 + (PF - 0x1000) = one more frame
+        put(st + lay['room.pending'], PF - 0x1000)
+        self.run_site(cam, self.SITE_ROOM, self.SPACE, PF)
+        self.assertEqual(cam.w(self.CTX + 0x9C), 1003)
+        self.assertEqual(cam.w(st + lay['room.rem']), 0)
+
+    def test_the_cap_stops_at_what_the_folder_was_made_for(self):
+        PF = 0x400000
+        cam, st, lay, put = self.room_cam()
+        self.armed(cam, st, lay, put, cap=10, dir_cap=80)
+        put(self.SPACE, 0, 4)
+        put(st + lay['room.pending'], 100 * PF)
+        self.run_site(cam, self.SITE_ROOM, self.SPACE, PF)
+        self.assertEqual(cam.w(self.CTX + 0x9C), 80)
+        self.assertEqual(self.space(cam), (4 << 32) + 99 * PF)             # the space is still told the truth
+
+    def test_a_cap_someone_else_changed_is_left_alone(self):
+        PF = 0x400000
+        cam, st, lay, put = self.room_cam()
+        self.armed(cam, st, lay, put)
+        put(self.SPACE, 0x10000000, 0)
+        put(self.CTX + 0x9C, 0)                                            # the firmware's own reset
+        put(st + lay['room.pending'], 2 * PF)
+        self.run_site(cam, self.SITE_ROOM, self.SPACE, PF)
+        self.assertEqual(self.space(cam), 0x10000000 - PF)
+        self.assertEqual(cam.w(self.CTX + 0x9C), 0)
+        self.assertEqual((cam.w(st + lay['room.armed']), cam.w(st + lay['room.lost'])), (0, 1))
+
+    def test_a_take_without_lossless_only_gets_the_firmwares_subtraction(self):
+        PF = 0x400000
+        cam, st, lay, put = self.room_cam(live=0)
+        put(self.CTX + 0x9C, 1000)
+        self.run_site(cam, self.SITE_DIR, 0x1234, 1000)
+        put(self.SPACE, 0x10000000, 0)
+        put(st + lay['room.pending'], 2 * PF)                              # stale: must not be used
+        self.assertEqual(self.run_site(cam, self.SITE_ROOM, self.SPACE, PF), 1)
+        self.assertEqual(self.space(cam), 0x10000000 - PF)
+        self.assertEqual(cam.w(self.CTX + 0x9C), 1000)
+        put(self.SPACE, PF, 0)                                             # not more than one frame left
+        self.assertEqual(self.run_site(cam, self.SITE_ROOM, self.SPACE, PF), 0)
+
     def with_record(self, on, check=None):
         sup = bytearray(self.sup)
         at = 48 + self.sym['settings']

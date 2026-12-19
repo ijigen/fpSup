@@ -86,6 +86,8 @@ SITES = {                           # site: (stock word, what it is)
     0xC05C2D10: (0xE92D44F0, 'player pool make: push {r4, r5, r6, r7, sl, lr}'),
     0xC038BD08: (0xE594300C, 'CinemaDNG event observation: ldr r3, [r4, #0xc]'),
     0xC037DEF8: (0xEB000042, 'native FIFO discard observation: bl C037E008'),
+    0xC0378B1C: (0xEB00B077, 'clip folder made for frame_cap frames: bl C03A4D00'),
+    0xC0374A38: (0xEB00BF08, "a frame's bytes off the free space: bl C03A4660"),
     # the row's private strings hang on these (uishare/NESTED_HOOKS.md);
     # other sups declare the same stock words, and identical sections fold
     0xC05E5B58: (0x3FFFF1B1, 'string resolve (nested string layers)'),
@@ -128,7 +130,10 @@ FIELDS = ['magic', 'hold_live', 'rec_events', 'rec_admitted', 'rec_raw',
 FIELDS += ['pitch_test', 'hold.pitch_test', 'hold.pitch_forced', 'hold_b.pitch_forced',
            'hold_b.pitch_test', 'rec.facts.readiness', 'rec.facts.readiness_context']   # 2026-11-10 row-pitch test switch
 FIELDS += ['settings_on', 'settings_ok', 'saves', 'save_failed', 'save_last', 'trace_n', 'trace', 'elog_n', 'elog']          # card.c FPL_TRACE: per-arrival records
-FIELDS += ['engine_release', 'hold.job.reused', 'hold_b.job.reused', 'tag_tiles', 'tag_bytes', 'hold.require_head', 'observer_slot', 'observer_full', 'observer_calls', 'tag_mode0',
+FIELDS += ['engine_release',
+          'room.armed', 'room.stock_cap', 'room.limit', 'room.dir_cap', 'room.cluster',
+          'room.last_cap', 'room.pending', 'room.rem', 'room.extra', 'room.files',
+          'room.saved_kib', 'room.lost', 'room.per_frame', 'hold.job.reused', 'hold_b.job.reused', 'tag_tiles', 'tag_bytes', 'hold.require_head', 'observer_slot', 'observer_full', 'observer_calls', 'tag_mode0',
            'tag_added', 'tag_add_result', 'tag_add_failed', 'tag_prepared', 'tag_prepare_failed',
            'tag_prepare_result', 'tag_head',
            'tag_want', 'tag_pending', 'tag_live', 'tag_index']   # header_tag.h
@@ -160,6 +165,7 @@ ENTRIES = {'OFF_INIT': 'fpl_card_init', 'OFF_REC': 'fpl_card_rec',
            'OFF_FLUSH': 'fpl_card_flush', 'OFF_TASK': 'fpl_card_task',
            'OFF_PLAY': 'fpl_card_play', 'OFF_CLIP': 'fpl_card_clip',
            'OFF_END': 'fpl_card_play_end', 'OFF_POOL': 'fpl_card_play_pool', 'OFF_MADE': 'fpl_card_play_made', 'OFF_READ': 'fpl_card_read', 'OFF_GATE': 'fpl_card_gate',
+           'OFF_DIR': 'fpl_card_dir', 'OFF_ROOM': 'fpl_card_room',
            'OFF_WRITTEN': 'fpl_card_written', 'OFF_EVENT': 'fpl_card_event',
            'OFF_DISCARD': 'fpl_card_discard',
            'OFF_OBSERVE': 'fpl_card_observe', 'OFF_OBSERVER': 'fpl_card_observer'}

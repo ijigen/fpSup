@@ -47,6 +47,14 @@
 .equ SITE_GATE,    0xC05BD984    /* the player: are enough frames ready to start? */
 .equ STOCK_GATE,   0xEB0015F7    /* bl C05C3168                               */
 .equ REAL_GATE,    0xC05C3168
+/* Room on the card (2026-12-19): the firmware counts every frame at its
+ * uncompressed size, so a compressed take stopped with the card half empty. */
+.equ SITE_DIR,     0xC0378B1C    /* the clip folder made for frame_cap frames */
+.equ STOCK_DIR,    0xEB00B077    /* bl C03A4D00                               */
+.equ REAL_DIR,     0xC03A4D00
+.equ SITE_ROOM,    0xC0374A38    /* a frame's bytes taken off the free space  */
+.equ STOCK_ROOM,   0xEB00BF08    /* bl C03A4660                               */
+.equ REAL_ROOM,    0xC03A4660
 .equ SITE_CLIP,    0xC05BDDAC    /* clip open: the first frame's size stored  */
 .equ STOCK_CLIP,   0xE58430A0    /* str r3, [r4, #0xa0]                       */
 .equ SITE_END,     0xC05C2E90    /* the player's pool freed: entry            */
@@ -95,7 +103,7 @@
 .equ SL_EXCL,      2
 .equ SL_SHARED_UI, 3
 .equ ENGINE,       0x300D0000    /* the lossless engine: claim_res id         */
-.equ CAVE_BYTES,   112
+.equ CAVE_BYTES,   128
 .equ REAL_PREPARE, 0xC03A2438
 
 /* An insertion site with a layer below: the site must already branch the
@@ -198,6 +206,18 @@ entry:
     cmp     r0, #0
     beq     out
     RESIDENT r1, gate_real
+    str     r0, [r1]
+    LDA     r1, SITE_DIR
+    bl      below
+    cmp     r0, #0
+    beq     out
+    RESIDENT r1, dir_real
+    str     r0, [r1]
+    LDA     r1, SITE_ROOM
+    bl      below
+    cmp     r0, #0
+    beq     out
+    RESIDENT r1, room_real
     str     r0, [r1]
     LAYER   SITE_STOP,  STOCK_STOP,  0xEA000000, stop_resume,  stop_replay,  alt_stop
     LAYER   SITE_END,   STOCK_END,   0xEA000000, end_resume,   end_replay,   alt_end
@@ -325,6 +345,14 @@ entry:
     LDA     ip, OFF_GATE
     add     ip, r4, ip
     str     ip, [r0]
+    RESIDENT r0, w_dir
+    LDA     ip, OFF_DIR
+    add     ip, r4, ip
+    str     ip, [r0]
+    RESIDENT r0, w_room
+    LDA     ip, OFF_ROOM
+    add     ip, r4, ip
+    str     ip, [r0]
     RESIDENT r0, w_written
     LDA     ip, OFF_WRITTEN
     add     ip, r4, ip
@@ -432,14 +460,24 @@ entry:
     ldr     r2, [r0]
     cmp     r2, r1
     bne     out
+    LDA     r0, SITE_DIR
+    LDA     r1, STOCK_DIR
+    ldr     r2, [r0]
+    cmp     r2, r1
+    bne     out
+    LDA     r0, SITE_ROOM
+    LDA     r1, STOCK_ROOM
+    ldr     r2, [r0]
+    cmp     r2, r1
+    bne     out
 
     /* The host record stays at +32. Player veneers at +48, diagnostics at
-     * +80; all are owned by this launcher's single 96-byte cave block. */
+     * +80; all are owned by this launcher's single 128-byte cave block. */
     LDA     r7, CAVE_BUMP
     ldr     r8, [r7]                    @ r8 = our cave block
     tst     r8, #3
     bne     out
-    add     r9, r8, #112
+    add     r9, r8, #128
     LDA     r10, CAVE_END
     cmp     r9, r10
     bhi     out                         @ the cave is full: arm nothing
@@ -493,6 +531,12 @@ entry:
     str     r0, [r8, #104]
     RESIDENT r1, gate_shim
     str     r1, [r8, #108]
+    str     r0, [r8, #112]
+    RESIDENT r1, dir_shim
+    str     r1, [r8, #116]
+    str     r0, [r8, #120]
+    RESIDENT r1, room_shim
+    str     r1, [r8, #124]
 
     LDA     ip, F_DCACHE
     blx     ip
@@ -547,6 +591,14 @@ entry:
     LDA     r0, SITE_GATE
     add     r1, r8, #104
     mov     r2, #0xEB000000             @ bl: the player's own answer first, then ours
+    bl      encode
+    LDA     r0, SITE_DIR
+    add     r1, r8, #112
+    mov     r2, #0xEB000000             @ bl: ours says how many, then the real one
+    bl      encode
+    LDA     r0, SITE_ROOM
+    add     r1, r8, #120
+    mov     r2, #0xEB000000             @ bl: ours first, then the real one
     bl      encode
 
     /* Last of all, the header template's observer (card.c fpl_card_observer):
@@ -752,6 +804,38 @@ gate_shim:
     blx     ip
     pop     {r4, r5, r6, pc}
 
+/* C0378B1C: bl C03A4D00(maker, frame_cap) -- r4 the REC request (its format
+ * at +0x10), r6 the recording context (frame_cap at +0x9C, just stored). Ours
+ * says how many frames the clip's folder is made for, then the real one (or
+ * the layer below), which returns to the site. No known stack alignment. */
+dir_shim:
+    push    {r0, r2, r3, r4, r5, lr}
+    mov     r5, sp
+    bic     sp, sp, #7
+    ldr     r0, g_card
+    add     r2, r4, #0x10
+    mov     r3, r6
+    ldr     ip, w_dir
+    blx     ip
+    mov     r1, r0
+    mov     sp, r5
+    pop     {r0, r2, r3, r4, r5, lr}
+    ldr     pc, dir_real
+
+/* C0374A38: bl C03A4660(space, frame bytes) -- a new frame's uncompressed
+ * size about to be taken off the free space. Ours first (what compression
+ * saved goes back, in this task), then the real one, with its arguments. */
+room_shim:
+    push    {r0, r1, r4, lr}
+    mov     r4, sp
+    bic     sp, sp, #7
+    ldr     r2, g_card
+    ldr     ip, w_room
+    blx     ip
+    mov     sp, r4
+    pop     {r0, r1, r4, lr}
+    ldr     pc, room_real
+
 /* C05BDDAC: str r3, [r4, #0xa0] -- r3 the first frame file's size, r4 the
  * player, r6 the clip's file descriptor. The size stored is ours to say. */
 clip_shim:
@@ -843,6 +927,8 @@ w_pool:      .word 0
 w_made:      .word 0
 w_read:      .word 0
 w_gate:      .word 0
+w_dir:       .word 0
+w_room:      .word 0
 w_written:   .word 0
 w_event:     .word 0
 w_discard:   .word 0
@@ -855,6 +941,8 @@ event_resume:.word EVENT_RESUME
 discard_real:.word REAL_DISCARD
 read_real:   .word REAL_READ
 gate_real:   .word REAL_GATE
+dir_real:    .word REAL_DIR
+room_real:   .word REAL_ROOM
 #if V3
 play_next:   .word 0
 /* A layer below an insertion site: the stock instruction we would replay is
@@ -878,9 +966,9 @@ settings:
  * checked against the reference image by build_v3_lossless.py. */
 claims:
 #if V4
-    .word 12                            @ the string sites are the v4 core's
+    .word 14                            @ the string sites are the v4 core's
 #else
-    .word 15
+    .word 17
 #endif
     .word SITE_REC,     STOCK_REC,     SL_CHAIN
     .word SITE_ARRIVE,  STOCK_ARRIVE,  SL_EXCL     @ replaces blx r3: not a branch
@@ -894,6 +982,8 @@ claims:
     .word SITE_DISCARD, STOCK_DISCARD, SL_CHAIN
     .word SITE_READ,    STOCK_READ,    SL_CHAIN
     .word SITE_GATE,    STOCK_GATE,    SL_CHAIN
+    .word SITE_DIR,     STOCK_DIR,     SL_CHAIN
+    .word SITE_ROOM,    STOCK_ROOM,    SL_CHAIN
 #if !V4
     .word 0xC05E5B58,   0x3FFFF1B1,    SL_SHARED_UI   @ uishare string layers
     .word 0xC05E61C8,   0x428A6942,    SL_SHARED_UI

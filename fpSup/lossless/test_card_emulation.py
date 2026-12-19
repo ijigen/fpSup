@@ -41,7 +41,7 @@ SITES = {'rec': (0xC03A33C8, 0xEBFFFC1A), 'arrive': (0xC038BFF0, 0xE12FFF33),
 VENEER_AT = {'rec': 0, 'arrive': 8, 'stop': 16, 'flush': 24,      # the record at +32
              'play': 48, 'clip': 56, 'end': 64, 'pool': 72, 'event': 80, 'discard': 88,
              'read': 96, 'gate': 104}
-CAVE_BYTES = 112
+CAVE_BYTES = 128
 CAVE_BUMP, CAVE_ARENA, CAVE_END = 0xC072E060, 0xC072E064, 0xC072EFB4
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import build_card  # noqa: E402

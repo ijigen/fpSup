@@ -18,6 +18,7 @@
 struct fpl_flush_stats {
     uint32_t calls, applied, shape, no_promise, length_mismatch, tag_failed;
     uint32_t last_length;
+    uint32_t last_stock;                /* the same file's length as the firmware made it */
 };
 
 #if defined(FPL_FLUSH_SITE_HOST_TEST)

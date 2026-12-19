@@ -76,6 +76,7 @@ uint32_t fpl_flush_before(uintptr_t writer, struct fpl_frame_hold *h,
     poke(node + NODE_LENGTH, rounded);
     barrier();
     s->last_length = peek(node + NODE_LENGTH);
+    s->last_stock = c->stock_bytes;
     fpl_hold_consumed(h, c);
     saturate(&s->applied);
     return FPL_OK;

@@ -343,6 +343,35 @@ struct fpl_card {
     uint32_t observer_full, observer_calls;
     uint32_t tag_tiles, tag_bytes;      /* this take's grid; its tag's size */
     uint32_t engine_release;            /* the last fpl_codec_job_release result */
+    /* Room on the card (2026-12-19, Bei's take that stopped by itself with
+     * the card not full; projects/lossless-sup/validation/20261219-vcnt-stop).
+     * The firmware decides at the first file how many frames the take may
+     * have -- free space / one UNCOMPRESSED frame (C03A48E8 -> context +0x9C)
+     * -- and takes that much off its free-space count for every frame
+     * (C03A4660 on 0xC359BE2C). Neither learns that a compressed file is
+     * smaller. Here: each compressed file's saving, in whole clusters, is
+     * noted by the writer hook (pending) and, in the task that makes frames,
+     * given back to the free-space count just before the next frame is taken
+     * off it; every whole uncompressed frame given back is one more frame
+     * the take may have (extra). The firmware's own two checks still stop the
+     * take, with its own reserve, and no later than its two-hour limit.
+     * Frames not compressed give nothing back. */
+    struct {
+        uint32_t armed;                 /* this take: 1 from the folder hook */
+        uintptr_t ctx;                  /* the recording context (frame_cap at +0x9C) */
+        uint32_t stock_cap;             /* frame_cap as the firmware computed it */
+        uint32_t limit;                 /* the firmware's cap with unlimited space */
+        uint32_t dir_cap;               /* frames the clip's folder was made for */
+        uint32_t cluster;               /* bytes, a power of two */
+        uint32_t last_cap;              /* what +0x9C was last set to */
+        volatile uint32_t pending;      /* bytes saved, not yet given back (irq off) */
+        uint32_t rem;                   /* given back, less than one frame */
+        uint32_t extra;                 /* whole frames given back */
+        uint32_t files;                 /* compressed files that saved clusters */
+        uint32_t saved_kib;             /* their total */
+        uint32_t lost;                  /* +0x9C was not ours any more: stopped giving */
+        uint32_t per_frame;             /* the firmware's bytes a frame, last seen */
+    } room;
 #ifdef FPL_DIAG_HOOK_TIME
     /* rec, arrive, stop, flush, observe, written, event, discard:
      * {calls, microseconds, longest, last stack pointer} */
@@ -638,6 +667,7 @@ HOOK_DEF uint32_t HOOK(fpl_card_rec)(uintptr_t camera, const uint32_t *request, 
     c->tag_live = 0;
     c->tag_want = c->tag_pending = 0;
     c->take_frames = 0;
+    c->room.armed = 0;                  /* until this take's folder is made */
     uint32_t mask = card_irq_off();
     fpl_record_diag_reset(&c->record_diag);
     c->trace_n = 0;
@@ -767,12 +797,126 @@ HOOK_DEF void HOOK(fpl_card_stop)(struct fpl_card *c, uint32_t kind) {
     }
 }
 
+/* ---- room on the card (struct fpl_card room) ---------------------------- */
+
+#define ROOM_SPACE     0xc359be2cu      /* the firmware's free-space count: 64-bit bytes, +0x10 the media slot */
+#define ROOM_MEDIA     0xc359bd34u      /* its media table: 0x28 a slot, +0x10 the cluster size */
+#define ROOM_CAP_OFF   0x9cu            /* recording context: frame_cap */
+
+#if defined(__arm__) && UINTPTR_MAX == UINT32_MAX && !defined(FPL_CARD_HOST_TEST)
+static uint32_t room_limit(uintptr_t format) {
+    /* C03A48E8(space, format, 1) on a count that says the card is empty of
+     * limits: what is left is the firmware's own ceiling (its 7200 s). It
+     * writes the media slot into the count it is given, nothing else. */
+    typedef uint32_t (*fn)(uint32_t *, uintptr_t, uint32_t);
+    volatile uint32_t space[6];
+    space[0] = 0xffffffffu; space[1] = 0x7fffffffu;
+    space[2] = 0u; space[3] = 0u; space[4] = 0u; space[5] = 0u;
+    return ((fn)0xc03a48e8u)((uint32_t *)space, format, 1u);
+}
+static uint32_t room_cluster(void) {
+    uint32_t slot = *(volatile const uint32_t *)(ROOM_SPACE + 0x10u);
+    if (slot > 5u) return 0u;
+    return *(volatile const uint32_t *)(ROOM_MEDIA + slot * 0x28u + 0x10u);
+}
+static uint32_t room_peek(uintptr_t a) { return *(volatile const uint32_t *)a; }
+static void room_poke(uintptr_t a, uint32_t v) { *(volatile uint32_t *)a = v; }
+#else
+uint32_t fpl_room_test_limit, fpl_room_test_cluster;
+static uint32_t room_limit(uintptr_t format) { (void)format; return fpl_room_test_limit; }
+static uint32_t room_cluster(void) { return fpl_room_test_cluster; }
+static uint32_t room_peek(uintptr_t a) { return *(volatile const uint32_t *)a; }
+static void room_poke(uintptr_t a, uint32_t v) { *(volatile uint32_t *)a = v; }
+#endif
+
+/* The writer hook: one compressed file is about to be written `written`
+ * bytes long where the firmware counted `stock`. Whole clusters only. */
+static void room_saved(struct fpl_card *c, uint32_t stock, uint32_t written) {
+    uint32_t m = c->room.cluster - 1u, a, b, mask;
+    if (stock > 0xf0000000u || written > stock) return;
+    a = (stock + m) & ~m;
+    b = (written + m) & ~m;
+    if (a <= b) return;
+    mask = card_irq_off();
+    if (c->room.pending <= 0xffffffffu - (a - b)) c->room.pending += a - b;
+    card_irq_restore(mask);
+    card_saturate(&c->room.files);
+    c->room.saved_kib += (a - b) >> 10;
+}
+
+/* card.S dir_shim: the clip's folder is about to be made for `cap` frames
+ * (the firmware's frame_cap, already in ctx +0x9C). Returns how many to make
+ * it for. An admitted take: up to eight times as many (a black 12-bit frame
+ * compresses to about a fifth), never past the firmware's own ceiling. */
+USED uint32_t fpl_card_dir(struct fpl_card *c, uint32_t cap, uintptr_t format, uintptr_t ctx) {
+    uint32_t limit, cluster, want;
+    if (!card_valid(c)) return cap;
+    c->room.armed = 0;
+    if (!c->hold_live || !cap || !ctx || (ctx & 3u) || room_peek(ctx + ROOM_CAP_OFF) != cap)
+        return cap;
+    cluster = room_cluster();
+    if (cluster < 0x200u || cluster > 0x2000000u || (cluster & (cluster - 1u))) return cap;
+    limit = room_limit(format);
+    if (limit <= cap) return cap;       /* already at the ceiling: nothing to give */
+    want = cap > limit / 8u ? limit : cap * 8u;
+    c->room.ctx = ctx;
+    c->room.stock_cap = c->room.last_cap = cap;
+    c->room.limit = limit;
+    c->room.dir_cap = want;
+    c->room.cluster = cluster;
+    c->room.rem = c->room.extra = c->room.files = c->room.saved_kib = c->room.lost = 0;
+    uint32_t mask = card_irq_off();
+    c->room.pending = 0;
+    card_irq_restore(mask);
+    c->room.armed = 1;
+    return want;
+}
+
+/* card.S room_shim, in the task that makes frames, just before the firmware
+ * takes `per_frame` bytes off `space` for a new frame: what the writer hook
+ * noted goes back first, and frame_cap follows by whole frames. */
+USED void fpl_card_room(uint32_t *space, uint32_t per_frame, struct fpl_card *c) {
+    uint32_t mask, give, low, cap;
+    if (!card_valid(c) || !c->room.armed) return;
+    if ((uintptr_t)space != ROOM_SPACE || per_frame < c->room.cluster) return;
+    c->room.per_frame = per_frame;
+    if (room_peek(c->room.ctx + ROOM_CAP_OFF) != c->room.last_cap) {
+        c->room.armed = 0;              /* not the value we left: not ours to move */
+        card_saturate(&c->room.lost);
+        return;
+    }
+    mask = card_irq_off();
+    give = c->room.pending;
+    c->room.pending = 0;
+    card_irq_restore(mask);
+    if (!give) return;
+    low = space[0];
+    space[0] = low + give;
+    if (space[0] < low) ++space[1];
+    while (give) {                      /* rem < per_frame always: no overflow */
+        uint32_t step = per_frame - c->room.rem;
+        if (give < step) { c->room.rem += give; break; }
+        give -= step;
+        c->room.rem = 0;
+        card_saturate(&c->room.extra);
+    }
+    cap = c->room.stock_cap + c->room.extra;
+    if (cap < c->room.stock_cap || cap > c->room.dir_cap) cap = c->room.dir_cap;
+    if (cap != c->room.last_cap) {
+        room_poke(c->room.ctx + ROOM_CAP_OFF, cap);
+        c->room.last_cap = cap;
+    }
+}
+
 HOOK_DEF void HOOK(fpl_card_flush)(uintptr_t writer, struct fpl_card *c) {
     if (!card_valid(c)) return;
 #ifdef FPL_DIAG_FLUSH_TIME
     uint32_t applied = c->flush.applied, began = card_tick_us(), took;
 #endif
+    uint32_t room_before = c->flush.applied;
     fpl_flush_before(writer, &c->hold, &c->hold_b, c->tag_live, &c->flush);
+    if (c->flush.applied != room_before && c->room.armed)
+        room_saved(c, c->flush.last_stock, c->flush.last_length);
 #ifdef FPL_DIAG_FLUSH_TIME
     took = card_tick_us() - began;
     ++c->flush_n;
