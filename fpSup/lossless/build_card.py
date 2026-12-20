@@ -139,7 +139,7 @@ FIELDS += ['engine_release',
            'tag_want', 'tag_pending', 'tag_live', 'tag_index']   # header_tag.h
 FIELDS += ['play.rate_num', 'play.rate_den', 'play.pace_sum_us', 'play.pace_n', 'play.gate_asked',
            'play.gate_held', 'play.gate_let', 'play.gate_free', 'play.gate_total', 'play.gate_slow',
-           'play.gate_state', 'play.gate_other', 'play.gate_fast', 'play.gate_pace_n', 'play.gate_pace_us',
+           'play.gate_state', 'play.gate_other', 'play.gate_fast', 'play.gate_speed', 'play.gate_pace_n', 'play.gate_pace_us',
            'play.gate_rate_num', 'play.gate_rate_den', 'play.gate_waiting']   # 2026-11-18 start gate
 FIELDS += ['small_bytes', 'small_failed', 'hold.margin_jobs', 'hold_b.margin_jobs',
            'hold.copied_dma', 'hold_b.copied_dma', 'hold.dma_failed', 'hold_b.dma_failed']   # 2026-11-17 small rasters

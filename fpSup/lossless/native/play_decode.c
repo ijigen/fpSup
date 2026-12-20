@@ -16,6 +16,13 @@
 #define SLOT_READ       0x1cu
 #define READER_PATH     0x80u         /* C05C0C38's object: the frame file's path */
 #define READER_VOLUME   0xb4u
+#define READER_REVERSE  0x68u         /* a byte: the frames are taken backwards (C05C0F40) */
+#define READER_LAST     0x6cu         /* the clip's last frame number (C05C1060) */
+#define READER_STEP     0x70u         /* tenths of a frame added per file read: 10 at 1x */
+#define READER_AT       0x78u         /* tenths of a frame: the file being read is this / 10 */
+#define STEP_ONE        10u
+#define STEP_MAX        10240u        /* the speed table's 5120, twice for 50/60p */
+#define PLAYER_READER   0xb8u         /* XC_CinemaDngPlay: its reader object */
 #define POOL_COUNT      0x04u         /* XC_CinemaDngPlay's pool: slots made */
 #define POOL_SLOTS      0x08u         /* the slot array, POOL_STRIDE B each */
 #define POOL_MADE       0x3cu         /* a byte: 1 once made */
@@ -450,10 +457,17 @@ static void head_copy(uintptr_t to, uintptr_t from, uint32_t bytes) {
  * the spare at the same strip offset, then the two buffers change places.
  * 0xffff: not this way (counted); else what fpl_play_frame returns. */
 #define NOT_FAST 0xffffu
+/* The reader takes every frame, forwards: the pace it was set to is 1x.
+ * (A step of 0 is what C05C0958 turns into 10.) */
+static uint32_t one_speed(uintptr_t reader) {
+    uint32_t step = peek(reader + READER_STEP);
+    return !rd8(reader + READER_REVERSE, 0) && (step == 0 || step == STEP_ONE);
+}
+
 /* The file after the one `reader` names, into the second spare: the same
  * path with its six digits one higher. Called while the engine runs. */
 static void read_ahead(struct fpl_play *p, uintptr_t reader) {
-    uint32_t n = 0, got = 0;
+    uint32_t n = 0, got = 0, delta = 1;
     p->ahead_got = 0;
     if (!reader || !p->ahead || !given(p->ahead)) { saturate(&p->ahead_none); return; }
     while (n < FPL_PLAY_PATH - 1u && rd8(reader + READER_PATH + n, 0)) {
@@ -465,12 +479,29 @@ static void read_ahead(struct fpl_play *p, uintptr_t reader) {
         saturate(&p->ahead_none);
         return;
     }
-    for (uint32_t k = FPL_PLAY_DIGITS + 6u; k-- > FPL_PLAY_DIGITS;) {     /* + 1, decimal */
-        char c = p->ahead_path[k];
-        if (c < '0' || c > '9') { saturate(&p->ahead_none); return; }
-        if (c != '9') { p->ahead_path[k] = (char)(c + 1); break; }
-        p->ahead_path[k] = '0';
-        if (k == FPL_PLAY_DIGITS) { saturate(&p->ahead_none); return; }  /* 999999 */
+    /* The file the reader asks for next: this one's number + 1 at 1x; at
+     * another speed C05C0F40 adds READER_STEP tenths, so the number goes up
+     * by more than one now and then (1.2x) or every time. Backwards is left
+     * to the player. */
+    {
+        uint32_t step = peek(reader + READER_STEP), at = peek(reader + READER_AT), num = 0;
+        if (rd8(reader + READER_REVERSE, 0)) { saturate(&p->ahead_none); return; }
+        for (uint32_t k = FPL_PLAY_DIGITS; k < FPL_PLAY_DIGITS + 6u; ++k) {
+            char c = p->ahead_path[k];
+            if (c < '0' || c > '9') { saturate(&p->ahead_none); return; }
+            num = num * 10u + (uint32_t)(c - '0');
+        }
+        if (step > STEP_ONE && step <= STEP_MAX && at <= 0x7fffffffu - step &&
+            at / STEP_ONE == num) {
+            delta = (at + step) / STEP_ONE - num;
+            if (num + delta > peek(reader + READER_LAST)) { saturate(&p->ahead_none); return; }
+        }
+        num += delta;
+        if (num > 999999u) { saturate(&p->ahead_none); return; }
+        for (uint32_t k = FPL_PLAY_DIGITS + 6u; k-- > FPL_PLAY_DIGITS;) {
+            p->ahead_path[k] = (char)('0' + num % 10u);
+            num /= 10u;
+        }
     }
     if (!file_read(peek(reader + READER_VOLUME), p->ahead_path, p->file, p->ahead, p->ahead_cap,
                    &got) || !got || got >= p->ahead_cap) {
@@ -586,8 +617,11 @@ static uint32_t fast_frame(struct fpl_play *p, uintptr_t slot, uintptr_t buf, ui
 
 /* A frame file has reached our hook: the time since the one before, and (once
  * a clip) the frame rate IFD0 gives. */
-static void pace(struct fpl_play *p, uintptr_t buf, uint32_t got) {
+static void pace(struct fpl_play *p, uintptr_t buf, uint32_t got, uintptr_t reader) {
     uint32_t t = now_us();
+    /* at another speed the files are not the clip's frames one after the
+     * other: their intervals say nothing about keeping up at 1x */
+    if (reader && !one_speed(reader)) { p->pace_last_us = 0; return; }
     if (p->pace_last_us) {
         uint32_t d = t - p->pace_last_us;
         if (d < PACE_BREAK_US) {
@@ -628,6 +662,10 @@ uint32_t fpl_play_gate(struct fpl_play *p, uintptr_t pool, uintptr_t player, uin
     if (busy || !pool || !player || p->pool != pool || !p->slots) return stock;
     p->gate_state = peek(player + PLAYER_STATE);
     if (p->gate_state != PLAYER_BUFFERING) { saturate(&p->gate_other); p->gate_waiting = 0; return stock; }
+    /* A start after a change of speed: the player threw its frames away and
+     * buffers again (C05BE080). The long wait is for a clip that cannot keep
+     * up at 1x; at another speed the player's own five frames stand. */
+    if (!one_speed(player + PLAYER_READER)) { saturate(&p->gate_speed); p->gate_waiting = 0; return stock; }
     p->gate_pace_n = p->pace_n;
     p->gate_pace_us = p->pace_sum_us;
     p->gate_rate_num = p->rate_num;
@@ -670,7 +708,7 @@ uint32_t fpl_play_frame_at(struct fpl_play *p, uintptr_t slot, uintptr_t reader,
     if (!buf || (buf & 3u) || buf + cap < buf) return refuse(p, FPL_PLAY_R_SLOT);
     if (got < 16u || got > cap || rd32(buf, 0) != TIFF_LE) return refuse(p, FPL_PLAY_R_TIFF);
     root = rd32(buf + 4, 0);
-    pace(p, buf, got);
+    pace(p, buf, got, reader);
     if (root == ROOT_STOCK) { saturate(&p->stock); return FPL_PLAY_STOCK; }
     if (busy) return refuse(p, FPL_PLAY_R_BUSY);
 

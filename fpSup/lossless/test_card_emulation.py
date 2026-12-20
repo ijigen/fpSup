@@ -526,10 +526,12 @@ class CardEmulationTests(unittest.TestCase):
         cam.mu.mem_write(buf + 0x40000000, frame)
         cam.mu.mem_write(slot, b'\0' * 0x14 + struct.pack('<III', buf, 0x100000, len(frame)))
         cam.mu.reg_write(UC_ARM_REG_R5, slot)
-        self.enter(cam, 'play', (0xA0, 0xA1, 0xA2, 0xA3))
+        reader = T.STACK - 0x3800                      # r4 at the site: the hook reads its speed
+        cam.mu.mem_write(reader, b'\0' * 0x100)
+        self.enter(cam, 'play', (0xA0, 0xA1, 0xA2, 0xA3), r4=reader)
         self.assertEqual(cam.r(UC_ARM_REG_R2), len(frame), 'displaced load not done')
         self.assertEqual(cam.r(UC_ARM_REG_R5), slot)
-        self.assertEqual(cam.r(UC_ARM_REG_R4), 0x44444444)
+        self.assertEqual(cam.r(UC_ARM_REG_R4), reader)
         self.assertEqual(cam.r(UC_ARM_REG_SP), T.STACK - 0x2000)
         self.assertEqual(bytes(cam.mu.mem_read(buf, len(frame))), frame, 'a stock frame changed')
 

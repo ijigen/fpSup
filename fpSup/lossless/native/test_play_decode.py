@@ -58,7 +58,7 @@ def build(directory, replace=None, name='play.dylib'):
                        ('reset', 0, False), ('end', 0, False), ('pool', 0, False),
                        ('free_pool', 0, True), ('live', 0, True), ('slot', 2, True),
                        ('slot_byte', 2, True), ('remake', 1, False), ('gate', 4, True),
-                       ('slot_last', 2, False), ('big_pool', 1, False)):
+                       ('slot_last', 2, False), ('big_pool', 1, False), ('speed', 4, False)):
         f = getattr(lib, 'fpl_fixture_' + fn)
         f.argtypes = [ct.c_uint32] * n
         f.restype = ct.c_uint32 if ret else None
@@ -722,11 +722,84 @@ class ReadAheadTests(unittest.TestCase):
         self.assertEqual(self.play(0, 5), DECODED)
         self.assertEqual((self.get(AHEAD_GOT), self.get(AHEAD_NONE)), (0, 1))
 
+    # ---- another speed: the reader's step says which file comes next -------
+    def test_at_twice_the_speed_the_file_two_on_is_read_ahead(self):
+        self.clip([5, 6, 7, 9])
+        self.lib.fpl_fixture_speed(20, 0, 9, 0)
+        self.assertEqual(self.play(0, 5), DECODED)
+        self.assertEqual(self.get(AHEAD_GOT), len(self.files[7][0]), 'not frame 7')
+        self.assertEqual(self.play(1, 7), DECODED)
+        self.check(1, 7)
+        self.assertEqual(self.play(2, 9), DECODED)
+        self.check(2, 9)
+        self.assertEqual((self.get(AHEAD_USED), self.get(AHEAD_MISSED)), (2, 0))
+        self.assertEqual((self.get(AHEAD_GOT), self.get(AHEAD_NONE)), (0, 1), 'frame 11 is after the last')
+
+    def test_a_step_of_twelve_tenths_skips_a_file_only_when_the_tenths_carry(self):
+        self.clip([5, 6, 7, 8])
+        self.lib.fpl_fixture_speed(12, 0, 8, 0)       # 50 + 12 = 62: frame 6
+        self.assertEqual(self.play(0, 5), DECODED)
+        self.assertEqual(self.get(AHEAD_GOT), len(self.files[6][0]))
+        self.lib.fpl_fixture_speed(12, 0, 8, 8)       # 68 + 12 = 80: frame 8, not 7
+        self.assertEqual(self.play(1, 6), DECODED)
+        self.assertEqual(self.get(AHEAD_GOT), len(self.files[8][0]))
+        self.assertEqual(self.play(2, 8), DECODED)
+        self.check(2, 8)
+        self.assertEqual((self.get(AHEAD_USED), self.get(AHEAD_MISSED)), (2, 0))
+
+    def test_no_file_past_the_clips_last_frame_is_asked_for(self):
+        self.clip([5, 6, 7])                          # 7 is on the card, the clip ends at 6
+        self.lib.fpl_fixture_speed(20, 0, 6, 0)
+        self.assertEqual(self.play(0, 5), DECODED)
+        self.assertEqual((self.get(AHEAD_READ), self.get(AHEAD_NONE)), (0, 1))
+
+    def test_backwards_nothing_is_read_ahead(self):
+        self.clip([5, 6])
+        self.lib.fpl_fixture_speed(10, 1, 9, 0)
+        self.assertEqual(self.play(0, 6), DECODED)
+        self.assertEqual((self.get(AHEAD_READ), self.get(AHEAD_NONE), self.get(FILE_READS)), (0, 1, 0))
+        self.assertEqual(self.play(1, 5), DECODED)
+        self.check(1, 5)
+
+    def test_a_position_that_is_not_this_file_falls_back_to_the_next_number(self):
+        self.clip([5, 6, 7])
+        self.lib.fpl_fixture_speed(20, 0, 9, 30)      # the reader says frame 8, the path says 5
+        self.assertEqual(self.play(0, 5), DECODED)
+        self.assertEqual(self.get(AHEAD_GOT), len(self.files[6][0]))
+
+    def test_files_at_another_speed_do_not_count_into_the_pace(self):
+        self.clip([5, 6, 7, 8])
+        for k, n in enumerate((5, 6, 7)):
+            self.assertEqual(self.play(k, n), DECODED)
+        self.assertEqual(self.get(44), 2)             # PACE_N: two intervals at 1x
+        self.lib.fpl_fixture_speed(20, 0, 9, 0)
+        self.assertEqual(self.play(0, 8), DECODED)
+        self.lib.fpl_fixture_speed(10, 1, 9, 0)
+        self.assertEqual(self.play(1, 7), DECODED)
+        self.assertEqual(self.get(44), 2)
+        self.lib.fpl_fixture_speed(10, 0, 9, 0)
+        self.assertEqual(self.play(2, 8), DECODED)
+        self.assertEqual(self.get(44), 2, 'the interval across the change of speed was counted')
+        self.assertEqual(self.play(0, 8), DECODED)
+        self.assertEqual(self.get(44), 3)
+
 
 AHEAD_MUTATIONS = {
-    'reads the same file again': ("        if (c != '9') { p->ahead_path[k] = (char)(c + 1); break; }",
-                                  "        if (c != '9') { break; }"),
-    'no carry': ("        p->ahead_path[k] = '0';\n", ''),
+    'reads the same file again': ('        num += delta;\n', ''),
+    'one digit written six times': ('            num /= 10u;\n', ''),
+    'every speed reads the next number': ('            delta = (at + step) / STEP_ONE - num;\n', ''),
+    'the step added without the tenths': ('            delta = (at + step) / STEP_ONE - num;\n',
+                                          '            delta = step / STEP_ONE;\n'),
+    'reads past the last frame': (
+        '            if (num + delta > peek(reader + READER_LAST)) { saturate(&p->ahead_none); return; }\n', ''),
+    'reads ahead backwards': (
+        '        if (rd8(reader + READER_REVERSE, 0)) { saturate(&p->ahead_none); return; }\n', ''),
+    'the position not checked against the path': ('            at / STEP_ONE == num) {', '            1) {'),
+    'the pace counted at any speed': (
+        '    if (reader && !one_speed(reader)) { p->pace_last_us = 0; return; }\n', '    (void)reader;\n'),
+    'the interval across a change counted': (
+        '    if (reader && !one_speed(reader)) { p->pace_last_us = 0; return; }\n',
+        '    if (reader && !one_speed(reader)) return;\n'),
     'serves any path': ('rd8(reader + READER_PATH + n, 0) == (uint8_t)p->ahead_path[n]; ++n) {}',
                         '1; ++n) {}\n    n = 0; while (p->ahead_path[n]) ++n;\n    if (rd8(reader + READER_PATH + n, 0)) n = 0;'),
     'serves it twice': ('    p->ahead_got = 0;\n    saturate(&p->ahead_used);', '    saturate(&p->ahead_used);'),
@@ -786,6 +859,27 @@ class StartGateTests(unittest.TestCase):
         self.arrive(6, 48000)                        # 24 fps is 41667 us
         self.assertEqual([self.gate(free) for free in (5, 3, 2, 1, 0)], [0, 0, 0, 1, 1])
         self.assertEqual((self.get(GATE_HELD), self.get(GATE_LET)), (3, 2))
+
+    def test_at_another_speed_a_slow_clip_starts_as_the_player_says(self):
+        self.clip()
+        self.arrive(6, 48000)
+        self.lib.fpl_fixture_speed(20, 0, 999999, 0)
+        self.assertEqual(self.gate(4), 1)
+        self.lib.fpl_fixture_speed(10, 1, 999999, 0)  # backwards at 1x
+        self.assertEqual(self.gate(4), 1)
+        self.assertEqual((self.get(GATE_HELD), self.get(45)), (0, 2))
+        self.lib.fpl_fixture_speed(10, 0, 999999, 0)
+        self.assertEqual(self.gate(4), 0, 'back at 1x the clip is slow again')
+
+    def test_a_start_held_at_one_speed_is_not_held_after_a_change(self):
+        self.clip()
+        self.arrive(6, 48000)
+        self.assertEqual(self.gate(4), 0)
+        self.lib.fpl_fixture_speed(40, 0, 999999, 0)
+        self.assertEqual(self.gate(4), 1)
+        self.arrive(12, 30000)                       # no longer slow
+        self.lib.fpl_fixture_speed(0, 0, 999999, 0)
+        self.assertEqual(self.gate(4), 1, 'the held start was remembered across the change')
 
     def test_a_clip_arriving_at_its_frame_rate_starts_as_the_player_says(self):
         self.clip()
@@ -907,6 +1001,9 @@ class StartGateTests(unittest.TestCase):
 
 
 GATE_MUTATIONS = {
+    'held at any speed': ("    if (!one_speed(player + PLAYER_READER)) { saturate(&p->gate_speed); p->gate_waiting = 0; return stock; }\n", ''),
+    'a held start remembered across a change of speed': ('saturate(&p->gate_speed); p->gate_waiting = 0; return stock; }', 'saturate(&p->gate_speed); return stock; }'),
+    'backwards taken for 1x': ('    return !rd8(reader + READER_REVERSE, 0) && (step == 0 || step == STEP_ONE);', '    return (step == 0 || step == STEP_ONE);'),
     'held in every state': ('    if (p->gate_state != PLAYER_BUFFERING) { saturate(&p->gate_other); p->gate_waiting = 0; return stock; }\n', ''),
     'held when not slow': ('    if (!p->gate_slow && !p->gate_waiting) { saturate(&p->gate_fast); return stock; }\n', ''),
     'a full pool still held': ('    if (free_n > 1u && total - free_n < GATE_FRAMES) {',
@@ -931,8 +1028,8 @@ GATE_MUTATIONS = {
     'the rate upside down': ('                p->rate_num = n; p->rate_den = d;', '                p->rate_num = d; p->rate_den = n;'),
     'a long denominator refused': ('d <= 0x1000000u && n <= 240u * d', 'd <= 0x10000u && n <= 240u * d'),
     'a long denominator cut off': ('                while (d > 0xffffu) { n >>= 1; d >>= 1; }', '                d &= 0xffffu;'),
-    'stock frames not timed': ('    pace(p, buf, got);\n    if (root == ROOT_STOCK) { saturate(&p->stock); return FPL_PLAY_STOCK; }',
-                               '    if (root == ROOT_STOCK) { saturate(&p->stock); return FPL_PLAY_STOCK; }\n    pace(p, buf, got);'),
+    'stock frames not timed': ('    pace(p, buf, got, reader);\n    if (root == ROOT_STOCK) { saturate(&p->stock); return FPL_PLAY_STOCK; }',
+                               '    if (root == ROOT_STOCK) { saturate(&p->stock); return FPL_PLAY_STOCK; }\n    pace(p, buf, got, reader);'),
     'a rate read as an integer': ('        case 51044: if (type == 10 && count == 1) f->rate = v; break;',
                                   '        case 51044: f->rate = 0; break;'),
 }

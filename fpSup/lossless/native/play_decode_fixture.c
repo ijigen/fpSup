@@ -7,6 +7,7 @@
  * Decoding a tile row writes, for every tile, `th` WHOLE rows (as the real
  * engine does: it overran a short buffer on the camera, 2026-10-01) but only
  * the columns inside the frame, each byte (id * 7 + row in tile + column). */
+#include <stdlib.h>
 #include <string.h>
 #include "play_decode.h"
 
@@ -179,7 +180,9 @@ const struct fpl_play_natives fpl_play_test_natives = {
 
 static struct fpl_play play;
 
+static uint32_t speed_step, speed_reverse, speed_last, speed_tenths;
 void fpl_fixture_reset(void) {
+    speed_step = speed_reverse = speed_tenths = 0; speed_last = 999999u;
     memset(&play, 0, sizeof play);
     scratch_bytes = 0;
     alloc_fail = first_fails = 0;
@@ -264,6 +267,11 @@ void fpl_fixture_disk(const char *path, const uint8_t *data, uint32_t len) {
     memcpy(disk[disk_n].data, data, len);
     disk[disk_n++].len = len;
 }
+/* The speed the reader was set to (C05C0958): tenths of a frame a file,
+ * backwards or not, and the clip's last frame number. 0 = as made (1x). */
+void fpl_fixture_speed(uint32_t step, uint32_t reverse, uint32_t last, uint32_t tenths) {
+    speed_step = step; speed_reverse = reverse; speed_last = last; speed_tenths = tenths;
+}
 /* The player reads the file `path` into slot k: its f_read site (ours may
  * serve it), else the card's file, then our hook after the read. */
 uint32_t fpl_fixture_play_path(uint32_t k, const char *path) {
@@ -275,6 +283,10 @@ uint32_t fpl_fixture_play_path(uint32_t k, const char *path) {
     memset(at(READER), 0, 0x100);
     strncpy((char *)at(READER + 0x80), path, 0x30);
     *(uint32_t *)(void *)at(READER + 0xb4) = VOLUME;
+    *at(READER + 0x68) = (uint8_t)speed_reverse;
+    *(uint32_t *)(void *)at(READER + 0x6c) = speed_last;
+    *(uint32_t *)(void *)at(READER + 0x70) = speed_step;
+    *(uint32_t *)(void *)at(READER + 0x78) = (uint32_t)strtoul(path + FPL_PLAY_DIGITS, 0, 10) * 10u + speed_tenths;
     if (!fpl_play_read(&play, slot, READER, 0)) {
         if (!f_file_read(VOLUME, path, 0, rd(slot + 0x14), rd(slot + 0x18), &got)) return 0xdead;
         *(uint32_t *)(void *)at(slot + 0x1c) = got;
@@ -287,6 +299,8 @@ uint32_t fpl_fixture_play_path(uint32_t k, const char *path) {
 #define PLAYER (MEM + 0xF000u)
 uint32_t fpl_fixture_gate(uint32_t state, uint32_t free_n, uint32_t stock, uint32_t busy) {
     *(uint32_t *)(void *)at(PLAYER + 0x450) = state;
+    *at(PLAYER + 0xb8 + 0x68) = (uint8_t)speed_reverse;
+    *(uint32_t *)(void *)at(PLAYER + 0xb8 + 0x70) = speed_step;
     *(uint32_t *)(void *)at(POOL + 0x18) = free_n;
     return fpl_play_gate(&play, POOL, PLAYER, stock, busy);
 }
@@ -381,6 +395,7 @@ uint32_t fpl_fixture_get(uint32_t f) {
     case 42: return play.rate_num;
     case 43: return play.rate_den;
     case 44: return play.pace_n;
+    case 45: return play.gate_speed;
     default: return 0xffffffffu;
     }
 }

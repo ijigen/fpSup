@@ -256,7 +256,8 @@ def main():
             gn, gk = v['play.gate_rate_num'], v['play.gate_pace_n']
             print(f'  playback, the last ask while buffering: frame rate {gn}/{v["play.gate_rate_den"]}, '
                   + (f'frames every {v["play.gate_pace_us"] / gk / 1000:.2f} ms over {gk} intervals' if gk else 'no interval timed')
-                  + f'; asks in another state {v["play.gate_other"]} (last state {v["play.gate_state"]}), not slow {v["play.gate_fast"]}')
+                  + f'; asks in another state {v["play.gate_other"]} (last state {v["play.gate_state"]}), not slow {v["play.gate_fast"]}'
+                  + (f', at another speed {v["play.gate_speed"]}' if 'play.gate_speed' in v else ''))
     print(f'  before file write (not a write-success count): IFDs completed {v["flush.applied"]}, header not the take\'s '
           f'{v["flush.tag_failed"]}, other length {v["flush.length_mismatch"]}; '
           f'promises a previous take left {v["stale_promises"]}')

@@ -130,6 +130,7 @@ struct fpl_play {
     /* kept over a clip open, for a host: what the last ask of a buffering player saw */
     uint32_t gate_waiting;                        /* held once: this start waits for the full pool */
     uint32_t gate_state, gate_other, gate_fast;   /* the last state; asks in another state; not slow */
+    uint32_t gate_speed;                          /* asks while buffering at another speed than 1x */
     uint32_t gate_pace_n, gate_pace_us, gate_rate_num, gate_rate_den;
     char ahead_path[FPL_PLAY_PATH];
     uint32_t file[0x400 / 4];                /* the native file object */
