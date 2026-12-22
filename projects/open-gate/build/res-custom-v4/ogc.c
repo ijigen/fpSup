@@ -665,9 +665,11 @@ u32 ogc_sel(u8 *S, u32 v, u32 phase)
     SW(S, S_SEL_COUNT)++;
     SW(S, S_RESVAL) = v;
     refresh(S);
-    /* the camera only rebuilds the live view when its own value changes: OG3K <-> S16
-     * (both FHD), or FHD <-> OG3K, keep the value -- then the live view is ours to redo */
-    SW(S, S_LVOWED) = SW(S, S_CUR) != was && old == v;
+    /* the live view follows every change of our row at once (Bei 2026-12-23).  The camera does nothing when its own
+     * value stays (OG3K <-> S16), and with the QS open it waits for the confirm when the value changes (OG4K -> S16):
+     * both are ours to redo, after its setter.  UHD <-> FHD without a row of ours stays the camera's.  A changed
+     * value while a take is being recorded or written is left to the camera. */
+    SW(S, S_LVOWED) = SW(S, S_CUR) != was && (old == v || !busy());
     SW(S, S_EXCLOWED) = SW(S, S_CUR) != was;
     return 0;
 }

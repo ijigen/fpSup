@@ -1154,8 +1154,11 @@ class CoreTests(unittest.TestCase):
             if c == 'EXCL_RECOMPUTE':
                 self.assertEqual(seq[i - 1], 'SETBODY')
 
-    def test_the_live_view_is_reloaded_when_the_value_stays(self):
+    def test_the_live_view_is_reloaded_at_every_change_of_our_row(self):
+        from unicorn import UC_HOOK_CODE
         cam = self.boot(rcds=self.all_rcds)
+        cam.mu.hook_add(UC_HOOK_CODE, lambda uc, a, n, d: cam.calls.append('SETBODY'),
+                        begin=0xC005C024, end=0xC005C024)
         rows = self.decoded(self.all_rcds)
         cam.put(0xC3E80000, 0xC3E80100)                         # MovSigProcess running
         cam.put(0xC3E80104, 1)
@@ -1167,12 +1170,35 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(stops(), n + 1)
         self.go(cam, rows, 'S16')                               # the same row again: no
         self.assertEqual(stops(), n + 1)
-        self.go(cam, rows, 'OG4K')                              # 2 -> 3: the camera rebuilds itself
-        self.assertEqual(stops(), n + 1)
+        self.go(cam, rows, 'OG4K')                              # 2 -> 3: with the QS open the camera would wait
+        self.assertEqual(stops(), n + 2)
+        self.go(cam, rows, 'S16')                               # 3 -> 2, the case Bei reported
+        self.assertEqual(stops(), n + 3)
+        self.go(cam, rows, 'OG4K')
+        self.assertEqual(stops(), n + 4)
         self.commit(cam, 0)                                     # OG4K (3) -> UHD (3)
         cam.call(SETTER, r0=0, r1=3, r2=1)
-        self.assertEqual(stops(), n + 2)
-        self.assertEqual(self.S(cam, L.S['LV_RELOADS']), n + 2)
+        self.assertEqual(stops(), n + 5)
+        self.commit(cam, 1)                                     # UHD -> FHD, no row of ours: the camera's own
+        cam.call(SETTER, r0=0, r1=2, r2=1)
+        self.assertEqual(stops(), n + 5)
+        self.assertEqual(self.S(cam, L.S['LV_RELOADS']), n + 5)
+        # one stop and one start each, after the firmware's setter body
+        seq = [c for c in cam.calls if c in ('SETBODY', 'LV_STOP', 'LV_START')]
+        for i, c in enumerate(seq):
+            if c == 'LV_STOP':
+                self.assertEqual((seq[i - 1], seq[i + 1]), ('SETBODY', 'LV_START'))
+
+    def test_a_changed_value_during_a_take_leaves_the_live_view_alone(self):
+        cam = self.boot(rcds=self.all_rcds)
+        rows = self.decoded(self.all_rcds)
+        cam.put(0xC3E80000, 0xC3E80100)
+        cam.put(0xC3E80104, 1)
+        self.go(cam, rows, 'OG4K')
+        n = cam.calls.count('LV_STOP')
+        cam.put(0xC35A952C, 1)                                  # MOV_ACTIVE
+        self.go(cam, rows, 'S16')
+        self.assertEqual(cam.calls.count('LV_STOP'), n)
 
     # ---- §13: the menu -----------------------------------------------------------------
     def test_each_rows_menu_block_is_the_template_with_its_texts(self):

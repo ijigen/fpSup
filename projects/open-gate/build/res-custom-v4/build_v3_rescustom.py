@@ -51,13 +51,13 @@ FOBJ_BYTES = 0x1000                 # a file object + read-back for the BIN writ
 PAIR_SITES = ((0xC06BDA3C, 8), (0xC06BDA48, 4),   # the resolution converter's movw/movt, mov #n
               (0xC06BDB0C, 8), (0xC06BDB18, 4),   # the frame-rate converter (row <-> internal)
               (0xC06CB6DC, 8), (0xC06CB6E8, 4))   # the frame-rate summary (export -> state)
-CORE_NAME, CORE_ID, VERSION = '32RESCUS.BIN', 'RCUS', 25
+CORE_NAME, CORE_ID, VERSION = '32RESCUS.BIN', 'RCUS', 27
 # Above 99 fps the firmware gates image channel 0's clock to 5/16 (FUN_c0189298
 # movw ip,#0x1249 at C0189440, -> 0x30110440). Claim that word EXCL and open it fully
 # (#0xFFFF, as channel 1): 12-bit 239.76p 14.7 s -> ~40 s on camera (2026-10-14).
 CLK0_SITE, CLK0_STOCK = 0xC0189440, 0x2C49F241
 if L.HOOKCNT:
-    VERSION = 26
+    VERSION = 28
 RCD_DIR = 'RESCUS'
 SHIFT = 0x10000000
 SPAN = 0x8000                       # the layout must fit og_pic's window

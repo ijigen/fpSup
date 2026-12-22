@@ -18,7 +18,9 @@ SUPS = {
     # not only 2:1); the frame-rate list takes the smallest class that covers the format's fastest rate
     # RCUS 0.1.10test (2026-12-23, Bei): the QS FPS row greys what the format's own rate table lacks, with the stock
     # page's ready-made colourings (a 50 fps cap: 59.94 is grey)
-    'RCUS': ('RES-Custom', 'RES-Custom', '0.1.10test'),
+    # RCUS 0.1.11test (2026-12-23, Bei): the live view follows every format change at once, also when the stock value
+    # under the format changes (OG4K -> S16 waited for the confirm in the QS)
+    'RCUS': ('RES-Custom', 'RES-Custom', '0.1.11test'),
     # LOSS 0.3.5test (2026-11-17): frames queued before their pixels (Sensor Lab fast AD x V3 1:1) go out uncompressed
     # instead of as stale images; never two tiles exactly across (LibRaw). 0.3.3test / 0.3.4test were diagnostic builds.
     # LOSS 0.3.6test (2026-11-17): rasters under 2 MiB (1024x678, 1024x1024, 1312x874 ...) are compressed -- the
