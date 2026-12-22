@@ -396,6 +396,11 @@ uint32_t fpl_fixture_get(uint32_t f) {
     case 43: return play.rate_den;
     case 44: return play.pace_n;
     case 45: return play.gate_speed;
+    case 46: return play.at_1x.n;
+    case 47: return play.at_other.n;
+    case 48: return play.at_other.files;
+    case 49: return play.at_other.step_max;
+    case 50: return play.at_1x.files;
     default: return 0xffffffffu;
     }
 }

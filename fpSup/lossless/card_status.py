@@ -239,6 +239,18 @@ def main():
               + (f' over {v["play.gaps"]} gaps (last {v["play.last_gap_us"] / 1000:.1f}, shortest '
                  f'{v["play.min_gap_us"] / 1000:.1f}, longest {v["play.max_gap_us"] / 1000:.1f} ms)' if v.get('play.gaps') else '')
               + (f'; engine job open {100 * v["play.sum_engine_us"] / wall:.0f}% of the time' if wall else ''))
+        for w, label in (('at_1x', '1x'), ('at_other', 'another speed')):
+            k = f'play.{w}.'
+            if k + 'n' not in v or not v[k + 'n']:
+                continue
+            n = v[k + 'n']
+            print(f'  playback at {label}: {n} frames; a frame (mean ms): engine start {v[k + "sum_start_us"] / n / 1000:.2f}, '
+                  f'header copy {v[k + "sum_head_us"] / n / 1000:.2f} (longest {v[k + "max_head_us"] / 1000:.2f}), '
+                  f'file read ahead {v[k + "sum_file_us"] / n / 1000:.2f} (longest {v[k + "max_file_us"] / 1000:.2f}; '
+                  f'{v[k + "files"]} files, {v[k + "sum_kib"] / max(v[k + "files"], 1):.0f} KiB each), '
+                  f'engine after it {v[k + "sum_wait_us"] / n / 1000:.2f}, whole hook {v[k + "sum_hook_us"] / n / 1000:.2f} '
+                  f'(longest {v[k + "max_hook_us"] / 1000:.2f}), between hooks {v[k + "sum_gap_us"] / max(v[k + "gaps"], 1) / 1000:.2f} '
+                  f'over {v[k + "gaps"]}; step last {v[k + "step_last"]}, largest {v[k + "step_max"]}')
         if 'play.ahead_read' in v:
             print(f'  playback, reading ahead: files read while the engine ran {v["play.ahead_read"]}, handed to the player '
                   f'{v["play.ahead_used"]}, another frame asked {v["play.ahead_missed"]}, nothing to read '

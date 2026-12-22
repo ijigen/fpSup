@@ -89,6 +89,19 @@ enum fpl_play_refusal {
 #define FPL_PLAY_PATH    96u          /* a frame file's path, with its NUL */
 #define FPL_PLAY_DIGITS  0x23u        /* where C06A0B08 puts the six-digit frame number */
 
+/* 0.3.18test, counted only: where a fast frame's time goes at 1x and at another
+ * speed (never cleared but by a restart). The header copy is the same CPU work
+ * every frame, so its time tells a thread kept off the CPU from a slow card. */
+struct fpl_play_speed {
+    uint32_t n;                              /* frames */
+    uint32_t sum_start_us, sum_head_us, max_head_us;   /* the engine start; the header copy */
+    uint32_t sum_file_us, max_file_us;       /* the file read ahead (0 bytes: no file) */
+    uint32_t files, sum_kib;                 /* files read ahead, their size */
+    uint32_t sum_wait_us, sum_hook_us, max_hook_us;    /* the engine after the read; the whole hook */
+    uint32_t gaps, sum_gap_us;               /* hook to hook, under a second */
+    uint32_t step_last, step_max;            /* the reader's step, tenths of a frame */
+};
+
 struct fpl_play {
     uint32_t seen, stock, decoded;           /* frames: all, root at 8, done */
     uint32_t refused_by[FPL_PLAY_REASONS];
@@ -132,6 +145,7 @@ struct fpl_play {
     uint32_t gate_state, gate_other, gate_fast;   /* the last state; asks in another state; not slow */
     uint32_t gate_speed;                          /* asks while buffering at another speed than 1x */
     uint32_t gate_pace_n, gate_pace_us, gate_rate_num, gate_rate_den;
+    struct fpl_play_speed at_1x, at_other;
     char ahead_path[FPL_PLAY_PATH];
     uint32_t file[0x400 / 4];                /* the native file object */
     uint32_t header[FPL_PLAY_HEADER / 4];

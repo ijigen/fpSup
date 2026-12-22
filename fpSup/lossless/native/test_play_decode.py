@@ -735,6 +735,16 @@ class ReadAheadTests(unittest.TestCase):
         self.assertEqual((self.get(AHEAD_USED), self.get(AHEAD_MISSED)), (2, 0))
         self.assertEqual((self.get(AHEAD_GOT), self.get(AHEAD_NONE)), (0, 1), 'frame 11 is after the last')
 
+    def test_a_frame_is_counted_under_the_speed_it_was_read_at(self):
+        self.clip([5, 6, 7, 9])
+        self.assertEqual(self.play(0, 5), DECODED)             # 1x: reads 6
+        self.assertEqual((self.get(46), self.get(47), self.get(50)), (1, 0, 1))
+        self.lib.fpl_fixture_speed(20, 0, 9, 0)
+        self.assertEqual(self.play(1, 7), DECODED)             # 2x: reads 9
+        self.assertEqual(self.play(2, 9), DECODED)             # nothing after it
+        self.assertEqual((self.get(46), self.get(47)), (1, 2))
+        self.assertEqual((self.get(48), self.get(49), self.get(50)), (1, 20, 1))
+
     def test_a_step_of_twelve_tenths_skips_a_file_only_when_the_tenths_carry(self):
         self.clip([5, 6, 7, 8])
         self.lib.fpl_fixture_speed(12, 0, 8, 0)       # 50 + 12 = 62: frame 6

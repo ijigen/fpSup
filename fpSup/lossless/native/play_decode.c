@@ -539,7 +539,8 @@ uint32_t fpl_play_read(struct fpl_play *p, uintptr_t slot, uintptr_t reader, uin
 static uint32_t fast_frame(struct fpl_play *p, uintptr_t slot, uintptr_t buf, uint32_t cap,
                            const struct ifd *f, uint32_t soff, uint32_t stream_at,
                            uint32_t tiles, uint32_t padded_rows, uintptr_t reader) {
-    uint32_t t0, t1, t2, t3;
+    uint32_t t0, t1, t2, t3, t4, t5;
+    struct fpl_play_speed *sp;
     int32_t flag;
     if (!p->spare || !p->slots) { saturate(&p->fast_no_spare); return NOT_FAST; }
     if (!given(buf) || !given(p->spare) || (soff & (ALIGN - 1u)) || (stream_at & (ALIGN - 1u)) ||
@@ -552,6 +553,7 @@ static uint32_t fast_frame(struct fpl_play *p, uintptr_t slot, uintptr_t buf, ui
         return NOT_FAST;
     }
     t0 = now_us();
+    sp = reader && !one_speed(reader) ? &p->at_other : &p->at_1x;
     if (p->sums_stale) {
         p->sum_engine_us = p->sum_hook_us = p->sum_gap_us = p->timed = p->gaps = 0;
         p->sum_read_us = p->sum_wait_us = 0;
@@ -564,6 +566,8 @@ static uint32_t fast_frame(struct fpl_play *p, uintptr_t slot, uintptr_t buf, ui
         if (p->last_gap_us > p->max_gap_us) p->max_gap_us = p->last_gap_us;
         if (!p->min_gap_us || p->last_gap_us < p->min_gap_us) p->min_gap_us = p->last_gap_us;
         saturate(&p->gaps);
+        saturate(&sp->gaps);
+        sp->sum_gap_us += p->last_gap_us;
     }
     t1 = now_us();
     flag = band_start(f, padded_rows, tiles, p->spare + soff, buf + stream_at);
@@ -573,9 +577,11 @@ static uint32_t fast_frame(struct fpl_play *p, uintptr_t slot, uintptr_t buf, ui
     }
     /* while the engine runs: the header in front of its output (other cache
      * lines: the strip starts on a 1 KiB boundary), then the next file */
+    t4 = now_us();
     head_copy(p->spare, buf, soff);
     poke(p->spare + 4, ROOT_STOCK);                  /* the player's tag reader starts there */
-    p->last_head_us = now_us() - t1;
+    t5 = now_us();
+    p->last_head_us = t5 - t1;
     read_ahead(p, reader);                           /* the next file, while the engine runs */
     t3 = now_us();
     if (band_finish((uint32_t)flag, BAND_TICKS) != 0) {
@@ -598,6 +604,20 @@ static uint32_t fast_frame(struct fpl_play *p, uintptr_t slot, uintptr_t buf, ui
     if (p->last_us > p->max_us) p->max_us = p->last_us;
     p->sum_engine_us += p->last_engine_us;
     p->sum_hook_us += p->last_us;
+    saturate(&sp->n);
+    sp->sum_start_us += t4 - t1;
+    sp->sum_head_us += t5 - t4;
+    if (t5 - t4 > sp->max_head_us) sp->max_head_us = t5 - t4;
+    sp->sum_file_us += t3 - t5;
+    if (t3 - t5 > sp->max_file_us) sp->max_file_us = t3 - t5;
+    if (p->ahead_got) { saturate(&sp->files); sp->sum_kib += p->ahead_got >> 10; }
+    sp->sum_wait_us += t2 - t3;
+    sp->sum_hook_us += p->last_us;
+    if (p->last_us > sp->max_hook_us) sp->max_hook_us = p->last_us;
+    if (reader) {
+        sp->step_last = peek(reader + READER_STEP);
+        if (sp->step_last > sp->step_max) sp->step_max = sp->step_last;
+    }
     saturate(&p->timed);
     saturate(&p->fast);
     saturate(&p->decoded);
