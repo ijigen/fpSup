@@ -49,6 +49,30 @@ def _text_ok(t, n, label=False):
     return all(0x20 <= c <= 0x7E and c not in b',@"' for c in b)
 
 
+REC_WIDTH_OFFS = (0x00, 0xDC)           # the record canvas' two raster-width words
+
+
+def row_align_check(row):
+    """Producer rule (2026-12-14, OG3.5K 3464 at 10 bit): every recorded raster width the file
+    declares (canvas_rec and each rate canvas, +0x00 / +0xDC) must give rows of whole 32-bit
+    words, width x bits / 8 % 4 == 0, at every bit depth the file offers (no BITDEPTH section:
+    the native 8 / 10 / 12).  The writer pads rows to 4 bytes but the DNG header and Lossless
+    assume width x bits / 8: such a file records frames a PC decodes wrong.  Only the producer
+    refuses -- the core still loads old user files (Bei 2026-12-14)."""
+    depths = tuple(row.get('bit_depths') or L.BIT_DEPTHS)
+    lists = [('canvas_rec', row['canvas_rec'])] + \
+        [(f'rate_canvas[{i}]', x['pairs']) for i, x in enumerate(row.get('rate_canvas') or ())]
+    for where, pairs in lists:
+        for off, w in pairs:
+            if off not in REC_WIDTH_OFFS:
+                continue
+            bad = [b for b in depths if (w * b) % 32]
+            if bad:
+                raise RcdError('CANVAS', f'{row["label"]} {where} +0x{off:02X} = {w}: rows of '
+                               + ', '.join(f'{w * b / 8:g} B at {b} bit' for b in bad)
+                               + ' are not 4-byte aligned')
+
+
 # ---- the file -------------------------------------------------------------------
 def encode(row, pack, version=None, mincore=None, extra=()):
     """row: ogc_rowdata.py's dict (+ optional 'overrides' [(donor, kind, off, value)]).
@@ -73,6 +97,7 @@ def encode(row, pack, version=None, mincore=None, extra=()):
         md += struct.pack('<5I', *m)
     if not L.gen_entries(lab, modes, row.get('flags', 0)):
         raise RcdError('ENTRY', 'no rate fits any mode')
+    row_align_check(row)
     cv = struct.pack('<8I', row['prev_h'], row['act'][0], row['act'][1], len(row['canvas_rec']),
                      len(row['canvas_pb']), 0, 0, 0)
     for off, v in list(row['canvas_rec']) + list(row['canvas_pb']):

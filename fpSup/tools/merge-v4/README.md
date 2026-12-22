@@ -72,6 +72,21 @@ python3 -B tools/merge-v4/publish_releases.py            # 每個提供中的版
 - push 時 workflow 新建三個 Release(都是 prerelease)。這次只推頁面、快照與 `names_v4.py` 三行;Lossless／Sensor Lab／QS-Share 的原始碼
   由各自那條線另外同步進 repo(快照 `manifest.json` 的 `source_sha256` 記的是建檔當時的本機原始碼)。
 
+**2026-12-23 RES-Custom 0.1.8test、Desqueeze 0.2.1、Tap to Zoom 0.2.0**(Bei 12-23:「先更新」,尚未推送):
+- 新快照 `inputs/v4-20261223/`(`build_inputs_v4.py --only res-custom`)。RES-Custom_v0.1.8test.BIN 與 0.1.7 逐位元組相同(只換檔名);
+  只有 `RESCUS/OG35K.RCD` 變:錄影寬 3464 → 3456(10 bit 一列 4330 B 不是整數個 32-bit 字 → 電腦上粉紅歪斜、Lossless 拒壓)。
+  這個檔與 Jose 0.1.8j 的 OG35K.RCD 逐位元組相同(sha256 0fdc4795…);他 12-16 以自己的核心上機錄過 8／10／12 bit。
+  `rcd.encode` 從此拒絕列寬不是 4 位元組整數倍的錄影寬(`test_rcd_rowalign.py`)。
+- 新快照 `inputs/v4-20261223-jose/`(`import_jose_v4.py`,新工具):Jose 自己轉成 Loader v4 的 Desqueeze 0.2.1、Tap to Zoom 0.2.0,
+  從他的 composer 頁目錄取出、原樣收(只驗 sha256 與 FSB4 檔頭;Bei 11-05:外部作者的 sup 作者自負)。他的 v3 原檔不在這裡,
+  `ports_jose.py` 建不出這兩版;`names_v4.py` 的 DSQZ／TAPZ 仍是我們建得出的 0.1.5／0.1.1,版本以快照 manifest 為準。
+  本頁沒有他頁面上「勾選倍率、寫 \FPSUP.INI」的介面;自訂倍率要使用者自己寫那一行(版本說明有寫)。
+- 沒收:Jose 0.1.8j 的核心(以我們 0.1.5 位元組修補,沒有 0.1.7 的修正)、MFT 與 2:1 3.5K 兩個格式檔、編號檔名排序。
+- 測試:test_merge_v4、test_ui_v4、test_upload_v4、test_lazy_v4(RES-Custom 檔名規則放寬到帶 test 字尾)、test_fill、python unittest 11:過。
+  res-custom-v4:test_v4_rescustom 78 過(3 跳過)、test_rcd_rowalign 8 過;test_rcd_bitdepth 跑不起來(setUpClass 缺 NAME,這版沒動到的檔)。
+- 沒測:這三個檔在 Bei 的相機上;0.1.8test 的錄影驗收(黑位=標籤、30 格穩定、壓縮=未壓縮、無空白列);由頁面合成的卡上機;
+  Jose 兩個檔的程式內容。
+
 **2026-12-22 Lossless 0.3.20test**(Bei 12-22:「發布」):
 - 新快照 `inputs/v4-20261222/`(`build_inputs_v4.py --only lossless`,由 commit f42c34d86 的原始碼建)。Lossless_v0.3.20test.BIN
   sha256 7ea8772f… = 相機上驗證、Bei 看過回放的那份(逐位元組相同)。0.3.16test~0.3.19test 是過程中的測試版,從未發布。

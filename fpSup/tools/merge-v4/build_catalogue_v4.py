@@ -45,7 +45,9 @@ INPUTS = [HERE / 'inputs' / 'v4-20261027', HERE / 'inputs' / 'v4-20261107', HERE
           HERE / 'inputs' / 'v4-20261119',   # 20261119: Sensor Lab 0.0.12test (standby AF right in OG 3.5K..6K: the LV box of a near-3:2 record)
           HERE / 'inputs' / 'v4-20261203',   # 20261203: Sensor Lab 0.1.5test (ASPECT, AF in formats narrower than 3:2) + QS-Share 0.1.9test (tiles the stock way)
           HERE / 'inputs' / 'v4-20261214',   # 20261214: LUT 0.2.8test (brightness window, Bei's three looks) + COL-Share 0.0.2test (owns the gain points) + RAW-View 0.4.1test
-          HERE / 'inputs' / 'v4-20261222']   # 20261222: Lossless 0.3.20test (a compressed take records until the card is full; playback at another speed no longer waits on every file)
+          HERE / 'inputs' / 'v4-20261222',   # 20261222: Lossless 0.3.20test (a compressed take records until the card is full; playback at another speed no longer waits on every file)
+          HERE / 'inputs' / 'v4-20261223',   # 20261223: RES-Custom 0.1.8test (OG3.5K records 3456 wide: 10 bit no longer pink on a computer)
+          HERE / 'inputs' / 'v4-20261223-jose']   # 20261223-jose: Jose's own Loader v4 files, Desqueeze 0.2.1 + Tap to Zoom 0.2.0 (import_jose_v4.py)
 sys.path.insert(0, str(FPSUP / 'fp_usb_shell'))
 from v3 import build_v3 as V3
 sys.path.insert(0, str(FPSUP / 'loader-v4'))
@@ -180,10 +182,11 @@ PRODUCTS = {
     'screenflip': dict(name=N.display('FLIP'), sup_id='FLIP', file=N.file_name('FLIP'),
                        summary=dict(en='Flip the rear screen 180°, mirror it, or both.',
                                     zh='背螢幕翻轉 180°、左右鏡像，或兩者。'), category='monitor', excl=[], author=AUTHOR, credits=[]),
-    # Jose Hurtado's original Loader v3 releases, kept byte-for-byte.
+    # Jose Hurtado's.  Until 2026-12-23 his Loader v3 releases through loader-v4/ports_jose.py; since then his own
+    # Loader v4 files as they are (import_jose_v4.py; Bei 2026-11-05: an outside author's sup is the author's).
     'desqueeze': dict(name=N.display('DSQZ'), sup_id='DSQZ', file=N.file_name('DSQZ'), category='monitor', excl=[],
-                      summary=dict(en='Anamorphic preview at 1.33x, 1.6x or 2.0x, with scaled frame guides and an amber indicator. Recorded files are unchanged.',
-                                   zh='變形鏡頭預覽以 1.33x、1.6x 或 2.0x 還原比例，構圖線跟著縮放並顯示琥珀色標記；錄下的檔案不變。'),
+                      summary=dict(en='Anamorphic preview with three factors (1.33x, 1.6x and 2.0x unless you set your own), scaled frame guides and an amber indicator. Recorded files are unchanged.',
+                                   zh='變形鏡頭預覽，三個倍率（預設 1.33x、1.6x、2.0x，可自訂），構圖線跟著縮放並顯示琥珀色標記；錄下的檔案不變。'),
                       author='Jose Hurtado', credits=[]),
     'tap-to-zoom': dict(name=N.display('TAPZ'), sup_id='TAPZ', file=N.file_name('TAPZ'), category='monitor', excl=[],
                         summary=dict(en='Tap the LCD to zoom around that point; dials select 2x, 4x or 8x and the next tap restores the full frame. Works while recording.',

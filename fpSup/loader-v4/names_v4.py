@@ -12,7 +12,9 @@ LOADER.BIN, UI\\*.BIN and the data folders (RESCUS\\, LUT\\) keep their names.""
 # byte-identical ports -- Unlock Writer, Stop-FX, Early Flush, USB-Shell -- keep theirs)
 SUPS = {
     'BKLT': ('LCD Backlight', 'Backlight', '0.1.0test'),
-    'RCUS': ('RES-Custom', 'RES-Custom', '0.1.7'),
+    # RCUS 0.1.8test (2026-12-14, Bei): 0.1.7's code; OG3.5K records 3456 wide (was 3464: 10-bit rows of
+    # 4330 B, pink frames on a PC, no Lossless); rcd.py refuses non-word-aligned recorded rows
+    'RCUS': ('RES-Custom', 'RES-Custom', '0.1.8test'),
     # LOSS 0.3.5test (2026-11-17): frames queued before their pixels (Sensor Lab fast AD x V3 1:1) go out uncompressed
     # instead of as stale images; never two tiles exactly across (LibRaw). 0.3.3test / 0.3.4test were diagnostic builds.
     # LOSS 0.3.6test (2026-11-17): rasters under 2 MiB (1024x678, 1024x1024, 1312x874 ...) are compressed -- the
@@ -30,6 +32,9 @@ SUPS = {
     'GYR2': ('Gyro2', 'Gyro2', '0.2.1'),   # last release v0.2.0 (build 6, on main's releases/)
     'RAWV': ('RAW-View', 'RAW-View', '0.4.1test'),   # 2026-11-12: a COL-Share client (build_v4_rawview.py --cols); 0.4.1test (12-11): gain A / B via COL-Share api v4
     'FLIP': ('Screen Flip', 'ScreenFlip', '0.1.2'),   # 2026-11-10: the v4 task's stack 0x2000 (froze while saving on 0x1000)
+    # DSQZ / TAPZ: the versions ports_jose.py makes of Jose's Loader v3 0.1.4test / 0.1.0test.  Since 2026-12-23 the
+    # merge page offers his own Loader v4 files instead (Desqueeze 0.2.1, Tap to Zoom 0.2.0; tools/merge-v4/import_jose_v4.py,
+    # snapshot v4-20261223-jose); those versions are his and are not built here.
     'DSQZ': ('Desqueeze', 'Desqueeze', '0.1.5'),
     'TAPZ': ('Tap To Zoom', 'TapToZoom', '0.1.1'),
     'SHEL': ('USB-Shell', 'USB-Shell', '3.4.0'),

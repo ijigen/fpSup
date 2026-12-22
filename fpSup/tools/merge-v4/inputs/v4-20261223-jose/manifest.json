@@ -1,0 +1,41 @@
+{
+ "date": "2026-12-23",
+ "source": "https://www.elcacharrista.com/media/hackeando-la-sigma-fp-con-ia/composer-v4",
+ "source_sha256": {
+  "fpSup/tools/merge-v4/import_jose_v4.py": "93ec263d27e29d98e3a2fbfddb84a12ba7a66560a3f3fceec6ce9d01a7f93156"
+ },
+ "files": {
+  "Desqueeze_v0.2.1.BIN": {
+   "size": 97132,
+   "sha256": "3fb0ea52073548244e8fbc099c4c7c81ae0d3d3ddb3cba319b9a057b75f7f891"
+  },
+  "TapToZoom_v0.2.0.BIN": {
+   "size": 64364,
+   "sha256": "b35823258011b721a019399ec39f606daf79be12774ac726fc002f760b2790ce"
+  }
+ },
+ "products": {
+  "desqueeze": {
+   "file": "Desqueeze_v0.2.1.BIN",
+   "version": "0.2.1",
+   "name": "Desqueeze",
+   "release": "fpsup-desqueeze-v0.2.1",
+   "build_label": {
+    "en": "Jose Hurtado's own Loader v4 file (0.2.1)",
+    "zh": "Jose Hurtado 自己的 Loader v4 檔(0.2.1)"
+   }
+  },
+  "tap-to-zoom": {
+   "file": "TapToZoom_v0.2.0.BIN",
+   "version": "0.2.0",
+   "name": "Tap To Zoom",
+   "release": "fpsup-tap-to-zoom-v0.2.0",
+   "build_label": {
+    "en": "Jose Hurtado's own Loader v4 file (0.2.0)",
+    "zh": "Jose Hurtado 自己的 Loader v4 檔(0.2.0)"
+   }
+  }
+ },
+ "loader": "v4",
+ "validation": "Jose Hurtado's own Loader v4 files, taken from his composer page as they are (read 2026-12-23). His notes: Desqueeze 0.2.1 tested on his camera as the Loader v3 file 2026-11-20, Tap to Zoom 0.2.0 as the Loader v3 file 2026-11-06, the v4 files not yet at that time; a user reported on Discord 2026-12-22 that this Desqueeze fixes the glitched preview he had with 0.1.5. Checked here: sha256 against his page, the FSB4 header. Not checked here: his code, his v3 files (not available), anything on Bei's camera."
+}

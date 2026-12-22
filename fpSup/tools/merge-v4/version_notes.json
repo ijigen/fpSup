@@ -1,4 +1,46 @@
 {
+ "fpsup-res-custom-v0.1.8test": {
+  "en": [
+   "Fixes OG3.5K at 10 bit: the frames came out pink and slanted on a computer (8 and 12 bit were fine), and Lossless would not compress them. The picture is the same 3456x2304; the format file now records exactly those columns (it recorded 8 spare ones, 3464 wide, and at 10 bit such a row is not a whole number of 32-bit words).",
+   "Only the OG3.5K format file changes (OG35K in fpSup\\RESCUS); replacing that one file on an existing card is enough. The sup file is 0.1.7's, byte for byte, under the new name; OG2K, OG3K, OG4K and S16 are unchanged. Clips already recorded at 10 bit with the old file stay as they are.",
+   "The same fix, byte for byte, as Jose Hurtado's 0.1.8j format file. On the camera: by Jose with his 0.1.8j core (2026-12-16; 8, 10 and 12 bit, Crop Mode off and on, 29.97 fps to SD, read on a computer, Lossless compresses the 10 and 12 bit takes) and by users who put the new file on their cards. Not yet recorded on Bei's camera with this core."
+  ],
+  "zh": [
+   "修正 OG3.5K 的 10 bit：畫面在電腦上呈粉紅且歪斜（8 與 12 bit 正常），Lossless 也不壓縮。畫面仍是 3456x2304；格式檔現在只錄這些欄（原本多錄 8 欄、寬 3464，10 bit 時這樣的一列不是整數個 32 bit 字）。",
+   "只有 OG3.5K 的格式檔改變（fpSup\\RESCUS 裡的 OG35K）；現有的卡只換這一個檔就可以。sup 檔與 0.1.7 逐位元組相同，只換了檔名；OG2K、OG3K、OG4K、S16 不變。先前用舊檔錄的 10 bit 片段維持原樣。",
+   "與 Jose Hurtado 0.1.8j 的格式檔逐位元組相同。上機：Jose 以他的 0.1.8j 核心測過（2026-12-16；8、10、12 bit，Crop Mode 關與開，29.97 fps 錄到 SD，電腦讀取正常，Lossless 可壓縮 10 與 12 bit），另有使用者把新檔放進自己的卡確認。Bei 的相機尚未用這個核心錄過。"
+  ]
+ },
+ "fpsup-desqueeze-v0.2.1": {
+  "en": [
+   "Jose Hurtado's 0.2.1, his own Loader v4 file, offered as it is. The changes since 0.1.5, in his words:",
+   "0.1.6: the amber lines and the factor label follow the DISP button: with the display information Off they are not drawn; Min and Max show them (asked by OleB).",
+   "0.2.0: your own factors. A line desqueeze.factors=1.25,1.85,2.4 in \\FPSUP.INI on the card sets the three factors the popup, the row and the amber label show; without the line they are 1.33, 1.6 and 2.0. A field that is not a factor, out of 1.01-4.00 or empty keeps its default; a repeated value brings the three defaults back. This page does not write that file; write the line yourself.",
+   "0.2.1: focus peaking in STILL with a factor no longer fills the picture with horizontal streaks of the peaking colour (CINE was fine).",
+   "Tested by Jose on his camera as the Loader v3 files (2026-10-28, 11-06, 11-20). A user reported that this file fixes the glitched preview he had with 0.1.5 (2026-12-22). Not tested on Bei's camera."
+  ],
+  "zh": [
+   "Jose Hurtado 的 0.2.1，他自己的 Loader v4 檔，原樣提供。0.1.5 之後的變更（依他的說明）：",
+   "0.1.6：琥珀色線與倍率標示跟著 DISP 鍵：顯示資訊為 Off 時不畫，Min 與 Max 顯示（OleB 的建議）。",
+   "0.2.0：自訂倍率。卡上 \\FPSUP.INI 寫一行 desqueeze.factors=1.25,1.85,2.4，選單、列與琥珀色標示就顯示這三個倍率；沒有這一行就是 1.33、1.6、2.0。格式錯誤、超出 1.01–4.00 或空白的欄位保留預設；重複的值則三個都回到預設。本頁不會寫這個檔，請自己加這一行。",
+   "0.2.1：STILL 模式選了倍率又開峰值對焦時，畫面不再佈滿峰值顏色的橫條紋（CINE 本來就正常）。",
+   "Jose 以 Loader v3 檔在他的相機上測過（2026-10-28、11-06、11-20）。有使用者回報這個檔修好了他在 0.1.5 遇到的預覽破圖（2026-12-22）。Bei 的相機未測。"
+  ]
+ },
+ "fpsup-tap-to-zoom-v0.2.0": {
+  "en": [
+   "Jose Hurtado's 0.2.0, his own Loader v4 file, offered as it is. The changes since 0.1.1, in his words:",
+   "The OK button zooms too: a short press zooms at the remembered point or returns; held, it recentres the window. Zoomed, the arrows move the window; the last tap or arrow position is the point OK comes back to.",
+   "Zoomed, the MF-assist magnifier no longer opens when the focus ring of an electronic lens turns; with the full frame it works as always.",
+   "Tested by Jose on his camera as the Loader v3 file (2026-11-06). Not tested on Bei's camera."
+  ],
+  "zh": [
+   "Jose Hurtado 的 0.2.0，他自己的 Loader v4 檔，原樣提供。0.1.1 之後的變更（依他的說明）：",
+   "OK 鍵也能放大：短按在記住的位置放大或還原；長按把視窗移回中央。放大時方向鍵移動視窗；最後一次輕觸或方向鍵的位置就是 OK 回到的點。",
+   "放大時，轉動電子鏡頭的對焦環不再開啟 MF 輔助放大；全畫面時照常。",
+   "Jose 以 Loader v3 檔在他的相機上測過（2026-11-06）。Bei 的相機未測。"
+  ]
+ },
  "fpsup-lut-v0.2.8test": {
   "en": [
    "Highlight window: the ± box next to each LUT in the COLOR list now sets that LUT's brightness window, 0 to −5. 0 looks like the camera's own exposure; each step down darkens the picture and brings brighter highlights inside the LUT's range; −5 adds no digital gain at all. It changes the picture while the list is open and is saved when the list closes.",

@@ -28,18 +28,26 @@ stock FHD100 and our OG3K100); Jose left it 0 (the base profile's 60/30 for all 
 
 Left out on purpose:
   48..100p of OG3.5K/OG4K (his table gave them 30p timing; greyed here instead)
+
+OG3.5K recorded width (2026-12-14, Bei; RES-Custom 0.1.8test): Jose's 3464 -> 3456 (= its
+active width, as OG4K records act = raster).  At 10 bit 3464 x 10 / 8 = 4330 B is not a whole
+number of 32-bit words: the writer's rows are 4332 B apart while the header implies 4330 (pink
+frames on a PC, discord 12-13), and fpSup Lossless refuses it.  Changed: canvas_rec +0x00 /
++0xDC 3456, +0xF4 3456 x 1792 / 1024 = 6048 (the RWZM input, as OG4K's 3840 x 1608 / 1024 =
+6030); canvas_pb +0x0C / +0xD8 / +0xF4 3456.  Nothing else (readout, act, heights, crop pairs).
+rcd.encode now refuses a recorded width whose rows are not 4-byte aligned at an offered depth.
 """
 
 RATES_KEPT = {"s16": 8, "og35k": 4, "og4k": 4}       # entries kept, in his order
 
 ROWS = {'og35k': {'act': [3456, 2304],
            'aspect': 2,
-           'canvas_pb': [(28, 2), (12, 3464), (16, 2304), (216, 3464), (224, 2304), (32, 3456),
-                         (40, 2304), (244, 3464), (248, 2304), (96, 1024), (208, 1024), (100, 1024),
+           'canvas_pb': [(28, 2), (12, 3456), (16, 2304), (216, 3456), (224, 2304), (32, 3456),
+                         (40, 2304), (244, 3456), (248, 2304), (96, 1024), (208, 1024), (100, 1024),
                          (212, 1024)],
-           'canvas_rec': [(0, 3464), (4, 2304), (16, 1344), (36, 3456), (40, 1334), (44, 2304),
-                          (100, 1792), (212, 1792), (220, 3464), (224, 1344), (228, 2304),
-                          (244, 6062), (248, 4032)],
+           'canvas_rec': [(0, 3456), (4, 2304), (16, 1344), (36, 3456), (40, 1334), (44, 2304),
+                          (100, 1792), (212, 1792), (220, 3456), (224, 1344), (228, 2304),
+                          (244, 6048), (248, 4032)],
            'clamp': 1,
            'ent_canvas': [{'base_profile': 0,
                            'entry': 4,
