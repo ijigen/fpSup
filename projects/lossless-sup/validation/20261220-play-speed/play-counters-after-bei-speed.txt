@@ -1,0 +1,273 @@
+record at 0xC072E188: state 0xC50C0030, resident base 0xC50B6570
+  magic                                        1146241347  0x44524143
+  hold_live                                             0  0x00000000
+  rec_events                                            2  0x00000002
+  rec_admitted                                          2  0x00000002
+  rec_raw                                               0  0x00000000
+  rec_firmware_refused                                  0  0x00000000
+  rec_hold_refused                                      0  0x00000000
+  hold_init_failed                                      0  0x00000000
+  ring_busy                                             0  0x00000000
+  stops                                                 2  0x00000002
+  finishes                                              2  0x00000002
+  finish_busy                                           0  0x00000000
+  last_finish                                           0  0x00000000
+  stale_promises                                        0  0x00000000
+  rec.workspace.last_result                             0  0x00000000
+  rec.workspace.native_result                           1  0x00000001
+  rec.facts.seen.width                               2016  0x000007E0
+  rec.facts.seen.height                              1320  0x00000528
+  rec.facts.seen.bits                                  12  0x0000000C
+  rec.facts.seen.raster                           3991680  0x003CE880
+  rec_menu_off                                          0  0x00000000
+  menu.result                                           1  0x00000001
+  menu.registered                                       1  0x00000001
+  spare_bytes                                     4079104  0x003E3E00
+  spare_failed                                          0  0x00000000
+  spares_freed                                          4  0x00000004
+  task_id                                             124  0x0000007C
+  lane_b_failed                                         0  0x00000000
+  lane_stop_result                                      0  0x00000000
+  hold.magic                                   1145851720  0x444C4F48
+  hold.lane                                             0  0x00000000
+  hold.arrivals                                       642  0x00000282
+  hold.held                                           642  0x00000282
+  hold.passed                                           0  0x00000000
+  hold.compressed                                     642  0x00000282
+  hold.refused                                          0  0x00000000
+  hold.no_benefit                                       0  0x00000000
+  hold.not_eligible                                     0  0x00000000
+  hold.faults                                           0  0x00000000
+  hold.swapped                                        642  0x00000282
+  hold.swap_declined                                    0  0x00000000
+  hold.swap_undone                                      0  0x00000000
+  hold.dma_failed                                       0  0x00000000
+  hold.lanes_full                                       0  0x00000000
+  hold_b.magic                                 1145851720  0x444C4F48
+  hold_b.lane                                           0  0x00000000
+  hold_b.held                                           0  0x00000000
+  hold_b.compressed                                     0  0x00000000
+  hold_b.refused                                        0  0x00000000
+  hold_b.no_benefit                                     0  0x00000000
+  hold_b.faults                                         0  0x00000000
+  hold_b.swapped                                        0  0x00000000
+  hold_b.dma_failed                                     0  0x00000000
+  flush.applied                                       795  0x0000031B
+  flush.tag_failed                                      0  0x00000000
+  flush.length_mismatch                                 0  0x00000000
+  hold.stalls                                           0  0x00000000
+  hold_b.stalls                                         0  0x00000000
+  hold.job_last_us                                  16000  0x00003E80
+  hold.job_max_us                                   16683  0x0000412B
+  hold.stall_limit_us                               53220  0x0000CFE4
+  hold_b.job_last_us                                    0  0x00000000
+  hold_b.job_max_us                                     0  0x00000000
+  hold.job_sum_us                                10291151  0x009D07CF
+  hold.job_count                                      642  0x00000282
+  hold_b.job_sum_us                                     0  0x00000000
+  hold_b.job_count                                      0  0x00000000
+  hold.submit_sum_us                                14886  0x00003A26
+  hold.finish_sum_us                              1914833  0x001D37D1
+  hold.poll_sum                                      1284  0x00000504
+  hold.gap_sum_us                                 7113174  0x006C89D6
+  hold.cycle_sum_us                              21396782  0x01467D2E
+  hold.cycle_count                                    641  0x00000281
+  hold_b.submit_sum_us                                  0  0x00000000
+  hold_b.finish_sum_us                                  0  0x00000000
+  hold_b.poll_sum                                       0  0x00000000
+  hold_b.gap_sum_us                                     0  0x00000000
+  hold_b.cycle_sum_us                                   0  0x00000000
+  hold_b.cycle_count                                    0  0x00000000
+  tile_force                                            0  0x00000000
+  hold.job.tile_width                                 512  0x00000200
+  hold.job.tile_height                                448  0x000001C0
+  hold.job.tiles                                       12  0x0000000C
+  play.seen                                          2669  0x00000A6D
+  play.stock                                           37  0x00000025
+  play.decoded                                       2632  0x00000A48
+  play.last_us                                       9385  0x000024A9
+  play.max_us                                     1472325  0x00167745
+  play.last_buf                                3529378816  0xD25E0C00
+  play.last_cap                                   4152512  0x003F5CC0
+  play.last_got                                   4075008  0x003E2E00
+  play.clips                                           46  0x0000002E
+  play.clips_ours                                       0  0x00000000
+  play.clip_size_was                              4075008  0x003E2E00
+  play.clip_size_set                              4147200  0x003F4800
+  play.clip_failed                                      0  0x00000000
+  play.scratch_bytes                                    0  0x00000000
+  play.scratch_failed                                   0  0x00000000
+  play.scratch_freed                                   37  0x00000025
+  play.scratch_want                               3096576  0x002F4000
+  play.clips_first_stock                               46  0x0000002E
+  take_frames                                         643  0x00000283
+  play.spare                                            0  0x00000000
+  play.spare_cap                                        0  0x00000000
+  play.spare_failed                                     0  0x00000000
+  play.spare_lost                                       0  0x00000000
+  play.slots                                            0  0x00000000
+  play.restored                                      2999  0x00000BB7
+  play.not_ours                                         0  0x00000000
+  play.fast                                          2632  0x00000A48
+  play.rows                                             0  0x00000000
+  play.fast_no_spare                                    0  0x00000000
+  play.fast_no_align                                    0  0x00000000
+  play.fast_no_room                                     0  0x00000000
+  play.last_engine_us                                9258  0x0000242A
+  play.last_head_us                                   635  0x0000027B
+  play.sum_engine_us                           1048132933  0x3E793D45
+  play.sum_hook_us                             1048255448  0x3E7B1BD8
+  play.sum_gap_us                                 2068828  0x001F915C
+  play.ahead                                            0  0x00000000
+  play.ahead_read                                    2628  0x00000A44
+  play.ahead_used                                    2613  0x00000A35
+  play.ahead_missed                                    14  0x0000000E
+  play.ahead_none                                       4  0x00000004
+  play.ahead_failed                                     0  0x00000000
+  play.last_read_us                                   639  0x0000027F
+  play.last_wait_us                                  8619  0x000021AB
+  play.sum_read_us                             1047982365  0x3E76F11D
+  play.sum_wait_us                                 150568  0x00024C28
+  play.timed                                         1764  0x000006E4
+  play.gaps                                          1763  0x000006E3
+  play.last_gap_us                                    331  0x0000014B
+  play.min_gap_us                                     317  0x0000013D
+  play.max_gap_us                                  116749  0x0001C80D
+  pitch_test                                            0  0x00000000
+  hold.pitch_test                                       0  0x00000000
+  hold.pitch_forced                                     0  0x00000000
+  hold_b.pitch_forced                                   0  0x00000000
+  hold_b.pitch_test                                     0  0x00000000
+  rec.facts.readiness                          3305863199  0xC50B781F
+  rec.facts.readiness_context                  3305898032  0xC50C0030
+  settings_on                                           1  0x00000001
+  settings_ok                                           1  0x00000001
+  saves                                                 0  0x00000000
+  save_failed                                           0  0x00000000
+  save_last                                             0  0x00000000
+  trace_n                                               0  0x00000000
+  elog_n                                                0  0x00000000
+  engine_release                                        0  0x00000000
+  room.armed                                            1  0x00000001
+  room.stock_cap                                      275  0x00000113
+  room.limit                                       215785  0x00034AE9
+  room.dir_cap                                       2200  0x00000898
+  room.cluster                                     131072  0x00020000
+  room.last_cap                                       643  0x00000283
+  room.pending                                    2490368  0x00260000
+  room.rem                                        3624432  0x00374DF0
+  room.extra                                          368  0x00000170
+  room.files                                          642  0x00000282
+  room.saved_kib                                  1515648  0x00172080
+  room.lost                                             0  0x00000000
+  room.per_frame                                  4200839  0x00401987
+  hold.job.reused                                     641  0x00000281
+  hold_b.job.reused                                     0  0x00000000
+  tag_tiles                                            12  0x0000000C
+  tag_bytes                                          1068  0x0000042C
+  hold.require_head                                 82944  0x00014400
+  observer_slot                                         8  0x00000008
+  observer_full                                         0  0x00000000
+  observer_calls                                      801  0x00000321
+  tag_mode0                                             2  0x00000002
+  tag_added                                             2  0x00000002
+  tag_add_result                                        1  0x00000001
+  tag_add_failed                                        0  0x00000000
+  tag_prepared                                          2  0x00000002
+  tag_prepare_failed                                    0  0x00000000
+  tag_prepare_result                                    0  0x00000000
+  tag_head                                          82944  0x00014400
+  tag_want                                              0  0x00000000
+  tag_pending                                           0  0x00000000
+  tag_live                                     3306080040  0xC50EC728
+  tag_index                                             0  0x00000000
+  play.rate_num                                   1125000  0x00112A88
+  play.rate_den                                     37550  0x000092AE
+  play.pace_sum_us                                      0  0x00000000
+  play.pace_n                                           0  0x00000000
+  play.gate_asked                                    3278  0x00000CCE
+  play.gate_held                                        0  0x00000000
+  play.gate_let                                         0  0x00000000
+  play.gate_free                                        0  0x00000000
+  play.gate_total                                       0  0x00000000
+  play.gate_slow                                        0  0x00000000
+  play.gate_state                                       3  0x00000003
+  play.gate_other                                    3259  0x00000CBB
+  play.gate_fast                                        4  0x00000004
+  play.gate_speed                                      15  0x0000000F
+  play.gate_pace_n                                      6  0x00000006
+  play.gate_pace_us                                 61241  0x0000EF39
+  play.gate_rate_num                              1125000  0x00112A88
+  play.gate_rate_den                                37550  0x000092AE
+  play.gate_waiting                                     0  0x00000000
+  small_bytes                                           0  0x00000000
+  small_failed                                          0  0x00000000
+  hold.margin_jobs                                      0  0x00000000
+  hold_b.margin_jobs                                    0  0x00000000
+  hold.copied_dma                                       0  0x00000000
+  hold_b.copied_dma                                     0  0x00000000
+  hold.late                                             0  0x00000000
+  hold.late_by                                          0  0x00000000
+  hold.late_passed                                      0  0x00000000
+  hold.late_dropped                                     0  0x00000000
+  hold.late_checked                                     1  0x00000001
+  hold.late_unknown                                     0  0x00000000
+  hold_b.late                                           0  0x00000000
+  hold_b.late_by                                        0  0x00000000
+  hold_b.late_dropped                                   0  0x00000000
+  record_diag.event_calls                            1930  0x0000078A
+  record_diag.raw_errors                                0  0x00000000
+  record_diag.capture_limits                            1  0x00000001
+  record_diag.completion_errors                         0  0x00000000
+  record_diag.lookup_missing                            0  0x00000000
+  record_diag.last_event                                5  0x00000005
+  record_diag.last_result                               4  0x00000004
+  record_diag.last_slot                                30  0x0000001E
+  record_diag.last_generation                           2  0x00000002
+  record_diag.last_state                                0  0x00000000
+  record_diag.last_handle                               0  0x00000000
+  record_diag.last_missing                              0  0x00000000
+  record_diag.discard_calls                             0  0x00000000
+  record_diag.discard_count                             0  0x00000000
+  record_diag.discard_missing                           0  0x00000000
+  record_diag.discard_raw                               0  0x00000000
+  record_diag.discard_completion                        0  0x00000000
+  record_diag.discard_teardown                          0  0x00000000
+  record_diag.discard_other                             0  0x00000000
+  record_diag.drop_next                                 0  0x00000000
+  record_diag.drop_used                                 0  0x00000000
+  record_diag.drop_overwritten                          0  0x00000000
+  record_diag.writer_calls                            643  0x00000283
+  record_diag.writer_zero                               0  0x00000000
+  record_diag.writer_nonzero                          643  0x00000283
+  record_diag.writer_low                          1650688  0x00193000
+  record_diag.writer_high                               0  0x00000000
+
+reading:
+  menu row: INSTALLED; takes left stock because OFF 0
+  producer 2016x1320 12-bit, raster 3,991,680 B
+  pitch test switch 0 (last take 0); compressed with unaligned rows 0
+  takes admitted 2, recorded RAW 0; codec task id 124; second lane ON
+  frames reaching the lossless hook 643: held 642, compressed 642, passed because both lanes busy 0, not eligible 0
+  engine refused 0, no saving 0, faults 0; header DMA refused 0
+  engine jobs given up on (never finished): 0
+  zero copy: swapped 642, declined 0, undone 0; spare 4,079,104 B, failed 0, freed 4
+  late data (frames queued before their pixels): no; found by 0 (1 first frame, 2 a held frame), results dropped 0, frames not held 0, first-frame probes compared 1, not comparable 0
+  small raster (own output of raw + 1 MiB, payload copied into the frame): no (buffer swap); jobs with the engine margin 0, buffers refused 0, held now 0 B a lane; payload copies by DMA 0, DMA refused (CPU copy) 0
+  stop: stops 2, finished 2, busy 0, lanes now 0/0, result 0
+  codec job time: last 16.0 ms, longest 16.7 ms (lane B 0.0 / 0.0); given up after 53 ms
+  tile grid 512x448 (12 tiles; force 0x00000000); mean codec job 16.03 ms over 642 jobs
+  this take 643 frames (the first left uncompressed); clips opening on a stock frame 46
+  clips opened 46, ours 0 (frame size 4,075,008 -> 4,147,200), header unread 0; scratch 0 B, failed 0, freed 37
+  playback: frames read 2669, stock 37, decoded 2632 (last 9.4 ms, max 1472.3 ms); last slot buffer 0xD25E0C00 capacity 4,152,512 read 4,075,008
+  playback, one job a frame: 2632 frames (row by row 0); buffers aligned 0, put back 2999, not ours 0; spare 0x00000000 0 B, failed 0, lost 0; not this way: no spare 0, not aligned 0, no room 0
+  playback, last fast frame: engine 9.26 ms, header copy 0.64 ms; this clip over 1764 frames: engine 1048132.9 ms, our hook 1048255.4 ms, between hooks (the player's read and the rest) 2068.8 ms over 1763 gaps (last 0.3, shortest 0.3, longest 116.7 ms); engine job open 100% of the time
+  playback, reading ahead: files read while the engine ran 2628, handed to the player 2613, another frame asked 14, nothing to read 4, no buffer 0; last frame: read 0.64 ms, engine still busy after it 8.62 ms; this clip: reads 1047982.4 ms, waits 150.6 ms
+  playback, start with the pool full: frame rate 1125000/37550 (33.38 ms a frame), no interval timed; start asked 3278, held back 0, let through 0; last answer: slow 0, 0 of 0 slots free
+  playback, the last ask while buffering: frame rate 1125000/37550, frames every 10.21 ms over 6 intervals; asks in another state 3259 (last state 3), not slow 4, at another speed 15
+  before file write (not a write-success count): IFDs completed 795, header not the take's 0, other length 0; promises a previous take left 0
+  native events: RAW errors 0, capture limits 1, completion errors 0, missing registry slots 0
+  last nonzero/missing event: event 5, result 4, slot 30, generation 2, state 0, handle 0x00000000, missing 0
+  native FIFO discarded 0: RAW error 0, completion error 0, teardown 0, other 0
+  native writer returns: calls 643, zero 0, nonzero 643, last 1650688 bytes (API result, not proof of durable files)
+  recent discarded files: 0 retained, 0 older records overwritten; slots are not file numbers
