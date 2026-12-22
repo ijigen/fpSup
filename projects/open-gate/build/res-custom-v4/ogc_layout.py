@@ -115,7 +115,8 @@ S = dict(
     BIT_EN_ON=0x75C,     # the corresponding original Enabled/Enabled2 values
     LV_RECORDS=0x774,   # resident LV text record substitutions (16 bounded entries), or 0
     LV_MIN=0x778, LV_MAX=0x77C,  # quick rejection outside the LV resource interval
-    # (0x784..0x7CF: free -- the former K-row EN arrays)
+    GRAYS=0x784,         # 13 words: GRAYS packed, (string - GRAY_POOL) << 16 | mask
+    # (0x7B8..0x7CF: free -- the former K-row EN arrays)
     VTV_CALLS=0x7D0,     # the shutter-range / angle sites asked
     VTV_HITS=0x7D4,      # ... and got the virtual rate's answer
     VR_EN_AT=0x800,      # 6 CSV copies x 13 rows (9 stock + K): where each row's "a,b" is (absolute)
@@ -249,7 +250,7 @@ VPID0, VMID0 = 74, 230        # empty mapping slots 74..79 (class 0, like p83/p1
 
 # ---- C entry points (S.FN + 4*i) and hook slots (S.NEXT + 4*i) ----------------
 FNS = ['PICK', 'SEL', 'FMT', 'CANVAS', 'NAME', 'OUT', 'VLOOK', 'V32', 'AC38', 'FPS', 'CMT', 'SAVE',
-       'QSREC', 'QSLAY', 'QSLOAD', 'GATE', 'RCMT', 'VTV', 'VGUI', 'BINPATH', 'BINKERNEL', 'RECRATE', 'HDRCOPY', 'BULK', 'BIT', 'RATIO']
+       'QSREC', 'QSLAY', 'QSLOAD', 'GATE', 'RCMT', 'VTV', 'VGUI', 'BINPATH', 'BINKERNEL', 'RECRATE', 'HDRCOPY', 'BULK', 'BIT', 'RATIO', 'FOOTGRAY']
 HOOKS = [  # name, site, kind, replay ('' = BL site through its own target / none)
     # Inner copy entry: leave Gyro2's outer C038C77C chain intact.
     ('hdrcopy', 0xC00FBB90, 'tw'),
@@ -301,6 +302,8 @@ HOOKS = [  # name, site, kind, replay ('' = BL site through its own target / non
     # Julien's configurator: answer it only for our live/picked or playback row.
     ('ratio', 0xC02DAFA0, 'b'),
     ('vrcgui', 0xC056461C, 'bl'),
+    # the Quick Set's animation player, (group, interval name, ..): the FPS footer's colours (Jose's site)
+    ('footgray', 0xC05E37F8, 'tw'),
     ('binpath', 0xC0325228, 'b'),
     ('binkernel1', 0xC032DDF0, 'bl'), ('binkernel2', 0xC032DE70, 'bl'),
     # CinemaDNG FrameRate rational; the native setting remains a supported carrier.
@@ -320,6 +323,25 @@ CFG_FLAG_VRATE = 1     # the BIN record: FLAGS bit 0 + (rank << 8) of the virtua
 RATE_ENUMS = (0, 1, 12, 2, 3, 13, 4, 5, 6, 7)     # the firmware's table at 0xC0735F60
 RATE_RANKS = {0: 1500, 1: 2398, 12: 2400, 2: 2500, 3: 2997, 13: 4800, 4: 5000, 5: 5994, 6: 10000, 7: 11988}
 RATE_TABLE = 0xC0735F60
+# The Quick Set footer's ready-made colourings (QS_CINE, object 339, FooterColor): {interval name, its string in the
+# stock page, bit j = the frame-rate row j is white}.  The first GRAY_FPS are the ones the FPS tile asks for (EXCLChk
+# 10043, by its class) and nothing else does.  test_footgray.py reads all of it back from the stock page.
+GRAY_FPS, GRAY_POOL = 5, 0xC18D4000
+GRAYS = (
+    ('Gray2_9', 0xC18D40D8, 0x003),
+    ('Gray3_9', 0xC18D40E8, 0x007),
+    ('Gray4_9', 0xC18D40F0, 0x00F),
+    ('Gray7_9', 0xC18D4108, 0x07F),
+    ('Gray8_9', 0xC18D4110, 0x0FF),
+    ('Gray5_8', 0xC18D4100, 0x03F),
+    ('Gray1_10_1', 0xC18D4074, 0x001),
+    ('Gray1_10_2', 0xC18D4080, 0x002),
+    ('Gray9_10', 0xC18D4120, 0x1FE),
+    ('Gray5_7', 0xC18D40F8, 0x19F),
+    ('Gray3_7', 0xC18D40E0, 0x187),
+    ('Gray2_7', 0xC18D40D0, 0x183),
+    ('Gray1_7', 0xC18D40AC, 0x181),
+)
 RATE_SUFFIX = {'23_98': 1, '24': 12, '25': 2, '30': 3, '48': 13, '50': 4, '60': 5, '100': 6, '120': 7}
 SBY_COND = {'always': 0, 'crop_off': 1, 'crop_on': 2}   # a standby group's npids high half
 
@@ -414,6 +436,7 @@ def header():
          **{f'VR_BASE{i}': b for i, (_, b, _) in enumerate(VRATES)},
          **{f'VR_EXPORT{i}': e for i, (_, _, e) in enumerate(VRATES)},
          **{f'VR_TV{i}': t for i, t in enumerate(VR_TV)},
+         'GRAY_N': len(GRAYS), 'GRAY_FPS': GRAY_FPS, 'GRAY_POOL': GRAY_POOL,
          'CFG_FLAG_VRATE': CFG_FLAG_VRATE, 'RATE_TABLE': RATE_TABLE, 'RFLAG_MAG8': RFLAG_MAG8, 'RFLAG_CROP': RFLAG_CROP,
          **{f'PREV_PID{i}': v for i, v in enumerate(PREV_GROUP_PIDS)},
          'OGC_MAX_SBY_GROUPS': MAX_SBY_GROUPS, 'OGC_MAX_SBY_PIDS': MAX_SBY_PIDS,
@@ -481,6 +504,8 @@ def s_header():
     put(S['VERSION'], VERSION)
     for k, v in S_WORDS_INIT.items():
         put(S[k], v)
+    for i, (_, at, on) in enumerate(GRAYS):
+        put(S['GRAYS'] + 4 * i, (at - GRAY_POOL) << 16 | on)
     put(S['VPID0'], VPID0)
     put(S['VMID0'], VMID0)
     for i, pid in enumerate(VPID_POOL):

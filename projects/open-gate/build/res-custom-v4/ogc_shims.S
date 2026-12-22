@@ -588,6 +588,20 @@ qsload_replay:                          @ push {lr}; sub sp, #24
     LDA     ip, 0xC05E84DD
     bx      ip
 
+/* C05E37F8(group, interval name, r2, r3, s0): only the name can change */
+.global footgray
+footgray:
+    push    {r0, r1, r2, r3, r4, lr}
+    CALLC   FN_FOOTGRAY
+    str     r0, [sp, #4]
+    pop     {r0, r1, r2, r3, r4, lr}
+    PASS    NX_FOOTGRAY
+.global footgray_replay
+footgray_replay:                        @ push.w {r4-r11, lr}
+    push    {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    LDA     ip, 0xC05E37FD
+    bx      ip
+
 /* ---- Crop Mode / frame-rate gates: S.FN GATE(kind, value) -> value --------------
  * Mid-function sites: every register kept but the one the gate decides, which is
  * read from and written back to its slot on the stack (r0..r4). */

@@ -1063,6 +1063,38 @@ u32 ogc_gate(u8 *S, u32 kind, u32 v)
     return v;
 }
 
+/* ---- C05E37F8: the Quick Set's FPS row, white / grey ------------------------------ *
+ * The stock page picks one of five ready-made colourings by the rate class, and no class ends at 50.  The virtual
+ * table says which of the nine rates the live format has (rate_row_ok, what the menu's list greys by); of the stock
+ * colourings take the one that shows exactly those.  None is exact (a gap, a 48 fps cap): the one that hides no
+ * selectable rate and shows the fewest others.  Never whiter than what the camera asked for. */
+static u32 gray(u8 *S, u32 i) { return SW(S, S_GRAYS + 4 * i); }
+static u32 same_name(u32 a, u32 b)
+{
+    for (u32 i = 0; i < 12; i++) {
+        if (B8(a + i) != B8(b + i)) return 0;
+        if (!B8(a + i)) return 1;
+    }
+    return 0;
+}
+u32 ogc_footgray(u8 *S, u32 name)
+{
+    if (!name || !SW(S, S_FLAG) || !SW(S, S_CUR) || B8(name) != 'G') return name;
+    u32 k = 0, on = 0, best = name, extra = 10;
+    while (k < GRAY_FPS && !same_name(name, GRAY_POOL + (gray(S, k) >> 16))) k++;
+    if (k == GRAY_FPS) return name;
+    for (u32 j = 0; j < VR_ROW0; j++) if (rate_row_ok(S, j)) on |= 1u << j;
+    on &= gray(S, k);
+    if (!on) return name;
+    for (u32 i = 0; i < GRAY_N; i++) {
+        u32 white = gray(S, i) & 0xFFFFu, more = white & ~on, n = 0;
+        if (on & ~white) continue;
+        for (; more; more &= more - 1u) n++;
+        if (n < extra) { extra = n; best = GRAY_POOL + (gray(S, i) >> 16); }
+    }
+    return best;
+}
+
 /* ---- C043A19C: the canvas ------------------------------------------------------ */
 static void apply_list(u32 canvas, u32 list)
 {
@@ -2971,6 +3003,7 @@ int ogc_v3_entry(u8 *block, const struct sl_svc *svc, const char *path)
     SW(S, FN_GATE) = (u32)(uintptr_t)&ogc_gate;
     SW(S, FN_BIT) = (u32)(uintptr_t)&ogc_bit;
     SW(S, FN_RATIO) = (u32)(uintptr_t)&ogc_ratio;
+    SW(S, FN_FOOTGRAY) = (u32)(uintptr_t)&ogc_footgray;
     SW(S, FN_RCMT) = (u32)(uintptr_t)&ogc_rcmt;
     SW(S, FN_VTV) = (u32)(uintptr_t)&ogc_vtv;
     SW(S, FN_VGUI) = (u32)(uintptr_t)&ogc_virtual_gui;
