@@ -173,9 +173,16 @@ static uint32_t f_file_read(uint32_t volume, const char *path, uint32_t *file, u
     return 0;
 }
 
+static uint32_t hints, hint_num, hint_pre_ok;
+static void f_dir_hint(uint32_t volume, const char *path, uintptr_t pre, uint32_t num) {
+    hints++;
+    hint_num = num;
+    hint_pre_ok = volume == VOLUME && pre == READER + 0x20 && path;
+}
+
 const struct fpl_play_natives fpl_play_test_natives = {
     rd, wr, f_alloc, f_release, f_buffer_get, f_buffer_put, f_dma, f_init, f_flag, f_clr, f_open, f_submit, f_start,
-    f_wait, f_close, f_now, f_sync, f_first, f_file_read
+    f_wait, f_close, f_now, f_sync, f_first, f_file_read, f_dir_hint
 };
 
 static struct fpl_play play;
@@ -188,6 +195,7 @@ void fpl_fixture_reset(void) {
     alloc_fail = first_fails = 0;
     heap_n = heap_step = heap_fail = puts = bad_puts = pooled = 0;
     disk_n = file_reads = file_read_while_engine = 0;
+    hints = hint_num = hint_pre_ok = 0;
     heap_fail_call = 0;
     clock_us = 1000;
 }
@@ -396,6 +404,9 @@ uint32_t fpl_fixture_get(uint32_t f) {
     case 43: return play.rate_den;
     case 44: return play.pace_n;
     case 45: return play.gate_speed;
+    case 51: return hints;
+    case 52: return hint_num;
+    case 53: return hint_pre_ok;
     case 46: return play.at_1x.n;
     case 47: return play.at_other.n;
     case 48: return play.at_other.files;

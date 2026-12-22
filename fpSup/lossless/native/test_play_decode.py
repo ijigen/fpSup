@@ -735,6 +735,16 @@ class ReadAheadTests(unittest.TestCase):
         self.assertEqual((self.get(AHEAD_USED), self.get(AHEAD_MISSED)), (2, 0))
         self.assertEqual((self.get(AHEAD_GOT), self.get(AHEAD_NONE)), (0, 1), 'frame 11 is after the last')
 
+    def test_the_volume_is_told_the_frames_place_before_each_file_read_ahead(self):
+        self.clip([5, 6, 7, 9])
+        self.assertEqual(self.play(0, 5), DECODED)             # 1x: reads 6
+        self.assertEqual((self.get(51), self.get(52), self.get(53)), (1, 6, 1))
+        self.lib.fpl_fixture_speed(20, 0, 9, 0)
+        self.assertEqual(self.play(1, 7), DECODED)             # 2x: reads 9
+        self.assertEqual((self.get(51), self.get(52), self.get(53)), (2, 9, 1))
+        self.assertEqual(self.play(2, 9), DECODED)             # 11 is after the last: no read, no hint
+        self.assertEqual(self.get(51), 2)
+
     def test_a_frame_is_counted_under_the_speed_it_was_read_at(self):
         self.clip([5, 6, 7, 9])
         self.assertEqual(self.play(0, 5), DECODED)             # 1x: reads 6
@@ -795,6 +805,9 @@ class ReadAheadTests(unittest.TestCase):
 
 
 AHEAD_MUTATIONS = {
+    'the folder searched by name': ('    (N->dir_hint(v, p, pre, num), *(t) = now_us(),', '    ((void)(pre), (void)(num), *(t) = now_us(),'),
+    'the place of the frame before': ('reader + READER_PRE, p->ahead_num) || !got', 'reader + READER_PRE, p->ahead_num - 1u) || !got'),
+    'the place asked of another object': ('reader + READER_PRE, p->ahead_num) || !got', 'reader, p->ahead_num) || !got'),
     'reads the same file again': ('        num += delta;\n', ''),
     'one digit written six times': ('            num /= 10u;\n', ''),
     'every speed reads the next number': ('            delta = (at + step) / STEP_ONE - num;\n', ''),

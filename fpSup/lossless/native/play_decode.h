@@ -181,6 +181,8 @@ struct fpl_play_natives {
     /* a file read whole: 1 = read; *got bytes (at most `bytes`) into buf */
     uint32_t (*file_read)(uint32_t volume, const char *path, uint32_t *file, uintptr_t buf,
                           uint32_t bytes, uint32_t *got);
+    /* before a file read ahead: the volume is told where frame `num` sits in the folder */
+    void (*dir_hint)(uint32_t volume, const char *path, uintptr_t pre, uint32_t num);
 };
 extern const struct fpl_play_natives fpl_play_test_natives;
 #endif

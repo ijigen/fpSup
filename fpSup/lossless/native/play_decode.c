@@ -18,6 +18,7 @@
 #define READER_VOLUME   0xb4u
 #define READER_REVERSE  0x68u         /* a byte: the frames are taken backwards (C05C0F40) */
 #define READER_LAST     0x6cu         /* the clip's last frame number (C05C1060) */
+#define READER_PRE 0x20                     /* the DposPreReader inside the reader */
 #define READER_STEP     0x70u         /* tenths of a frame added per file read: 10 at 1x */
 #define READER_AT       0x78u         /* tenths of a frame: the file being read is this / 10 */
 #define STEP_ONE        10u
@@ -51,7 +52,8 @@
 #define now_us() N->now()
 #define cache_sync() N->sync()
 #define first_frame(d, f, b, n, g) N->first_frame(d, f, b, n, g)
-#define file_read(v, p, f, b, n, g, t) (*(t) = now_us(), N->file_read(v, p, f, b, n, g))
+#define file_read(v, p, f, b, n, g, t, pre, num) \
+    (N->dir_hint(v, p, pre, num), *(t) = now_us(), N->file_read(v, p, f, b, n, g))
 #elif defined(__arm__) && UINTPTR_MAX == UINT32_MAX
 #define peek(a) (*(volatile const uint32_t *)(a))
 #define poke(a, v) (*(volatile uint32_t *)(a) = (v))
@@ -121,15 +123,28 @@ static uint32_t first_frame(uintptr_t desc, uint32_t *file, uint8_t *buf, uint32
     return ok;
 }
 /* A file read whole, the way C05C0C38 reads a frame: the volume's file
- * object, open for reading, one read, close. */
+ * object, the frame's place in its folder told to the volume (what the
+ * player's DposPreReader at reader + 0x20 found when the clip opened --
+ * C05C3990 only looks it up; without it the open searches the folder by name,
+ * 85 ms a file measured at 8x on 2026-12-22), open for reading, one read,
+ * close. */
 static uint32_t file_read(uint32_t volume, const char *path, uint32_t *file, uintptr_t buf,
-                          uint32_t bytes, uint32_t *got, uint32_t *opened_us) {
+                          uint32_t bytes, uint32_t *got, uint32_t *opened_us,
+                          uintptr_t pre, uint32_t num) {
+    typedef uint32_t (*find_fn)(uintptr_t, uint32_t, uint32_t *);
+    typedef uintptr_t (*volume_fn)(uint32_t);
+    typedef void (*place_fn)(uintptr_t, const char *, uint32_t *);
+    uint32_t place[2] = { peek(0xc2dfe4a4u), peek(0xc2dfe4a8u) };   /* "not known", as the player starts it */
+    uintptr_t vol;
     typedef void (*ctor_fn)(uint32_t *, uint32_t);
     typedef uint32_t (*open_fn)(uint32_t *, const char *, uint32_t);
     typedef uint32_t (*read_fn)(uint32_t *, uintptr_t, uint32_t, uint32_t *);
     typedef void (*close_fn)(uint32_t *);
     uint32_t ok;
     ((ctor_fn)0xc0365e90u)(file, volume);
+    ((find_fn)0xc05c3990u)(pre, num, place);
+    vol = ((volume_fn)0xc0369c38u)(volume);
+    ((place_fn)peek(peek(vol) + 0x10u))(vol, path, place);
     ok = ((open_fn)0xc0365fb0u)(file, path, 1);
     *opened_us = now_us();                                      /* counted only */
     if (ok) {
@@ -509,7 +524,7 @@ static void read_ahead(struct fpl_play *p, uintptr_t reader) {
     }
     t_in = now_us();
     if (!file_read(peek(reader + READER_VOLUME), p->ahead_path, p->file, p->ahead, p->ahead_cap,
-                   &got, &t_open) || !got || got >= p->ahead_cap) {
+                   &got, &t_open, reader + READER_PRE, p->ahead_num) || !got || got >= p->ahead_cap) {
         saturate(&p->ahead_none);                    /* the clip's last frame, or too long */
         return;
     }
