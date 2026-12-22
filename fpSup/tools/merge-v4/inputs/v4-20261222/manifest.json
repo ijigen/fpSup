@@ -1,0 +1,72 @@
+{
+ "date": "2026-12-22",
+ "source_sha256": {
+  "fpSup/loader-v4/ports.py": "a66114a188c327cf4b06b1c825694d5f8238f2420f05f20a7043d9529dd4135b",
+  "fpSup/loader-v4/ports_jose.py": "d6584705d8f285e1f5b70dd98b555db58cf34d50e7c1401ec858b6cf7b1de0c2",
+  "fpSup/loader-v4/build_v4.py": "b6f2cbc8e17f3fefb1d376e07cc5bcf9b9eb9e8c1cc0f137dcfdb01c9d98e1d8",
+  "fpSup/loader-v4/names_v4.py": "a56143c3b8bf0f2f63887d81c5463f0fe80487e51647c8d0460f3ca3974fd013",
+  "fpSup/fpsup-ui/fpui_stock.c": "2f53ac1f206d87dfa0a95e027ec981b6e6ba570296e6ae7b952b2a2333d5a1c4",
+  "fpSup/fpsup-ui/fpsup_ui.c": "d0fd35f094d31f7b2649ef3eda03350766ddd8206e55cdaa05e829c02793a050",
+  "fpSup/fpsup-ui/build_stock_section.py": "95e2440da119e751d9778d953eb4857f8eb309d3fbe08212dfeedfdcb11c55b9",
+  "fpSup/lossless/build_v4_lossless.py": "66f73a1709fc49a312a71bdcaa58b3aa85534644c81827758e6ad48072fca970",
+  "fpSup/lossless/native/menu_row4.c": "47f672c486bb3ea4dd1266f936f6ba34386373f299914d85c3073cf44d1e4d9e",
+  "fpSup/screenflip/build_v4_flip.py": "313f291409937ea5b7517a4cad97c1a8a528ed57ff8ec9fbb8101b696e9f629b",
+  "fpSup/screenflip/native/flip.c": "532aa89f9b353ae0a3af7b6750bc2d9991e3799baaa10133e2853ff738d9f349",
+  "projects/rawview/build/build_v4_rawview.py": "091957c38bd856ced2667637c731e576581d0dc026cdc4241dff158018ee9d50",
+  "projects/rawview/build/build_v3_rawview.py": "7bf6945f99e7aa81abb159ccf948af1a0fde764d8a213e98491eedafcb74269f",
+  "projects/open-gate/build/res-custom-v4/build_v4_rescustom.py": "265c7c129b99cc2db151a355d7e9140d577633d1d2aa2f640be55ec74c8cc8df",
+  "projects/open-gate/build/res-custom-v4/build_v3_rescustom.py": "8acce36a16cda48dc45701973bdad2dce87139327cbbe630cf79daf0e0470deb",
+  "projects/open-gate/build/res-custom-v4/ogc.c": "454c49f48acc5a450a3f77aa34ada09f29415a583a84f2ab2306da38e975577c",
+  "projects/open-gate/build/res-custom-v4/ogc_files.c": "e541fdb0429c567ae2c48b9d6fffc25966844d631e7422238055856e032f85d4",
+  "projects/sensorlab-imx410/qs/build_slqs.py": "ac840d5da35d032de4aa66e3b693a27bfb6a602550022074a1edb82d5016439d",
+  "projects/sensorlab-imx410/qs/slqs.c": "b87308257289c69886cc7a995e2095ad8518e6392ca82fcc8602b3784c572509",
+  "projects/sensorlab-imx410/qs/qrdec.c": "0a3dd5dd7835341ce657c5ce72959468210f431148981fda51817c21462991a3",
+  "projects/sensorlab-imx410/core/core.c": "d9bf03e25894d6a766083e652d2a61ca442d2a1fe94bba145200426fdf279df1",
+  "projects/sensorlab-imx410/apply/ap.c": "62f12bdaf35622b40498f4394c55f02a084abe1f625e2f067fb005b6f97c8083",
+  "projects/sensorlab-imx410/apply/ap_calc.c": "87f9eaa5ebf2126ec5202827acec3ec50f4024fcae2ede2a784e6f73bb548c8e",
+  "projects/qs-container/build_qsct.py": "aa74b1ea4ea19211c0246f658fab7792eac74f2a7e55bc151d58e58cbc81c1bc",
+  "projects/qs-container/qsct.c": "a73db4ab600f3c41347729c1ce62ede254fd5ef046c3651007dd0b93f5a52298",
+  "projects/qs-container/qsc.h": "6c236241921125bcb9606a4938774259238683cc27ef823be33d007cba61719a",
+  "projects/qs-container/editor_data.py": "b6cfadd91a1e1ca90f01fd45fa74d28fcceeb0a89fb84e56c7b45fc09d481729",
+  "projects/qs-container/editor_title.py": "9d30dc977f62077db2a0e09ac9c4df8a24103d172d5272cb6fcf7685d9d20da8",
+  "projects/qs-container/qs_page_data.py": "1601a23482dc0b4bd51cebd946a986e267bdb49223823c8762dc9c51ab674931",
+  "fpSup/dialfix/build_dialfix.py": "6622b7c4a31576bc0ac887f1e0e095ef070590913626e1a0f79c8c881cc0eae4",
+  "fpSup/dialfix/dialfix.c": "ac0b6ec7fedbc885d0ecb06711c113b7ecfd90ff9079975d0489e7440603cdca",
+  "fpSup/dialfix/reference/v6/dial2_fast.S": "b8cf2cb6f8b23e5b675b82f49dd27307904f95f1fa2ed8ba8a243cb89f62e447",
+  "fpSup/dialfix/reference/v6/AutoRun.txt": "8f89d1f0e97f1e4debe83e12397f73cda07b34fea45cdd0c70eb12011c576d86",
+  "fpSup/lut/build_v4_lut.py": "db24529c30004d07be44b576f0995e6b574f06801d39db5d045d094ead9cc162",
+  "fpSup/lut/build_sup.py": "2d6c8ba5a298bf859b25b4a3c4ebf6c790ff22250d4110cdc74946c340f01a91",
+  "fpSup/lut/checker_q20.bin": "18f666aaf96b969669f3072572673fc1863895fcfe9448dd1d6d02a3573b283b",
+  "fpSup/lut/looks/make_looks.py": "76ae35282515de6147063af8a0d20e8b0c376d5351d655e07ad94799924fefc9",
+  "fpSup/lut/native/lut4.c": "c78aa49e34684bd705e5e3805daf2869ab3c11aa02781aa8f8dd4c0f646d6c2a",
+  "fpSup/lut/native/lvb.c": "0a69942d47e68863525f1f9001ea1116e2741e95e3c93c645cb39a7f94b9729a",
+  "fpSup/lut/native/jfit.c": "28ee895fb736c430267db40dec3c1a8459f0049427a33e84366d3d857af11a07",
+  "fpSup/lut/native/conv.c": "c0e4980ca698ebd2c46d7ec89f49569ace63e08f90f47f3d3e1d6aee266473ea",
+  "fpSup/lut/native/import.c": "361ce54780540b1fd44c7f29d831fe004b7671bb008dae9a01295dfeb58d2377",
+  "fpSup/lut/native/cols.c": "0cf95906fff2e8333c1c30c25fd57a73b2627b1994ee4059429bd020daac4131",
+  "fpSup/lut/color_ui.py": "7e40a9b05ed0086ae686807d7844b1d4aed69556e84214f32a08a132078e66cd",
+  "fpSup/colshare/build_colshare.py": "fd03d52d3ab48c68f495eddefeb0ab97db5753686568b8ea089464f9c858244d",
+  "fpSup/colshare/colshare.c": "9a25ae58fcbe36a7dad3665eeb34c5cf75647d5bd48114a86500cb22cdb66502",
+  "fpSup/colshare/colshare_ui.py": "a1786478a85c02bee2d20171f20d61f9dd67b453a341005a2dbd000adc518974"
+ },
+ "files": {
+  "Lossless_v0.3.20test.BIN": {
+   "size": 40192,
+   "sha256": "7ea8772ffefdd2692bdafffd9e8e02e869213c90e7b7ea72fe95ad9d26c96c21"
+  }
+ },
+ "products": {
+  "lossless": {
+   "file": "Lossless_v0.3.20test.BIN",
+   "version": "0.3.20test",
+   "name": "Lossless",
+   "release": "fpsup-lossless-v0.3.20test",
+   "build_label": {
+    "en": "Loader v4 test build",
+    "zh": "Loader v4 測試版"
+   }
+  }
+ },
+ "loader": "v4",
+ "validation": "fpSup/lossless tests 2026-12-22: test_play_decode 89, test_card_emulation 36, test_v4_lossless 17. 0.3.20test = 0.3.15test + (1) recording: a compressed take is no longer stopped by the firmware's uncompressed-size frame limit and space ledger (the whole clusters compression saved are given back), (2) playback at another speed: the file read ahead follows the reader's step, the long start wait is 1x only, and the read ahead tells the volume the frame's place in the folder before it opens, as the player's own read does; counters for these stay in. On Bei's camera, SD: 0.3.16test recorded a 2016x1320 12-bit take to 11589 frames until the card was full, 0 frames lost (2026-12-19, projects/lossless-sup/validation/20261219-vcnt-stop); these bytes (sha256 7ea8772f...) 2026-12-22: two new takes recorded, 2426 frames played at 1x and up to 64x, the open of a file read ahead 1.2 ms (85 ms in 0.3.19test), no engine refusal, playback judged much smoother by Bei (projects/lossless-sup/validation/20261222-play-speed-timing). Not checked: fetched clips of the long take decoded frame by frame, bright scenes, SSD, other formats, 14-bit, the two-hour limit, reverse playback, above 64x, stock uncompressed clips at speed, the on-screen remaining time (still counts uncompressed frames)."
+}

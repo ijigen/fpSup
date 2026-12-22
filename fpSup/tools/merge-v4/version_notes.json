@@ -159,6 +159,22 @@
    "2026-11-18 上機（SD 卡）：OG 4K 12-bit 片段可回放、不凍結；畫面有肉眼確認。未測：14-bit OG 4K 回放、SSD、HDMI、長片段、暫停與快轉。"
   ]
  },
+ "fpsup-lossless-v0.3.20test": {
+  "en": [
+   "Recording: a compressed take no longer stops early with the card half empty. The firmware limited a take by its uncompressed size; the space that compression saves is now counted, so a take runs until the card is really full (or until the firmware's other limits).",
+   "The remaining time shown on screen is not corrected yet: it still counts uncompressed frames, so a take can run longer than the number shown.",
+   "In-camera playback at another speed (left / right during playback): the long waits with the hourglass are gone. The file read ahead now follows the playback speed and is opened the way the camera's own player opens it.",
+   "Playback at normal speed and the recorded files are unchanged from 0.3.15test.",
+   "On the camera (SD card): a 2016x1320 12-bit take recorded 11589 frames until the card was full, none lost (2026-12-19, measured with 0.3.16test); playback at 1x and up to 64x on 2026-12-22, opening a skipped file took 1.2 ms instead of 85 ms, judged much smoother by eye. Not tested: every frame of the long take decoded on a computer, bright scenes, SSD, other formats and 14-bit, reverse playback, speeds above 64x."
+  ],
+  "zh": [
+   "錄影：壓縮片段不會再在卡還剩一半時提早停錄。原廠是用未壓縮的大小限制一段能錄多少；現在把壓縮省下的空間算回去，會錄到卡真的滿為止（或碰到原廠其他上限）。",
+   "畫面上顯示的剩餘時間還沒修正：仍以未壓縮的格數計算，所以實際能錄得比顯示的久。",
+   "機內回放換速度（回放中按左右）：不會再長時間轉沙漏。預讀的下一個檔案現在跟著回放速度走，並且照相機自己播放器的方式開檔。",
+   "正常速度回放與錄出來的檔案和 0.3.15test 相同。",
+   "上機（SD 卡）：2016×1320 12-bit 片段錄到 11589 格、卡滿才停、沒有掉格（2026-12-19，以 0.3.16test 量測）；2026-12-22 以 1 倍到 64 倍速回放，跳格時開檔從 85 ms 降到 1.2 ms，目視順很多。未測：長片段逐格在電腦上解碼、亮場景、SSD、其他格式與 14-bit、倒轉、64 倍以上。"
+  ]
+ },
  "fpsup-lossless-v0.3.15test": {
   "en": [
    "In-camera playback of clips the card cannot deliver fast enough (for example OG 4K from an SD card): the camera now fills its playback buffer before it starts, so the first seconds play smoothly instead of stalling right away. The start takes a little longer. Clips that are read fast enough start as before.",

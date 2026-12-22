@@ -72,6 +72,14 @@ python3 -B tools/merge-v4/publish_releases.py            # 每個提供中的版
 - push 時 workflow 新建三個 Release(都是 prerelease)。這次只推頁面、快照與 `names_v4.py` 三行;Lossless／Sensor Lab／QS-Share 的原始碼
   由各自那條線另外同步進 repo(快照 `manifest.json` 的 `source_sha256` 記的是建檔當時的本機原始碼)。
 
+**2026-12-22 Lossless 0.3.20test**(Bei 12-22:「發布」):
+- 新快照 `inputs/v4-20261222/`(`build_inputs_v4.py --only lossless`,由 commit f42c34d86 的原始碼建)。Lossless_v0.3.20test.BIN
+  sha256 7ea8772f… = 相機上驗證、Bei 看過回放的那份(逐位元組相同)。0.3.16test~0.3.19test 是過程中的測試版,從未發布。
+  快照 `manifest.json` 記的 `names_v4.py` 雜湊含工作樹裡別條線尚未 commit 的 RES-Custom 那一行(不影響 Lossless 的位元組)。
+- 內容:壓縮片段不再被原廠「未壓縮大小」的格數上限與空間帳本提早停錄;回放換速度時預讀跟著步距走、開檔前照原廠先給目錄位置
+  (`projects/lossless-sup/validation/20261219-vcnt-stop/`、`20261220-play-speed/`、`20261222-play-speed-timing/`)。
+- 沒測:長片段逐格解碼、亮場景、SSD、其他格式與 14-bit、倒轉、64× 以上、畫面剩餘時間(仍以未壓縮格數算)、由頁面合成的卡上機。
+
 **2026-12-03 Sensor Lab 0.1.5test + QS-Share 0.1.9test**(Bei 12-03:「可以推了」):
 - 新快照 `inputs/v4-20261203/`(`build_inputs_v4.py --only sensor-lab,qs-share`,原始碼 = qs-uic2 9d91dc4b2 併進本分支 f158b2706)。
   兩個 BIN = qs-uic 的預設建置(逐位元組相同);與 Bei 卡上那份只差設定紀錄(SLQ2 43 B、QSC2 121 B)。
