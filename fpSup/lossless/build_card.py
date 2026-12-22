@@ -141,7 +141,7 @@ FIELDS += ['play.rate_num', 'play.rate_den', 'play.pace_sum_us', 'play.pace_n', 
            'play.gate_held', 'play.gate_let', 'play.gate_free', 'play.gate_total', 'play.gate_slow',
            'play.gate_state', 'play.gate_other', 'play.gate_fast', 'play.gate_speed', 'play.gate_pace_n', 'play.gate_pace_us',
            'play.gate_rate_num', 'play.gate_rate_den', 'play.gate_waiting']   # 2026-11-18 start gate
-FIELDS += [f'play.{w}.{k}' for w in ('at_1x', 'at_other') for k in ['n', 'sum_start_us', 'sum_head_us', 'max_head_us', 'sum_file_us', 'max_file_us', 'files', 'sum_kib', 'sum_wait_us', 'sum_hook_us', 'max_hook_us', 'gaps', 'sum_gap_us', 'step_last', 'step_max']]   # 0.3.18test: a fast frame's time by speed
+FIELDS += [f'play.{w}.{k}' for w in ('at_1x', 'at_other') for k in ['n', 'sum_start_us', 'sum_head_us', 'max_head_us', 'sum_file_us', 'max_file_us', 'files', 'sum_kib', 'sum_wait_us', 'sum_hook_us', 'max_hook_us', 'gaps', 'sum_gap_us', 'step_last', 'step_max', 'sum_open_us', 'max_open_us', 'sum_rest_us', 'max_rest_us', 'slow_num', 'slow_delta', 'slow_open_us', 'slow_rest_us']]   # 0.3.18test: a fast frame's time by speed
 FIELDS += ['small_bytes', 'small_failed', 'hold.margin_jobs', 'hold_b.margin_jobs',
            'hold.copied_dma', 'hold_b.copied_dma', 'hold.dma_failed', 'hold_b.dma_failed']   # 2026-11-17 small rasters
 FIELDS += ['hold.late', 'hold.late_by', 'hold.late_passed', 'hold.late_dropped', 'hold.late_checked',

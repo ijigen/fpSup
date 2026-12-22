@@ -251,6 +251,12 @@ def main():
                   f'engine after it {v[k + "sum_wait_us"] / n / 1000:.2f}, whole hook {v[k + "sum_hook_us"] / n / 1000:.2f} '
                   f'(longest {v[k + "max_hook_us"] / 1000:.2f}), between hooks {v[k + "sum_gap_us"] / max(v[k + "gaps"], 1) / 1000:.2f} '
                   f'over {v[k + "gaps"]}; step last {v[k + "step_last"]}, largest {v[k + "step_max"]}')
+            if k + 'sum_open_us' in v and v[k + 'files']:
+                m = v[k + 'files']
+                print(f'    the file read ahead in parts (mean ms): open {v[k + "sum_open_us"] / m / 1000:.2f} (longest '
+                      f'{v[k + "max_open_us"] / 1000:.2f}), read and close {v[k + "sum_rest_us"] / m / 1000:.2f} (longest '
+                      f'{v[k + "max_rest_us"] / 1000:.2f}); the slowest: file {v[k + "slow_num"]}, {v[k + "slow_delta"]} on, '
+                      f'open {v[k + "slow_open_us"] / 1000:.2f}, read and close {v[k + "slow_rest_us"] / 1000:.2f}')
         if 'play.ahead_read' in v:
             print(f'  playback, reading ahead: files read while the engine ran {v["play.ahead_read"]}, handed to the player '
                   f'{v["play.ahead_used"]}, another frame asked {v["play.ahead_missed"]}, nothing to read '

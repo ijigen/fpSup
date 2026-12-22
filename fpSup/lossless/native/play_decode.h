@@ -100,6 +100,10 @@ struct fpl_play_speed {
     uint32_t sum_wait_us, sum_hook_us, max_hook_us;    /* the engine after the read; the whole hook */
     uint32_t gaps, sum_gap_us;               /* hook to hook, under a second */
     uint32_t step_last, step_max;            /* the reader's step, tenths of a frame */
+    /* 0.3.19test: the file read ahead in two parts */
+    uint32_t sum_open_us, max_open_us;       /* until the open returned (the name looked up) */
+    uint32_t sum_rest_us, max_rest_us;       /* the read and the close */
+    uint32_t slow_num, slow_delta, slow_open_us, slow_rest_us;   /* the slowest file: its number, how far on, its parts */
 };
 
 struct fpl_play {
@@ -146,6 +150,7 @@ struct fpl_play {
     uint32_t gate_speed;                          /* asks while buffering at another speed than 1x */
     uint32_t gate_pace_n, gate_pace_us, gate_rate_num, gate_rate_den;
     struct fpl_play_speed at_1x, at_other;
+    uint32_t ahead_open_us, ahead_rest_us, ahead_num, ahead_delta;   /* the last file read ahead */
     char ahead_path[FPL_PLAY_PATH];
     uint32_t file[0x400 / 4];                /* the native file object */
     uint32_t header[FPL_PLAY_HEADER / 4];

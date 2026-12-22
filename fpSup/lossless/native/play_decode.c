@@ -51,7 +51,7 @@
 #define now_us() N->now()
 #define cache_sync() N->sync()
 #define first_frame(d, f, b, n, g) N->first_frame(d, f, b, n, g)
-#define file_read(v, p, f, b, n, g) N->file_read(v, p, f, b, n, g)
+#define file_read(v, p, f, b, n, g, t) (*(t) = now_us(), N->file_read(v, p, f, b, n, g))
 #elif defined(__arm__) && UINTPTR_MAX == UINT32_MAX
 #define peek(a) (*(volatile const uint32_t *)(a))
 #define poke(a, v) (*(volatile uint32_t *)(a) = (v))
@@ -123,7 +123,7 @@ static uint32_t first_frame(uintptr_t desc, uint32_t *file, uint8_t *buf, uint32
 /* A file read whole, the way C05C0C38 reads a frame: the volume's file
  * object, open for reading, one read, close. */
 static uint32_t file_read(uint32_t volume, const char *path, uint32_t *file, uintptr_t buf,
-                          uint32_t bytes, uint32_t *got) {
+                          uint32_t bytes, uint32_t *got, uint32_t *opened_us) {
     typedef void (*ctor_fn)(uint32_t *, uint32_t);
     typedef uint32_t (*open_fn)(uint32_t *, const char *, uint32_t);
     typedef uint32_t (*read_fn)(uint32_t *, uintptr_t, uint32_t, uint32_t *);
@@ -131,6 +131,7 @@ static uint32_t file_read(uint32_t volume, const char *path, uint32_t *file, uin
     uint32_t ok;
     ((ctor_fn)0xc0365e90u)(file, volume);
     ok = ((open_fn)0xc0365fb0u)(file, path, 1);
+    *opened_us = now_us();                                      /* counted only */
     if (ok) {
         ok = ((read_fn)0xc0366060u)(file, buf, bytes, got);
         ((close_fn)0xc0366020u)(file);
@@ -467,8 +468,9 @@ static uint32_t one_speed(uintptr_t reader) {
 /* The file after the one `reader` names, into the second spare: the same
  * path with its six digits one higher. Called while the engine runs. */
 static void read_ahead(struct fpl_play *p, uintptr_t reader) {
-    uint32_t n = 0, got = 0, delta = 1;
+    uint32_t n = 0, got = 0, delta = 1, t_in, t_open = 0;
     p->ahead_got = 0;
+    p->ahead_open_us = p->ahead_rest_us = 0;
     if (!reader || !p->ahead || !given(p->ahead)) { saturate(&p->ahead_none); return; }
     while (n < FPL_PLAY_PATH - 1u && rd8(reader + READER_PATH + n, 0)) {
         p->ahead_path[n] = (char)rd8(reader + READER_PATH + n, 0);
@@ -498,16 +500,21 @@ static void read_ahead(struct fpl_play *p, uintptr_t reader) {
         }
         num += delta;
         if (num > 999999u) { saturate(&p->ahead_none); return; }
+        p->ahead_num = num;
+        p->ahead_delta = delta;
         for (uint32_t k = FPL_PLAY_DIGITS + 6u; k-- > FPL_PLAY_DIGITS;) {
             p->ahead_path[k] = (char)('0' + num % 10u);
             num /= 10u;
         }
     }
+    t_in = now_us();
     if (!file_read(peek(reader + READER_VOLUME), p->ahead_path, p->file, p->ahead, p->ahead_cap,
-                   &got) || !got || got >= p->ahead_cap) {
+                   &got, &t_open) || !got || got >= p->ahead_cap) {
         saturate(&p->ahead_none);                    /* the clip's last frame, or too long */
         return;
     }
+    p->ahead_open_us = t_open - t_in;
+    p->ahead_rest_us = now_us() - t_open;
     p->ahead_got = got;
     saturate(&p->ahead_read);
 }
@@ -610,7 +617,20 @@ static uint32_t fast_frame(struct fpl_play *p, uintptr_t slot, uintptr_t buf, ui
     if (t5 - t4 > sp->max_head_us) sp->max_head_us = t5 - t4;
     sp->sum_file_us += t3 - t5;
     if (t3 - t5 > sp->max_file_us) sp->max_file_us = t3 - t5;
-    if (p->ahead_got) { saturate(&sp->files); sp->sum_kib += p->ahead_got >> 10; }
+    if (p->ahead_got) {
+        saturate(&sp->files);
+        sp->sum_kib += p->ahead_got >> 10;
+        sp->sum_open_us += p->ahead_open_us;
+        sp->sum_rest_us += p->ahead_rest_us;
+        if (p->ahead_open_us > sp->max_open_us) sp->max_open_us = p->ahead_open_us;
+        if (p->ahead_rest_us > sp->max_rest_us) sp->max_rest_us = p->ahead_rest_us;
+        if (t3 - t5 >= sp->max_file_us) {            /* the slowest file: which, and what it cost */
+            sp->slow_num = p->ahead_num;
+            sp->slow_delta = p->ahead_delta;
+            sp->slow_open_us = p->ahead_open_us;
+            sp->slow_rest_us = p->ahead_rest_us;
+        }
+    }
     sp->sum_wait_us += t2 - t3;
     sp->sum_hook_us += p->last_us;
     if (p->last_us > sp->max_hook_us) sp->max_hook_us = p->last_us;
