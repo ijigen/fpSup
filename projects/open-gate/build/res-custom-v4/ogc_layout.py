@@ -109,12 +109,13 @@ S = dict(
     HDR_COPY_WHY=0x728, HDR_COPY_FRAME=0x72C,
     BULK_HITS=0x730, BULK_LAST=0x734,
     M12_LEGACY_HITS=0x738, M12_LEGACY_PID=0x73C,
+    PBCANVAS=0x780,      # 1: the last canvas built is a movie-playback one (+0x80 bit 16)
     BIT_UI=0x740,        # bit-depth CSV copies installed, independent of virtual FPS UI
     BIT_EN_AT=0x744,     # two CSV variants x three native bit depths: enabled field
     BIT_EN_ON=0x75C,     # the corresponding original Enabled/Enabled2 values
     LV_RECORDS=0x774,   # resident LV text record substitutions (16 bounded entries), or 0
     LV_MIN=0x778, LV_MAX=0x77C,  # quick rejection outside the LV resource interval
-    # (0x780..0x7CF: free -- the former K-row EN arrays)
+    # (0x784..0x7CF: free -- the former K-row EN arrays)
     VTV_CALLS=0x7D0,     # the shutter-range / angle sites asked
     VTV_HITS=0x7D4,      # ... and got the virtual rate's answer
     VR_EN_AT=0x800,      # 6 CSV copies x 13 rows (9 stock + K): where each row's "a,b" is (absolute)
@@ -139,7 +140,12 @@ ROW = dict(ENUM=0x00, PID=0x04, ASPECT=0x08, ON=0x0C, AW=0x10, AH=0x14,
            RFLAGS=0x68,      # the data file's flags: bit 0 clamp, 1 magnifier MAG8 at 4x, 2 Crop Mode supported
            MAXRATE=0x6C,     # the fastest frame rate (the firmware's rate enum), 0 = no limit of ours
            BITMASK=0x70,    # RCD's declared 8/10/12-bit mask; 0 = legacy/native policy
-           SIZE=0x74)
+           # the live-view shape of an ASPECT 9 row, from the data file (SEC_DISPLAY; a file without one: 2:1)
+           ASPN=0x74, ASPD=0x78,      # the picture's ratio, what the stock ratio getter answers for enum 9
+           BOXW=0x7C, BOXH=0x80,      # the LV box on the 1620 x 1080 LCD
+           DETH=0x84,                 # the height of the 320-wide detection picture, 0 = the stock one
+           BTPL0=0x88, BTPL2=0xB8,    # its two output descriptors: +0 built, +4.. 44 bytes (never rewritten)
+           SIZE=0xE8)
 # §12/§14: the BIN settings area, file (and block) +32, CFG_BYTES long.  The
 # record names formats by LABEL, never by row or value.  Version 1:
 CFG = dict(MAGIC=0x00, VERSION=0x04, FLAGS=0x08, SEL=0x0C,   # SEL: 8-byte label, 0 = stock
@@ -208,6 +214,10 @@ SEC_MODES, SEC_RATECANVAS = 9, 10       # v3: the modes; canvas pairs per rate (
 SEC_BINFILT = 11                       # {h taps, v taps, h kernel, v kernel, soft/std}
 SEC_CAPTURE_TIMING = 12                 # required: per-carrier {rank, crop, w0, w1, engine, nominal}
 SEC_BITDEPTH = 13                       # required u32 mask: bit 0 = 8, 1 = 10, 2 = 12
+SEC_DISPLAY = 14                        # required, ASPECT 9 only: {ratio n, ratio d, box w, box h, detection h}
+DISPLAY_BYTES = 20                      # computed by the producer (rcd.display_box); the core only looks it up
+DISPLAY_LEGACY = (2, 1, 1620, 810, 160) # an ASPECT 9 file without the section: 2:1 (what enum 9 meant before)
+LCD_W, LCD_H, DET_W, DET_HMAX = 1620, 1080, 320, 240
 BIT_DEPTHS = (8, 10, 12)                 # native menu order, not a storage policy
 RCD_VERSIONS = (3,)                     # what this core reads (v1/v2 carried per-rate entries)
 RCD_MODE_BYTES = 20                     # donor, fastest rate (fps x 100), hmax, PAL hmax (0 = hmax), x
@@ -221,12 +231,12 @@ RCD_UI_BYTES = RCD_UI_ROW + RCD_UI_SUM
 RCD_MAX_FILE = 0x20000
 RCD_MAX_ENT, RCD_MAX_OVR, RCD_MAX_PAIRS, RCD_MAX_SECS = 32, 256, 64, 16
 RCD_MAX_NAMES = 16                      # .RCD names looked at (sorted); more are not read
-CORE_VERSION = 4                        # v4 supports RCD-owned bit-depth availability
+CORE_VERSION = 5                        # v4: RCD-owned bit-depth availability; v5: SEC_DISPLAY
 # why a file was refused (S.RCD_WHY low half)
 RCD_WHY = dict(OPEN=1, SIZE=2, ROOM=3, READ=4, MAGIC=5, VERSION=6, NEWER=7, SUM=8, SECTION=9,
                UNKNOWN=10, FIELD=11, ENTRY=12, CANVAS=13, UI=14, PACK=15, OVERRIDE=16,
                DUPLICATE=17, PROFILE=18, S_FULL=19, VMS=20, DISABLED=21, EXCESS=22, STANDBY=23,
-               BINFILT=24, BITDEPTH=25)
+               BINFILT=24, BITDEPTH=25, DISPLAY=26)
 
 # ---- firmware -----------------------------------------------------------------
 IMAGER = 0xC343B588           # XC_ImageSensorIMX410 (its +0 is the mode descriptor)
@@ -239,7 +249,7 @@ VPID0, VMID0 = 74, 230        # empty mapping slots 74..79 (class 0, like p83/p1
 
 # ---- C entry points (S.FN + 4*i) and hook slots (S.NEXT + 4*i) ----------------
 FNS = ['PICK', 'SEL', 'FMT', 'CANVAS', 'NAME', 'OUT', 'VLOOK', 'V32', 'AC38', 'FPS', 'CMT', 'SAVE',
-       'QSREC', 'QSLAY', 'QSLOAD', 'GATE', 'RCMT', 'VTV', 'VGUI', 'BINPATH', 'BINKERNEL', 'RECRATE', 'HDRCOPY', 'BULK', 'BIT']
+       'QSREC', 'QSLAY', 'QSLOAD', 'GATE', 'RCMT', 'VTV', 'VGUI', 'BINPATH', 'BINKERNEL', 'RECRATE', 'HDRCOPY', 'BULK', 'BIT', 'RATIO']
 HOOKS = [  # name, site, kind, replay ('' = BL site through its own target / none)
     # Inner copy entry: leave Gyro2's outer C038C77C chain intact.
     ('hdrcopy', 0xC00FBB90, 'tw'),
@@ -412,7 +422,9 @@ def header():
          'RCD_VERSION_MAX': RCD_VERSIONS[-1],
          'SEC_MODES': SEC_MODES, 'SEC_RATECANVAS': SEC_RATECANVAS, 'SEC_BINFILT': SEC_BINFILT,
          'SEC_CAPTURE_TIMING': SEC_CAPTURE_TIMING,
-         'SEC_BITDEPTH': SEC_BITDEPTH,
+         'SEC_BITDEPTH': SEC_BITDEPTH, 'SEC_DISPLAY': SEC_DISPLAY, 'DISPLAY_BYTES': DISPLAY_BYTES,
+         **{f'DISPLAY_LEGACY{i}': v for i, v in enumerate(DISPLAY_LEGACY)},
+         'LCD_W': LCD_W, 'LCD_H': LCD_H, 'DET_W': DET_W, 'DET_HMAX': DET_HMAX,
          'RCD_MODE_BYTES': RCD_MODE_BYTES,
          'RCD_MAX_MODES': RCD_MAX_MODES, 'MAX_GEN': MAX_GEN, 'NRATES': len(RATES), 'RCD_MAX_RCANVAS': RCD_MAX_RCANVAS, 'MIN_TAIL': MIN_TAIL,
          **{f'RATE_CYC{j}': r[3] for j, r in enumerate(RATES)},
@@ -601,6 +613,9 @@ def state_blob(rows):
         put(b + ROW['RFLAGS'], row.get('flags', 1 if row.get('clamp') else 0))
         put(b + ROW['MAXRATE'], row.get('maxrate', 0))
         put(b + ROW['BITMASK'], sum(1 << BIT_DEPTHS.index(d) for d in row.get('bit_depths', ())))
+        if aspect == 9:
+            for k, v in zip(('ASPN', 'ASPD', 'BOXW', 'BOXH', 'DETH'), row.get('display') or DISPLAY_LEGACY):
+                put(b + ROW[k], v)
         put(b + ROW['SBY'], sby[r][0])
         put(b + ROW['NSBY'], sby[r][1])
         lab = row['label'].encode()

@@ -14,7 +14,9 @@ SUPS = {
     'BKLT': ('LCD Backlight', 'Backlight', '0.1.0test'),
     # RCUS 0.1.8test (2026-12-14, Bei): 0.1.7's code; OG3.5K records 3456 wide (was 3464: 10-bit rows of
     # 4330 B, pink frames on a PC, no Lossless); rcd.py refuses non-word-aligned recorded rows
-    'RCUS': ('RES-Custom', 'RES-Custom', '0.1.8test'),
+    # RCUS 0.1.9test (2026-12-23, Bei): core 5 -- an ASPECT 9 file carries its own live-view box and ratio (any shape,
+    # not only 2:1); the frame-rate list takes the smallest class that covers the format's fastest rate
+    'RCUS': ('RES-Custom', 'RES-Custom', '0.1.9test'),
     # LOSS 0.3.5test (2026-11-17): frames queued before their pixels (Sensor Lab fast AD x V3 1:1) go out uncompressed
     # instead of as stale images; never two tiles exactly across (LibRaw). 0.3.3test / 0.3.4test were diagnostic builds.
     # LOSS 0.3.6test (2026-11-17): rasters under 2 MiB (1024x678, 1024x1024, 1312x874 ...) are compressed -- the

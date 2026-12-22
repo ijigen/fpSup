@@ -17,6 +17,7 @@ that uses them -- recording, menu, Quick Set -- is all in the core.
 import pathlib
 import struct
 import sys
+from fractions import Fraction
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -73,6 +74,40 @@ def row_align_check(row):
                                + ' are not 4-byte aligned')
 
 
+def _round_div(n, d):
+    """n / d to the nearest integer, halves to even (sensorlab ap_calc.c apc_round)"""
+    return round(Fraction(n, d))
+
+
+def display_box(w, h):
+    """The live-view shape of a w x h picture: (ratio n, ratio d, box w, box h, detection h), or None
+    where the stock 16:9 path already shows it.  Sensor Lab's rule (sensorlab-imx410 apply/ap_calc.c
+    apc_box, the same integers; test_rcd_display.py compares them); it lives here, in the producer --
+    the core only looks the five numbers up.
+      16:9 within 0.5 %   stock, None
+      3:2 within 0.5 %    the whole LCD, 1620 x 1080 (standby AF, Sensor Lab 2026-11-19)
+      wider than 3:2      1620 wide, the height to the ratio (even)
+      narrower            1080 high, the width to the ratio, down to a multiple of 16 (no recorded basis for the
+                          16; Sensor Lab's note: standby AF of these is expected to miss)"""
+    if 200 * abs(9 * w - 16 * h) < 16 * h:
+        return None
+    r = Fraction(w, h).limit_denominator(1000)
+    if 200 * abs(2 * w - 3 * h) < 3 * h:
+        box = L.LCD_W, L.LCD_H
+    elif 2 * w >= 3 * h:
+        box = L.LCD_W, _round_div(L.LCD_W * h, w) // 2 * 2
+    else:
+        box = _round_div(L.LCD_H * w, h) // 16 * 16, L.LCD_H
+    det = _round_div(L.DET_W * h, w)
+    return (r.numerator, r.denominator) + box + (det if det <= L.DET_HMAX else 0,)
+
+
+def display_ok(d):
+    """What the core accepts (ogc.c display_ok)."""
+    return len(d) == 5 and 0 < d[0] <= 1000 and 0 < d[1] <= 1000 and 0 < d[2] <= L.LCD_W and \
+        0 < d[3] <= L.LCD_H and not (d[2] | d[3]) & 1 and 0 <= d[4] <= L.DET_HMAX
+
+
 # ---- the file -------------------------------------------------------------------
 def encode(row, pack, version=None, mincore=None, extra=()):
     """row: ogc_rowdata.py's dict (+ optional 'overrides' [(donor, kind, off, value)]).
@@ -84,6 +119,15 @@ def encode(row, pack, version=None, mincore=None, extra=()):
         mincore = max(mincore, 3)
     if 'bit_depths' in row:
         mincore = max(mincore, 4)
+    # ASPECT 9 = the shape is in the file.  row['display']: absent = computed here from the active size;
+    # None = a file from before SEC_DISPLAY, written back as it was
+    disp = row.get('display', display_box(*row['act'])) if row.get('aspect') == 9 else None
+    if row.get('aspect') == 9 and disp is None and 'display' not in row:
+        raise RcdError('DISPLAY', '16:9 is the stock shape: aspect 3')
+    if disp is not None:
+        if not display_ok(disp):
+            raise RcdError('DISPLAY', repr(disp))
+        mincore = max(mincore, 5)
     if not _text_ok(lab, 8, label=True):
         raise RcdError('FIELD', f'label {lab!r}')
     # v3 (2026-10-08): the modes and their fastest rate; the core makes the entries
@@ -111,6 +155,8 @@ def encode(row, pack, version=None, mincore=None, extra=()):
             raise RcdError('BITDEPTH')
         mask = sum(1 << L.BIT_DEPTHS.index(d) for d in depths)
         secs.append((L.SEC_BITDEPTH, 1, struct.pack('<I', mask)))
+    if disp is not None:
+        secs.append((L.SEC_DISPLAY, 1, struct.pack('<5I', *disp)))
     if 'binning' in row:
         bh,bv,kh,kv,mode = row['binning']
         if bh not in (1,3) or bv not in (1,3) or not 0 <= kh < 6 or not 0 <= kv < 6 or mode not in (0,1):
@@ -224,7 +270,7 @@ def decode(data, image=None, stock_ids=None):
             raise RcdError('SECTION')
         if typ not in (L.SEC_MODES, L.SEC_VMODES, L.SEC_CANVAS, L.SEC_UI, L.SEC_PACK,
                        L.SEC_STANDBY, L.SEC_RATECANVAS, L.SEC_BINFILT, L.SEC_CAPTURE_TIMING,
-                       L.SEC_BITDEPTH):
+                       L.SEC_BITDEPTH, L.SEC_DISPLAY):
             if flags & 1:
                 raise RcdError('UNKNOWN')
             continue
@@ -234,6 +280,8 @@ def decode(data, image=None, stock_ids=None):
             raise RcdError('ENTRY', 'sensor timing must be required')
         if typ == L.SEC_BITDEPTH and flags != 1:
             raise RcdError('BITDEPTH', 'bit-depth policy must be required')
+        if typ == L.SEC_DISPLAY and flags != 1:
+            raise RcdError('DISPLAY', 'must be required')
         secs[typ] = (off, ln)
     for t in (L.SEC_MODES, L.SEC_CANVAS, L.SEC_UI, L.SEC_PACK):
         if t not in secs:
@@ -259,6 +307,14 @@ def decode(data, image=None, stock_ids=None):
         if w(H['MINCORE']) < 4 or ln != 4 or not 0 < w(off) < 8:
             raise RcdError('BITDEPTH')
         out['bit_depths'] = tuple(d for j, d in enumerate(L.BIT_DEPTHS) if w(off) & (1 << j))
+    if L.SEC_DISPLAY in secs:
+        off, ln = secs[L.SEC_DISPLAY]
+        if w(H['MINCORE']) < 5 or w(H['ASPECT']) != 9 or ln != L.DISPLAY_BYTES or \
+                not display_ok(struct.unpack_from('<5I', data, off)):
+            raise RcdError('DISPLAY')
+        out['display'] = struct.unpack_from('<5I', data, off)
+    elif w(H['ASPECT']) == 9:
+        out['display'] = None                    # from before the section: the core shows it 2:1
     out['modes'] = modes
     out['entries'] = L.gen_entries(out['label'], modes, out['flags'])
     if not out['entries'] or len(out['entries']) > L.MAX_GEN:

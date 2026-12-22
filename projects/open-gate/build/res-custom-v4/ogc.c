@@ -990,9 +990,17 @@ static u32 class_max(u32 c)
     return 0xFFFFFFFFu;
 }
 
-static u32 limit(u32 e, u32 mx)
+/* The smallest class that still covers rate enum `en` (v if none does): a 50 fps cap is the 59.94 class -- the
+ * picker refuses 59.94 itself -- not the 29.97 one, which drops 48 and 50 from the list (Jose 0.1.6j; the rule of
+ * Sensor Lab's ap_gate). */
+static u32 class_cover(u32 en, u32 v)
 {
-    return rank_of(e) > mx ? 0xFFFFFFFFu : e;      /* e within the row's fastest, or "no" */
+    u32 best = v, br = 0xFFFFFFFFu, rk = rank_of(en);
+    for (u32 c = 0; c < 6; c++) {
+        u32 cr = rank_of(class_max(c));
+        if (cr >= rk && cr < br) { best = c; br = cr; }
+    }
+    return best;
 }
 
 /* The normalizer uses stock enums, even for a virtual rate. Derive the fastest
@@ -1021,12 +1029,7 @@ u32 ogc_gate(u8 *S, u32 kind, u32 v)
         u32 en = virtual_rate_max(S);
         if (en != 0xFFFFFFFFu) {
             if (kind == G_FRMAX) return en;
-            u32 best = v, br = 0, rk = rank_of(en);
-            for (u32 c = 0; c < 6; c++) {
-                u32 cr = rank_of(class_max(c));
-                if (cr <= rk && cr > br) { best = c; br = cr; }
-            }
-            return best;
+            return class_cover(en, v);
         }
     }
     /* v3: MAXRATE is the fastest mode's rate -- a virtual rate is only made when its
@@ -1043,16 +1046,16 @@ u32 ogc_gate(u8 *S, u32 kind, u32 v)
             u32 en = W(RATE_TABLE + 12 * e), rk = W(RATE_TABLE + 12 * e + 8);
             if (rk <= mx && rk >= br) { best = en; br = rk; }
         }
-    case G_FRCLASS: {           /* the list's class: the fastest class within both */
+    case G_FRCLASS: {           /* the list's class: the smallest that covers the row's fastest stock rate */
         u32 m = class_max(v);
         if (!mx || m == 0xFFFFFFFFu || rank_of(m) <= mx) return v;
-        u32 best = v, br = 0;
-        for (u32 c = 0; c < 6; c++) {
-            u32 cm = class_max(c), rk = rank_of(cm);
-            /* m is faster than mx here, so every class within mx is within m too */
-            if (limit(cm, mx) != 0xFFFFFFFFu && rk > br) { best = c; br = rk; }
+        u32 en = 0xFFFFFFFFu, br = 0;
+        for (u32 e = 0; e < 10; e++) {      /* mx may lie between two rates (OG2K 112.04) */
+            u32 rk = W(RATE_TABLE + 12 * e + 8);
+            if (rk <= mx && rk >= br) { en = W(RATE_TABLE + 12 * e); br = rk; }
         }
-        return best;
+        /* m is faster than mx here, so m's own class covers en too: never wider than the camera's */
+        return en == 0xFFFFFFFFu ? v : class_cover(en, v);
     }
     case G_MAG:                 /* the 4x magnifier's key: MAG8 for a narrow 1:1 window (S16) */
         return fl & RFLAG_MAG8 ? 0x46F8u : v;
@@ -1136,11 +1139,44 @@ static void m12_legacy_canvas(u8 *S, u32 canvas, u32 pid)
     SW(S, S_M12_LEGACY_PID) = pid;
 }
 
+/* The row whose picture is on the LCD: the playing clip's while the last canvas is a movie-playback one, else the
+ * live row (Sensor Lab's pb.pbc).  0 = not one of ours. */
+static u32 shown_row(u8 *S)
+{
+    u32 cur = SW(S, S_CUR), pb = SW(S, S_PBROW);
+    if (SW(S, S_PBCANVAS)) return pb && pb <= SW(S, S_NROWS) ? rowp(S, pb - 1) : 0;
+    return SW(S, S_FLAG) && SW(S, S_PICKOK) && cur ? rowp(S, cur - 1) : 0;
+}
+
+/* ASPECT 9 says "the shape is the row's own", so S.ASPECT has to follow what is on the LCD: a clip of another
+ * format (or a stock one) played while such a row is live must not get its shape, and the reverse.  Without a 9 on
+ * either side nothing is written: 3:2 and 16:9 rows keep what they had. */
+static void canvas_aspect(u8 *S)
+{
+    u32 cur = SW(S, S_CUR), r = shown_row(S);
+    u32 live9 = SW(S, S_FLAG) && cur && W(rowp(S, cur - 1) + ROW_ASPECT) == 9;
+    if (live9 || SW(S, S_ASPECT) == 9 || (r && W(r + ROW_ASPECT) == 9))
+        SW(S, S_ASPECT) = r ? W(r + ROW_ASPECT) : 0;
+}
+
+/* C02DAFA0(9): the {w, h} pair.  The stock getter asserts on 9, so once we handed a 9 out there is always an
+ * answer: the shown row's, else the live row's, else the last clip's.  0 = never ours. */
+u32 ogc_ratio(u8 *S)
+{
+    u32 cur = SW(S, S_CUR), pb = SW(S, S_PBROW), r = shown_row(S);
+    if (r && W(r + ROW_ASPECT) == 9) return r + ROW_ASPN;
+    if (cur && cur <= SW(S, S_NROWS) && W(rowp(S, cur - 1) + ROW_ASPECT) == 9) return rowp(S, cur - 1) + ROW_ASPN;
+    if (pb && pb <= SW(S, S_NROWS) && W(rowp(S, pb - 1) + ROW_ASPECT) == 9) return rowp(S, pb - 1) + ROW_ASPN;
+    return 0;
+}
+
 #define CAP_WORDS 67u             /* FUN_c0439d18's record: 65 table words + 0x17B0, 0xFCA */
 u32 ogc_canvas(u8 *S, u32 canvas, u32 pid)
 {
     u32 base = (u32)(uintptr_t)S, cur = SW(S, S_CUR), live = SW(S, S_FLAG) && cur;
     u32 v = var_of(S, pid);
+    SW(S, S_PBCANVAS) = !v && (W(canvas + 0x80) & 0x10000u) ? 1u : 0u;
+    canvas_aspect(S);
     if (v) {
         /* our virtual profile: declared here, whole, on its base row's gather --
          * the row's lists, then the entry's own (the virtual table) */
@@ -1195,8 +1231,30 @@ u32 ogc_name(u8 *S, u32 out, u32 sizes, u32 caller)
 }
 
 /* ---- C0437E98: the main output descriptor (og3kout) ---------------------------- */
+static u32 out_box(u8 *S, u32 row, u32 obj, u32 idx)
+{
+    u32 tpl, ow, oh, nh;
+    if (idx == 0) { tpl = row + ROW_BTPL0; ow = LCD_W; oh = 911; nh = W(row + ROW_BOXH); }
+    else if (idx == 2) { tpl = row + ROW_BTPL2; ow = DET_W; oh = 180; nh = W(row + ROW_DETH); }
+    else return 0;
+    if (!nh) return 0;
+    if (!W(tpl)) {
+        u32 d = W(obj + idx * 8), nw = idx ? DET_W : W(row + ROW_BOXW);
+        if (d < 0xC0000000u || d >= 0xC4000000u) return 0;
+        if (W(d) != ow || W(d + 4) != oh) return 0;
+        copy(tpl + 4, d, 44);
+        W(tpl + 0x04) = nw; W(tpl + 0x14) = nw;
+        W(tpl + 0x08) = nh; W(tpl + 0x18) = nh;
+        W(tpl) = 1;
+    }
+    SW(S, S_OUT_HITS)++;
+    return tpl + 4;
+}
+
 u32 ogc_out(u8 *S, u32 obj, u32 idx)
 {
+    u32 shown = shown_row(S);
+    if (shown && W(shown + ROW_ASPECT) == 9) return out_box(S, shown, obj, idx);     /* the file's own box */
     u32 cur = SW(S, S_CUR), pb = SW(S, S_PBROW), armed = 0;
     if (SW(S, S_FLAG) && SW(S, S_PICKOK) && cur && W(rowp(S, cur - 1) + ROW_ASPECT) == 2) armed = 1;
     if (pb && W(rowp(S, pb - 1) + ROW_ASPECT) == 2) armed = 1;
@@ -1655,6 +1713,13 @@ static int pairs_ok(u32 at, u32 n)
     return 1;
 }
 
+static int display_ok(u32 a)
+{
+    u32 n = W(a), d = W(a + 4), w = W(a + 8), h = W(a + 12);
+    return n && n <= 1000u && d && d <= 1000u && w && w <= LCD_W && h && h <= LCD_H && !((w | h) & 1u)
+        && W(a + 16) <= DET_HMAX;
+}
+
 static u32 rcd_check(u8 *S, u32 f, u32 n)
 {
     if (n < RCD_HDR || n > RCD_MAX_FILE || (n & 3)) return WHY_SIZE;
@@ -1681,13 +1746,14 @@ static u32 rcd_check(u8 *S, u32 f, u32 n)
         if (off < RCD_HDR || (off & 3) || ln > n - off || (fl & ~1u)) return WHY_SECTION;
         if ((typ < SEC_VMODES || typ > SEC_PACK) && typ != SEC_STANDBY && typ != SEC_MODES
             && typ != SEC_RATECANVAS && typ != SEC_BINFILT && typ != SEC_CAPTURE_TIMING
-            && typ != SEC_BITDEPTH) {
+            && typ != SEC_BITDEPTH && typ != SEC_DISPLAY) {
             if (fl & 1u) return WHY_UNKNOWN;
             continue;
         }
         if (seen & (1u << typ)) return WHY_SECTION;
         if (typ == SEC_CAPTURE_TIMING && fl != 1u) return WHY_ENTRY;
         if (typ == SEC_BITDEPTH && fl != 1u) return WHY_BITDEPTH;
+        if (typ == SEC_DISPLAY && fl != 1u) return WHY_DISPLAY;
         seen |= 1u << typ;
     }
     u32 need = 1u << SEC_MODES | 1u << SEC_CANVAS | 1u << SEC_UI | 1u << SEC_PACK;
@@ -1708,6 +1774,8 @@ static u32 rcd_check(u8 *S, u32 f, u32 n)
     if (bits && (W(f + RH_MINCORE) < 4u || ln != 4u || !W(bits) || W(bits) > 7u))
         return WHY_BITDEPTH;
     u32 md = a;
+    if ((a = sec(f, SEC_DISPLAY, &ln)) != 0
+        && (W(f + RH_MINCORE) < 5u || as != 9 || ln != DISPLAY_BYTES || !display_ok(a))) return WHY_DISPLAY;
     if ((a = sec(f, SEC_CAPTURE_TIMING, &ln)) != 0) {
         u32 nt = ln >= 4 ? W(a) : 0;
         if (!nt || nt > MAX_GEN || ln != 4u + 24u * nt) return WHY_ENTRY;
@@ -1993,6 +2061,14 @@ static u32 fill_s(u8 *S, u32 n)
         W(row + ROW_MAXRATE) = W(f + RH_MAXRATE);
         u32 bits = sec(f, SEC_BITDEPTH, &ln);
         W(row + ROW_BITMASK) = bits ? W(bits) : 0;
+        if (aspect == 9) {
+            u32 dp = sec(f, SEC_DISPLAY, &ln);
+            W(row + ROW_ASPN) = dp ? W(dp) : DISPLAY_LEGACY0;
+            W(row + ROW_ASPD) = dp ? W(dp + 4) : DISPLAY_LEGACY1;
+            W(row + ROW_BOXW) = dp ? W(dp + 8) : DISPLAY_LEGACY2;
+            W(row + ROW_BOXH) = dp ? W(dp + 12) : DISPLAY_LEGACY3;
+            W(row + ROW_DETH) = dp ? W(dp + 16) : DISPLAY_LEGACY4;
+        }
         u32 bf = sec(f, SEC_BINFILT, &ln);
         SW(S, S_BINFILT + 4*r) = bf ? 0x800u | W(bf+8) | (W(bf+12)<<4) |
             (W(bf+16)<<8) | ((W(bf)==3u)<<9) | ((W(bf+4)==3u)<<10) : 0;
@@ -2894,6 +2970,7 @@ int ogc_v3_entry(u8 *block, const struct sl_svc *svc, const char *path)
 #endif
     SW(S, FN_GATE) = (u32)(uintptr_t)&ogc_gate;
     SW(S, FN_BIT) = (u32)(uintptr_t)&ogc_bit;
+    SW(S, FN_RATIO) = (u32)(uintptr_t)&ogc_ratio;
     SW(S, FN_RCMT) = (u32)(uintptr_t)&ogc_rcmt;
     SW(S, FN_VTV) = (u32)(uintptr_t)&ogc_vtv;
     SW(S, FN_VGUI) = (u32)(uintptr_t)&ogc_virtual_gui;

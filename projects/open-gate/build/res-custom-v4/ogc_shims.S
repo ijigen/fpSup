@@ -298,45 +298,27 @@ aspect2_replay:
     LDA     ip, 0xC0306EF0
     bx      ip
 
-/* ---- C02DAFA0: ratio pair for a live/picked or recognized 2:1 clip ---------
- * Sigma's getter asserts at enum >= 9. Keep its own path for every stock
- * enum and for an unowned enum 9. The pair lives beside this PIC shim. */
+/* ---- C02DAFA0: the {w, h} pair of aspect enum 9 = the row's own (its data file) --
+ * Sigma's getter asserts at enum >= 9. Every stock enum, and a 9 that is not
+ * ours, keeps its own path. */
 .global ratio
 ratio:
     cmp     r0, #9
     bne     3f
-    push    {r1, r2, r3, ip}
-    LDA     r1, S
-    ldr     r2, [r1, #S_ASPECT]
-    cmp     r2, #9
-    beq     2f
-    ldr     r2, [r1, #S_PBROW]
-    cmp     r2, #0
+    push    {r0, r1, r2, r3, r4, lr}
+    CALLC   FN_RATIO
+    cmp     r0, #0
     beq     1f
-    sub     r2, r2, #1
-    ldr     r3, [r1, #S_NROWS]
-    cmp     r2, r3
-    bhs     1f
-    ldr     r3, [r1, #S_ROWS]
-    add     r3, r1, r3
-    mov     ip, #ROW_SIZE
-    mla     r2, r2, ip, r3
-    ldr     r2, [r2, #ROW_ASPECT]
-    cmp     r2, #9
-    bne     1f
-2:  adr     r0, .Lratio_2to1
-    pop     {r1, r2, r3, ip}
+    add     sp, sp, #4
+    pop     {r1, r2, r3, r4, lr}
     bx      lr
-1:  pop     {r1, r2, r3, ip}
+1:  pop     {r0, r1, r2, r3, r4, lr}
 3:  PASS    NX_RATIO
 .global ratio_replay
 ratio_replay:
     push    {r4, lr}
     LDA     ip, 0xC02DAFA4
     bx      ip
-.balign 4
-.Lratio_2to1:
-    .word   2, 1
 
 /* ---- C0437E98 main output descriptor: r0 obj, r1 idx ------------------------- */
 .global out
