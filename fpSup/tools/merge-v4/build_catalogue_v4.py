@@ -46,7 +46,7 @@ INPUTS = [HERE / 'inputs' / 'v4-20261027', HERE / 'inputs' / 'v4-20261107', HERE
           HERE / 'inputs' / 'v4-20261203',   # 20261203: Sensor Lab 0.1.5test (ASPECT, AF in formats narrower than 3:2) + QS-Share 0.1.9test (tiles the stock way)
           HERE / 'inputs' / 'v4-20261214',   # 20261214: LUT 0.2.8test (brightness window, Bei's three looks) + COL-Share 0.0.2test (owns the gain points) + RAW-View 0.4.1test
           HERE / 'inputs' / 'v4-20261222',   # 20261222: Lossless 0.3.20test (a compressed take records until the card is full; playback at another speed no longer waits on every file)
-          HERE / 'inputs' / 'v4-20261223',   # 20261223: RES-Custom 0.1.8test (OG3.5K records 3456 wide: 10 bit no longer pink on a computer)
+          HERE / 'inputs' / 'v4-20261223-rescustom',   # RES-Custom 0.1.14test (OG3.5K 10 bit no longer pink; Jose's 2:1 3.5K; half-press under 50 Hz light)
           HERE / 'inputs' / 'v4-20261223-jose']   # 20261223-jose: Jose's own Loader v4 files, Desqueeze 0.2.1 + Tap to Zoom 0.2.0 (import_jose_v4.py)
 sys.path.insert(0, str(FPSUP / 'fp_usb_shell'))
 from v3 import build_v3 as V3
@@ -106,15 +106,15 @@ PRODUCTS = {
     # (old OG cards, Jose's 31FMT, res-lab): kept so the list is complete when
     # one of them is added.  Preliminary -- sigmafp-re-70, 2026-10-07.
     'res-custom': dict(name=N.display('RCUS'), sup_id='RCUS',
-                       summary=dict(en='Custom recording resolutions in one sup: open gate OG2K, OG3K, OG3.5K, OG4K and S16.',
-                                    zh='多種自訂錄影解析度合一:Open Gate OG2K、OG3K、OG3.5K、OG4K 與 S16。'), category='format', file=N.file_name('RCUS'),
+                       summary=dict(en='Custom recording resolutions in one sup: open gate OG2K, OG3K, OG3.5K, OG4K, 2:1 3.5K and S16.',
+                                    zh='多種自訂錄影解析度合一:Open Gate OG2K、OG3K、OG3.5K、OG4K，以及 2:1 3.5K 與 S16。'), category='format', file=N.file_name('RCUS'),
                        excl=['og3k', 'og2k', 'formats', 'sensor-lab'],
                        data=dict(dir='RESCUS', ext='.RCD',
-                                 names={'OG35K': 'OG3.5K'},
+                                 names={'OG35K': 'OG3.5K', 'OG2A1': '2:1 3.5K'},
                                  # per-format author shown on its chip (user 2026-10-13)
-                                 authors={k: 'Jose Hurtado' for k in ('OG35K', 'OG4K', 'S16')},
+                                 authors={k: 'Jose Hurtado' for k in ('OG35K', 'OG4K', 'OG2A1', 'S16')},
                                  # chip order on the page (user 2026-10-13); others after, by name
-                                 order=['OG2K', 'OG3K', 'OG35K', 'OG4K', 'S16']),
+                                 order=['OG2K', 'OG3K', 'OG35K', 'OG4K', 'OG2A1', 'S16']),
                        author=AUTHOR, credits=['Jose Hurtado'],
                        pending=True),
     # projects/sensorlab-imx410 (Bei 2026-11-07: first merge-page release, 0.0.1test = v0.7.39test renamed).

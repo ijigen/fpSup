@@ -1,14 +1,22 @@
 {
- "fpsup-res-custom-v0.1.8test": {
+ "fpsup-res-custom-v0.1.14test": {
   "en": [
-   "Fixes OG3.5K at 10 bit: the frames came out pink and slanted on a computer (8 and 12 bit were fine), and Lossless would not compress them. The picture is the same 3456x2304; the format file now records exactly those columns (it recorded 8 spare ones, 3464 wide, and at 10 bit such a row is not a whole number of 32-bit words).",
-   "Only the OG3.5K format file changes (OG35K in fpSup\\RESCUS); replacing that one file on an existing card is enough. The sup file is 0.1.7's, byte for byte, under the new name; OG2K, OG3K, OG4K and S16 are unchanged. Clips already recorded at 10 bit with the old file stay as they are.",
-   "The same fix, byte for byte, as Jose Hurtado's 0.1.8j format file. On the camera: by Jose with his 0.1.8j core (2026-12-16; 8, 10 and 12 bit, Crop Mode off and on, 29.97 fps to SD, read on a computer, Lossless compresses the 10 and 12 bit takes) and by users who put the new file on their cards. Not yet recorded on Bei's camera with this core."
+   "Fixes OG3.5K at 10 bit: the frames came out pink and slanted on a computer, and Lossless would not compress them. The picture is the same 3456x2304. Clips already recorded with the old file stay as they are.",
+   "New format: 2:1 3.5K (3552x1776, 23.98 to 50 fps) by Jose Hurtado. The camera loads at most six format files; with more in fpSup\\RESCUS the last ones by name are left out.",
+   "Fixes the half-press in S16, in OG4K and in OG3.5K with Crop Mode: under light the camera takes for 50 Hz flicker, the view could change while the shutter was half pressed; S16 jumped to the full frame.",
+   "OG3.5K and OG4K: 10 and 12 bit can be chosen at the first try on an SD card. Before, they were refused after an 8 bit format until the message was closed and the choice repeated.",
+   "The live view follows every change between our formats at once; some changes in the Quick Set waited for OK.",
+   "Known: in S16 the picture on the camera's screen grows a little when recording starts; the recorded file is not affected. After changing the format in Settings, leave the page and enter it again to see the new greyed frame rates.",
+   "To update, replace the RES-Custom file and all files in fpSup\\RESCUS. On Bei's camera (2026-12-23, SD): short takes of every format while this version was being made, OG3.5K and OG4K again with this one, and the half-press under forced 50 Hz. Not tested: MOV, SSD, long takes, focus accuracy."
   ],
   "zh": [
-   "修正 OG3.5K 的 10 bit：畫面在電腦上呈粉紅且歪斜（8 與 12 bit 正常），Lossless 也不壓縮。畫面仍是 3456x2304；格式檔現在只錄這些欄（原本多錄 8 欄、寬 3464，10 bit 時這樣的一列不是整數個 32 bit 字）。",
-   "只有 OG3.5K 的格式檔改變（fpSup\\RESCUS 裡的 OG35K）；現有的卡只換這一個檔就可以。sup 檔與 0.1.7 逐位元組相同，只換了檔名；OG2K、OG3K、OG4K、S16 不變。先前用舊檔錄的 10 bit 片段維持原樣。",
-   "與 Jose Hurtado 0.1.8j 的格式檔逐位元組相同。上機：Jose 以他的 0.1.8j 核心測過（2026-12-16；8、10、12 bit，Crop Mode 關與開，29.97 fps 錄到 SD，電腦讀取正常，Lossless 可壓縮 10 與 12 bit），另有使用者把新檔放進自己的卡確認。Bei 的相機尚未用這個核心錄過。"
+   "修正 OG3.5K 的 10 bit：畫面在電腦上呈粉紅且歪斜，Lossless 也不壓縮。畫面仍是 3456x2304。先前用舊檔錄的片段維持原樣。",
+   "新格式：2:1 3.5K（3552x1776，23.98 到 50 fps），作者 Jose Hurtado。相機最多載入六個格式檔；fpSup\\RESCUS 裡超過六個時，檔名排在後面的不會載入。",
+   "修正 S16、OG4K，以及 OG3.5K 開 Crop Mode 時的半按：相機把光源判成 50 Hz 閃爍時，半按快門視角可能改變，S16 會跳成全幅。",
+   "OG3.5K 與 OG4K：用 SD 卡時，10 與 12 bit 第一次就能選。以前從 8 bit 的格式切過去會被擋，要關掉訊息再選一次。",
+   "在我們的格式之間切換時，即時畫面會馬上跟著變；以前在快速設定裡，有些切換要按 OK 才更新。",
+   "已知問題：S16 開始錄影時，相機螢幕上的畫面會放大一點，錄下的檔案不受影響。在設定選單換格式後，要離開該頁再進去，反灰的幀率才會更新。",
+   "更新時請換掉 RES-Custom 檔，以及 fpSup\\RESCUS 裡的全部檔案。在 Bei 的相機上（2026-12-23，SD）：製作過程中每個格式都錄過短片段，這一版再錄過 OG3.5K 與 OG4K，並在強制 50 Hz 下測過半按。未測：MOV、SSD、長時間錄影、對焦準度。"
   ]
  },
  "fpsup-desqueeze-v0.2.1": {

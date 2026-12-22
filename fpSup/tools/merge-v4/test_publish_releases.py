@@ -52,8 +52,8 @@ class PublishReleasesTests(unittest.TestCase):
         self.assertEqual([w['tag'] for w in self.want], [p['release'] for p in self.cat['products']])
         rc = next(w for w in self.want if w['tag'].startswith('fpsup-res-custom-v'))
         self.assertEqual(sorted(f['name'] for f in rc['files'] if f['name'].endswith('.RCD')),
-                         ['OG2K.RCD', 'OG35K.RCD', 'OG3K.RCD', 'OG4K.RCD', 'S16.RCD'])
-        self.assertEqual(len(rc['files']), 6)
+                         ['OG2A1.RCD', 'OG2K.RCD', 'OG35K.RCD', 'OG3K.RCD', 'OG4K.RCD', 'S16.RCD'])
+        self.assertEqual(len(rc['files']), 7)
         for w in self.want:
             self.assertEqual(w['prerelease'], w['tag'].endswith('test'))
             self.assertIn('fpSup-Merge', w['body'])

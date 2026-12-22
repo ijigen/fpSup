@@ -107,7 +107,7 @@ const siteFetches = p => p.calls.filter(c => !c.url.startsWith('https://') && !c
   await p.settle();
   p.click({id: 'dl', dataset: {}});
   const rc = counted().map(c => c.url).filter(u => u.includes('/fpsup-res-custom-v'));
-  assert(rc.length === 6 && rc.some(u => u.endsWith('/OG3K.RCD')) && rc.some(u => /RES-Custom_v[\d.]+[a-z]*\.BIN$/.test(u)), 'res-custom + its 5 formats');
+  assert(rc.length === 7 && rc.some(u => u.endsWith('/OG3K.RCD')) && rc.some(u => /RES-Custom_v[\d.]+[a-z]*\.BIN$/.test(u)), 'res-custom + its 6 formats');
 
   // 4. wrong bytes are refused: no card, and the reason is shown; Retry fetches again
   p = boot({corrupt: 'Stop-FX_v0.1.0.BIN'});

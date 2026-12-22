@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>fpSup Open Gate formats — how to use it | fpSup</title>
-<meta name="description" content="OG2K, OG3K, OG3.5K, OG4K and S16 as extra CinemaDNG resolutions on the SIGMA fp, from one card: install, choose formats, use, what is tested, removal.">
+<meta name="description" content="OG2K, OG3K, OG3.5K, OG4K, 2:1 3.5K and S16 as extra CinemaDNG resolutions on the SIGMA fp, from one card: install, choose formats, use, what is tested, removal.">
 
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://ijigen.github.io/fpSup/guide/res-custom.html">
 <meta property="og:title" content="fpSup Open Gate formats — how to use it">
-<meta property="og:description" content="OG2K, OG3K, OG3.5K, OG4K and S16 as extra CinemaDNG resolutions on the SIGMA fp, from one card.">
+<meta property="og:description" content="OG2K, OG3K, OG3.5K, OG4K, 2:1 3.5K and S16 as extra CinemaDNG resolutions on the SIGMA fp, from one card.">
 <meta property="og:image" content="https://ijigen.github.io/fpSup/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -53,11 +53,11 @@ figure.diagram .arrow{stroke:var(--ink); stroke-width:1.5; fill:none; marker-end
 
 <header class="hero">
   <h1><span class="en">Open Gate formats</span><span class="zh">Open Gate 各格式</span></h1>
-  <p class="lede en">Five extra CinemaDNG resolutions &mdash; <b>OG2K, OG3K, OG3.5K, OG4K and S16</b> &mdash;
-  chosen in Settings and Quick Set next to UHD and FHD, all from one card. Version <b>v0.1.2test</b>.
+  <p class="lede en">Six extra CinemaDNG resolutions &mdash; <b>OG2K, OG3K, OG3.5K, OG4K, 2:1 3.5K and S16</b> &mdash;
+  chosen in Settings and Quick Set next to UHD and FHD, all from one card. Version <b>v0.1.14test</b>.
   This is a <b>test</b> release: treat every take as disposable until you have checked it.</p>
-  <p class="lede zh">五個額外的 CinemaDNG 解析度 —— <b>OG2K、OG3K、OG3.5K、OG4K、S16</b> ——
-  在 Settings 與 Quick Set 裡和 UHD、FHD 並排選,全部在同一張卡上。版本 <b>v0.1.2test</b>。<br>
+  <p class="lede zh">六個額外的 CinemaDNG 解析度 —— <b>OG2K、OG3K、OG3.5K、OG4K、2:1 3.5K、S16</b> ——
+  在 Settings 與 Quick Set 裡和 UHD、FHD 並排選,全部在同一張卡上。版本 <b>v0.1.14test</b>。<br>
   這是<b>測試版</b>:每段錄影在你檢查過之前,都當成可能不能用。</p>
 </header>
 
@@ -65,7 +65,7 @@ figure.diagram .arrow{stroke:var(--ink); stroke-width:1.5; fill:none; marker-end
   <p class="credit-kicker"><span class="en">Thanks</span><span class="zh">致謝</span></p>
   <h2 id="credits-h" class="credit-h"><span class="en">Thank you, Jose Hurtado</span><span class="zh">感謝 Jose Hurtado</span></h2>
   <p class="en"><b>S16, OG3.5K and OG4K are Jose Hurtado's formats</b> (fpSup-Formats
-  v0.6.1): his timings, readout windows and canvas values are carried here unchanged, as data.</p>
+  v0.6.1): his timings, readout windows and canvas values are carried here as data. <b>2:1 3.5K</b> is his too, from his own format file.</p>
   <p class="en">Jose's work also shaped the core that runs every format here:</p>
   <ul class="en">
     <li><b>One core, one row of data per format.</b> Res-Custom's layout follows his format registry, including
@@ -83,7 +83,7 @@ figure.diagram .arrow{stroke:var(--ink); stroke-width:1.5; fill:none; marker-end
   <p class="en">Visit Jose's blog, <a href="https://www.elcacharrista.com/en/"><b>El Cacharrista</b></a>.
   His code is on GitHub: <a href="https://github.com/jahurtado">github.com/jahurtado</a>.</p>
   <p class="zh"><b>S16、OG3.5K、OG4K 是 Jose Hurtado 的格式</b>(fpSup-Formats v0.6.1):
-  他的時序、讀出視窗與畫布數值原封不動,以資料的形式帶過來。</p>
+  他的時序、讀出視窗與畫布數值原封不動,以資料的形式帶過來。<b>2:1 3.5K</b> 也是他的格式,取自他自己的格式檔。</p>
   <p class="zh">執行所有格式的核心,也有很多地方來自 Jose 的研究:</p>
   <ul class="zh">
     <li><b>一個核心、每個格式一列資料。</b>Res-Custom 的架構照他的格式登錄表設計,連切換方式也一樣:
@@ -139,7 +139,7 @@ figure.diagram .arrow{stroke:var(--ink); stroke-width:1.5; fill:none; marker-end
     <text x="60" y="160">RESCUS/</text>
     <text x="80" y="184">OG2K.RCD  OG35K.RCD</text>
     <text x="80" y="206">OG3K.RCD  OG4K.RCD</text>
-    <text x="80" y="228">S16.RCD</text>
+    <text x="80" y="228">OG2A1.RCD (2:1)  S16.RCD</text>
     <path d="M220 131 L380 70" class="arrow"/>
     <path d="M250 195 L380 175" class="arrow"/>
     <rect x="390" y="40" width="360" height="62" rx="6" class="box"/>
@@ -165,15 +165,16 @@ figure.diagram .arrow{stroke:var(--ink); stroke-width:1.5; fill:none; marker-end
     <tr><td>S16</td><td>2096&times;1238</td><td>16:9</td><td>23.98&ndash;100</td><td><span class="en">1:1 window, about 2.9&times; crop</span><span class="zh">1:1 視窗,約 2.9 倍裁切</span></td><td>95 MB/s</td></tr>
     <tr><td>OG3K</td><td>3008&times;2000</td><td>3:2</td><td>23.98&ndash;100</td><td><span class="en">sensor 2&times;2 binning</span><span class="zh">感光元件 2&times;2 合併</span></td><td>219 MB/s</td></tr>
     <tr><td>OG3.5K</td><td>3456&times;2304</td><td>3:2</td><td>23.98&ndash;29.97</td><td><span class="en">full 1:1 readout, scaled in the ISP</span><span class="zh">全 1:1 讀出,ISP 縮小</span></td><td>287 MB/s</td></tr>
+    <tr><td>2:1 3.5K</td><td>3552&times;1776</td><td>2:1</td><td>23.98&ndash;50</td><td><span class="en">1:1 window, scaled in the ISP</span><span class="zh">1:1 視窗,ISP 縮小</span></td><td>227 MB/s</td></tr>
     <tr><td>OG4K</td><td>3840&times;2560</td><td>3:2</td><td>23.98&ndash;29.97</td><td><span class="en">full 1:1 readout, scaled in the ISP</span><span class="zh">全 1:1 讀出,ISP 縮小</span></td><td>354 MB/s</td></tr>
   </tbody>
 </table>
 </div>
 <p class="warn en"><b>Storage speed.</b> The UHS-II SD card we measured writes 94 MB/s; an external SSD 390 MB/s.
-OG3K, OG3.5K and OG4K need the <b>external SSD</b>. OG2K and S16 sit at the edge of an SD card: if it records normal
+OG3K, OG3.5K, OG4K and 2:1 3.5K need the <b>external SSD</b>. OG2K and S16 sit at the edge of an SD card: if it records normal
 FHD cleanly, try it. Too slow storage makes the camera stop recording after a few seconds.</p>
 <p class="warn zh"><b>儲存速度。</b>我們量過的 UHS-II SD 卡寫入 94 MB/s,外接 SSD 390 MB/s。<br>
-OG3K、OG3.5K、OG4K 要用<b>外接 SSD</b>。OG2K 與 S16 剛好在 SD 卡的邊緣:能乾淨錄一般 FHD 的卡可以試。
+OG3K、OG3.5K、OG4K、2:1 3.5K 要用<b>外接 SSD</b>。OG2K 與 S16 剛好在 SD 卡的邊緣:能乾淨錄一般 FHD 的卡可以試。
 儲存太慢,相機會在幾秒後停止錄影。</p>
 
 <p class="en"><b>Bit depth (v0.1.3test).</b> OG3.5K and OG4K can select 12-bit while retaining 8-bit and 10-bit.
@@ -204,16 +205,16 @@ For 12-bit recording, use storage fast enough for the format; see the requiremen
     <text x="10" y="96" class="small">camera's own</text>
     <text x="218" y="96" class="small">added by the card, in file-name order (OG35K.RCD sorts before OG3K.RCD)</text>
   </svg>
-  <figcaption class="en" id="fig-row">The resolution row with all five formats: seven states in Settings and Quick Set.</figcaption>
-  <figcaption class="zh">五個格式都裝上時的解析度一列:Settings 與 Quick Set 裡共七格。</figcaption>
+  <figcaption class="en" id="fig-row">The resolution row with five of the formats: seven states in Settings and Quick Set.</figcaption>
+  <figcaption class="zh">裝五個格式時的解析度一列:Settings 與 Quick Set 裡共七格。</figcaption>
 </figure>
 
 <p class="en"><b>Frame rates</b> a format does not have are greyed out while it is chosen; your saved frame
 rate is kept and comes back with another resolution.</p>
 <p class="zh">格式沒有的<b>格率</b>在選著它時會反灰;你存的格率會保留,換回別的解析度時回來。</p>
-<p class="en"><b>Crop Mode:</b> OG3.5K and OG4K follow it &mdash; Crop Mode on records the centre of the sensor
+<p class="en"><b>Crop Mode:</b> OG3.5K, OG4K and 2:1 3.5K follow it &mdash; Crop Mode on records the centre of the sensor
 1:1 at the same DNG size. For OG2K, OG3K and S16 it is greyed out and off while they are chosen.</p>
-<p class="zh"><b>Crop Mode:</b>OG3.5K 與 OG4K 跟著它 —— 開著時錄感光元件中央 1:1,DNG 尺寸相同。
+<p class="zh"><b>Crop Mode:</b>OG3.5K、OG4K 與 2:1 3.5K 跟著它 —— 開著時錄感光元件中央 1:1,DNG 尺寸相同。
 OG2K、OG3K、S16 被選時它會反灰並關閉。</p>
 
 <figure class="diagram" aria-labelledby="fig-keep">
