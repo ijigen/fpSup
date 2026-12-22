@@ -108,6 +108,27 @@ def display_ok(d):
         0 < d[3] <= L.LCD_H and not (d[2] | d[3]) & 1 and 0 <= d[4] <= L.DET_HMAX
 
 
+# The half-press picks MOVAF240/120/100/90/80/70/60/30 by the light (LV_PROFILE_SELECTION.md §1), not only the
+# profiles a file lists: a missing one shows the stock full frame (S16 turned into a UHD/FHD view, Bei 2026-12-23).
+# These have the geometry of 5 (MOV) and of 7 (MOVCROP) word for word -- only the rate words differ (FUN_c0439d18 run
+# for each, validation/20261223-rc0112-camera) -- so they take the same list.  240 and 30 do not; a file names them.
+AF_LIKE_5, AF_LIKE_7 = (227, 257, 258, 259), (228, 260, 261, 262)
+
+
+def standby_af(groups):
+    """The standby groups with the half-press profiles added; cond 1 = Crop Mode off, 2 = on, 0 = both."""
+    out, listed = [], {(p, c) for g in groups for p in g[0]
+                       for c in ((1, 2) if not (len(g) > 2 and g[2]) else (g[2],))}
+    for g in groups:
+        pids, pairs, cond = list(g[0]), g[1], (g[2] if len(g) > 2 else 0)
+        for ref, more, not_when in ((5, AF_LIKE_5, 2), (7, AF_LIKE_7, 1)):
+            if ref in pids and cond != not_when:
+                pids += [p for p in more if not {(p, c) for c in ((1, 2) if not cond else (cond,))} <= listed]
+        for i in range(0, len(pids), L.MAX_SBY_PIDS):
+            out.append((pids[i:i + L.MAX_SBY_PIDS], pairs, cond))
+    return out
+
+
 # ---- the file -------------------------------------------------------------------
 def encode(row, pack, version=None, mincore=None, extra=()):
     """row: ogc_rowdata.py's dict (+ optional 'overrides' [(donor, kind, off, value)]).
@@ -163,8 +184,11 @@ def encode(row, pack, version=None, mincore=None, extra=()):
             raise RcdError('BINFILT')
         secs.append((L.SEC_BINFILT, 1, struct.pack('<5I',bh,bv,kh,kv,mode)))
     if row.get('standby'):
-        sb = struct.pack('<I', len(row['standby']))
-        for g in row['standby']:
+        groups = standby_af(row['standby'])
+        if len(groups) > L.MAX_SBY_GROUPS:
+            raise RcdError('STANDBY', 'too many groups')
+        sb = struct.pack('<I', len(groups))
+        for g in groups:
             pids, pairs, cond = g[0], g[1], (g[2] if len(g) > 2 else 0)
             sb += struct.pack('<2I', cond << 16 | len(pids), len(pairs)) + struct.pack(f'<{len(pids)}I', *pids)
             for off, v in pairs:

@@ -62,15 +62,22 @@ class RowAlignTests(unittest.TestCase):
             diff = {k: (o[k], n[k]) for k in o if o[k] != n[k]}
             self.assertEqual(diff, want, key)
         for k in old:
-            if k not in ('canvas_rec', 'canvas_pb', 'target'):
+            if k == 'standby':                       # 0.1.12test: the half-press profiles added, nothing else
+                self.assertEqual([tuple(g) for g in rcd.standby_af(old[k])], [tuple(g) for g in new[k]], k)
+            elif k not in ('canvas_rec', 'canvas_pb', 'target', 'pack'):
                 self.assertEqual(old[k], new[k], k)
 
-    def test_the_other_four_files_are_byte_identical_to_0_1_7(self):
+    def test_the_other_four_files_are_0_1_7s_with_the_half_press_profiles(self):
         if not SHIPPED.exists():
             self.skipTest('the shipped 0.1.7 files are not in this checkout')
         for n, d in self.files.items():
             if n != 'OG35K.RCD':
-                self.assertEqual(d, (SHIPPED / n).read_bytes(), n)
+                b = (SHIPPED / n).read_bytes()
+                image = B.img()
+                r = rcd.decode(b, image, {B.word(B.TT + 0x20 * i, image) for i in range(70)})
+                o, ln = r['pack']
+                self.assertEqual(d, rcd.encode(r, b[o:o + ln]), n)     # the shipped file through today's encoder
+                self.assertEqual(d == b, not r['standby'], n)          # only files with a standby list changed
 
     def test_the_old_width_is_refused_by_the_producer(self):
         row = copy.deepcopy(self.raw['og35k'])

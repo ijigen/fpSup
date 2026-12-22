@@ -1028,10 +1028,11 @@ class CoreTests(unittest.TestCase):
             cam.call(FMTSET, r0=0, r1=CINEMADNG, r2=1)
             self.commit(cam, self.row(cam, r, L.ROW['MROW']))
             cam.call(SETTER, r0=0, r1=rows[r]['stock_value'], r2=1)
-            groups = J.ROWS[label.lower()].get('standby', [])
+            import rcd
+            groups = rcd.standby_af(J.ROWS[label.lower()].get('standby', []))
             for crop in (0, 2):
                 cam.crop = crop
-                for pid in (0xD2, 0xD1, 0xD5, 5, 7, 24, 0xD3, 13, 171, 210):
+                for pid in (0xD2, 0xD1, 0xD5, 5, 7, 24, 0xD3, 13, 171, 210, 227, 257, 258, 259, 228, 260, 261, 262):
                     c = self.canvas(cam, pid)
                     want = {}
                     if rows[r]['aspect'] == 2 and pid in L.PREV_GROUP_PIDS:
