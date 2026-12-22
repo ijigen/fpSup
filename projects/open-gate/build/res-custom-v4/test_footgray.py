@@ -127,7 +127,8 @@ class Core(D.Core):
         for r in rows:
             self.choose(cam, rows, r['label'])
             a = asked[self.frclass(cam, 0)]
-            self.assertEqual(self.play(cam, a), a, r['label'])
+            # 2:1 3.5K stops at 50: its own row, 59.94 grey too (Bei saw it so on the camera, 2026-12-23)
+            self.assertEqual(self.play(cam, a), 'Gray5_8' if r['label'] == 'OG2A1' else a, r['label'])
 
 
 def load_tests(loader, tests, pattern):

@@ -66,6 +66,9 @@ struct ogc_tab {
     u32 data_off, data_len;    /* zeroed: the data files, then each row's menu block    */
     u32 vrtpl_off, vrtpl_len;  /* rows 9..12 in the six frame-rate CSVs + the K label strings */
     u32 vrpg_off;              /* {len, K label offsets, the B2_5 page (vr_ui.b25)}            */
+                               /* v4: {len, nseg, K label offsets, the reload event's variable
+                                *  and request offsets, its delta {stock position, bytes},
+                                *  segments} (vr_ui.b25 reload)                               */
     u32 vrlv_off;              /* {n; {address, len, stock, new}...}: the LV standby texts     */
     u32 vrlm_off;              /* {n; addresses}: the LV label keys (layout-major, K each)     */
     u32 virtual_off, virtual_len, virtual_state; /* optional bootstrap RCD / owned runtime */
@@ -387,6 +390,14 @@ static int rate_row_ok(u8 *S, u32 j)
 }
 
 static int ogc_virtual_active(u8 *S, u32 row);
+#ifdef OGC_V4
+/* B2_5's reload (ogc_files.c): B2_5 parses the CSVs' enable chars only as it is
+ * entered, and a B2_5 -> B2_5 request does nothing, so a switch that changed them
+ * (FHD <-> OG2A1: the same stock value) bounces through FT_RCRLD. */
+static void rc_rld_dirty(u8 *S, u32 dirty);
+static void rc_rld_fire(u8 *S);
+static void rc_rld_page(u32 state, u32 blob, u32 page, u32 mvar, u32 mreq, u32 len);
+#endif
 
 /* An applied memory recipe owns its rate availability, including the native CSV
  * variants selected by the stock medium/geometry class. Static rows retain their
@@ -406,8 +417,15 @@ static void vrate_follow(u8 *S)
         for (u32 v = 0; v < VR_CSVS; v++) {
             u32 at = SW(S, S_VR_EN_AT + 4 * (v * VR_ROWS + j)), st = SW(S, S_VR_EN_ON + 4 * (v * VR_ROWS + j));
             if (!at) continue;
+#ifdef OGC_V4
+            u8 a = on ? (dynamic ? '1' : (u8)st) : '0', b = on ? (dynamic ? '2' : (u8)(st >> 16)) : '0';
+            if (B8(at) != a || B8(at + 2) != b) rc_rld_dirty(S, 1);    /* B2_5 shows the old ones */
+            B8(at) = a;
+            B8(at + 2) = b;
+#else
             B8(at) = on ? (dynamic ? '1' : (u8)st) : '0';
             B8(at + 2) = on ? (dynamic ? '2' : (u8)(st >> 16)) : '0';
+#endif
         }
     }
 }
@@ -655,6 +673,9 @@ u32 ogc_sel(u8 *S, u32 v, u32 phase)
             ((fw2)EXCL_RECOMPUTE)(((fw0)EXCL_MGR)(), (u32)(uintptr_t)list);
             SW(S, S_EXCL_RECOMPUTES)++;
         }
+#ifdef OGC_V4
+        rc_rld_fire(S);                      /* this switch changed B2_5's enable chars */
+#endif
         if (SW(S, S_LVOWED)) {
             SW(S, S_LVOWED) = 0;
             if (lv_reload(S) == 1) SW(S, S_LV_RELOADS)++;
@@ -662,6 +683,9 @@ u32 ogc_sel(u8 *S, u32 v, u32 phase)
         return 0;
     }
     u32 was = SW(S, S_CUR), old = SW(S, S_RESVAL);
+#ifdef OGC_V4
+    rc_rld_dirty(S, 0);                      /* only what this switch changes (not ogc_fmt's ...) */
+#endif
     SW(S, S_SEL_COUNT)++;
     SW(S, S_RESVAL) = v;
     refresh(S);
@@ -2766,9 +2790,20 @@ static u32 vr_install(u8 *S, u32 block, const struct ogc_tab *t)
     /* 1. the page copy: 128-byte FSPG header, then the page, rebuilt from the stock set
      *    by vrpg = {len, nseg, marks[K], {stock offset, len} | {-1, len, bytes}...} */
     u32 pg = block + t->vrpg_off, len = W(pg);
+#ifdef OGC_V4
+    /*    v4: the reload event's delta first, {stock position, bytes}, the copy's one
+     *    (fpui_stock: its appliers' stock positions past it move by its bytes) */
+    u32 dt = (SW(S, S_DATA) + SW(S, S_DATA_USED) + 63u) & ~63u, dst = dt + 64u;
+#else
     u32 dst = (SW(S, S_DATA) + SW(S, S_DATA_USED) + 63u) & ~63u;
+#endif
     if (dst + 128 + len + 4 > SW(S, S_DATA) + SW(S, S_DATA_CAP)) return 3;
+#ifdef OGC_V4
+    u32 page = dst + 128, o = 0, sg = pg + 8 + 4 * (VR_K + 4);
+    if (W(pg + 16 + 4 * VR_K) > B25_LEN || W(pg + 20 + 4 * VR_K) > len) return 4;
+#else
     u32 page = dst + 128, o = 0, sg = pg + 8 + 4 * VR_K;
+#endif
     for (u32 i = 0; i < W(pg + 4); i++) {
         u32 so = W(sg), n = W(sg + 4);
         if (o + n > len) return 4;
@@ -2780,6 +2815,10 @@ static u32 vr_install(u8 *S, u32 block, const struct ogc_tab *t)
     W(dst + 0) = UIA_MAGIC; W(dst + 4) = UIA_VERSION; W(dst + 8) = len;
     W(dst + 12) = len; W(dst + 16) = B25_LEN; W(dst + 20) = 1;
     for (u32 o = 24; o < 128; o += 4) W(dst + o) = 0;
+#ifdef OGC_V4
+    W(dt) = W(pg + 16 + 4 * VR_K); W(dt + 4) = W(pg + 20 + 4 * VR_K);
+    W(dst + 24) = 1; W(dst + 28) = 1; W(dst + 32) = dt;       /* n_deltas, max_deltas, deltas */
+#endif
     SW(S, S_DATA_USED) = page + len - SW(S, S_DATA);
     /* 2. rows 9..12 in the six CSVs + the K label strings: the template's STRBASE
      *    targets are S offsets -- moved onto S, the hash made again */
@@ -2811,6 +2850,11 @@ static u32 vr_install(u8 *S, u32 block, const struct ogc_tab *t)
     }
     /* the label ids into the page copy and (below) the LV keys */
     for (u32 k = 0; k < VR_K; k++) put_be(page + W(pg + 8 + 4 * k), SW(S, S_VR_LABEL + 4 * k));
+#ifdef OGC_V4
+    /* the reload event's two ids, the file list's variable and text: now, as the labels',
+     * since every row's applier copies the page from here on */
+    rc_rld_page(block + t->files_state, block + t->files_off, page, W(pg + 8 + 4 * VR_K), W(pg + 12 + 4 * VR_K), len);
+#endif
     /* 3. Validate all resident substitutions together before changing any LV
      * object count. A changed header cannot fund our extra text components. */
     u32 lv = block + t->vrlv_off, at = lv + 4;

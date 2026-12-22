@@ -17,6 +17,7 @@ ENUM = {8: 4, 10: 3, 12: 0}
 
 class BitPolicyTests(unittest.TestCase):
     setUpClass = classmethod(C.CoreTests.setUpClass.__func__)
+    NAME, HL = C.CoreTests.NAME, C.CoreTests.HL             # setUpClass reads them
     # Reuse the maintained loader/consumer fixture without inheriting its tests.
     decoded = classmethod(C.CoreTests.decoded.__func__)
     for _helper in ('stock', 'sw', 'record', 'core_with', 'boot', 'outcome',

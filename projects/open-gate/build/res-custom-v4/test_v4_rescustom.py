@@ -35,7 +35,7 @@ import test_v4 as T4                                      # noqa: E402
 import names_v4                                           # noqa: E402
 
 L, T = V3R.L, V3R.T
-NAME = names_v4.file_name('RCUS')                         # RES-Custom_v0.1.5.BIN
+NAME = names_v4.file_name('RCUS')                         # RES-Custom_v0.1.x.BIN
 LINE, ALIAS = 64, 0x80000000
 STRING_SITES = (0xC05E5B58, 0xC05E61C8, 0xC05E61E0)
 CODE_NAMES = {T4.CODES['LOADED']: 'LOADED', T4.CODES['RELEASED']: 'RELEASED',
@@ -134,6 +134,57 @@ class CoreV4Tests(V3R.CoreTests):
         return cam
 
     # ---- what v4 changed ----------------------------------------------------
+    def test_v4_a_50_fps_cap_lists_the_59_94_class(self):
+        """2:1 3.5K (Jose's OG2A1, 23.98..50): the list class is the slowest one
+        that covers 50, <= 59.94, so 48 and 50 stay white (the entries grey 59.94);
+        the floor gave <= 29.97 and greyed 48/50.  The other formats are unchanged."""
+        cam = self.boot(rcds=self.all_rcds)
+        self.stub_gates(cam)
+        rows = self.decoded(self.all_rcds)
+        self.go(cam, rows, 'OG2A1')
+        g = self.gates(cam)
+        self.assertEqual(g['frclass'], dict.fromkeys((0, 5, 3, 1, 4, 2), 3))
+        self.assertEqual(len(set(g['frmax'].values())), 1)
+        self.assertEqual(g['cropst'], 0x77, 'OG2A1 has Crop Mode: not greyed')
+
+    def test_the_virtual_rates_menu_goes_in(self):
+        """v3's, on v4's page: vr_ui.b25(reload=True), its two reload words the file
+        list's RC_Rld name and RT_RLD text (address ids, written at vr_install), and the
+        copy's one delta {5690, 86} in front of the header."""
+        import vr_ui
+        w = lambda o: struct.unpack_from('<I', self.core, self.f['files_off'] + o)[0]   # noqa: E731
+        var_name = w(w(4 * 8) + 12 * (w(4 * 7) - 1) + 4)          # vars_off: the last, RC_Rld
+        text = w(w(4 * 11) + 4 * (w(4 * 12) - 1))                  # texts_off: the last, RT_RLD
+        plain = vr_ui.b25
+        seen = {}
+
+        def b25(img, reload=False):
+            page, marks, (mv, mr, pos, grow) = plain(img, reload=True)
+            cam = seen['cam']
+            base = cam.core_block + self.f['files_off'] - ALIAS
+            page = bytearray(page)
+            struct.pack_into('>I', page, mv, base + var_name)
+            struct.pack_into('>I', page, mr, base + text)
+            seen['delta'] = (pos, grow)
+            return bytes(page), marks
+        old_boot = self.vr_boot
+
+        def vr_boot(*a, **k):
+            seen['cam'] = cam = old_boot(*a, **k)
+            return cam
+        vr_ui.b25, self.vr_boot = b25, vr_boot
+        try:
+            super().test_the_virtual_rates_menu_goes_in()
+        finally:
+            vr_ui.b25 = plain
+            del self.vr_boot
+        cam = seen['cam']
+        at = (0xC18C0460 + cam.w(cam.b25_entry + 8)) & 0xFFFFFFFF
+        self.assertEqual([cam.w(at - 128 + 24 + 4 * i) for i in range(2)], [1, 1])
+        dt = cam.w(at - 128 + 32)
+        self.assertEqual((cam.w(dt), cam.w(dt + 4)), seen['delta'])
+        self.assertEqual(cam.cstr(cam.core_block + self.f['files_off'] + text), '')
+
     def test_v4_header_name_and_zeroed_state(self):
         h = struct.unpack_from('<12I', self.core)
         self.assertEqual((h[0], h[1], h[2], h[7], h[8]),
@@ -233,6 +284,7 @@ class UiV4Tests(unittest.TestCase):
         cls.core, cls.f = b[NAME]
         cls.rcds = {n.split('/')[1]: d for n, (d, _) in b.items()
                     if n.startswith('RESCUS/') and n.split('/')[1] in ('OG2K.RCD', 'OG3K.RCD')}
+        cls.all_rcds = {n.split('/')[1]: d for n, (d, _) in b.items() if n.startswith('RESCUS/')}
 
     def boot(self, rcds=None, record=None):
         u = U.built()
@@ -412,6 +464,196 @@ class UiV4Tests(unittest.TestCase):
         cam.notify('RC_Focus', 55)
         self.assertIn(('RC_HeadOn', 1), cam.posts[n:])
 
+
+    # ---- B2_5's reload: B2_5 -> FT_RCRLD -> B2_5 after a switch that changed its greying ----
+    SCREEN = UI_RAM + 0x200                              # a fake screen object: +8 its name
+
+    def show(self, cam, name):
+        """app+0x84C: the screen shown (FUN_c05e07c8's), named `name`."""
+        cam.mu.mem_write(UI_RAM + 0x300, name.encode() + b'\0')
+        cam.put(self.SCREEN + 8, UI_RAM + 0x300)
+        cam.put(F6.APP + 0x84C, self.SCREEN)
+
+    def ft4_word(self, i):
+        return struct.unpack_from('<I', self.core, self.f['files_off'] + 4 * i)[0]
+
+    def t_rld(self, cam):
+        """RT_RLD (the last fixed text) in the core's FT4S file, where the core runs it."""
+        import rc_files_page as RF
+        texts, n = self.ft4_word(11), self.ft4_word(12)
+        self.assertEqual(n, len(RF.v4_texts()))
+        off = struct.unpack_from('<I', self.core, self.f['files_off'] + texts + 4 * (n - 1))[0]
+        return cam.core_block + self.f['files_off'] + off
+
+    def flags(self, cam):
+        S = self.S(cam)
+        ats = [cam.w(S + L.S['VR_EN_AT'] + 4 * i) for i in range(L.VR_CSVS * L.VR_ROWS)]
+        return [bytes(cam.mu.mem_read(a, 3)) for a in ats if a]
+
+    def pick_row(self, cam, label):
+        """The menu commits `label`'s row (a format of ours, or 'FHD': stock row 1),
+        then the firmware's setter with its stock value."""
+        S = self.S(cam)
+        mrow, value = 1, 2
+        for r in range(cam.w(S + L.S['NROWS'])):
+            row = S + cam.w(S + L.S['ROWS']) + L.ROW['SIZE'] * r
+            if bytes(cam.mu.mem_read(row + L.ROW['LABEL'], 8)).rstrip(b'\0').decode() == label:
+                mrow, value = cam.w(row + L.ROW['MROW']), cam.w(row + L.ROW['STOCK'])
+        var = V3R.KEYBUF + 0x900
+        cam.put(var + 8, mrow)
+        cam.call(V3R.CMT_SET, r0=var)
+        cam.call(V3R.SETTER, r0=0, r1=value, r2=1)
+        return value
+
+    def rld_posts(self, cam):
+        return [v for n, v in cam.posts if n == 'RC_Rld']
+
+    def test_b25_copy_has_the_reload_event(self):
+        """Our B2_5 copy's root: CM_LoopEvent's change form for RC_Rld, its one action
+        a 41-byte request; the core wrote both ids, and the firmware's resolver (the
+        loader's hook at C05E5B58) gives RC_Rld's name and RT_RLD's text."""
+        import nbu_format as N
+        import vr_ui
+        cam = self.boot()
+        page = (0xC18C0460 + cam.w(cam.b25_entry + 8)) & 0xFFFFFFFF
+        hdr = (page & ~3) - 128
+        data = bytes(cam.mu.mem_read(page, cam.w(hdr + 12)))
+        # the rows' appliers built on our copy: its delta (the reload records) came along
+        self.assertGreaterEqual(cam.w(hdr + 24), 1)
+        self.assertEqual((cam.w(cam.w(hdr + 32)), cam.w(cam.w(hdr + 32) + 4)), (5690, 86))
+        self.assertEqual(N.join(N.split(data)), data)
+        recs = N.split(data)
+        pool = vr_ui._pool(T.IMAGE.read_bytes())
+        name = lambda r: N.string_at(pool, r.words(1)[0])                   # noqa: E731
+        evs = [i for i, r in enumerate(recs) if r.tag == 0x10006 and name(r) == 'appVariableChangeEvent'
+               and r.words(5)[4] == 1 and 0x40000000 <= r.words(8)[7] < 0x80000000]
+        self.assertEqual(len(evs), 1)
+        ev, act = recs[evs[0]], recs[evs[0] + 1]
+        self.assertEqual((ev.size, ev.words(7)[2], ev.words(7)[6], ev.body[32:]), (45, 1, 3, bytes(4) + b'\x03'))
+        self.assertEqual((name(act), act.size, act.words(6)[3:6]), ('controlAppState', 41, (1, ev.words(6)[5], 1)))
+        got, _ = cam.call(0xC05E5B58, r0=0, r1=ev.words(8)[7], thumb=True)
+        self.assertEqual(cam.cstr(got), 'RC_Rld')
+        got, _ = cam.call(0xC05E5B58, r0=0, r1=act.words(8)[7], thumb=True)
+        self.assertEqual(got, self.t_rld(cam))
+        self.assertEqual(cam.cstr(got), '', 'nothing asked for at boot')
+        # the build: root's event count and the two allocation classes + 1, the rest as before
+        img = T.IMAGE.read_bytes()
+        plain, marks = vr_ui.b25(img)
+        rel, marks2, (mv, mr, pos, grow) = vr_ui.b25(img, reload=True)
+        self.assertEqual((pos, grow, len(rel) - len(plain)), (5690, 86, 86))
+        self.assertEqual(rel[pos + grow:], plain[pos:])                 # after the two records: as v3
+        self.assertEqual(marks2, [m + 86 if m > mv else m for m in marks])
+        a, b = N.split(plain), N.split(rel)
+        self.assertEqual(len(b), len(a) + 2)
+        self.assertEqual([r.to_bytes() for r in b if r.offset < pos and r.tag != 0x10002 and r.tag != 0x10003],
+                         [r.to_bytes() for r in a if r.offset < pos and r.tag != 0x10002 and r.tag != 0x10003])
+        root = lambda rs: next(r for r in rs if r.tag == 0x10003 and r.words(4)[3] == 1)   # noqa: E731
+        self.assertEqual(root(b).words(1)[0], root(a).words(1)[0] + 1)
+        cls = lambda r: {N.string_at(pool, c): k for c, k in struct.iter_unpack(        # noqa: E731
+            '>II', r.body[12:12 + 8 * struct.unpack_from('>I', r.body, 8)[0]])}
+        ca, cb = cls(a[0]), cls(b[0])
+        self.assertEqual({k: cb[k] - ca[k] for k in ca if cb[k] != ca[k]},
+                         {'appVariableChangeEvent': 1, 'controlAppState': 1})
+        self.assertEqual(struct.unpack_from('>I', rel, mv)[0], 0)              # "": until the core writes it
+        self.assertEqual(struct.unpack_from('>I', rel, mr)[0], 0)
+        self.assertEqual(N.join(N.split(rel)), rel)
+
+    def test_b25_default_bytes_are_locked(self):
+        """vr_ui.b25(image) without reload: v3's page, byte for byte."""
+        import hashlib
+        import vr_ui
+        page, marks = vr_ui.b25(T.IMAGE.read_bytes())
+        self.assertEqual(hashlib.sha256(page).hexdigest(),
+                         'fc1fc7caf3517ecfa7216476b0351d5ef5ae50c0a5d0de489fd54906c40df303')
+        self.assertEqual(marks, [109390, 109675, 109960, 110245])
+
+    def test_reload_page_and_its_routes(self):
+        """FT_RCRLD is in the pack: no key event, no focus; on entry RC_Rld = 0, then
+        RC_BACK.  Through the stock matcher: B2_5 + RC_RLD -> FT_RCRLD, FT_RCRLD +
+        RC_BACK -> B2_5; our machine has no B2_5 + Return, so that request still
+        reaches the stock machine (FUN_c05ed028 tries the next machine when one has
+        the state but no such transition) and B2_5's Return stays Choice0007."""
+        import nbu_format as N
+        import rc_files_page as RF
+        import sl_pages as SL
+        data, _ = RF.ft4()
+        pack = data[self.ft4_word(1):self.ft4_word(1) + self.ft4_word(2)]
+        self.assertEqual(pack, self.core[self.f['files_off'] + self.ft4_word(1):][:len(pack)])
+        rows = {n: o for n, o, _h in SL.native_rows(pack)}
+        self.assertEqual(set(rows), {RF.V4_PAGE, RF.RLD_PAGE})
+        img, pool = RF.F.stock_pool()
+        page, refs = RF.reload_page(img, pool)
+        self.assertEqual(pack[rows[RF.RLD_PAGE]:rows[RF.RLD_PAGE] + len(page)][:16], page[:16])
+        recs = N.split(page)
+        kinds = [pool.text(r.words(1)[0]) for r in recs if r.tag in (0x10006, 0x10009)]
+        self.assertEqual(kinds, ['screenEvent', 'controlAppVariable', 'controlAppState'])
+        self.assertEqual(sorted(t for _o, t in refs), [RF.RLD_BACK, RF.RLD_VAR])
+        w = next(r for r in recs if r.tag == 0x10009 and pool.text(r.words(1)[0]) == 'controlAppVariable')
+        self.assertEqual(pool.text(struct.unpack_from('>I', w.to_bytes(), 41)[0]), '0')
+        self.assertEqual([r.words(7)[3] for r in recs if r.tag == 0x10003], [1])     # Root only
+        old, SL.MACHINE = SL.MACHINE, RF.V4_MACHINE
+        try:
+            got = SL.native_switch(pack, [('B2_5', RF.RLD_REQUEST), (RF.RLD_PAGE, RF.RLD_BACK),
+                                          ('B2_5', 'Return'), (RF.RLD_PAGE, 'Return'),
+                                          ('FT_Y6', RF.V4_PAGE), (RF.V4_PAGE, 'Return')])
+        finally:
+            SL.MACHINE = old
+        self.assertEqual(got[('B2_5', RF.RLD_REQUEST)][0], RF.RLD_PAGE)
+        self.assertEqual(got[(RF.RLD_PAGE, RF.RLD_BACK)][0], 'B2_5')
+        self.assertIsNone(got[('B2_5', 'Return')], "B2_5's Return: the stock machine's (Choice0007)")
+        self.assertIsNone(got[(RF.RLD_PAGE, 'Return')])
+        self.assertEqual(got[('FT_Y6', RF.V4_PAGE)][0], RF.V4_PAGE)
+        self.assertEqual(got[(RF.V4_PAGE, 'Return')][0], 'FT_Y6')
+
+    def test_a_switch_that_changes_the_greying_bounces_b25(self):
+        """FHD -> OG2A1 (both 2) on B2_5: the enable chars changed, so the core names
+        RC_RLD and posts RC_Rld (odd, new); FT_RCRLD's RC_Rld = 0 empties the text."""
+        import rc_files_page as RF
+        cam = self.boot(rcds=self.all_rcds)
+        self.assertEqual(cam.page_id(RF.RLD_PAGE), 21)          # FT_: MainY5's GUI id, as FT_RCFILES
+        self.show(cam, 'MainB2')
+        self.assertEqual(self.pick_row(cam, 'FHD'), 2)
+        before, n = self.flags(cam), len(self.rld_posts(cam))
+        self.show(cam, 'B2_5')
+        self.assertEqual(self.pick_row(cam, 'OG2A1'), 2)
+        self.assertNotEqual(self.flags(cam), before)
+        posts = self.rld_posts(cam)[n:]
+        self.assertEqual(len(posts), 1)
+        self.assertTrue(posts[0] & 1)
+        self.assertEqual(cam.cstr(self.t_rld(cam)), 'RC_RLD')
+        cam.notify('RC_Rld', 0)                                  # FT_RCRLD entered
+        self.assertEqual(cam.cstr(self.t_rld(cam)), '')
+        self.assertEqual(self.pick_row(cam, 'FHD'), 2)           # and back: another, different value
+        posts = self.rld_posts(cam)[n:]
+        self.assertEqual(len(posts), 2)
+        self.assertNotEqual(posts[0], posts[1])
+        self.assertEqual(cam.cstr(self.t_rld(cam)), 'RC_RLD')
+
+    def test_no_bounce_without_a_change_or_off_b25(self):
+        cam = self.boot(rcds=self.all_rcds)
+        self.show(cam, 'MainB2')
+        self.pick_row(cam, 'FHD')
+        self.pick_row(cam, 'OG2A1')                              # changed, but not on B2_5
+        self.assertEqual((self.rld_posts(cam), cam.cstr(self.t_rld(cam))), ([], ''))
+        self.show(cam, 'B2_5')
+        before = self.flags(cam)
+        self.pick_row(cam, 'OG2A1')                              # on B2_5, nothing changed
+        self.assertEqual(self.flags(cam), before)
+        self.assertEqual((self.rld_posts(cam), cam.cstr(self.t_rld(cam))), ([], ''))
+        self.show(cam, 'B2_50')                                  # a name B2_5 only begins
+        self.pick_row(cam, 'FHD')
+        self.assertEqual((self.rld_posts(cam), cam.cstr(self.t_rld(cam))), ([], ''))
+        # a change made elsewhere (the recording format: MOV and back) is not this switch's
+        self.show(cam, 'MainB2')
+        self.pick_row(cam, 'OG2A1')
+        before = self.flags(cam)
+        cam.call(V3R.FMTSET, r0=0, r1=V3R.MOV, r2=1)
+        self.assertNotEqual(self.flags(cam), before)
+        cam.call(V3R.FMTSET, r0=0, r1=V3R.CINEMADNG, r2=1)
+        self.assertEqual(self.flags(cam), before)
+        self.show(cam, 'B2_5')
+        self.pick_row(cam, 'OG2A1')
+        self.assertEqual((self.rld_posts(cam), cam.cstr(self.t_rld(cam))), ([], ''))
 
 
 if __name__ == '__main__':

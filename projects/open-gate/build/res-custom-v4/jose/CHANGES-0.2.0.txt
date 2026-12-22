@@ -1,0 +1,53 @@
+Res-Custom 0.2.0 (local) against your official Res-Custom 0.1.2test
+=====================================================================
+
+1. New format: 2:1 3.5K  (OG2A1.RCD)
+
+   3552x1776 (2:1), one row with Crop Mode: Crop OFF = 1.0x, Crop ON = 1.7x.
+   Frame rates 23.98 / 24 / 25 / 29.97 / 48 / 50; 59.94 and up greyed (see 3).
+   Sensor mode 121 with a real readout window (the mode-10 recipe: first row, size, AE, DCLP,
+   defect and register-block cells), readout 5776x2894, ISP window 5772x2886, RWZM 1664 on both
+   axes -> 3552x1776 exactly.  Viewer: 1924x962 / producer 1920x962.  Crop ON: window 3872x1794,
+   RWZM 1023.  Donor profile 171, header aspect 3 (the core knows aspects 2 and 3 only), base FHD
+   (word 7 = 2; with 3 = UHD the high rates came out grey).  Full decode: rcd/OG2A1.decode.json.
+   Format data by Jose Hurtado, after the 2:1 cells of Julien Acquaviva's supmod.
+
+   Readout 2894 rows, not 2886: Start_Cont centres the scaled readout in BufA1 with
+       scaled_H = (H * 1024 + RWZM/2) // RWZM ;  y0 = ((scaled_H - output_H) >> 2) << 1
+   2886 -> 1776 -> y0 = 0, and 2890 -> 1778 -> y0 = 0 too; 2894 -> 1781 -> y0 = 2.  With y0 = 0
+   (measured on the camera: the BufA1 argument was x0..3552, y0..1776, against y6..2566 for OG4K)
+   the FIRST DNG of a Crop OFF take came out one row down, now and then, with the Bayer phase
+   swapped (magenta thumbnail); frames 2.. were fine, Crop ON (BufA0) was always clean.  With
+   2894 rows the first test takes are clean.  The 30-take series that would close it is still
+   running, and why a zero margin shifts only the first frame is not proven: take it as a rule of
+   thumb for scaled formats (leave >= 2 output rows of margin after scaling), not as a diagnosis.
+
+2. All six data files in your RCD v3 layout, for core v18
+
+   Converted from the 0.1.2test files (and the new OG2A1) with migrate_rcd_core4.py: geometry and
+   capture times unchanged.  OG3.5K and OG4K declare the FHD base (word 7 = 2) instead of UHD, to
+   allow 10 and 12 bits on SD cards (a user reported them greyed on SD).
+
+3. Core: your core4 v18 (fpSup-dev 6160cab3) with two small local patches (core-patch/)
+
+   a. FRCLASS ceil: the dynamic branch of ogc_gate picked the LARGEST rate class whose max is
+      <= the format's cap; for a 50 fps format that is class 1 (<= 29.97).  It now picks the
+      SMALLEST class that covers the cap (class 3, <= 59.94); the per-entry filter still refuses
+      59.94/100/119.88 and FRMAX stays 50.  Three Thumb instructions.
+   b. Quick Set colour: with class 3 the QS footer drew 59.94 white although it could not be
+      chosen.  The colour comes from the FooterColor animation by segment name (EXCLChk /
+      QS_EXCL21), not from the CSV flags.  A 128-byte Thumb helper on the segment lookup
+      (0xC05E37F8) asks for Gray5_8 (white up to 50) instead of Gray7_9, only for an active
+      dynamic row with cap 5000.  Everything else is stock.
+   Confirmed on the camera: 48 and 50 white and selectable, 59.94 grey, in the menu and in QS.
+
+4. Tested on my camera
+
+   - 2:1 3.5K records 3552x1776 with Lossless at 12 bits on SD at 24 and 29.97 (a V30 card rated
+     170 MB/s also at 25), Crop OFF and ON.  48 and 50 are selectable; a long take at 48/50 on
+     an SSD is not checked yet.
+   - S16 and 2:1 3.5K on the same card.
+   - OG3K at 59.94, 12 bits with Lossless writes about 390 MB/s: more than my SSD sustains, the
+     take stops after about 6 s.  Not a bug of the format, a limit of the media.
+   Still open: the 30-take first-frame series above, and the full menu / Quick Set x Crop matrix
+   on the final card.

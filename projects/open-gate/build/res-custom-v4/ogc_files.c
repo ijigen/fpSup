@@ -19,6 +19,8 @@ struct rc_ui {
     u32 hint_last, head_last;                /* last footer / header light posted, + 1 */
     char menu_name[OGC_MAX_AVAIL][32];       /* each file's resolution-list text (its SEC_UI row) */
     const struct sl_svc *svc;                /* fpui_open: the fpSup row's transition */
+    /* B2_5's reload (rc_rld_*): the ids are in the copy (vr_install), the variable registered */
+    u32 rld_marked, rld_ready, rld_dirty, rld_seq, rld_arms;
 #endif
 };
 
@@ -274,12 +276,15 @@ enum { RP_RED, RP_GREEN, RP_NAME, RP_GREY, RP_VER };
 #define RV_GSHOW        (RV_TON + RV_SLOTS)      /* the grey name / red note drawn only when they say something */
 #define RV_RSHOW        (RV_GSHOW + RV_SLOTS)
 #define RV_HEADER       (RV_RSHOW + RV_SLOTS)
-#define RV_VARS         (RV_HEADER + 1u)
+#define RV_RLD          (RV_HEADER + 1u)         /* RC_Rld: B2_5's reload (rc_files_page.RLD_VAR) */
+#define RV_VARS         (RV_RLD + 1u)
 #define RV_HEADER_FOCUS 3451u
 #define RV_TAB_FOCUS    55u
 /* rc_files_page.V4_TEXTS */
 enum { RT_BLANK, RT_FOOTER, RT_POPUP, RT_PAGE_HINT, RT_ENABLED, RT_DISABLED, RT_FULL, RT_RESTART,
-       RT_WRITE, RT_BUSY, RT_UPDATE, RT_NONE, RT_PAGE, RT_UNLOAD, RT_LOAD, RT_COUNT };
+       RT_WRITE, RT_BUSY, RT_UPDATE, RT_NONE, RT_PAGE, RT_UNLOAD, RT_LOAD,
+       RT_RLD,                                  /* B2_5's reload request: "RC_RLD" or "" */
+       RT_COUNT };
 
 /* The callbacks get only the descriptor: the state is a word in the code
  * (writable at the cached alias), next to the one function that reaches it. */
@@ -434,6 +439,67 @@ static u32 rv_focus(uintptr_t desc)
     rv_hint(u);return 0;
 }
 
+/* ---- B2_5's reload -----------------------------------------------------------
+ * B2_5 parses the frame-rate CSVs' per-entry enable chars (vrate_follow) only as
+ * it is entered, and a request for the page shown does nothing (FUN_c05e07c8:
+ * app+0x84C is the target already).  So a resolution switch that changed them
+ * leaves through FT_RCRLD: our B2_5 copy's root requests RT_RLD when RC_Rld
+ * changes (vr_ui.b25 reload); FT_RCRLD writes RC_Rld = 0 and requests RC_BACK
+ * (rc_files_page.reload_page).  As the fpSup page's JUMP rows (fpsup_home.c
+ * home_key / home_go): the text named, then the variable posted; emptied when
+ * it is 0 again, so B2_5's event, firing as the page is rebuilt, asks for nothing. */
+static struct rc_ui *rc_of(u8 *S)
+{
+    struct rc_ui *u=(struct rc_ui *)(uintptr_t)SW(S,S_FILE_UI);
+    return u&&u->magic==0x32464352u&&u->ui?u:0;
+}
+/* vr_install, before the rows' appliers copy B2_5 and before the file list is
+ * installed: the ids are the file's own addresses (fpsup_ui.c), known already.
+ * Nothing asked for yet; a file that is not ours leaves both words "". */
+static void rc_rld_page(u32 state,u32 blob,u32 page,u32 mvar,u32 mreq,u32 len)
+{
+    struct rc_ui *u=(struct rc_ui *)(uintptr_t)state;
+    const struct fpui_file *f=(const struct fpui_file *)(uintptr_t)blob;
+    if(blob&7u||f->magic!=FPUI_MAGIC||f->n_vars!=RV_VARS||f->n_texts!=RT_COUNT)return;
+    if(mvar+4u>len||mreq+4u>len||mvar==mreq)return;
+    const void *ui=(const void *)(uintptr_t)blob;
+    *(char *)fpui_text(ui,RT_RLD)=0;
+    put_be32(page+mvar,(u32)(uintptr_t)fpui_var(ui,RV_RLD)-SL_ALIAS);
+    put_be32(page+mreq,(u32)(uintptr_t)fpui_text(ui,RT_RLD)-SL_ALIAS);
+    u->rld_marked=1;
+}
+static void rc_rld_dirty(u8 *S,u32 dirty)
+{
+    struct rc_ui *u=rc_of(S);
+    if(u)u->rld_dirty=dirty;
+}
+/* ogc_sel, after the setter: a switch that changed the enable chars, on B2_5 */
+static void rc_rld_fire(u8 *S)
+{
+    struct rc_ui *u=rc_of(S);
+    if(!u||!u->rld_dirty)return;
+    u->rld_dirty=0;
+    if(!u->rld_ready)return;                              /* the event names nothing */
+    u32 app=u->app;
+    if(app) {                                             /* the page shown: B2_5 or not at all */
+        u32 scr=W(app+0x84Cu),nm=scr?W(scr+8u):0;
+        if(!nm||B8(nm)!='B'||B8(nm+1u)!='2'||B8(nm+2u)!='_'||B8(nm+3u)!='5'||B8(nm+4u))return;
+    }
+    char *t=(char *)rc_text(u,RT_RLD);
+    t[0]='R';t[1]='C';t[2]='_';t[3]='R';t[4]='L';t[5]='D';t[6]=0;   /* rc_files_page.RLD_REQUEST */
+    dmb();
+    u->rld_seq=(u->rld_seq+1u)|1u;                        /* odd: never 0, never the last one */
+    rc_int(u,RV_RLD,u->rld_seq);
+    u->rld_arms++;
+}
+/* RC_Rld back to 0: FT_RCRLD was entered.  Ask for nothing more. */
+static u32 rv_rld(uintptr_t desc)
+{
+    struct rc_ui *u=rc_me();
+    if(u&&!fpui_value(desc))*(char *)rc_text(u,RT_RLD)=0;
+    return 0;
+}
+
 /* The row's open (the UI thread): the card's files again, then the page with
  * its focus: the title row when it pages, else slot 0. */
 static int ogc_files_open(void *arg)
@@ -462,6 +528,10 @@ static u32 ogc_files_init(u8 *S,u32 blob,u32 state,const struct sl_svc *svc)
     W(rc_ctx())=state;
     fpui_watch(u->ui,RV_KEY,&rv_key);
     fpui_watch(u->ui,RV_FOCUS,&rv_focus);
+    /* B2_5's reload: nothing asked for yet; RC_Rld registered, so the copy's event may fire */
+    *(char *)rc_text(u,RT_RLD)=0;
+    fpui_watch(u->ui,RV_RLD,&rv_rld);
+    u->rld_ready=u->rld_marked;
     for(u32 k=0;k<RV_SLOTS;k++) {
         uintptr_t fn=k==0?(uintptr_t)&rv_choice0:k==1?(uintptr_t)&rv_choice1:k==2?(uintptr_t)&rv_choice2
                     :k==3?(uintptr_t)&rv_choice3:k==4?(uintptr_t)&rv_choice4:(uintptr_t)&rv_choice5;

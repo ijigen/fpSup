@@ -936,52 +936,54 @@ class CoreTests(unittest.TestCase):
                 self.assertEqual(e['engfps'], want[e['key']], (name, e['key']))
                 self.assertNotEqual(e['engfps'], 0)
 
-    def test_five_formats_rows_menu_and_s(self):
+    def test_six_formats_rows_menu_and_s(self):
         cam = self.boot(rcds=self.all_rcds)
         self.assertEqual(self.outcome(cam, self.NAME), 'LOADED')
         rows = self.decoded(self.all_rcds)
-        self.assertEqual([r['label'] for r in rows], ['OG2K', 'OG35K', 'OG3K', 'OG4K', 'S16'])
-        self.assertEqual([self.row(cam, r, L.ROW['MROW']) for r in range(5)], [2, 3, 4, 5, 6])
+        self.assertEqual([r['label'] for r in rows], ['OG2A1', 'OG2K', 'OG35K', 'OG3K', 'OG4K', 'S16'])
+        self.assertEqual([self.row(cam, r, L.ROW['MROW']) for r in range(6)], [2, 3, 4, 5, 6, 7])
         self.assertEqual([csv for _, _, csv in cam.uia],
                          ['{N},%s,Popup,,1,2' % r['row_text'] for r in rows])
         self.assertS(cam, rows)
-        # pairs: UHD, FHD, then each format's stock value (FHD for S16/OG2K/OG3K, UHD for OG3.5K/OG4K)
-        self.assertEqual(self.pairs(cam), [(3, 0), (2, 1), (2, 2), (3, 3), (2, 4), (3, 5), (2, 6)])
-        self.assertEqual(self.S(cam, L.S['NVM']), 6)
+        # pairs: UHD, FHD, then each format's stock value -- FHD for all six (user 2026-10-27:
+        # one base for every format, the stock UHD/FHD tables bypassed while it is live)
+        self.assertEqual(self.pairs(cam), [(3, 0), (2, 1)] + [(2, k) for k in range(2, 8)])
+        self.assertEqual(self.S(cam, L.S['NVM']), 7)            # + OG2A1's mode 121 (its overrides)
 
-    def test_quick_set_for_five_formats_n7(self):
+    def test_quick_set_for_six_formats_n8(self):
         img = QS.image()
         cam = self.boot(rcds=self.all_rcds)
-        got = self.run_recipe(cam, 7)
+        got = self.run_recipe(cam, 8)
         ids = self.qs_ids(cam)
-        self.assertEqual(sorted(ids), [2, 3, 4, 5, 6])
+        self.assertEqual(sorted(ids), [2, 3, 4, 5, 6, 7])
         for row in QS.recipe()['records']:
             old = QS.stock(row, img)
-            want = rcd.qs_target(row, old, 7, ids)
+            want = rcd.qs_target(row, old, 8, ids)
             self.assertEqual(got[row['address']], old if want is None else want, row['address'])
 
-    def test_uhd_formats_choose_and_go_live_on_the_uhd_value(self):
+    def test_4k_formats_choose_and_go_live_on_the_fhd_value(self):
+        """OG4K / OG3.5K sit on FHD like every format; the stock UHD value is not ours"""
         cam = self.boot(rcds=self.all_rcds)
         cam.call(FMTSET, r0=0, r1=CINEMADNG, r2=1)
-        self.commit(cam, 5)                                     # OG4K
-        cam.call(SETTER, r0=0, r1=3, r2=1)                      # its value: UHD
-        self.assertEqual((self.S(cam, L.S['FLAG']), self.S(cam, L.S['CUR'])), (1, 4))
-        self.assertEqual(self.pairs(cam)[0], (3, 5), 'the cursor lands on OG4K')
+        self.commit(cam, 6)                                     # OG4K
+        cam.call(SETTER, r0=0, r1=2, r2=1)                      # its value: FHD
+        self.assertEqual((self.S(cam, L.S['FLAG']), self.S(cam, L.S['CUR'])), (1, 5))
+        self.assertEqual(self.pairs(cam)[0], (2, 6), 'the cursor lands on OG4K')
         self.assertEqual(self.S(cam, L.S['ASPECT']), 2)
         e = self.pick(cam, 'OG4K30')
         self.assertNotEqual(e, 0)
         self.assertEqual(self.pick(cam, 'OG4K60'), 0, 'greyed in his table: no entry -> stock')
         self.assertEqual(self.S(cam, L.S['PICKOK']), 0)
-        self.commit(cam, 1)                                     # FHD
-        cam.call(SETTER, r0=0, r1=2, r2=1)
+        self.commit(cam, 0)                                     # UHD: stock, not a format
+        cam.call(SETTER, r0=0, r1=3, r2=1)
         self.assertEqual(self.S(cam, L.S['FLAG']), 0)
-        self.commit(cam, 6)                                     # S16, an FHD-valued format
+        self.commit(cam, 7)                                     # S16
         cam.call(SETTER, r0=0, r1=2, r2=1)
         self.assertEqual((self.S(cam, L.S['FLAG']), self.S(cam, L.S['CUR']), self.S(cam, L.S['ASPECT'])),
-                         (1, 5, 0), 'S16 is 16:9: the aspect sites stay stock')
+                         (1, 6, 0), 'S16 is 16:9: the aspect sites stay stock')
         e = self.pick(cam, 'S16100')
         self.assertNotEqual(e, 0, 'S16 100p: its own virtual profile (the virtual table)')
-        self.assertNotEqual(cam.w(e + 4), self.row(cam, 4, L.ROW['PID']))
+        self.assertNotEqual(cam.w(e + 4), self.row(cam, 5, L.ROW['PID']))
 
     # ---- the virtual table, standby ------------------------------------------------------
     def test_entries_with_their_own_canvas_get_their_own_profile(self):
@@ -1171,13 +1173,14 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(stops(), n + 1)
         self.go(cam, rows, 'S16')                               # the same row again: no
         self.assertEqual(stops(), n + 1)
-        self.go(cam, rows, 'OG4K')                              # 2 -> 3: with the QS open the camera would wait
+        self.go(cam, rows, 'OG4K')                              # S16 (2) -> OG4K (2): every format is FHD underneath
         self.assertEqual(stops(), n + 2)
-        self.go(cam, rows, 'S16')                               # 3 -> 2, the case Bei reported
+        self.commit(cam, 0)                                     # OG4K (2) -> UHD (3): with the QS open the camera waits
+        cam.call(SETTER, r0=0, r1=3, r2=1)
         self.assertEqual(stops(), n + 3)
-        self.go(cam, rows, 'OG4K')
+        self.go(cam, rows, 'S16')                               # UHD (3) -> S16 (2)
         self.assertEqual(stops(), n + 4)
-        self.commit(cam, 0)                                     # OG4K (3) -> UHD (3)
+        self.commit(cam, 0)
         cam.call(SETTER, r0=0, r1=3, r2=1)
         self.assertEqual(stops(), n + 5)
         self.commit(cam, 1)                                     # UHD -> FHD, no row of ours: the camera's own
@@ -1195,7 +1198,7 @@ class CoreTests(unittest.TestCase):
         rows = self.decoded(self.all_rcds)
         cam.put(0xC3E80000, 0xC3E80100)
         cam.put(0xC3E80104, 1)
-        self.go(cam, rows, 'OG4K')
+        cam.call(SETTER, r0=0, r1=3, r2=1)                      # UHD
         n = cam.calls.count('LV_STOP')
         cam.put(0xC35A952C, 1)                                  # MOV_ACTIVE
         self.go(cam, rows, 'S16')
@@ -2092,7 +2095,7 @@ class CoreTests(unittest.TestCase):
             self.assertS(cam, [dict(r, target=r['label'].lower()) for r in self.decoded(rcds)])
 
     def test_every_made_timing_is_within_the_formula_bound(self):
-        """layer 2 for the five formats: every entry the core makes keeps the format's
+        """layer 2 for the six formats: every entry the core makes keeps the format's
         hmax and x, solves to the rate's 72 MHz count (real period hmax x vmax within
         hmax / 2, hmax when the tail floor moved it), fits the mode's rows plus its stock
         vblank (imx410_full.Registry; S16's window is Jose's, so not there), and 8.99 is
@@ -2102,6 +2105,11 @@ class CoreTests(unittest.TestCase):
         reg = X.Registry()
         for name, data in self.all_rcds.items():
             d = rcd.decode(data, self.img, self.stock_ids)
+            table = {(t[0], t[1]): t for t in d['capture_timing']}
+            # the readout rows: the format's own readout window when it sets one (OG2A1: mode
+            # 121 read as 5776x2894, its override kind 1 +8), else the mode's
+            win = {o[0]: o[3] for o in d['overrides'] if o[1] == 1 and o[2] == 8}
+            rows_of = lambda donor: win.get(donor, reg.by_id[donor].raw[1])   # noqa: E731
             for e in d['entries']:
                 hm, tail, vm, x = e['w0'] & 0xFFFF, e['w0'] >> 16, e['w1'] & 0xFFFF, e['w1'] >> 16
                 cyc = (next(v[0] for k, v in enumerate(L.VR_TIME) if L.VRATES[k][0] == e['vrate'])
@@ -2109,16 +2117,27 @@ class CoreTests(unittest.TestCase):
                 m = next(m for m in d['modes'] if m[0] == e['donor'])
                 self.assertIn(hm, (m[2], m[3]), e['key'])
                 self.assertEqual(x, m[4], e['key'])
-                self.assertEqual((vm, tail), L.solve(hm, cyc), e['key'])
-                self.assertLessEqual(abs(hm * vm - cyc), hm if tail - hm < L.MIN_TAIL else hm // 2 + 1, e['key'])
+                t = table.get((e['rank'], e['crop']))
+                if t:
+                    # a rate in the format's own timing table (Jose's OG2A1, kept verbatim until
+                    # the A/B take decides): the entry is the table's, the firmware's count
+                    # exact, the real period within one line and a half of the rate's
+                    self.assertEqual((e['w0'], e['w1'], e['engfps']), t[2:5], e['key'])
+                    self.assertEqual(hm * (vm - 1) + tail, cyc, e['key'])
+                    self.assertGreaterEqual(tail, L.MIN_TAIL, e['key'])
+                    self.assertLessEqual(abs(hm * vm - cyc), hm + hm // 2 + 1, e['key'])
+                else:
+                    self.assertEqual((vm, tail), L.solve(hm, cyc), e['key'])
+                    self.assertLessEqual(abs(hm * vm - cyc), hm if tail - hm < L.MIN_TAIL else hm // 2 + 1,
+                                         e['key'])
                 self.assertNotEqual(e['vrate'], 899)
                 if d['label'] != 'S16':
                     mode = reg.by_id[e['donor']]
-                    self.assertGreaterEqual(vm - mode.raw[1], mode.vblank, e['key'])
+                    self.assertGreaterEqual(vm - rows_of(e['donor']), mode.vblank, e['key'])
             for m in d['modes']:
                 if d['label'] != 'S16':
                     mode = reg.by_id[m[0]]
-                    self.assertLessEqual(m[1], int(100 * L.CLOCK / (m[2] * (mode.raw[1] + mode.vblank))),
+                    self.assertLessEqual(m[1], int(100 * L.CLOCK / (m[2] * (rows_of(m[0]) + mode.vblank))),
                                          (name, m))
 
     def test_the_rows_above_the_fastest_rate_are_grey(self):

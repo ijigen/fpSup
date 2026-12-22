@@ -35,7 +35,7 @@ class RowAlignTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory(prefix='rowalign-')
         cls.files, cls.rows = B.build_rcd(B.FORMATS, pathlib.Path(cls.tmp.name))
-        cls.raw = {t: B.row_data(t, pathlib.Path(cls.tmp.name)) for t in B.FORMATS}
+        cls.raw = {t: B.row_data(t, pathlib.Path(cls.tmp.name)) for t in B.FORMATS if t not in B.JOSE_FILES}   # his files carry no source row
 
     @classmethod
     def tearDownClass(cls):
@@ -64,6 +64,8 @@ class RowAlignTests(unittest.TestCase):
         for k in old:
             if k == 'standby':                       # 0.1.12test: the half-press profiles added, nothing else
                 self.assertEqual([tuple(g) for g in rcd.standby_af(old[k])], [tuple(g) for g in new[k]], k)
+            elif k == 'stock_value':                 # 0.1.13test (Bei): on FHD, UHD refused 10 / 12 bit on an SD card
+                self.assertEqual((old[k], new[k]), (3, 2), k)
             elif k not in ('canvas_rec', 'canvas_pb', 'target', 'pack'):
                 self.assertEqual(old[k], new[k], k)
 
@@ -71,13 +73,16 @@ class RowAlignTests(unittest.TestCase):
         if not SHIPPED.exists():
             self.skipTest('the shipped 0.1.7 files are not in this checkout')
         for n, d in self.files.items():
-            if n != 'OG35K.RCD':
+            if n not in ('OG35K.RCD', 'OG2A1.RCD'):          # OG2A1: not in 0.1.7
                 b = (SHIPPED / n).read_bytes()
                 image = B.img()
                 r = rcd.decode(b, image, {B.word(B.TT + 0x20 * i, image) for i in range(70)})
                 o, ln = r['pack']
+                if n == 'OG4K.RCD':                                   # 0.1.13test: on FHD, as OG3.5K
+                    self.assertEqual(r['stock_value'], 3)
+                    r['stock_value'] = 2
                 self.assertEqual(d, rcd.encode(r, b[o:o + ln]), n)     # the shipped file through today's encoder
-                self.assertEqual(d == b, not r['standby'], n)          # only files with a standby list changed
+                self.assertEqual(d == b, not r['standby'] and n != 'OG4K.RCD', n)   # only files with a standby list changed
 
     def test_the_old_width_is_refused_by_the_producer(self):
         row = copy.deepcopy(self.raw['og35k'])

@@ -51,19 +51,23 @@ FOBJ_BYTES = 0x1000                 # a file object + read-back for the BIN writ
 PAIR_SITES = ((0xC06BDA3C, 8), (0xC06BDA48, 4),   # the resolution converter's movw/movt, mov #n
               (0xC06BDB0C, 8), (0xC06BDB18, 4),   # the frame-rate converter (row <-> internal)
               (0xC06CB6DC, 8), (0xC06CB6E8, 4))   # the frame-rate summary (export -> state)
-CORE_NAME, CORE_ID, VERSION = '32RESCUS.BIN', 'RCUS', 29
+CORE_NAME, CORE_ID, VERSION = '32RESCUS.BIN', 'RCUS', 31
 # Above 99 fps the firmware gates image channel 0's clock to 5/16 (FUN_c0189298
 # movw ip,#0x1249 at C0189440, -> 0x30110440). Claim that word EXCL and open it fully
 # (#0xFFFF, as channel 1): 12-bit 239.76p 14.7 s -> ~40 s on camera (2026-10-14).
 CLK0_SITE, CLK0_STOCK = 0xC0189440, 0x2C49F241
 if L.HOOKCNT:
-    VERSION = 30
+    VERSION = 32
 RCD_DIR = 'RESCUS'
 SHIFT = 0x10000000
 SPAN = 0x8000                       # the layout must fit og_pic's window
 TT = 0xC0B59500                     # the timing table (claimed, never written)
-FORMATS = ('og3k', 'og2k', 's16', 'og35k', 'og4k')
+FORMATS = ('og3k', 'og2k', 's16', 'og35k', 'og4k', 'og2a1')
 JOSE = ('s16', 'og35k', 'og4k')       # jose_formats.py (milestone 5)
+# Jose's own data files: 2:1 3.5K as on his page (RES-Custom 0.1.8j, read 2026-12-23; what it is: jose/CHANGES-0.2.0.txt).
+# Written again by rcd.encode, which adds the live-view box (SEC_DISPLAY) and the half-press profiles; all else is his.
+JOSE_FILES = {'og2a1': ('OG2A1.RCD',
+                        '18409a04b49b8cacbce4ec822682b0ae9bbe22bf3bd4db48b7d7804d157beee5')}
 GEOMETRY = {'OG3K': 'OG3K 3008x2000', 'OG2K': 'OG2K 2000x1334'}   # the menu sups' row texts
 
 
@@ -218,6 +222,23 @@ def build_rcd(formats, tmp):
     stock_ids = {word(TT + 0x20 * i, image) for i in range(70)}
     files, rows = {}, []
     for t in formats:
+        if t in JOSE_FILES:
+            name, want = JOSE_FILES[t]
+            data = (HERE / 'jose' / name).read_bytes()
+            if hashlib.sha256(data).hexdigest() != want:
+                raise BuildError(f'jose/{name} is not the file Jose sent')
+            dec = rcd.decode(data, image, stock_ids)
+            if f'{dec["label"]}.RCD' != name:
+                raise BuildError(f'jose/{name} is labelled {dec["label"]}')
+            off, ln = dec['pack']
+            if dec.get('display') is None:
+                dec.pop('display', None)                 # computed from the active size
+            data = rcd.encode(dec, data[off:off + ln])
+            dec = rcd.decode(data, image, stock_ids)
+            files[name] = data
+            dec['target'] = t
+            rows.append(dec)
+            continue
         d = row_data(t, tmp)
         data = rcd.encode(d, d['pack'])
         dec = rcd.decode(data, image, stock_ids)
@@ -293,9 +314,15 @@ def build_core(tmp, n_formats=len(FORMATS), virtual=False, v4=False):
     # the virtual frame rates' menu (vr_ui, rcd.vr_template): the core applies it at every load
     import vr_ui
     vrtpl = rcd.vr_template(image)
-    page, marks = vr_ui.b25(image)
+    if v4:
+        # v4: + B2_5's reload event (vr_ui.b25 reload): its variable / request marks after the
+        # labels', then the copy's delta {stock position, bytes} (fpui_stock fst_current)
+        page, marks, rmarks = vr_ui.b25(image, reload=True)
+        marks = list(marks) + list(rmarks)
+    else:
+        page, marks = vr_ui.b25(image)
     segs = vr_ui.segments(page, image)
-    vrpg = struct.pack(f'<{2 + vr_ui.K}I', len(page), len(segs), *marks)
+    vrpg = struct.pack(f'<{2 + len(marks)}I', len(page), len(segs), *marks)
     for x in segs:                      # {stock offset, length} or {0xFFFFFFFF, length, bytes}
         if isinstance(x, tuple):
             vrpg += struct.pack('<2I', *x)
