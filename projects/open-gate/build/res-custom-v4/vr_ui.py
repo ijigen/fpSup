@@ -12,15 +12,6 @@ for B2_5, build/imx410_rate_lv.py for the four LV layouts) from one extra row to
       a placeholder the core replaces with each label's string id), K cursor pairs for
       List values 9..12, ListItem instances 9 -> 13, the three maxima 8 -> 12.  The copy
       may grow (the core builds it, uishare's FSPG form), so nothing is dropped.
-  b25(image, reload=True) -> (page bytes, [label offset] * K,
-                               (variable offset, request offset, stock position, bytes))
-      the same, and on the page root (object 1) a change event of RC_Rld that requests
-      T_RLD (rc_files_page.ft4: B2_5 -> FT_RCRLD -> B2_5, the per-entry greying parsed
-      again; a self transition does nothing).  Both words are 0 ("" in the stock pool:
-      no variable, an empty request asks for nothing) until the core writes their ids.
-      Unlike the rest, these records go in early (Root's span, before the stock
-      positions rcd.ui_template's ops name): the copy's header carries them as an
-      fpui_stock delta {stock position, bytes}, so the appliers still find their records.
   lv(image) / lv_record_blob(image)
       Claimed boot patches and small resident record substitutions. Each LV rate
       uses large integer text, small decimal text and FPS, with 14 states. The
@@ -65,10 +56,6 @@ KEY0 = 0x14                   # the List's local ids end at 0x13 (events and cli
 NUMBERS = {'9': 0x5B7C, '10': 0x21C0, '11': 0x266C, '12': 0x2A98, '13': 0x2DF8}
 LIST_CAP = 0xC1A74B44         # the popup List's controller max (BE float)
 # (record address, owner, property, body offset, stock, new): tag 0x1000E floats
-# the reload event (b25(reload=True)): B2_5's own root change event and a 41-byte request,
-# the form fpSup/uishare/tab/home4_page.go_on_change uses (camera 10-25)
-LOOP_EVENT = 0xC1A5DB62       # Root's appVariableChangeEvent CM_LoopEvent (mask 3)
-QS_REQUEST = 0xC1A5E229       # a controlAppState, request 'QS'
 CONTROLLERS = ((0xC1A7519D, 4440, 3, 28, 9.0, 9.0 + K),       # ListItem instances
                (0xC1A73D43, 4434, 0x12, 24, 8.0, 8.0 + K),    # MenuItem_Select (summary)
                (0xC1A744D5, 4438, 0x12, 24, 8.0, 8.0 + K))    # IconChange (GUI variable)
@@ -84,7 +71,7 @@ def _pool(image):
     return image[POOL_START - BASE:POOL_START - BASE + POOL_SIZE]
 
 
-def b25(image, reload=False):
+def b25(image):
     original = image[SET_START - BASE:SET_END - BASE]
     if hashlib.sha256(original).hexdigest() != SET_SHA256:
         raise ValueError('B2_5 differs from the pinned stock set')
@@ -176,8 +163,6 @@ def b25(image, reload=False):
             seen.add(label)
     if seen != set(moves):
         raise ValueError('missing drawable allocation classes')
-    if reload:
-        reload_recs = _reload_event(records, at, pool)
     out = []
     skip = set()
     for icon in ICONS:
@@ -191,8 +176,6 @@ def b25(image, reload=False):
             out.append(r)
         if SET_START + r.offset == LAST_FOCUS:
             out.extend(pairs)
-        if reload and SET_START + r.offset == reload_recs[0]:
-            out.extend(reload_recs[1:])
     page = bytearray(N.join(out))
     # where each label's text offset sits (drawText body +24), and the List max
     marks = []
@@ -203,56 +186,7 @@ def b25(image, reload=False):
     if page[cap:cap + 4] != struct.pack('>f', 8.0):
         raise ValueError('List max is not 8.0')
     page[cap:cap + 4] = struct.pack('>f', 8.0 + K)
-    if reload:
-        ev, req = reload_recs[1:]
-        pos = next(r.offset for r in records if r.offset > reload_recs[0] - SET_START)
-        return bytes(page), marks, (_offset_of(out, ev) + N.HEADER + 28, _offset_of(out, req) + N.HEADER + 28,
-                                    pos, ev.size + req.size)
     return bytes(page), marks
-
-
-def _reload_event(records, at, pool):
-    """(the record to insert after, the event, its request): Root's CM_LoopEvent change
-    event copied -- variable and type only (mask 3, +40 = 0, +44 = 3) -- for RC_Rld, its
-    one action a copy of B2_5's 'QS' request for T_RLD.  The allocation header and
-    Root's event count follow (the caller's header is patched here)."""
-    src, req = at[LOOP_EVENT], at[QS_REQUEST]
-    name = lambda r: N.string_at(pool, struct.unpack_from('>I', r.body, 0)[0])   # noqa: E731
-    if src.tag != 0x10006 or src.size != 45 or name(src) != 'appVariableChangeEvent' or \
-            src.words(8)[2:8] != (1, 0xFFFFFFFF, 1, 6, 3, 0xD0F4) or src.body[32:] != bytes(4) + b'\x03' or \
-            N.string_at(pool, 0xD0F4) != 'CM_LoopEvent':
-        raise ValueError('Root CM_LoopEvent change event changed')
-    if req.tag != 0x10009 or req.size != 41 or name(req) != 'controlAppState' or \
-            req.words(8)[2:7] != (0xFFFFFFFF, 0x83, 4, 1, 1) or N.string_at(pool, req.words(8)[7]) != 'QS':
-        raise ValueError("the 'QS' request changed")
-    i = records.index(src)
-    root = [k for k in range(i, -1, -1) if records[k].tag == 0x10003][0]
-    end = next(k for k in range(i + 1, len(records)) if records[k].tag in (0x10003, 0x1000B))
-    if records[root].words(4)[3] != 1 or end != i + 2:
-        raise ValueError('Root is not object 1 / its last event changed')
-    ids = set()
-    for r in records[root + 1:end]:
-        if r.tag == 0x10006:
-            ids.add(r.words(6)[5])                                 # an event's +28
-        elif r.tag in (0x10004, 0x10005, 0x1000A, 0x1000E):
-            ids.add(r.words(5)[4])                                 # a component's / clip's +24
-    local = max(ids) + 1
-    ev = _put(_put(_put(_put(src.body, 8, 1), 16, 1), 20, local), 28, 0)   # +16 / +24 / +28 / +36 of the record
-    act = _put(_put(_put(_put(req.body, 12, 1), 16, local), 20, 1), 28, 0)
-    obj = records[root]
-    obj.body = _put(obj.body, 0, obj.words(1)[0] + 1)              # Root's event count (+8)
-    header = records[0]
-    want = {'appVariableChangeEvent': 48, 'controlAppState': 71}
-    for k in range(struct.unpack_from('>I', header.body, 8)[0]):
-        o = 12 + 8 * k
-        label = N.string_at(pool, struct.unpack_from('>I', header.body, o)[0])
-        if label in want:
-            if struct.unpack_from('>I', header.body, o + 4)[0] != want.pop(label):
-                raise ValueError(f'{label} allocation capacity changed')
-            header.body = _put(header.body, o + 4, struct.unpack_from('>I', header.body, o + 4)[0] + 1)
-    if want:
-        raise ValueError('missing event allocation classes')
-    return SET_START + records[i + 1].offset, N.Record(0x10006, 0, ev), N.Record(0x10009, 0, act)
 
 
 def segments(page, image):

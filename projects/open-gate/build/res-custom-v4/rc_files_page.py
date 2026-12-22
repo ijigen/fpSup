@@ -74,15 +74,6 @@ V4_PAGE = 'FT_RCFILES'                 # FT_: LOADER.BIN's page-id hook gives it
 V4_MACHINE = 'TransRcTab'
 V4_HOME = 'FT_Y6'                      # MENU goes back to the fpSup page (its JUMP row)
 V4_HEADER = 'RC_Header'                # the title: "RES-CUSTOM (enabled/capacity)"
-# B2_5 parses the frame-rate CSVs' per-entry enable chars only as it is entered, and a
-# B2_5 -> B2_5 request does nothing (FUN_c05e07c8: app+0x84C is the target already):
-# after a resolution switch that changed them, the core bounces through FT_RCRLD
-# (ogc_files.c rc_reload_arm).  B2_5's copy requests RLD_TEXT when RLD_VAR changes
-# (vr_ui.b25 reload); FT_RCRLD writes RLD_VAR = 0 (the core empties RLD_TEXT) and
-# asks for B2_5 back.  FT_: the loader's page-id hook lends it MainY5's GUI id.
-RLD_PAGE, RLD_VAR, RLD_BACK = 'FT_RCRLD', 'RC_Rld', 'RC_BACK'
-RLD_REQUEST = 'RC_RLD'
-RLD_TEXT = RLD_REQUEST + '_' * 10      # ogc_files.c RT_RLD: the core writes RLD_REQUEST or ""
 
 
 def v4_texts():
@@ -92,8 +83,7 @@ def v4_texts():
     return (' ', sm[5], sm[6], sm[7], 'Enabled', 'Disabled', 'List full: disable one',
             'Restart to apply', 'Write failed', 'Recording busy', 'Restart to update',
             'No RCD files', V4_PAGE,
-            sm[1], sm[2],          # RT_UNLOAD, RT_LOAD: the row's restart note, as SupManager's (user 2026-10-24)
-            RLD_TEXT)              # RT_RLD: B2_5's reload request (unique: ft4_file pools equal strings)
+            sm[1], sm[2])          # RT_UNLOAD, RT_LOAD: the row's restart note, as SupManager's (user 2026-10-24)
 
 
 def rc_name(name):
@@ -102,60 +92,13 @@ def rc_name(name):
 
 def v4_vars(row0=0):
     """build_fp4.supmgr_vars()'s order (supmgr.c's numbers, ogc_files.c RV_*) with RC_
-    for FT_, then RC_Header, RC_Rld."""
+    for FT_, then RC_Header."""
     import build_fp4 as F4
     out = [(ty, 'RC_' + name[3:], first) for ty, name, first in F4.supmgr_vars(row0)]
-    return out + [(TEXT_VARS, V4_HEADER, ' '), (INT_VARS, RLD_VAR, 0)]
+    return out + [(TEXT_VARS, V4_HEADER, ' ')]
 
 
-TEXT_VARS, INT_VARS = 2, 0             # the native app's string / integer types
-
-
-def reload_page(img, pool):
-    """FT_RCRLD: the stock "Test" set (one white fill under Root, as sl_pages.return_page),
-    no focusable row, no key event; Root's screen-enter event (MainY5's: the form
-    manage_page.enter_write writes from) writes RLD_VAR = 0, then requests RLD_BACK
-    (B2_6_2's 41-byte request, as return_page's Return).  (page, [(offset, text)])."""
-    import struct as st
-    page = SL.set_bytes('Test')
-    recs = SL.N.split(page)
-    if [r.tag for r in recs] != [0x10002, 0x10003, 0x10004, 0x10005, 0xFFFFFFFF] or recs[1].words(7)[3] != 1:
-        raise ValueError('stock Test set changed')
-    pg = M.Management(img, pool)
-    enter = next(i for i, r in enumerate(pg.raw) if F.u32(r, 0) == 0x10006 and len(r) == 40
-                 and F.pool_name(pg, r) == 'screenEvent'
-                 and any(F.pool_name(pg, a) == 'controlFocus' for a in pg.raw[i + 1:i + 1 + F.u32(r, 16)]))
-    ev = bytearray(pg.raw[enter])
-    if F.u32(ev, 24) != 1 or (F.u32(ev, 32), F.u32(ev, 36)) != (1, 1):
-        raise ValueError("MainY5's screen-enter event changed")
-    rp = SL.N.split(SL.return_page(img))
-    req = bytearray(rp[5].to_bytes())
-    if rp[5].tag != 0x10009 or len(req) != 41 or pool.text(F.u32(req, 36)) != 'Return':
-        raise ValueError('the Return request changed')
-    local = max(r.words(5)[4] for r in recs[2:4]) + 1          # Root's components' +24: 0, 1
-    F.put(ev, 16, 2); F.put(ev, 28, local)
-    w = pg.write(1, local, 1, RLD_VAR, 0)
-    F.put(req, 20, 1); F.put(req, 24, local); F.put(req, 28, 2); F.put(req, 36, 0)
-    root = bytearray(recs[1].to_bytes())
-    F.put(root, 8, F.u32(root, 8) + 1)                            # + one event
-    h = recs[0].body
-    objects, objects2, classes = st.unpack_from('>III', h, 0)
-    pairs, tail = h[12:12 + 8 * classes], h[12 + 8 * classes:]
-    if (objects, objects2, classes, tail) != (1, 0, 2, bytes(16)):
-        raise ValueError('stock Test allocation header changed')
-    for r in (ev, w, req):
-        pairs += st.pack('>II', F.u32(r, 8), 1)
-    body = st.pack('>III', objects, objects2, classes + 3) + pairs + tail
-    head = st.pack('>II', 0x10002, 8 + len(body)) + body
-    parts = [head, bytes(root), recs[2].to_bytes(), recs[3].to_bytes(), bytes(ev), bytes(w), bytes(req), SL.END]
-    out = b''.join(parts)
-    at = len(b''.join(parts[:5]))
-    if [t for r, o, t in pg.refs if r is w] != [RLD_VAR] or [o for r, o, t in pg.refs if r is w] != [36]:
-        raise ValueError('the write names more than RLD_VAR')
-    refs = [(at + 36, RLD_VAR), (at + len(w) + 36, RLD_BACK)]
-    if SL.N.join(SL.N.split(out)) != out or not out.endswith(SL.END):
-        raise ValueError('FT_RCRLD does not split into records')
-    return out, refs
+TEXT_VARS = 2                          # the native app's string type
 
 
 def ft4():
@@ -188,9 +131,6 @@ def ft4():
     for _o, t in refs:
         if t.startswith(('FT_', 'RC_')) and t not in declared and not t.startswith('FT_LOGO') and t != M.GO_VAR:
             raise ValueError(f'the page names {t}, which is not declared')
-    rld = reload_page(img, pool)
-    trans = ((V4_PAGE, V4_HOME, 'Return'),) + F4.open_transitions(V4_PAGE) + \
-        (('B2_5', RLD_PAGE, RLD_REQUEST), (RLD_PAGE, 'B2_5', RLD_BACK))
-    data, info = F4.ft4_file([(V4_PAGE, (bytes(page), refs)), (RLD_PAGE, rld)], trans,
+    data, info = F4.ft4_file([(V4_PAGE, (bytes(page), refs))], ((V4_PAGE, V4_HOME, 'Return'),) + F4.open_transitions(V4_PAGE),
                              V4_MACHINE, variables, v4_texts())
     return data, dict(info, page=V4_PAGE, variables=len(variables), row0=row0)

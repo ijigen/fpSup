@@ -51,13 +51,13 @@ FOBJ_BYTES = 0x1000                 # a file object + read-back for the BIN writ
 PAIR_SITES = ((0xC06BDA3C, 8), (0xC06BDA48, 4),   # the resolution converter's movw/movt, mov #n
               (0xC06BDB0C, 8), (0xC06BDB18, 4),   # the frame-rate converter (row <-> internal)
               (0xC06CB6DC, 8), (0xC06CB6E8, 4))   # the frame-rate summary (export -> state)
-CORE_NAME, CORE_ID, VERSION = '32RESCUS.BIN', 'RCUS', 31
+CORE_NAME, CORE_ID, VERSION = '32RESCUS.BIN', 'RCUS', 33
 # Above 99 fps the firmware gates image channel 0's clock to 5/16 (FUN_c0189298
 # movw ip,#0x1249 at C0189440, -> 0x30110440). Claim that word EXCL and open it fully
 # (#0xFFFF, as channel 1): 12-bit 239.76p 14.7 s -> ~40 s on camera (2026-10-14).
 CLK0_SITE, CLK0_STOCK = 0xC0189440, 0x2C49F241
 if L.HOOKCNT:
-    VERSION = 32
+    VERSION = 34
 RCD_DIR = 'RESCUS'
 SHIFT = 0x10000000
 SPAN = 0x8000                       # the layout must fit og_pic's window
@@ -314,15 +314,10 @@ def build_core(tmp, n_formats=len(FORMATS), virtual=False, v4=False):
     # the virtual frame rates' menu (vr_ui, rcd.vr_template): the core applies it at every load
     import vr_ui
     vrtpl = rcd.vr_template(image)
-    if v4:
-        # v4: + B2_5's reload event (vr_ui.b25 reload): its variable / request marks after the
-        # labels', then the copy's delta {stock position, bytes} (fpui_stock fst_current)
-        page, marks, rmarks = vr_ui.b25(image, reload=True)
-        marks = list(marks) + list(rmarks)
-    else:
-        page, marks = vr_ui.b25(image)
+    # No reload of B2_5 after a switch (FT_RCRLD, 0.1.6 and 0.1.13test): it leaves a white screen (camera 2026-12-23)
+    page, marks = vr_ui.b25(image)
     segs = vr_ui.segments(page, image)
-    vrpg = struct.pack(f'<{2 + len(marks)}I', len(page), len(segs), *marks)
+    vrpg = struct.pack(f'<{2 + vr_ui.K}I', len(page), len(segs), *marks)
     for x in segs:                      # {stock offset, length} or {0xFFFFFFFF, length, bytes}
         if isinstance(x, tuple):
             vrpg += struct.pack('<2I', *x)

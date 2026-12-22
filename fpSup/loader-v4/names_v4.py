@@ -22,10 +22,10 @@ SUPS = {
     # under the format changes (OG4K -> S16 waited for the confirm in the QS)
     # RCUS 0.1.12test (2026-12-23, Bei): the S16 / OG4K / OG3.5K files list every half-press profile of their size (S16
     # showed the full frame while focusing); the core is 0.1.11test's
-    # RCUS 0.1.13test (2026-12-23, Bei): every format sits on the stock FHD value (OG3.5K / OG4K were on UHD: 10 / 12 bit
-    # refused on an SD card at the first try); the settings page is entered again after a switch that changed its greyed
-    # rates; 2:1 3.5K (OG2A1, Jose Hurtado) is built in
-    'RCUS': ('RES-Custom', 'RES-Custom', '0.1.13test'),
+    # RCUS 0.1.14test (2026-12-23, Bei): every format sits on the stock FHD value (OG3.5K / OG4K were on UHD: 10 / 12 bit
+    # refused on an SD card at the first try); 2:1 3.5K (OG2A1, Jose Hurtado) is built in.  0.1.13test also entered the
+    # settings page again after a switch: a white screen on the camera, as 0.1.6's; out again
+    'RCUS': ('RES-Custom', 'RES-Custom', '0.1.14test'),
     # LOSS 0.3.5test (2026-11-17): frames queued before their pixels (Sensor Lab fast AD x V3 1:1) go out uncompressed
     # instead of as stale images; never two tiles exactly across (LibRaw). 0.3.3test / 0.3.4test were diagnostic builds.
     # LOSS 0.3.6test (2026-11-17): rasters under 2 MiB (1024x678, 1024x1024, 1312x874 ...) are compressed -- the
