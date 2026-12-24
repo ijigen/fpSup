@@ -1,0 +1,25 @@
+{
+ "product": "fpSup-PreCap, Loader v4 sup",
+ "file": "PreCap_v0.2.0.BIN",
+ "sup_id": "PCAP",
+ "version": "0.2.0",
+ "sha256": "055a7b9c9af9b5c6c15c7e12ad62e074e5a56b6839a1c93652cc3c9eb0369cbf",
+ "ui_file": "UI/PRECAP.BIN",
+ "ui_sha256": "67c41d5c32300e9833c82486dfd4e47cb043dac3ce04986db134832e3bc19ecf",
+ "sources": {
+  "projects/precapture/precap_abi.h": "517f9a187b821610abd38c1400d685d5b641fea069ed9ac44a2fe6c2501d9462",
+  "projects/precapture/precap.S": "4a24b5c0fa3c9385d8b1b4a7ae58a25141e1aef2e0fff24a29f41d5357ff093e",
+  "projects/precapture/precap_ui.c": "372435b914ec5a48ec873ef67ab3ad434b6ba9b2ee254d85c80a449010e4fc28",
+  "projects/precapture/build/build_precap_sup.py": "6d66f101275bc6f53da5a7a1bad96f203ffbc711379eed903c2306acbc72422d",
+  "projects/precapture/build/build_precap_ui.py": "81ea266d4853ebc0aa1eceb51aa5f9ea41fbed796c19658fda8613fa866c0f75",
+  "projects/precapture/build/test_precap_sup.py": "3cc0a2b3d1d0b4e4a07aebecc241eef6ab188fb9909e7f10e5fb4d0b42afb5e0"
+ },
+ "sizes": {
+  "bin": 13064,
+  "block": 13064,
+  "code": 13016,
+  "c_code": 6220,
+  "workspace": 2048,
+  "ui_bin": 136175
+ }
+}
